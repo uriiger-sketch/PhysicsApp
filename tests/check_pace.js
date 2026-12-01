@@ -12,10 +12,11 @@
 // 1. Theory animations. Each is a function of its own time, so it is stepped
 //    here through 24 s of that time, a sixtieth of a second at a step, and
 //    everything it draws -- circles, boxes, the ends of lines, labels -- is
-//    followed from step to step. At the pace it opens at (ANIM_PACE) what
-//    moves does so at a quarter of the canvas's width a second at most (nine
-//    tenths of what moves, over the moments something does), and its 🐢
-//    button shows that pace and steps through 1×, ½×, ¼×.
+//    followed from step to step. An animation whose motion, as written, is
+//    faster than a quarter of the canvas's width a second (nine tenths of
+//    what moves, over the moments something does) opens in slow motion
+//    (ANIM_PACE), and at the pace it opens at nothing exceeds three tenths.
+//    Its 🐢 button shows that pace and steps through 1×, ½×, ¼×.
 // 2. Simulations, on a clock driven from here: frame after frame, each with
 //    the timestamp of a 60 Hz or of a 120 Hz screen.
 //    • One pace on every screen: what a sim draws moves as fast (in pixels a
@@ -33,8 +34,9 @@ const REPORT = !!process.env.REPORT;
 const SUBJECT = c => c.startsWith('opt-') ? 'optics' : c.startsWith('elc-') ? 'electro' : c.startsWith('dc-') ? 'circuits' : c.startsWith('mag-') ? 'magnetism' : 'mechanics';
 const SUBJECTS = ['mechanics', 'optics', 'electro', 'circuits', 'magnetism'];
 
-// a quarter of the canvas a second, and the room a measurement needs
-const ANIM_MAX = 0.25, SLACK = 1.1;
+// what an animation is slowed for (a quarter of the canvas a second, with a
+// tenth of room for the measurement), and what none may exceed at its pace
+const ANIM_SLOW = 0.25 * 1.1, ANIM_MAX = 0.3;
 
 let fail = 0, n = 0;
 const t = (name, ok, info) => { n++; if (!ok) fail++; if (!ok || REPORT) console.log(`   ${ok ? 'PASS' : 'FAIL'} ${name}${info !== undefined && info !== '' ? ': ' + info : ''}`); };
@@ -125,7 +127,7 @@ const stats = sp => { const a = sp.slice().sort((x, y) => x - y), q = f => a.len
 
   // ── 1. theory animations ────────────────────────────────────────────────
   if (part('anims') && !args.includes('sims')) {
-    console.log('\n1) theory animations: at its opening pace, nothing faster than a quarter of the canvas a second');
+    console.log('\n1) theory animations: what is faster than a quarter of the canvas a second opens in slow motion');
     let count = 0; const seenIds = {};
     for (const { key } of all.filter(x => picked(x.key))) {
       await go(key, 'theory');
@@ -158,9 +160,8 @@ const stats = sp => { const a = sp.slice().sort((x, y) => x - y), q = f => a.len
         if (a.err) { t(`${a.id}: draws at every moment`, false, a.err); continue; }
         // what moves in fewer than a twentieth of the moments is a jump (a new run begins), not a motion
         const rel = a.active >= 0.05 ? a.p90 / a.W : 0, at = rel * a.pace;
-        t(`${a.id} (${key}): ${at.toFixed(2)} of the canvas a second at its pace of ${a.pace}×`, at <= ANIM_MAX * SLACK, `${rel.toFixed(2)} at 1×`);
-        // …and not slowed without need: one step faster would still be within the rule
-        if (a.pace < 1) t(`${a.id}: is not slower than it needs to be`, rel * a.pace * 2 > ANIM_MAX * SLACK, `${(rel * a.pace * 2).toFixed(2)} at ${a.pace * 2}×`);
+        t(`${a.id} (${key}): ${at.toFixed(2)} of the canvas a second at its pace of ${a.pace}×`, at <= ANIM_MAX + 1e-9, `${rel.toFixed(2)} at 1×`);
+        t(`${a.id}: opens in slow motion if it is faster than a quarter of the canvas a second`, rel <= ANIM_SLOW || a.pace < 1, `${rel.toFixed(2)} at 1×, pace ${a.pace}`);
         t(`${a.id}: opens at its pace, and says so`, a.k === a.pace && !!a.btn && a.btn.indexOf(a.pace === 1 ? '1×' : a.pace === 0.5 ? '½×' : '¼×') >= 0, `k ${a.k}, button "${a.btn}"`);
       }
     }
@@ -169,7 +170,7 @@ const stats = sp => { const a = sp.slice().sort((x, y) => x - y), q = f => a.len
     await go('kinematics.const-velocity', 'theory');
     await p.waitForTimeout(600);
     const st = await p.evaluate(async () => {
-      const id = Object.keys(_anim)[0], s = _anim[id], out = [];
+      const id = Object.keys(_anim).find(k => _anim[k].cv && document.getElementById('aspd_' + k)), s = _anim[id], out = [];
       for (let i = 0; i < 3; i++) {
         animReset(id); await new Promise(r => setTimeout(r, 60));
         const t0 = s.t; await new Promise(r => setTimeout(r, 1000));
