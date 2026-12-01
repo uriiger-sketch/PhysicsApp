@@ -11442,7 +11442,7 @@ var SIM_PACE={
   // mechanics -- momentum, energy, oscillations, gravitation
   'momentum':1,'momentum-cons':1,'collision':1,'energy-kinetic':1,'energy-potential':1,'energy':1,'power':1,'shm-def':1,'spring':1,'pendulum':1,'orbit':1,'kepler':1,'grav-escape':1,
   // optics -- light, reflection, refraction, lenses
-  'opt-em-wave':1,
+  'opt-em-wave':1,'opt-refr-index':1,
   // optics -- waves, modern physics, quanta
   'opt-doppler':1,
   // electrostatics -- charges and fields, motion in a field
@@ -21037,14 +21037,17 @@ function simOptEmWave(canvas){
     simSyncSlider('emw-wl',getWl()+(e.key==='ArrowRight'?5:-5),0);});
   var seenRed=false;
   var kit=simKit(canvas,{missions:[
-    {text:'כוונו לאור ירוק, λ = 550 nm, וקראו את התדירות שלו',
+    {text:'כוונו לאור ירוק, λ = 550 nm (עד '+_skM('10 nm')+'), וקראו את התדירות שלו',
      hint:'גררו את הגל לצדדים, או הזיזו את המחוון.',
      why:_skM('f = c/λ = 3.00×10⁸ / 550×10⁻⁹ = 5.45×10¹⁴ Hz')+': השדה החשמלי מחליף כיוון יותר מחצי מיליון מיליארד פעמים בשנייה.',
-     done:function(s){return Math.abs(s.lam-550)<3;}},
-    {text:'מצאו את אורך הגל של אור שתדירותו '+_skM('7.5×10¹⁴ Hz'),
+     // 540…560 nm, five of the slider's 65 positions (one, 550 itself, was a
+     // pixel and a half of a finger dragging the wave)
+     done:function(s){return simNear(s.lam,550,10);}},
+    {text:'מצאו את אורך הגל של אור שתדירותו '+_skM('7.5×10¹⁴ Hz')+' (עד '+_skM('0.2×10¹⁴ Hz')+')',
      hint:'הפכו את '+_skM('c = λf')+': '+_skM('λ = c/f')+'.',
      why:_skM('λ = 3.00×10⁸ / 7.5×10¹⁴ = 4.0×10⁻⁷ m = 400 nm')+': סגול, בקצה התחום הנראה. תדירות גבוהה יותר — אורך גל קצר יותר.',
-     done:function(s){return Math.abs(s.lam-400)<3;}},
+     // f within 0.2×10¹⁴ Hz of the target: 390…410 nm, five positions
+     done:function(s){return simNear(3e8/(s.lam*1e-9)/1e14,7.5,0.2);}},
     {text:'עקבו אחרי סמן הפסגה ועברו מאדום ('+_skM('700 nm')+') לסגול ('+_skM('400 nm')+'): האם האור הסגול מהיר יותר?',
      hint:'התחילו ב־'+_skM('700 nm')+', ואז עברו ל־'+_skM('400 nm')+'. השוו את מהירות הסמן — לא את קצב התנודות.',
      why:'הסמן נע באותה מהירות בכל צבע: בריק כל גל אלקטרומגנטי נע ב־'+_skM('c')+'. רק התדירות משתנה, '+_skM('f = c/λ')+' — הסגול מתנודד מהר יותר, אבל אינו מתקדם מהר יותר.',
@@ -21059,9 +21062,14 @@ function simOptEmWave(canvas){
     var cy=H/2+16,amp=62,bamp=52;
     // λ to scale: one px-per-nm factor for every colour (700 nm is drawn
     // 1.84 times 380 nm, as it is), at least 2.2 waves of red on the canvas
-    var lambdaScale=lam*Math.min(0.3,(W-64)/(2.2*700));
+    var pxNm=Math.min(0.3,(W-64)/(2.2*700)),lambdaScale=lam*pxNm;
     var kx=2*Math.PI/lambdaScale;
-    var omega=kx*55;
+    // c on the screen, the same for every colour: 55 px/s where λ is drawn
+    // 0.3 px/nm, and in step with the scale on a narrow canvas -- a crest takes
+    // λ/183 nm seconds to pass (2.7 s in green, 2.1 s at 380 nm) on every
+    // screen. At 55 px/s a phone, which draws λ two thirds as long, showed
+    // violet's crests 1.3 s apart
+    var omega=kx*55*pxNm/0.3;
     var N=200,X0=30,X1=W-34;
     function fld(x){return Math.sin(kx*(x-X0)-omega*t);}
     // ── B-field (horizontal, in the z-plane — drawn skewed, behind E) ────────
@@ -21162,7 +21170,7 @@ function simOptEmWave(canvas){
     optInfoBox(ctx,8,8,176,['λ = '+(lam|0)+' nm','f = '+freq+'×10¹⁴ Hz','c = λ·f','E ⊥ B ⊥ c — בפאזה','E × B בכיוון ההתקדמות']);
     var Tfs=lam*1e-9/3e8*1e15;
     kit.model(_skM('c = λf ⇒ f = c/λ = 3.00×10⁸ / '+(lam|0)+'×10⁻⁹ = '+freq+'×10¹⁴ Hz')+'. זמן המחזור: '+_skM('T = 1/f = '+Tfs.toFixed(2)+' fs')+'.');
-    if(lam>=695)seenRed=true;
+    if(lam>=680)seenRed=true;      // deep red: the slider's last five positions
     kit.check({lam:lam,red:seenRed});
     requestAnimationFrame(draw);
   }requestAnimationFrame(draw);
@@ -21175,14 +21183,21 @@ function simOptEmWave(canvas){
 // one inside it, flash on every crest together: the frequency, and with it
 // the colour, does not change at the boundary (the section's misconception).
 // The phase is continuous across the boundary: φ = ωt − kx₀ − nk(x − x₀).
-// Tapping a material chip sets n. Picture scale: λ₀ is drawn 0.12 px/nm,
-// and the wave runs at a visible pace -- the numbers are the real ones.
+// Tapping a material chip sets n. Picture scale: λ₀ is drawn 0.12 px/nm or
+// more (PXN), and the wave runs at a pace that can be followed (CPX) -- the
+// numbers are the real ones.
 function simOptRefrIndex(canvas){
   const H=380;const{ctx,W,dpr}=setupCanvas(canvas,H);
   const id=canvas.id;var t0=null,tNow=0,reduce=_reducedMotion(),predicted=false,touched=false,chips=[];
   var media=[{name:'ריק',n:1.0,col:'#60a5fa'},{name:'אוויר',n:1.0003,col:'#7dd3fc'},{name:'מים',n:1.33,col:'#22d3ee'},{name:'זכוכית',n:1.50,col:'#a78bfa'},{name:'יהלום',n:2.42,col:'#f9a8d4'}];
   function gv(k,d){var e=document.getElementById('inp-'+k);return e?parseFloat(e.value):d;}
-  var x0=Math.round(W*0.40),xs=14,xe=W-14,yA=118,yB=246,CPX=110;   // CPX: c on screen, px/s
+  // The picture's scale and pace: λ₀ at PXN px/nm (0.12 on a phone, more on a
+  // wider canvas, so that as many waves cross it), and c at CPX px/s, set so
+  // that a crest takes λ₀/250 nm seconds to pass a point -- 2 s at 500 nm,
+  // 1.5 s in violet -- and a front crosses the canvas in about 11 s on every
+  // screen. (At 110 px/s and 0.12 px/nm the crests passed a counter 0.55 s
+  // apart, each flash 70 ms long, and a phone's race was over in 3 s.)
+  var x0=Math.round(W*0.40),xs=14,xe=W-14,yA=118,yB=246,PXN=0.12*Math.max(1,W/364),CPX=250*PXN;   // CPX: c on screen, px/s
   simDrag(canvas,dpr,{hit:function(p){return chips.some(function(c){return p.x>=c.x&&p.x<=c.x+c.w&&p.y>=c.y&&p.y<=c.y+c.h;});},down:function(p){
     for(var i=0;i<chips.length;i++){var c=chips[i];if(p.x>=c.x&&p.x<=c.x+c.w&&p.y>=c.y&&p.y<=c.y+c.h){simSyncSlider('ri-n',c.n,2);touched=true;t0=null;return;}}
     if(p.y>yA+40&&p.y<yB+50){touched=true;t0=null;}}});           // a tap on the lanes restarts the race
@@ -21202,14 +21217,18 @@ function simOptRefrIndex(canvas){
      hint:'ענו על השאלה שמתחת לתרשים, ואז הביטו בשני המונים: אחד לפני הבלוק ואחד בתוכו.',
      why:'כל פסגה שמגיעה לגבול ממשיכה הלאה, ולכן בכל שנייה נכנסות ויוצאות אותן פסגות: '+_skM('f')+' נשמרת, ואיתה הצבע. מה שמשתנה הוא '+_skM('v = c/n')+' ו־'+_skM('λ = λ₀/n')+'.',
      done:function(s){return s.predicted;}},
-    {text:'האטו את האור בבלוק לשני שלישים ממהירותו בריק',
+    {text:'האטו את האור בבלוק לשני שלישים ממהירותו בריק (בדיוק של 3%)',
      hint:_skM('v = c/n')+'. איזה n נותן '+_skM('v = (2/3)c')+'?',
      why:_skM('n = c/v = 1.5')+' — זכוכית: '+_skM('v = 3.00×10⁸ / 1.5 = 2.00×10⁸ m/s')+'.',
-     done:function(s){return Math.abs(s.n-1.5)<0.006;}},
-    {text:'אור באורך גל '+_skM('600 nm')+' בריק: צרו בבלוק אורך גל של '+_skM('400 nm'),
+     // v/c within 0.02 of 2/3: n from 1.46 to 1.54, nine of the slider's 151
+     // positions (1.50 alone was one), or a tap on the glass chip
+     done:function(s){return simNear(1/s.n,2/3,0.02);}},
+    {text:'אור באורך גל '+_skM('600 nm')+' בריק: צרו בבלוק אורך גל של '+_skM('400 nm')+' (שניהם בדיוק של 3%)',
      hint:'התדירות נשמרת, ולכן '+_skM('λ = λ₀/n')+'. קבעו גם את אורך הגל בריק.',
      why:_skM('λ = λ₀/n = 600/1.5 = 400 nm')+' — כמו בחידון. אור אדום־כתום בריק אינו נעשה כחול בזכוכית: העין מגיבה לתדירות.',
-     done:function(s){return Math.abs(s.l0-600)<3&&Math.abs(s.l0/s.n-400)<2;}},
+     // λ₀ = 585…615 nm (seven positions) and λ = 388…412 nm: with 600 nm,
+     // n from 1.46 to 1.54 (it was one position of each slider)
+     done:function(s){return simNear(s.l0,600,18)&&simNear(s.l0/s.n,400,12);}},
     {text:'יהלום: בכמה מתאחרת חזית האור אחרי מטר אחד של יהלום?',
      hint:'הקישו על ״יהלום״ ועקבו אחרי ההפרש בין החזיתות.',
      why:_skM('Δt = (n − 1)L/c = 1.42 · 1 / 3×10⁸ ≈ 4.7 ns')+': זמן קצרצר — ובכל זאת, ההאטה הזאת היא הסיבה לשבירה כולה.',
@@ -21221,9 +21240,10 @@ function simOptRefrIndex(canvas){
     function(){predicted=true;});
   function draw(ts){
     if(_simStop[id])return;
-    if(t0===null)t0=ts||0;var T=reduce?6:((ts||0)-t0)/1000;tNow=T;
+    // (reduced motion: one still picture, the vacuum front four fifths of the way)
+    if(t0===null)t0=ts||0;var T=reduce?0.8*(xe-xs)/CPX:((ts||0)-t0)/1000;tNow=T;
     var n=gv('ri-n',1.33),l0=gv('ri-wl',500),hex=wavelengthToHex(l0),rgb=wavelengthToRGB(l0).match(/\d+/g);
-    var lpx=l0*0.12,k=2*Math.PI/lpx,om=k*CPX;
+    var lpx=l0*PXN,k=2*Math.PI/lpx,om=k*CPX;
     ctx.fillStyle='#030a16';ctx.fillRect(0,0,W,H);
     // the material chips: tap one
     chips=[];var cw=Math.min(84,(W-28-4*6)/5),cx0=(W-(5*cw+4*6))/2,ci=0;
