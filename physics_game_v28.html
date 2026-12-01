@@ -17086,18 +17086,21 @@ function simStaticFriction(canvas){
   function resetTruck(){vt=0;xt=0;vc=0;srel=0;stick=true;wall=0;slipT=0;slipFwdT=0;pts={};}
   var N0=M()*g, fsmax0=mu()*N0;
   var kit=simKit(canvas,{missions:[
-    {text:'מצאו את הדחיפה החזקה ביותר שעדיין אינה מזיזה את הארגז',
+    {text:'מצאו את הדחיפה החזקה ביותר שעדיין אינה מזיזה את הארגז (עד '+km('2.5 N')+')',
      hint:'הגדילו את F לאט ועקבו אחרי הגרף: החיכוך עולה יחד עם הדחיפה — עד תקרה.',
      why:'החיכוך הסטטי שווה לדחיפה בדיוק, ולכן הוא גדל איתה עד התקרה '+km('μₛN')+'. רק ברגע השבירה הוא '+km('μₛN')+'; בכל דחיפה חלשה יותר הוא חלש יותר — ובלי דחיפה אין חיכוך בכלל.',
-     done:function(s){return s.scene==='push'&&!s.sliding&&s.F>=s.fsmax-1&&s.F<=s.fsmax;}},
+     // the ceiling is found from either side (stepPush): a push that still
+     // holds, or the one that has just broken the crate loose, within 2.5 N of it
+     done:function(s){return s.scene==='push'&&s.top;}},
     {text:'הזיזו את הארגז, ואז הקטינו את הדחיפה כך שימשיך להחליק במהירות קבועה',
-     hint:'כשהארגז מחליק החיכוך קטן ל־'+km('μₖN')+'. דחיפה שווה לו בדיוק נותנת שקול אפס.',
+     hint:'כשהארגז מחליק החיכוך קטן ל־'+km('μₖN')+'. דחיפה שווה לו בדיוק נותנת שקול אפס. כשמשחררים את המחוון או את היד קרוב לערך הזה (עד '+km('2 N')+'), הדחיפה נצמדת אליו.',
      why:'בהחלקה החיכוך הוא '+km('μₖN')+' — קטן מ־'+km('μₛN')+' שנדרש כדי להתחיל. דחיפה שווה ל־'+km('μₖN')+' נותנת '+km('ΣF = 0')+', ולכן מהירות קבועה: לא צריך כוח ״כדי לנוע״, רק כדי לאזן את החיכוך.',
      done:function(s){return s.scene==='push'&&s.steady;}},
-    {text:'במשאית: מצאו את התאוצה הגדולה ביותר שבה הארגז עוד נוסע איתה בלי להחליק',
+    {text:'במשאית: מצאו את התאוצה הגדולה ביותר שבה הארגז עוד נוסע איתה בלי להחליק (עד '+km('0.4 m/s²')+')',
      hint:'הכוח היחיד שמאיץ את הארגז הוא החיכוך: '+km('ma ≤ μₛmg')+'. איזו תאוצה זו?',
      why:'החיכוך הסטטי מושך את הארגז קדימה — בכיוון התנועה! — ונותן לו את תאוצת המשאית: '+km('f = ma ≤ μₛmg')+', ולכן '+km('a ≤ μₛg')+'. המסה מצטמצמת: ארגז כבד וקל מחליקים באותה תאוצה.',
-     done:function(s){return s.scene==='truck'&&s.stick&&!s.wall&&s.vt>0.2&&s.A>0&&s.A>=s.mug-0.25&&s.A<=s.mug;}},
+     // from either side again (stepTruck): within 0.4 m/s² of μₛg
+     done:function(s){return s.scene==='truck'&&s.edge;}},
     {text:'בלמו בחוזקה, עד שהארגז מחליק קדימה על המשטח',
      hint:'הזיזו את המחוון של תאוצת המשאית לערך שלילי גדול, בזמן שהמשאית נוסעת.',
      why:'עכשיו הארגז מחליק קדימה ביחס למשטח, ולכן החיכוך הקינטי מכוון אחורה. כיוון החיכוך נקבע לפי ההחלקה בין המשטחים — לא לפי כיוון התנועה: בהאצה הוא היה קדימה.',
@@ -17139,26 +17142,49 @@ function simStaticFriction(canvas){
 
   // drag: in the push scene the hand (right = harder), in the truck scene the pedal
   var drag=null, dragged=false;
+  // A push let go of near the kinetic friction settles on it. The crate keeps
+  // its speed only when F = μₖN to within 0.3 N -- one position of the
+  // slider's 161, which no finger lands on. So a slider or a hand released
+  // within 2 N of it (nine positions) while the crate slides is put on the
+  // nearest position to μₖN, and the slider shows it. Not above μₛN (the push
+  // that has just started the slide stays where it was put), and not under the
+  // arrow keys, which step half a newton at a time and need no help.
+  var byKey=false, eF=document.getElementById('inp-sft-F');
+  function settle(){
+    if(scene!=='push'||!sliding||byKey)return;
+    var cs=mu()*M()*g, bal=Math.round(KMU*cs*2)/2, F=Fp();
+    if(F!==bal&&F<=cs&&Math.abs(F-bal)<=Math.min(2,bal/2))simSyncSlider('sft-F',bal,1);
+  }
+  if(eF){eF.addEventListener('change',settle);
+    eF.addEventListener('keydown',function(){byKey=true;});
+    ['pointerdown','touchstart','mousedown'].forEach(function(k){eF.addEventListener(k,function(){byKey=false;},{passive:true});});}
   simDrag(canvas,dpr,{hit:function(){return false;},pad:function(p){return p.x<=SW&&p.y<=SH;},
-    down:function(p){if(p.x>SW||p.y>SH)return;dragged=true;drag={x:p.x,v0:scene==='push'?Fp():At()};},
+    down:function(p){if(p.x>SW||p.y>SH)return;dragged=true;byKey=false;drag={x:p.x,v0:scene==='push'?Fp():At()};},
     move:function(p){if(!drag)return;
       if(scene==='push')simSyncSlider('sft-F',Math.max(0,Math.min(80,drag.v0+(p.x-drag.x)*0.4)),1);
       else simSyncSlider('sft-a',Math.max(-6,Math.min(6,drag.v0+(p.x-drag.x)*0.03)),1);},
-    up:function(){drag=null;}
+    up:function(){if(drag)settle();drag=null;}
   });
   _mbKeys(canvas,{
     'ArrowRight':function(){if(scene==='push')simSyncSlider('sft-F',Fp()+0.5,1);else simSyncSlider('sft-a',At()+0.1,1);},
     'ArrowLeft':function(){if(scene==='push')simSyncSlider('sft-F',Fp()-0.5,1);else simSyncSlider('sft-a',At()-0.1,1);},
     'Enter':function(){if(sb)sb.click();}});
   canvas._probe=function(){var n=M()*g;return {clock:t,scene:scene,x:x,v:v,sliding:sliding,a:aNow,F:Fp(),N:n,fsmax:mu()*n,fk:KMU*mu()*n,
-    vt:vt,vc:vc,srel:srel,stick:stick,wall:wall,A:Ae,ac:ac,f:fNow};};
+    vt:vt,vc:vc,srel:srel,stick:stick,wall:wall,A:Ae,ac:ac,f:fNow,top:topHit,edge:edgeHit,steady:zeroSince>=0?t-zeroSince:0,slipFwd:slipFwdT};};
   var fNow=0;
 
+  // The two ceilings the missions ask for are found the way a ceiling is found
+  // at a bench: from either side. A push that still holds within 2.5 N under
+  // μₛN counts, and so does the push that has just broken the crate loose,
+  // within 2.5 N over it -- ten positions of the slider's 161, where "at rest,
+  // within 1 N under it" was two (a pixel or two of a phone's track, and a
+  // hair further the crate was off). On the truck: within 0.4 m/s² of μₛg.
+  var TOPX=2.5, EDGEX=0.4, topHit=false, edgeHit=false;
   function stepPush(dt){
     var n=M()*g, cs=mu()*n, ck=KMU*mu()*n, F=Fp();
     if(!sliding){
-      if(F>cs){sliding=true;slid=true;}
-      else{v=0;aNow=0;fNow=F;return;}
+      if(F>cs){sliding=true;slid=true;if(F<=cs+TOPX)topHit=true;}
+      else{v=0;aNow=0;fNow=F;if(F>=Math.max(cs-TOPX,cs/2))topHit=true;return;}
     }
     var a=(F-ck)/M();
     var v1=v+a*dt;
@@ -17176,8 +17202,9 @@ function simStaticFriction(canvas){
     xt+=(vt+vt1)/2*dt; vt=vt1;
     var lim=(BED-CR)/2;
     if(stick){
-      if(Math.abs(Ae)<=cs+1e-12){ac=Ae;vc=vt;fNow=M()*Ae;wall=0;slipT=0;slipFwdT=0;return;}
-      stick=false;
+      if(Math.abs(Ae)<=cs+1e-12){ac=Ae;vc=vt;fNow=M()*Ae;wall=0;slipT=0;slipFwdT=0;
+        if(Ae>0&&vt>0.2&&Ae>=cs-EDGEX)edgeHit=true;return;}
+      stick=false;if(Ae>0&&Ae<=cs+EDGEX)edgeHit=true;
     }
     var u=vc-vt;                           // the crate's speed relative to the bed
     if(wall){                             // against the tailgate (−1) or the cab (+1), at rest on the bed
@@ -17281,7 +17308,7 @@ function simStaticFriction(canvas){
       graph(F,fv,80,cs,ck,'F (N)',sliding);
       if(sliding)model('הארגז מחליק: החיכוך קינטי וקבוע, '+kit.m('fₖ = μₖN = '+(KMU*mu()).toFixed(2)+' × '+n.toFixed(1)+' = '+ck.toFixed(1)+' N')+', ולכן '+kit.m('a = (F − fₖ)/m = ('+F.toFixed(1)+' − '+ck.toFixed(1)+')/'+m.toFixed(1)+' = '+aNow.toFixed(2)+' m/s²'));
       else model('הארגז במנוחה, ולכן החיכוך הסטטי שווה לדחיפה: '+kit.m('fₛ = F = '+F.toFixed(1)+' N ≤ μₛN = '+mu().toFixed(2)+' × '+n.toFixed(1)+' = '+cs.toFixed(1)+' N'));
-      kit.check({scene:'push',sliding:sliding,F:F,fsmax:cs,steady:zeroSince>=0&&t-zeroSince>1});
+      kit.check({scene:'push',sliding:sliding,F:F,fsmax:cs,top:topHit,steady:zeroSince>=0&&t-zeroSince>1});
     } else {
       var PPM=Math.min(WIDE?80:64,(SW*0.62)/BED), tx=SW*0.48, ry=FY+26;
       // road, scrolling: the camera rides with the truck
@@ -17326,7 +17353,7 @@ function simStaticFriction(canvas){
       else if(Ae>0.02)model('החיכוך הסטטי הוא הכוח היחיד שמאיץ את הארגז — והוא מכוון קדימה, בכיוון התנועה: '+kit.m('fₛ = ma = '+m.toFixed(1)+' × '+_mbS(Ae,1)+' = '+(m*Ae).toFixed(1)+' N ≤ μₛmg = '+fsT.toFixed(1)+' N'));
       else if(Ae<-0.02)model('המשאית בולמת: החיכוך הסטטי מכוון אחורה, בכיוון התאוצה — והמשאית עדיין נוסעת קדימה: '+kit.m('fₛ = m|a| = '+(m*-Ae).toFixed(1)+' N ≤ μₛmg = '+fsT.toFixed(1)+' N'));
       else model('מהירות קבועה: הארגז אינו צריך כוח כדי לנוע איתה, ולכן '+kit.m('f = 0')+'. הארגז יחליק רק אם '+kit.m('|a| > μₛg = '+mg.toFixed(2)+' m/s²'));
-      kit.check({scene:'truck',stick:stick,wall:wall,vt:vt,A:Ae,mug:mg,slipFwd:slipFwdT});
+      kit.check({scene:'truck',stick:stick,wall:wall,vt:vt,A:Ae,mug:mg,edge:edgeHit,slipFwd:slipFwdT});
     }
     requestAnimationFrame(draw);
   }

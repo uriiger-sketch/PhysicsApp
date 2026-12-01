@@ -11,4 +11,15 @@ module.exports = [
       band: { open: 'a procedure: one tap on the banner, and the six balls land' } },
     // W = 1.62 m within 8 N of 98 N: 56 … 65 kg
     { steps: [['set', 'gf-m', 60]], band: { slider: 'gf-m', values: [56, 65] } }] },
+
+  { sim: 'forces2.static-friction', missions: [
+    // μₛN = 0.55 × 3 × 9.8 = 16.17 N: a push that holds from 14 N up, or one that breaks it loose up to 18.5 N
+    { steps: [['set', 'sft-F', 16]], band: { slider: 'sft-F', values: [14, 18.5] } },
+    // sliding; μₖN = 12.13 N: a slider let go of from 10 to 14 N settles on 12.0 N, and the speed holds for 1 s
+    { steps: [['set', 'sft-F', 22], ['wait', 0.4], ['set', 'sft-F', 12], ['until', () => document.getElementById('sim-canvas')._probe().steady > 1.05, 20]],
+      band: { slider: 'sft-F', values: [10, 14] } },
+    // μₛg = 5.39 m/s²: riding along from 5.0, or just slipping up to 5.7
+    { steps: [['click', 'sft-scene'], ['set', 'sft-a', 5.2], ['wait', 0.3]], band: { slider: 'sft-a', values: [5, 5.7] } },
+    { steps: [['click', 'sft-scene'], ['set', 'sft-a', 3], ['wait', 1.5], ['set', 'sft-a', -6], ['until', () => document.getElementById('sim-canvas')._probe().slipFwd > 0.45, 20]],
+      band: { open: 'a threshold: any braking harder than μₛg (5.4 … 6 m/s²) while the truck moves' } }] },
 ];
