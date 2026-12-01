@@ -14452,6 +14452,9 @@ function simFBD(canvas){
   if(resetBtn)resetBtn.addEventListener('click',()=>{
     OBJ.forEach(o=>{o.x=o.ox;o.y=o.oy;o.onScale=false;});
     activeObj=null; scaleTarget=0; scaleReading=0;
+    // "clear everything" clears the extra force too: its slider has 351
+    // positions, and nobody puts it back on 0.0 by hand
+    simSyncSlider('fbd-F',0,1);
   });
 
   function drawSpring(x1,y1,x2,y2,coils,cw,col,lw){
@@ -14483,9 +14486,9 @@ function simFBD(canvas){
     // a = (F − W)/m. (It used to be drawn at rest with ΣF = F − W > 0.) The
     // rise is shown over 70 px and then starts again.
     var liftedOff=!!activeObj&&Fextra>activeObj.m*g+1e-9;
-    if(liftedOff){var aUp=(Fextra-activeObj.m*g)/activeObj.m;liftV+=aUp*dt;lift+=liftV*dt;if(lift*40>70){lift=0;liftV=0;}}
+    if(liftedOff){var aUp=(Fextra-activeObj.m*g)/activeObj.m;lift+=liftV*dt+0.5*aUp*dt*dt;liftV+=aUp*dt;if(lift*40>70){lift=0;liftV=0;}}
     else{lift=0;liftV=0;}
-    scaleReading+=(scaleTarget-scaleReading)*Math.min(1,dt*5);
+    scaleReading+=(scaleTarget-scaleReading)*(1-Math.exp(-dt*5));
 
     simBg(ctx,W,H);
 
@@ -14630,17 +14633,22 @@ function simFBD(canvas){
   var lift=0, liftV=0;
   var kit=simKit(canvas,{missions:[
     {text:'תלו גוף על מד־הכוח, בלי כוח נוסף. מה המד מראה, ולמה?',
-     hint:'גררו את אחד הגופים אל הוו שמתחת למד.',
+     hint:'גררו את אחד הגופים אל הוו שמתחת למד. אם כבר שיניתם את הכוח הנוסף, ״↺ נקו הכול״ מאפס גם אותו.',
      why:'הגוף במנוחה, ולכן '+_skM('ΣF = 0')+': החוט מושך מעלה בדיוק כמו שכוח הכובד מושך מטה, '+_skM('T = W = mg')+'. המד מודד את T — הוא שווה למשקל רק כשאין על הגוף כוח נוסף והגוף אינו מאיץ.',
      done:function(s){return s.obj>0&&Math.abs(s.F)<0.01&&Math.abs(s.rd-s.T)<0.02;}},
-    {text:'גרמו למד להראות אפס בזמן שהגוף עדיין תלוי עליו, במנוחה.',
+    // The balance itself, F = W with the body at rest, is one position of the
+    // slider's 351 (a third of a pixel of a phone's track). The mission is
+    // the push that brings the scale to zero -- F = W or more -- and what
+    // the body does then.
+    {text:'דחפו את הגוף התלוי מעלה עד שהמד יראה אפס. האם הגוף עדיין במנוחה?',
      hint:'הכוח הנוסף F פועל מעלה. כמה צריך F כדי ש־'+_skM('T = W − F')+' יתאפס?',
-     why:'כש־'+_skM('F = W')+' היד נושאת את כל המשקל, והחוט אינו צריך למשוך: '+_skM('T = 0')+'. עוד קצת — '+_skM('F > W')+' — והגוף כבר מאיץ מעלה.',
-     done:function(s){return s.obj>0&&!s.lifted&&s.T<0.05&&s.F>0;}},
-    {text:'דחפו את הגוף מטה כך שהמד יראה פי '+_skM('1.5')+' ממשקלו.',
+     why:'כש־'+_skM('F = W')+' היד נושאת את כל המשקל, והחוט אינו צריך למשוך: '+_skM('T = 0')+', והגוף עדיין במנוחה. עוד קצת — '+_skM('F > W')+' — החוט רפוי, המד ממשיך להראות אפס, והגוף כבר מאיץ מעלה.',
+     done:function(s){return s.obj>0&&s.T<0.05&&s.F>0;}},
+    {text:'דחפו את הגוף מטה כך שהמד יראה פי '+_skM('1.5')+' ממשקלו (עד '+_skM('1 N')+').',
      hint:'דחיפה מטה היא F שלילי. מ־'+_skM('T = W − F')+', איזה F נותן '+_skM('T = 1.5W')+'?',
      why:_skM('T = W − F = 1.5W')+' כש־'+_skM('F = −0.5W')+': החוט צריך לאזן גם את המשקל וגם את הדחיפה. לכן קריאת מד־כוח אינה תמיד ״המשקל״.',
-     done:function(s){return s.obj>0&&s.F<0&&Math.abs(s.T-1.5*s.obj*9.8)<=0.02*s.obj*9.8;}}
+     // within 1 N of 1.5 W: 21 positions of the slider (it was 2 or 3 of the 351)
+     done:function(s){return s.obj>0&&s.F<0&&simNear(s.T,1.5*s.obj*9.8,1);}}
   ]});
   var model=_mkModel(kit);
   kit.predict({q:'ספר של '+_skM('1 kg')+' תלוי על מד־כוח. דוחפים אותו מלמטה בעדינות בכוח של '+_skM('4 N')+', והוא נשאר במנוחה. מה מראה המד?',

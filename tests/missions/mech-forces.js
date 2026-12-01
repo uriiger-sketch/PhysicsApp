@@ -7,6 +7,8 @@ const VB = 'const CX=Math.round(W/2-40),CY=176,U=40;';
 const VO = 'const CX=W*0.45,CY=490*0.54;';
 // vec-components on a phone: the origin, 36 px to a unit; the tip starts at (2.75, 1.75)
 const VC = 'const U=36,CX=W/2,CY=60+4*U+10;';
+// fbd on a phone: the book (1 kg) taken from its shelf to the hook under the scale
+const HANG = ['drag', 'W=>[[Math.max(32,W*0.09),400],[W*0.56-40,330],[W*0.56,300]]'];
 module.exports = [
   { sim: 'vectors.vec-intro', missions: [
     // A's tip taken round its own circle, 40° of it
@@ -34,4 +36,11 @@ module.exports = [
     { steps: [['click', 'vc-ref']], band: { open: 'a choice: the button that measures the angle from the y axis' } },
     // let go beside (2.5, 2.5), between whole points: within 9 px of the line Ax = Ay it settles on the line
     { steps: [['drag', 'W=>{' + VC + 'return [[CX+2.75*U,CY-1.75*U],[CX+2.5*U,CY-2.5*U]];}']], band: { drag: 0, r: 6 } }] },
+
+  { sim: 'forces.force-intro', missions: [
+    { steps: [HANG, ['wait', 1.6]], band: { open: 'a procedure: any body on the hook, the extra force at its 0' } },
+    // the book weighs 9.8 N: the scale reads zero from F = W up
+    { steps: [HANG, ['set', 'fbd-F', 12]], band: { slider: 'fbd-F', values: [9.8, 25] } },
+    // T = W − F within 1 N of 1.5 W = 14.7 N
+    { steps: [HANG, ['set', 'fbd-F', -4.9]], band: { slider: 'fbd-F', values: [-5.9, -3.9] } }] },
 ];
