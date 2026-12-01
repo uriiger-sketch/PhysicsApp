@@ -11438,7 +11438,7 @@ var SIM_PACE={
   // mechanics -- forces, Newton's laws
   'inertia':1,'newton2':1,'newton3':1,'incline':1,'tension':1,'atwood':1,
   // mechanics -- gravity, friction, the spring force, statics, motion in a plane
-  'gravity-force':0.25,'static-friction':1,'kinetic-friction':1,'friction-combined':1,'spring-force':1,'projectile':1,'circular':1,
+  'gravity-force':0.25,'static-friction':1,'kinetic-friction':0.5,'friction-combined':1,'spring-force':1,'projectile':1,'circular':1,
   // mechanics -- momentum, energy, oscillations, gravitation
   'momentum':1,'momentum-cons':1,'collision':1,'energy-kinetic':1,'energy-potential':1,'energy':1,'power':1,'shm-def':1,'spring':1,'pendulum':1,'orbit':1,'kepler':1,'grav-escape':1,
   // optics -- light, reflection, refraction, lenses
@@ -17493,11 +17493,15 @@ function simKineticFriction(canvas){
       simText(ctx,'d = '+dTheory.toFixed(1)+' m',stopX,FLOOR_Y-78,'#22d3ee',10,undefined,true);
     }
 
-    // Heat sparks while moving
+    // Heat sparks while moving: a new handful fifteen times a second of the
+    // slide's own clock. Thrown afresh every frame they flickered twice as
+    // fast on a 120 Hz screen, and did not slow down with the slide.
     if(running&&vel>0.1){
+      var sk=Math.floor(tClock*15)*4, rnd=function(k){var z=Math.sin(k*12.9898)*43758.5453;return z-Math.floor(z);};
       for(var pi=0;pi<4;pi++){
-        ctx.save(); ctx.fillStyle='rgba(251,191,36,'+( 0.3+Math.random()*0.5)+')';
-        ctx.beginPath(); ctx.arc(pos+(-25+Math.random()*50),FLOOR_Y-1+Math.random()*4,1+Math.random()*2,0,Math.PI*2); ctx.fill(); ctx.restore();
+        var r1=rnd(sk+pi+0.11), r2=rnd(sk+pi+0.37), r3=rnd(sk+pi+0.73);
+        ctx.save(); ctx.fillStyle='rgba(251,191,36,'+(0.3+r1*0.5)+')';
+        ctx.beginPath(); ctx.arc(pos+(-25+r2*50),FLOOR_Y-1+r3*4,1+r1*2,0,Math.PI*2); ctx.fill(); ctx.restore();
       }
     }
 

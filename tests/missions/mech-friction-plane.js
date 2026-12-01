@@ -22,4 +22,14 @@ module.exports = [
     { steps: [['click', 'sft-scene'], ['set', 'sft-a', 5.2], ['wait', 0.3]], band: { slider: 'sft-a', values: [5, 5.7] } },
     { steps: [['click', 'sft-scene'], ['set', 'sft-a', 3], ['wait', 1.5], ['set', 'sft-a', -6], ['until', () => document.getElementById('sim-canvas')._probe().slipFwd > 0.45, 20]],
       band: { open: 'a threshold: any braking harder than μₛg (5.4 … 6 m/s²) while the truck moves' } }] },
+
+  { sim: 'forces2.kinetic-friction', missions: [
+    // 6 m/s, then 12 m/s on the same floor: 4.8 m and 19.3 m
+    { steps: [['set', 'kf-v0', 6], ['click', 'kf-launch'], ['until', () => document.getElementById('sim-canvas')._probe().runs === 1, 20],
+        ['set', 'kf-v0', 12], ['click', 'kf-launch'], ['until', () => document.getElementById('sim-canvas')._probe().runs === 2, 20]],
+      band: { open: 'a comparison: any speed and its double, in either order (a slider of 19 positions, nine such pairs)' } },
+    // 5 kg, then 10 kg or more, at the same 4 m/s
+    { steps: [['set', 'kf-v0', 4], ['click', 'kf-launch'], ['until', () => document.getElementById('sim-canvas')._probe().runs === 1, 20],
+        ['set', 'kf-mass', 10], ['click', 'kf-launch'], ['until', () => document.getElementById('sim-canvas')._probe().runs === 2, 20]],
+      band: { slider: 'kf-mass', values: [10, 15] } }] },
 ];
