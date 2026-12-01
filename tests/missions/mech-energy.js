@@ -19,4 +19,12 @@ module.exports = [
       band: { slider: 'pw-P', values: [960, 1040] } },
     // v = P/mg = P/1470 for the 150 kg crate: 0.95 m/s at 1400 W, 1.05 m/s at 1540 W
     { steps: [['set', 'pw-m', 150], ['set', 'pw-P', 1480], ['click', 'pw-go'], ['until', P + '.fin', 16]], band: { slider: 'pw-P', values: [1400, 1540] } }] },
+
+  { sim: 'gravitation.grav-law', missions: [
+    { steps: [['set', 'gf-r', 2], ['wait', 0.8]],
+      band: { slider: 'gf-r', values: [2, 2], exact: 'a quarter of the weight is r = 2R: at 1.75R it is a third, at 2.25R a fifth' } },
+    // g = 9.8/r²: 1.09 m/s² at 3R, 0.93 m/s² at 3.25R
+    { steps: [['set', 'gf-r', 3], ['wait', 0.8]], band: { slider: 'gf-r', values: [3, 3.25] } },
+    // ten times the mass, at one distance: from 5 kg to anything from 50 kg up
+    { steps: [['set', 'gf-m', 5], ['set', 'gf-m', 50], ['wait', 0.2]], band: { slider: 'gf-m', values: [50, 100] } }] },
 ];

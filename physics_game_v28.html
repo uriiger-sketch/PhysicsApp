@@ -14986,7 +14986,7 @@ function simGravField(canvas){
      hint:'הכוח קטן עם ריבוע המרחק מהמרכז. פי כמה צריך המרחק לגדול כדי שהכוח יקטן פי 4?',
      why:_skM('F ∝ 1/r²')+': במרחק '+_skM('r = 2R')+' הכוח קטן פי '+_skM('2² = 4')+'. זה גובה של רדיוס שלם של כדור הארץ, '+_skM('6370 km')+', מעל פני השטח.',
      done:function(q){return q.quarter;}},
-    {text:'מצאו את המרחק שבו תאוצת הכובד היא '+_skM('1 m/s²'),
+    {text:'מצאו את המרחק שבו תאוצת הכובד היא '+_skM('1 m/s²')+' (עד '+_skM('0.1 m/s²')+')',
      hint:'על פני השטח g = 9.8 m/s². פי כמה צריך g לקטון, ומה זה אומר על r?',
      why:_skM('g = 9.8/(r/R)²')+', ולכן '+_skM('g = 1 m/s²')+' כאשר '+_skM('r/R = √9.8 ≈ 3.13')+' — מרחק של כ־'+_skM('20,000 km')+' מהמרכז.',
      done:function(q){return q.g1;}},
@@ -14999,12 +14999,19 @@ function simGravField(canvas){
     opts:['חצי','רבע','אפס — בחלל אין כבידה'],correct:1,
     why:'המרחק נמדד מהמרכז: בגובה R מעל פני השטח '+_skM('r = 2R')+', והכוח קטן פי '+_skM('2² = 4')+'.'},function(){});
   canvas._probe=function(){return {r:r,m:m,g:GS/(r*r),flags:flags};};
-  var NAR=W<520;
-  function draw(){
+  var NAR=W<520, clk={t:0}, hold={q:0,g:0};
+  function draw(ts){
     if(_simStop[id])return;
+    var dt=simTick(clk,ts);
     var g=GS/(r*r), Wt=m*g;
-    if(Math.abs(r-2)<=0.03)flags.quarter=true;
-    if(Math.abs(g-1)<=0.03)flags.g1=true;
+    // A distance found is a distance stopped at: half a second there, so a
+    // slider swept from end to end finds nothing on its way. The slider steps
+    // by a quarter of a radius (it had 181 positions on a track of 168 px): a
+    // quarter of the weight is r = 2R and no other position (a third at
+    // 1.75R, a fifth at 2.25R); g = 1 m/s² within 0.1 is 3R and 3.25R.
+    hold.q=simNear(r,2,0.03)?hold.q+dt:0;hold.g=simNear(g,1,0.1)?hold.g+dt:0;
+    if(hold.q>=0.5)flags.quarter=true;
+    if(hold.g>=0.5)flags.g1=true;
     if(seen.mx/seen.mn>=10-1e-9)flags.mass10=true;
     simBg(ctx,W,H);
     // the scene: the Earth on the left, the body at r
@@ -41287,7 +41294,7 @@ function buildSim(sim){
   else if(sim.type==='momentum-cons')extra=C(rng('mc-m1',1,8,3,0.5,'m₁',' kg','_fmtKg1')+rng('mc-m2',1,8,1.5,0.5,'m₂',' kg','_fmtKg1')+rng('mc-v1',-8,8,6,1,'v₁',' m/s','_fmtMs1')+rng('mc-v2',-8,8,-2,1,'v₂',' m/s','_fmtMs1')+rng('mc-E',2,40,12,1,'אנרגיית הקפיץ',' J')+btn('mc-run','💥 שחררו את הקפיץ','btn-primary')+btn('mc-mode','🧲 הצמדה','btn-secondary')+btn('mc-air','💨 אוויר: מופעל','btn-secondary'));
   else if(sim.type==='collision')extra=C(rng('col-e',0,1,1,0.05,'מקדם התקומה e — מ־0 (נצמדות) עד 1 (אלסטית)')+rng('col-m1',1,8,3,0.5,'m₁',' kg')+rng('col-m2',1,8,2,0.5,'m₂',' kg')+rng('col-v1',-8,8,4,0.5,'v₁ התחלתית',' m/s')+rng('col-v2',-8,8,-2,0.5,'v₂ התחלתית',' m/s')+btn('col-run','▶ הפעילו','btn-primary')+btn('col-reset','↺ איפוס','btn-secondary'));
   else if(sim.type==='energy-kinetic')extra=C(rng('ek-F',2,50,10,1,'כוח F',' N')+rng('ek-m',0.5,10,2,0.5,'מסה m',' kg')+rng('ek-v0',0,5,0,0.5,'מהירות התחלתית v₀',' m/s')+rng('ek-d',1,5,4,0.5,'מרחק הדחיפה d',' m')+btn('ek-launch','▶ הפעילו!','btn-primary')+btn('ek-reset','↺ איפוס','btn-secondary'));
-  else if(sim.type==='grav-field')extra=C(rng('gf-r',1,10,1,0.05,'המרחק מהמרכז r',' R')+rng('gf-m',1,100,10,1,'מסת הגוף m',' kg'));
+  else if(sim.type==='grav-field')extra=C(rng('gf-r',1,10,1,0.25,'המרחק מהמרכז r',' R')+rng('gf-m',1,100,10,1,'מסת הגוף m',' kg'));
   else if(sim.type==='orbit')extra=C(rng('ob-r',6.6,46,6.8,0.2,'רדיוס המסלול r',' ×10³ km')+rng('ob-m',100,5000,500,100,'מסת הלוויין m',' kg'));
   else if(sim.type==='kepler')extra=C(rng('kp-a',0.4,5,1,0.1,'חצי־הציר הגדול a',' AU')+rng('kp-e',0,0.8,0.3,0.05,'אקסצנטריות e'));
   else if(sim.type==='grav-escape')extra=C(rng('ge-v',0.5,13,6,0.1,'מהירות השיגור v₀',' km/s')+btn('ge-go','🚀 שגרו')+btn('ge-reset','↺ איפוס','btn-secondary'));
