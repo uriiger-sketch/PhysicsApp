@@ -44,6 +44,8 @@ const EXPECT = {
   const p = await b.newPage({ viewport: { width: 1000, height: 1000 } });
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(F); await p.waitForTimeout(900);
+  // the physics is checked on the sims' own clock, at 1×: the pace each sim opens at has its own test (check_pace.js)
+  await p.evaluate(() => { for (const k in SIM_PACE) SIM_PACE[k] = 1; });
   await p.evaluate(() => { if (window.closeOnboarding) closeOnboarding(); window.showSimTooltip = function () {};
     const P = CanvasRenderingContext2D.prototype, o = P.fillText; window.__txt = [];
     P.fillText = function (s, ...r) { if (this.canvas.id === 'sim-canvas') window.__txt.push(String(s).replace(/[⁦-⁩]/g, '')); return o.call(this, s, ...r); }; });

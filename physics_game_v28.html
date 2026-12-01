@@ -549,6 +549,10 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
 .range-wrap label{color:var(--muted);font-size:.8rem;white-space:nowrap;}
 .range-wrap span{color:var(--accent2);font-family:'Courier New',monospace;font-size:.85rem;min-width:38px;}
 input[type=range]{accent-color:var(--accent);cursor:pointer;}
+/* a slider as long as its row allows: at the browser's own 129 px a slider of
+   a hundred positions gave the mouse hardly a pixel for each (a phone's rows,
+   below, already stretch theirs across the screen) */
+.range-wrap input[type=range]{width:200px;max-width:100%;}
 
 /* BUTTONS */
 .btn{padding:8px 18px;border:none;border-radius:8px;cursor:pointer;font-family:'AppSym','Heebo',sans-serif;font-weight:700;font-size:.85rem;transition:all .18s;}
@@ -1198,7 +1202,8 @@ html{scroll-padding-top:72px;}
 .sim-bar{display:none;}
 /* the description is read once: the tip, while it shows, or the footer */
 .sim-tipped>.sim-foot>.sim-desc{display:none;}
-html.sim-dock .sim-bar{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 8px;
+/* on a desktop the bar is there for the speed buttons alone (sim-bar-on) */
+html.sim-dock .sim-bar,.sim-bar.sim-bar-on{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 8px;
   background:var(--panel2);border-top:1px solid var(--border);font-size:.8rem;}
 html.sim-dock .sim-bar .sim-hint{flex:1 1 auto;min-width:0;display:block;background:none;border:0;padding:0;
   text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -2247,7 +2252,24 @@ function fBox(latexStr, name, params){
 // ─────────────────────────────────────────────
 // Animation widget — canvas + Start/Stop/Reset
 // ─────────────────────────────────────────────
-const _anim = {};   // id → {t, paused, fn, raf}
+const _anim = {};   // id → {t, paused, fn, raf, k}
+
+// ── The pace an animation opens at ──────────────────────────────────────────
+// An animation is there to be read: who pulls whom, which arrow grows, what
+// the number does meanwhile. One that crosses its canvas in a second or two
+// is over before that. Each opens at the pace at which it can be followed --
+// 1 as it was written, ½ or ¼ in slow motion -- and the 🐢 button beside
+// "pause" shows the pace and steps through the three. The rule
+// (tests/check_pace.js keeps it): at its opening pace nothing in an animation
+// moves faster than about a quarter of the canvas's width a second. An
+// animation is a function of its own time, so only that time runs slower:
+// every number it shows stays in its own seconds.
+var ANIM_PACE={
+};
+var _ANIM_SP=[[1,'1×','מהירות רגילה'],[0.5,'½×','חצי מהירות'],[0.25,'¼×','רבע מהירות']];
+function animPace(id){var k=ANIM_PACE[id];return (k===0.5||k===0.25)?k:1;}
+function _animSpTx(k){var r=_ANIM_SP.filter(function(x){return x[0]===k;})[0]||_ANIM_SP[0];
+  return {html:'<span aria-hidden="true">🐢 </span><span dir="ltr">'+r[1]+'</span>',name:r[2]};}
 
 function animCanvas(id, h, label){
   if(h===undefined)h=140; if(label===undefined)label='';
@@ -2257,6 +2279,7 @@ function animCanvas(id, h, label){
     <div class="anim-ctrl">
       <button id="abtn_${id}" onclick="animToggle('${id}')">⏸ עצרו</button>
       <button onclick="animReset('${id}')">↺ מההתחלה</button>
+      <button id="aspd_${id}" class="ac-spd" onclick="animSpeed('${id}')" aria-label="${_animSpTx(animPace(id)).name}" title="מהירות ההדגמה">${_animSpTx(animPace(id)).html}</button>
       <span class="ac-lbl" title="גררו על התמונה כדי לדפדף בזמן, הקישו כדי לעצור">${label ? label + ' · ' : ''}↔ גררו</span>
     </div>
   </div>`;
@@ -2312,7 +2335,7 @@ function _reducedMotion(){try{return !!(window.matchMedia&&matchMedia('(prefers-
 
 function runAnim(id, fn){
   if(_anim[id]) cancelAnimationFrame(_anim[id].raf);
-  const s = {id, t:0, paused:false, fn, raf:null, prev:null, visible:true};
+  const s = {id, t:0, paused:false, fn, raf:null, prev:null, visible:true, k:animPace(id)};
   _anim[id] = s;
   const cv = document.getElementById(id);
   if(!cv) return;
@@ -2382,7 +2405,7 @@ function runAnim(id, fn){
     // out of view: stop asking for frames; the observer restarts the loop
     if(!s.visible){ s.raf = null; s.prev = null; return; }
     if(!s.paused){
-      if(s.prev !== null){ const dt = Math.min((ts - s.prev)/1000, .05); s.t += dt; }
+      if(s.prev !== null){ const dt = Math.min((ts - s.prev)/1000, .05); s.t += dt * s.k; }
       s.prev = ts;
       // Pass CSS pixel dimensions (W, H) so draw fns use CSS coords, not raw pixels
       fn(cv, animCtx, s.W, s.H, s.t);
@@ -2409,6 +2432,13 @@ window.animToggle = function(id){
   s.prev = null;
   const btn = document.getElementById('abtn_' + id);
   if(btn) btn.textContent = s.paused ? '▶ הפעילו' : '⏸ עצרו';
+};
+// 1× → ½× → ¼× → 1×: the pace of this animation, kept through pause and reset
+window.animSpeed = function(id){
+  const s = _anim[id]; if(!s) return;
+  s.k = s.k === 1 ? 0.5 : s.k === 0.5 ? 0.25 : 1;
+  const btn = document.getElementById('aspd_' + id), tx = _animSpTx(s.k);
+  if(btn){ btn.innerHTML = tx.html; btn.setAttribute('aria-label', tx.name); }
 };
 window.animReset = function(id){
   const s = _anim[id]; if(!s) return;
@@ -11388,14 +11418,57 @@ function simSpeed(k){
   _clkSet(k);
   [].forEach.call(document.querySelectorAll('#app .sim-sp'),function(b){b.setAttribute('aria-pressed',String(+b.dataset.k===k));});
 }
+// ── The pace a simulation opens at ──────────────────────────────────────────
+// What a body does in a second or two -- a throw, a collision, one swing of a
+// spring -- is over before it can be watched, let alone compared with the
+// numbers beside it. So every sim that moves by itself opens at the pace at
+// which its own event can be followed: 1 as its clock was written, ½ or ¼ in
+// slow motion. The rule, sim by sim (tests/check_pace.js keeps it): at its
+// default settings a one-off event (a flight, a slide, a collision) takes
+// about 4 s or more on the screen, one period of an oscillation or an orbit
+// about 2.5 s or more, and nothing crosses the canvas in under 4 s. The
+// buttons under the canvas show the pace and change it, on every screen; the
+// sim's clock, and every number it shows, stay in the sim's own seconds.
+// A sim listed here shows the buttons from the start (the others get them
+// once they are seen to move, _simWatch); a sim whose time is the learner's
+// own hand is in SIM_OWN_TIME instead and is never slowed.
+var SIM_PACE={
+  // mechanics -- kinematics
+  'const-velocity':1,'avg-instant':1,'acceleration':0.5,'freefall':0.5,
+  // mechanics -- forces, Newton's laws
+  'inertia':1,'newton2':1,'newton3':1,'incline':1,'tension':1,'atwood':1,
+  // mechanics -- gravity, friction, the spring force, statics, motion in a plane
+  'gravity-force':1,'static-friction':1,'kinetic-friction':1,'friction-combined':1,'spring-force':1,'projectile':1,'circular':1,
+  // mechanics -- momentum, energy, oscillations, gravitation
+  'momentum':1,'momentum-cons':1,'collision':1,'energy-kinetic':1,'energy-potential':1,'energy':1,'power':1,'shm-def':1,'spring':1,'pendulum':1,'orbit':1,'kepler':1,'grav-escape':1,
+  // optics -- light, reflection, refraction, lenses
+  'opt-em-wave':1,
+  // optics -- waves, modern physics, quanta
+  'opt-doppler':1,
+  // electrostatics
+  'elc-field':1,
+  // circuits
+  'dc-current':1,
+  // magnetism -- fields and forces
+  'mag-lorentz':1,
+  // magnetism -- induction
+  'mag-faraday':1
+};
+function simPace(type){var k=SIM_PACE[type];return (k===0.5||k===0.25)?k:1;}
 // The speed buttons appear once the canvas moves by itself -- a picture that
 // changes while nobody touches the sim: a launch, a wave, a current. A still
 // picture (vectors, a field map, a balance) never shows them, nor does a sim
 // whose time is the learner's own hand (position-time draws the hand's x(t)).
 var SIM_OWN_TIME={'position-time':1};
+function _simSpeedShow(sp){
+  if(!sp||!sp.hidden)return;
+  sp.hidden=false;
+  // on a desktop the bar under the canvas is there only for these buttons
+  if(sp.parentNode&&sp.parentNode.classList)sp.parentNode.classList.add('sim-bar-on');
+}
 function _simWatch(id,cv,host,g,type){
   var sp=host&&host.querySelector('.sim-speed');
-  if(!sp||!sp.hidden||SIM_OWN_TIME[type]||!_dock.mode)return;
+  if(!sp||!sp.hidden||SIM_OWN_TIME[type])return;
   // the learner's own hand on the picture or on a slider: what changes then
   // follows the hand. A button's press is not counted -- what it starts (a
   // launch, a release) is the motion to slow down.
@@ -11419,7 +11492,7 @@ function _simWatch(id,cv,host,g,type){
     if(prev&&performance.now()-(host._simInT||0)>300){
       var s=0;for(var i=0;i<d.length;i+=4)s+=Math.abs(d[i]-prev[i])+Math.abs(d[i+1]-prev[i+1])+Math.abs(d[i+2]-prev[i+2]);
       hits=s>450?hits+1:0;
-      if(hits>=2){sp.hidden=false;return;}
+      if(hits>=2){_simSpeedShow(sp);return;}
     }else hits=0;
     prev=d;setTimeout(tick,250);
   })();
@@ -11494,6 +11567,21 @@ function simHandle(ctx,x,y,col,r){
   ctx.beginPath();ctx.arc(x,y,3.2,0,6.2832);ctx.fill();
   ctx.restore();
 }
+// The seconds since this loop's last frame, from the frame's own timestamp:
+//   var clk={t:0}; function draw(ts){var dt=simTick(clk,ts); phase+=RATE*dt; …}
+// A loop that added a fixed amount each frame ran twice as fast on a 120 Hz
+// screen as on a 60 Hz one, and jumped when the slow-motion clock dropped its
+// frames; one that steps by dt runs at one pace everywhere and slows down
+// smoothly. 0 on the first frame and on a call made by hand (a redraw from
+// an event, no timestamp); a tab that slept does not jump (50 ms at most).
+function simTick(clk,ts){
+  if(typeof ts!=='number'||!isFinite(ts))return 0;
+  var d=clk.t?Math.min(0.05,Math.max(0,(ts-clk.t)/1000)):0;clk.t=ts;return d;
+}
+// A mission asks for a value, and the hand on a slider or on the canvas lands
+// near it, not on it: within tol of the target counts (a hair more, so that a
+// value exactly tol away is in whatever the floating point says).
+function simNear(x,target,tol){return Math.abs(x-target)<=tol*(1+1e-9)+1e-12;}
 function simSyncSlider(id,val,dec){
   var el=document.getElementById('inp-'+id);if(!el)return;
   var lo=parseFloat(el.min),hi=parseFloat(el.max);
@@ -12045,7 +12133,7 @@ function initSim(id,type,keep){
   stopSim(id);
   let canvas=document.getElementById(id);
   if(!canvas)return;
-  var host=canvas.closest&&canvas.closest('.sim-container'),replay=null;
+  var host=canvas.closest&&canvas.closest('.sim-container'),replay=null,first=!canvas._simBooted;
   if(canvas._simBooted){
     if(keep&&host&&host._simClicks&&host._simClicks.length<300)replay=host._simClicks.slice();
     canvas=_simFresh(canvas,host);
@@ -12207,6 +12295,9 @@ function initSim(id,type,keep){
       try{replay.forEach(function(bid){var b=document.getElementById(bid);if(b&&host.contains(b))b.click();});}
       finally{host._simReplay=false;host._simClicks=replay;}
     }
+    // the pace this sim opens at; a restart, or a phone turned, keeps the
+    // pace the learner has chosen since
+    if(first)simSpeed(simPace(type));
     _simWatch(id,canvas,host,_g,type);
     // fitted again once the sim has drawn its first frame: its model line
     // is on the page only then, and the fit needs its height
@@ -12470,7 +12561,10 @@ function simPositionTime(canvas){
     // what the missions read, from the recorded graph: the last stretch of it
     var xNow=getXm(), win=function(T){var o=[],tl=hist.length?hist[hist.length-1].t:0;for(var i=hist.length-1;i>=0&&hist[i].t>=tl-T;i--)o.push(hist[i].x);return {xs:o,span:hist.length?tl-(hist[Math.max(0,hist.length-o.length)].t):0};};
     var w2=win(2), w5=win(0.5), mn2=Math.min.apply(null,w2.xs.length?w2.xs:[0]), mx2=Math.max.apply(null,w2.xs.length?w2.xs:[0]);
-    var flat=recording&&w2.span>=1.9&&mx2-mn2<0.05;
+    // "flat": within 0.3 m for 2 s -- three pixels of the graph's height. A
+    // finger holding the ball still wobbles by a pixel (0.08 m on a phone):
+    // at 0.05 m only a ball let go of could draw the flat stretch
+    var flat=recording&&w2.span>=1.9&&mx2-mn2<0.3;
     var negUp=recording&&w5.span>=0.45&&w5.xs.length>2&&Math.max.apply(null,w5.xs)<-1&&w5.xs[0]-w5.xs[w5.xs.length-1]>0.5;
     if(recording)model(_skM('s = '+sPath.toFixed(2)+' m')+' (דרך) · '+_skM('Δx = x − x₀ = '+_mkN(xNow,2)+' − ('+_mkN(xStart,2)+') = '+_mkS(xNow-xStart,2)+' m')+' (העתק)');
     else model(_skM('x = '+_mkS(xNow,2)+' m')+' — המיקום נמדד מהראשית; גררו את הכדור');
@@ -12624,10 +12718,11 @@ function simConstVelocity(canvas){
      hint:'מה צריך להיות הסימן של השיפוע — כלומר של v?',
      why:'קו יורד פירושו '+_skM('v < 0')+': הכדור נע שמאלה על אותו ציר אחד — הוא לא ״יורד במדרון״. הגרף אינו תמונה של המסלול.',
      done:function(s){return s.v<0&&s.t>1;}},
-    {text:'גרמו לקו לחצות את ציר הזמן ('+_skM('x = 0')+') ב־'+_skM('t = 4 s')+' בדיוק.',
+    {text:'גרמו לקו לחצות את ציר הזמן ('+_skM('x = 0')+') ב־'+_skM('t = 4 s')+' (עד '+_skM('0.5 s')+').',
      hint:'מ־'+_skM('x₀ + v·t = 0')+' ב־'+_skM('t = 4 s')+': בחרו '+_skM('x₀')+' ו־'+_skM('v')+' בסימנים מנוגדים.',
      why:_skM('0 = x₀ + v·4')+', ולכן '+_skM('v = −x₀/4')+' — למשל '+_skM('x₀ = −8 m')+' ו־'+_skM('v = +2 m/s')+'. חיתוך הקו עם ציר הזמן הוא הרגע שבו הגוף עובר בראשית.',
-     done:function(s){return Math.abs(s.v)>0.01&&Math.abs(s.x0+4*s.v)<1e-6&&s.t>=4;}},
+     // the crossing is at −x₀/v: within half a second of 4 s, once the line has got there
+     done:function(s){if(Math.abs(s.v)<0.01)return false;var tc=-s.x0/s.v;return simNear(tc,4,0.5)&&s.t>=tc;}},
     {text:'גרמו לקו להיות אופקי.',
      hint:'השיפוע של x(t) הוא המהירות.',
      why:'שיפוע אפס פירושו '+_skM('v = 0')+': הכדור עומד ב־'+_skM('x₀')+', ו־x אינו משתנה עם הזמן.',
@@ -12800,15 +12895,18 @@ function simAvgInstant(canvas){
      hint:'גררו את הנקודה הצהובה שמאלה, אל הירוקה.',
      why:'ככל ש־'+_skM('Δt')+' קטן, '+_skM('v̄')+' מתקרבת ל־'+_skM('v(t₀)')+': המהירות הרגעית היא הגבול של המהירויות הממוצעות — שיפוע המשיק.',
      done:function(s){return s.own&&s.dt<0.05;}},
-    {text:'עם '+_skM('k = 1.5')+', מצאו את הרגע שבו המהירות הרגעית היא '+_skM('6 m/s')+'.',
+    {text:'עם '+_skM('k = 1.5')+', מצאו את הרגע שבו המהירות הרגעית היא '+_skM('6 m/s')+' (עד '+_skM('0.5 m/s')+').',
      hint:_skM('v = 2k·t')+'. גררו את P₀ לאורך הגרף.',
      why:_skM('6 = 2×1.5×t₀')+', ולכן '+_skM('t₀ = 2 s')+'. ככל שהזמן עובר המשיק נעשה תלול יותר — הגוף מאיץ.',
-     // within 0.1 m/s (t₀ within 0.03 s): the old 0.05 m/s was ±1 px of finger on a phone
-     done:function(s){return Math.abs(s.k-1.5)<1e-6&&Math.abs(s.vi-6)<0.1;}},
-    {text:'כמו בבעיית הסעיף: עם '+_skM('k = 1')+', קראו את '+_skM('v̄')+' בין '+_skM('t₀ = 1 s')+' ל־'+_skM('t₁ = 2 s')+'.',
+     // within 0.5 m/s -- t₀ within 0.17 s, seven pixels of a phone's screen on
+     // each side (0.1 m/s was hardly one and a half)
+     done:function(s){return simNear(s.k,1.5,1e-6)&&simNear(s.vi,6,0.5);}},
+    {text:'כמו בבעיית הסעיף: עם '+_skM('k = 1')+', קראו את '+_skM('v̄')+' בין '+_skM('t₀ = 1 s')+' ל־'+_skM('t₁ = 2 s')+' (כל נקודה עד '+_skM('0.15 s')+').',
      hint:'שנו את k במחוון, וגררו את P₀ ל־'+_skM('1 s')+' ואת P₁ ל־'+_skM('2 s')+'.',
      why:_skM('v̄ = (x(2) − x(1))/(2 − 1) = (4 − 1)/1 = 3 m/s')+', אבל '+_skM('v(1) = 2 m/s')+': המיתר תלול מהמשיק בתחילתו, כי הגוף מאיץ.',
-     done:function(s){return Math.abs(s.k-1)<1e-6&&Math.abs(s.t0-1)<0.04&&Math.abs(s.t1-2)<0.04;}}
+     // each point within 0.15 s, six pixels of a phone's screen (0.04 s was
+     // a pixel and a half, for each of the two points)
+     done:function(s){return simNear(s.k,1,1e-6)&&simNear(s.t0,1,0.15)&&simNear(s.t1,2,0.15);}}
   ]});
   var model=_mkModel(kit);
   kit.predict({q:'מקטינים את Δt לאפס. מה קורה למהירות הממוצעת של המיתר?',
@@ -13007,10 +13105,12 @@ function simAcceleration(canvas){
      hint:'תנו לו '+_skM('v₀')+' חיובית ותאוצה שלילית (או להפך), וצפו בגרף v(t) חוצה את ציר הזמן.',
      why:'ברגע ההיפוך '+_skM('v = 0')+', אבל המהירות ממשיכה להשתנות באותו קצב: השיפוע של v(t) — התאוצה — אינו משתנה כשהקו חוצה את האפס. כך גם בשיא של זריקה.',
      done:function(s){return s.turned;}},
-    {text:'ממנוחה, הגיעו ל־'+_skM('x = +10 m')+' בתוך '+_skM('2 s')+' בדיוק (עד '+_skM('0.05 s')+').',
+    {text:'ממנוחה, הגיעו ל־'+_skM('x = +10 m')+' בתוך '+_skM('2 s')+' (עד '+_skM('0.1 s')+').',
      hint:'ממנוחה '+_skM('x = ½at²')+'. איזו '+_skM('a')+' נותנת '+_skM('10 m')+' ב־'+_skM('2 s')+'?',
      why:'מ־'+_skM('10 = ½·a·2²')+' יוצא '+_skM('a = 5 m/s²')+'. וזה גם השטח שמתחת לגרף v(t): משולש שבסיסו '+_skM('2 s')+' וגובהו '+_skM('10 m/s')+' — '+_skM('½·2·10 = 10 m')+'.',
-     done:function(s){return s.end&&s.end.v0===0&&s.end.x>0&&Math.abs(s.end.t-2)<=0.05;}}
+     // 0.11 s: a = 4.5, 5 and 5.5 m/s² all do it (2.11, 2.00 and 1.91 s) -- at
+     // 0.05 s it was one position of the slider's forty-one
+     done:function(s){return s.end&&s.end.v0===0&&s.end.x>0&&simNear(s.end.t,2,0.11);}}
   ]});
   var model=_mkModel(kit);
   kit.predict({q:'מכונית נעה בכיוון השלילי של הציר, ותאוצתה שלילית. מה קורה לגודל מהירותה?',
@@ -13075,9 +13175,10 @@ function simFreefall(canvas){
   function inGraph(p){return !!fl&&p.x>=GX-10&&p.x<=GX+GW+8&&p.y>=VT.y-8&&p.y<=AT.y+AT.h+16;}
   function setT(tt,snap){
     tt=Math.max(0,Math.min(fl.T,tt));
-    // a finger within 8 px of the top or of the landing is put exactly there
-    if(snap&&Math.abs(tt-fl.up)/fl.T*GW<8)tt=fl.up;
-    if(snap&&Math.abs(tt-fl.T)/fl.T*GW<8)tt=fl.T;
+    // a finger within 10 px of the top or of the landing is put exactly there
+    // (10 px of the canvas: 7 of the screen, on a phone that shows it smaller)
+    if(snap&&Math.abs(tt-fl.up)/fl.T*GW<10)tt=fl.up;
+    if(snap&&Math.abs(tt-fl.T)/fl.T*GW<10)tt=fl.T;
     fl.t=tt;scrubbed=true;
   }
   function scrubTo(px){setT((px-GX)/GW*fl.T,true);}
@@ -13112,10 +13213,11 @@ function simFreefall(canvas){
   if(pauseB)pauseB.addEventListener('click',function(){if(inAir()){paused=!paused;pauseLabel();}});
 
   var kit=simKit(canvas,{missions:[
-    {text:'זרקו את הכדור כך שיגיע לגובה מרבי של '+_skM('10 m')+' (בסטייה של עד '+_skM('0.3 m')+').',
+    {text:'זרקו את הכדור כך שיגיע לגובה מרבי של '+_skM('10 m')+' (בסטייה של עד '+_skM('0.5 m')+').',
      hint:'בשיא המהירות מתאפסת, ולכן '+_skM('h = v₀²/2g')+'. איזה '+_skM('v₀')+' נותן '+_skM('10 m')+'?',
      why:'מ־'+_skM('h = v₀²/2g')+' יוצא '+_skM('v₀ = √(2gh) = √(2·9.8·10) ≈ 14 m/s')+'. הגובה גדל כריבוע המהירות: פי 2 ב־v₀ — פי 4 בגובה.',
-     done:function(s){return s.top&&Math.abs(s.h-10)<=0.3;}},
+     // half a metre: with v₀ = 14 m/s, g from 9.4 to 10.2 m/s² (five positions of its slider)
+     done:function(s){return s.top&&simNear(s.h,10,0.5);}},
     {text:'זרקו, ואז גררו את סמן הזמן על הגרפים אל רגע השיא, שבו '+_skM('v = 0')+'. מהי התאוצה ברגע הזה?',
      hint:'לחצו על גרף המהירות וגררו לאורכו. כשהסמן קרוב לשיא הוא נצמד אליו.',
      why:'בשיא '+_skM('v = 0')+', אבל המהירות ממשיכה להשתנות — מחיובית לשלילית, '+_skM('9.8 m/s')+' בכל שנייה. לכן '+_skM('a = −g')+' גם שם: הקו של '+_skM('v(t)')+' חוצה את האפס בלי לשנות את שיפועו.',
@@ -41265,6 +41367,9 @@ function buildSim(sim){
   else if(sim.type==='elc-cap')extra=C(rng('elc-cV',1,24,12,1,'מתח V',' V')+rng('elc-cA',50,400,200,10,'שטח A',' cm²')+rng('elc-cd',1,10,4,0.5,'מרווח d',' mm')+btn('cap-diel','🧱 הכניסו דיאלקטרי κ=3','btn-secondary')+btn('cap-disc','✂️ נתקו מהסוללה (Q קבוע)','btn-secondary'));
   if(!extra&&typeof MAG_CTRL!=='undefined'&&MAG_CTRL[sim.type])extra=C(MAG_CTRL[sim.type]());
   const simDone=isCompleted(state.chapter,state.section,'sim');
+  // the speed buttons: there from the start, lit at the sim's own pace, for a
+  // sim that moves by itself (SIM_PACE)
+  const _paced=SIM_PACE.hasOwnProperty(sim.type)&&!SIM_OWN_TIME[sim.type], _pk=simPace(sim.type);
   // the description under the sim takes a line of its own when the two
   // buttons leave it less than 15em: at 360 px it was squeezed into a
   // 90 px column beside them, one or two words a line, in every sim. The two
@@ -41275,8 +41380,8 @@ function buildSim(sim){
   // hint, the simulation's speed (shown once something moves by itself) and
   // the pin that keeps the diagram at the top of the screen.
   return `<div class="sim-container">
-    <div class="sim-canvas-wrap"><canvas id="sim-canvas" height="280" role="img" aria-label="${String(sim.title||'סימולציה').replace(/"/g,'&quot;').replace(/<[^>]*>/g,'')}"></canvas><div class="sim-bar">
-      <div class="sim-speed" role="group" aria-label="מהירות הסימולציה" hidden><span class="sim-speed-ic" aria-hidden="true">🐢</span><button type="button" class="sim-sp" dir="ltr" data-k="1" aria-pressed="true" aria-label="מהירות רגילה">1×</button><button type="button" class="sim-sp" dir="ltr" data-k="0.5" aria-pressed="false" aria-label="חצי מהירות">½×</button><button type="button" class="sim-sp" dir="ltr" data-k="0.25" aria-pressed="false" aria-label="רבע מהירות">¼×</button></div>
+    <div class="sim-canvas-wrap"><canvas id="sim-canvas" height="280" role="img" aria-label="${String(sim.title||'סימולציה').replace(/"/g,'&quot;').replace(/<[^>]*>/g,'')}"></canvas><div class="sim-bar${_paced?' sim-bar-on':''}">
+      <div class="sim-speed" role="group" aria-label="מהירות הסימולציה"${_paced?'':' hidden'}><span class="sim-speed-ic" aria-hidden="true">🐢</span><button type="button" class="sim-sp" dir="ltr" data-k="1" aria-pressed="${_pk===1}" aria-label="מהירות רגילה">1×</button><button type="button" class="sim-sp" dir="ltr" data-k="0.5" aria-pressed="${_pk===0.5}" aria-label="חצי מהירות">½×</button><button type="button" class="sim-sp" dir="ltr" data-k="0.25" aria-pressed="${_pk===0.25}" aria-label="רבע מהירות">¼×</button></div>
       <button type="button" class="sim-pin" aria-pressed="true" aria-label="הצמדה" title="התרשים נשאר בראש המסך בזמן הגלילה"><span aria-hidden="true">📌</span><span class="sim-pin-tx"> הצמדה</span></button>
     </div></div>
     ${extra}

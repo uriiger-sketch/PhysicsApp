@@ -69,6 +69,8 @@ const EXPECT = {
   p.on('pageerror', x => errs.push(x.message));
   await p.goto(F);
   await p.waitForTimeout(700);
+  // the physics is checked on the sims' own clock, at 1×: the pace each sim opens at has its own test (check_pace.js)
+  await p.evaluate(() => { for (const k in SIM_PACE) SIM_PACE[k] = 1; });
   const content = await p.evaluate(() => {
     if (window.closeOnboarding) closeOnboarding();
     const out = {};

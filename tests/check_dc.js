@@ -15,6 +15,8 @@ const t=(name,cond,detail)=>(cond?ok:bad).push(name+(detail?' — '+detail:''));
   const p = await (await b.newContext({viewport:{width:900,height:1000}})).newPage();
   const errs=[]; p.on('pageerror',e=>errs.push(e.message));
   await p.goto(F); await p.waitForTimeout(1200);
+  // the physics is checked on the sims' own clock, at 1×: the pace each sim opens at has its own test (check_pace.js)
+  await p.evaluate(() => { for (const k in SIM_PACE) SIM_PACE[k] = 1; });
   await p.evaluate(()=>{if(window.closeOnboarding)closeOnboarding();
     window.showSimTooltip=function(){};});   // the first-visit hint card covers the lower canvas
   const go = async (ch,se)=>{ await p.evaluate(([c,x])=>{state.subject='circuits';state.chapter=c;state.section=x;state.tab='sim';render();},[ch,se]); await p.waitForTimeout(950); };

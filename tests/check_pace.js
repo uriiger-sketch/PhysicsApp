@@ -1,0 +1,271 @@
+// Pace: what moves by itself moves at a pace that can be followed, and at the
+// same pace on every screen.
+//
+//   node tests/check_pace.js                      everything
+//   node tests/check_pace.js anims | sims         one part
+//   node tests/check_pace.js mechanics            one subject (mechanics, optics,
+//                                                 electro, circuits, magnetism)
+//   node tests/check_pace.js planar.projectile …  the named sections
+//   REPORT=1 node tests/check_pace.js …           print every measurement
+//   APP_FILE=<edition.html> node tests/check_pace.js
+//
+// 1. Theory animations. Each is a function of its own time, so it is stepped
+//    here through 24 s of that time, a sixtieth of a second at a step, and
+//    everything it draws -- circles, boxes, the ends of lines, labels -- is
+//    followed from step to step. At the pace it opens at (ANIM_PACE) what
+//    moves does so at a quarter of the canvas's width a second at most (nine
+//    tenths of what moves, over the moments something does), and its 🐢
+//    button shows that pace and steps through 1×, ½×, ¼×.
+// 2. Simulations, on a clock driven from here: frame after frame, each with
+//    the timestamp of a 60 Hz or of a 120 Hz screen.
+//    • One pace on every screen: what a sim draws moves as fast (in pixels a
+//      second) on a 120 Hz screen as on a 60 Hz one. A loop that adds a fixed
+//      amount each frame runs twice as fast there.
+//    • A sim that moves by itself is listed in SIM_PACE (so its 🐢 buttons
+//      are there from the start, lit at its own pace) or in SIM_OWN_TIME.
+//    • The pace a sim is listed with is the pace it opens at, on a phone and
+//      on a desktop, and the buttons change it.
+const { chromium } = require('playwright');
+const path = require('path');
+const ROOT = path.resolve(__dirname, '..');
+const F = 'file://' + (process.env.APP_FILE ? path.resolve(process.env.APP_FILE) : path.join(ROOT, 'physics_game_v28.html'));
+const REPORT = !!process.env.REPORT;
+const SUBJECT = c => c.startsWith('opt-') ? 'optics' : c.startsWith('elc-') ? 'electro' : c.startsWith('dc-') ? 'circuits' : c.startsWith('mag-') ? 'magnetism' : 'mechanics';
+const SUBJECTS = ['mechanics', 'optics', 'electro', 'circuits', 'magnetism'];
+
+// a quarter of the canvas a second, and the room a measurement needs
+const ANIM_MAX = 0.25, SLACK = 1.1;
+
+let fail = 0, n = 0;
+const t = (name, ok, info) => { n++; if (!ok) fail++; if (!ok || REPORT) console.log(`   ${ok ? 'PASS' : 'FAIL'} ${name}${info !== undefined && info !== '' ? ': ' + info : ''}`); };
+
+// in the page, before its own scripts: everything a canvas draws, and a clock
+// of our own under requestAnimationFrame
+const INIT = () => {
+  const P = CanvasRenderingContext2D.prototype;
+  // what one frame drew, kind by kind (a graph that grows a point a frame
+  // must not hide the ball beside it): [x, y, size] in CSS pixels
+  const fresh = () => ({ a: [], e: [], r: [], f: [], s: [], l: [], t: [] });
+  window.__fr = fresh(); window.__rec = null; window.__fresh = fresh;
+  const rec = (ctx, kind, x, y, s) => {
+    if (!window.__rec || ctx.canvas !== window.__rec) return;
+    const m = ctx.getTransform(), d = ctx.canvas.width / (ctx.canvas._cssW || ctx.canvas.offsetWidth || ctx.canvas.width);
+    window.__fr[kind].push([(m.a * x + m.c * y + m.e) / d, (m.b * x + m.d * y + m.f) / d, s]);
+  };
+  // the speeds (px/s) of everything drawn in both frames, in the same order, that moved
+  window.__cmp = (prev, cur, dt, sp) => {
+    let mv = 0, any = 0;
+    for (const k in cur) { const A = prev[k], B = cur[k]; if (!B.length || A.length !== B.length) continue;
+      any = 1;
+      for (let j = 0; j < B.length; j++) { const u = A[j], v = B[j], d = Math.hypot(v[0] - u[0], v[1] - u[1]) + (k === 'a' ? Math.abs(v[2] - u[2]) : 0);
+        if (d > 0.02 && d < 120) { sp.push(d / dt); mv++; } } }
+    return any ? (mv ? 2 : 1) : 0;
+  };
+  const wrap = (name, f) => { const o = P[name]; if (o) P[name] = function () { f(this, arguments); return o.apply(this, arguments); }; };
+  wrap('arc', (c, a) => rec(c, 'a', a[0], a[1], a[2]));
+  wrap('ellipse', (c, a) => rec(c, 'e', a[0], a[1], a[2]));
+  wrap('roundRect', (c, a) => rec(c, 'r', a[0] + a[2] / 2, a[1] + a[3] / 2, a[2]));
+  wrap('fillRect', (c, a) => { if (a[2] < 300) rec(c, 'f', a[0] + a[2] / 2, a[1] + a[3] / 2, a[2]); });
+  wrap('strokeRect', (c, a) => { if (a[2] < 300) rec(c, 's', a[0] + a[2] / 2, a[1] + a[3] / 2, a[2]); });
+  wrap('lineTo', (c, a) => rec(c, 'l', a[0], a[1], 0));
+  wrap('fillText', (c, a) => rec(c, 't', a[1], a[2], 0));
+  // the screen's own frames, or ours: __vraf.on, then __vstep(n) runs n frames
+  const q = new Map(); let id = 0;
+  const nraf = window.requestAnimationFrame.bind(window), ncaf = window.cancelAnimationFrame.bind(window);
+  const V = window.__vraf = { on: false, t: 0, step: 1000 / 60 };
+  window.requestAnimationFrame = cb => { if (!V.on) return nraf(cb); const k = 1e7 + (++id); q.set(k, cb); return k; };
+  window.cancelAnimationFrame = k => { if (q.has(k)) q.delete(k); else ncaf(k); };
+  window.__von = hz => { V.step = 1000 / hz; V.t = performance.now(); V.on = true; };
+  // back to the screen's frames: what was waiting for ours is dropped (it would
+  // be handed a time before the one it last saw)
+  window.__voff = () => { V.on = false; q.clear(); };
+  // n frames; returns the speeds (px/s) of everything that moved, frame to frame
+  window.__vstep = (frames, cv) => {
+    const sp = []; let prev = null, moved = 0, seen = 0;
+    window.__rec = cv || null;
+    for (let i = 0; i < frames; i++) {
+      V.t += V.step; window.__fr = window.__fresh();
+      const cbs = [...q.values()]; q.clear();
+      for (const cb of cbs) { try { cb(V.t); } catch (e) { (window.__verr = window.__verr || []).push(String(e)); } }
+      const cur = window.__fr;
+      if (prev) { const r = window.__cmp(prev, cur, V.step / 1000, sp); if (r) seen++; if (r === 2) moved++; }
+      prev = cur;
+    }
+    window.__rec = null;
+    return { sp, moved, seen };
+  };
+};
+const stats = sp => { const a = sp.slice().sort((x, y) => x - y), q = f => a.length ? a[Math.min(a.length - 1, Math.floor(f * a.length))] : 0; return { n: a.length, p50: q(0.5), p90: q(0.9) }; };
+
+(async () => {
+  const args = process.argv.slice(2);
+  const part = a => !args.length || args.includes(a) || args.some(x => SUBJECTS.includes(x) || x.includes('.'));
+  const b = await chromium.launch({ executablePath: require('./_browser'), args: ['--no-sandbox'] });
+  const errs = [];
+  const page = async (vp, mobile) => {
+    const ctx = await b.newContext(mobile ? { viewport: vp, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: vp });
+    const p = await ctx.newPage();
+    p.on('pageerror', e => errs.push(e.message));
+    p.on('dialog', d => d.dismiss().catch(() => {}));
+    await p.addInitScript(INIT);
+    await p.goto(F);
+    await p.waitForFunction(() => typeof render === 'function' && typeof simKit === 'function', null, { timeout: 30000 });
+    await p.waitForTimeout(500);
+    await p.evaluate(() => { if (window.closeOnboarding) closeOnboarding(); });
+    return p;
+  };
+  const p = await page({ width: 1280, height: 900 });
+  const all = await p.evaluate(() => [].concat(MECH_CHAPTERS, OPTICS_CHAPTERS, ELECTRO_CHAPTERS, DC_CHAPTERS, MAG_CHAPTERS)
+    .map(c => c.sections.map(s => ({ key: c.id + '.' + s.id, type: CONTENT[c.id + '.' + s.id] && CONTENT[c.id + '.' + s.id].sim && CONTENT[c.id + '.' + s.id].sim.type }))).flat());
+  const picked = k => !args.some(x => SUBJECTS.includes(x) || x.includes('.')) || args.includes(k) || args.includes(SUBJECT(k.split('.')[0]));
+  const go = (key, tab) => p.evaluate(([c, s, subj, tab]) => {
+    try { localStorage.setItem('simtip_' + c + '.' + s, '1'); } catch (e) {}
+    state.subject = subj; state.chapter = c; state.section = s; state.tab = tab; render(); window.scrollTo(0, 0);
+  }, [...key.split('.'), SUBJECT(key.split('.')[0]), tab]);
+
+  // ── 1. theory animations ────────────────────────────────────────────────
+  if (part('anims') && !args.includes('sims')) {
+    console.log('\n1) theory animations: at its opening pace, nothing faster than a quarter of the canvas a second');
+    let count = 0; const seenIds = {};
+    for (const { key } of all.filter(x => picked(x.key))) {
+      await go(key, 'theory');
+      await p.waitForTimeout(450);
+      const rs = await p.evaluate(() => {
+        const out = [];
+        for (const id of Object.keys(_anim)) {
+          const s = _anim[id]; if (!s || !s.cv) continue;
+          const was = s.paused; s.paused = true;
+          const DT = 1 / 60, sp = []; let prev = null, moved = 0, seen = 0;
+          s.cv._cssW = s.W; window.__rec = s.cv;
+          for (let i = 0; i <= 24 * 60; i++) {
+            window.__fr = window.__fresh();
+            try { s.fn(s.cv, s.ctx, s.W, s.H, i * DT); } catch (e) { out.push({ id, err: String(e) }); break; }
+            const cur = window.__fr;
+            if (prev) { const r = window.__cmp(prev, cur, DT, sp); if (r) seen++; if (r === 2) moved++; }
+            prev = cur;
+          }
+          window.__rec = null;
+          sp.sort((a, b) => a - b);
+          const btn = document.getElementById('aspd_' + id);
+          out.push({ id, W: s.W, p90: sp.length ? sp[Math.floor(0.9 * (sp.length - 1))] : 0, active: seen ? moved / seen : 0, k: s.k, pace: animPace(id),
+            btn: btn ? btn.textContent.replace(/\s+/g, ' ').trim() : null });
+          s.paused = was; s.prev = null;
+        }
+        return out;
+      });
+      for (const a of rs) {
+        if (seenIds[a.id]) continue; seenIds[a.id] = 1; count++;
+        if (a.err) { t(`${a.id}: draws at every moment`, false, a.err); continue; }
+        // what moves in fewer than a twentieth of the moments is a jump (a new run begins), not a motion
+        const rel = a.active >= 0.05 ? a.p90 / a.W : 0, at = rel * a.pace;
+        t(`${a.id} (${key}): ${at.toFixed(2)} of the canvas a second at its pace of ${a.pace}×`, at <= ANIM_MAX * SLACK, `${rel.toFixed(2)} at 1×`);
+        // …and not slowed without need: one step faster would still be within the rule
+        if (a.pace < 1) t(`${a.id}: is not slower than it needs to be`, rel * a.pace * 2 > ANIM_MAX * SLACK, `${(rel * a.pace * 2).toFixed(2)} at ${a.pace * 2}×`);
+        t(`${a.id}: opens at its pace, and says so`, a.k === a.pace && !!a.btn && a.btn.indexOf(a.pace === 1 ? '1×' : a.pace === 0.5 ? '½×' : '¼×') >= 0, `k ${a.k}, button "${a.btn}"`);
+      }
+    }
+    console.log(`   ${count} animations`);
+    // the button steps through the three paces, and the animation's time runs at each
+    await go('kinematics.const-velocity', 'theory');
+    await p.waitForTimeout(600);
+    const st = await p.evaluate(async () => {
+      const id = Object.keys(_anim)[0], s = _anim[id], out = [];
+      for (let i = 0; i < 3; i++) {
+        animReset(id); await new Promise(r => setTimeout(r, 60));
+        const t0 = s.t; await new Promise(r => setTimeout(r, 1000));
+        out.push({ k: s.k, rate: s.t - t0, btn: document.getElementById('aspd_' + id).textContent.trim(), name: document.getElementById('aspd_' + id).getAttribute('aria-label') });
+        animSpeed(id);
+      }
+      out.push({ k: s.k });
+      return out;
+    });
+    t('the 🐢 button steps 1× → ½× → ¼× → 1×', st.slice(0, 3).map(x => x.k).sort().join() === '0.25,0.5,1' && st[3].k === st[0].k, st.map(x => x.k).join(' → '));
+    t('and the animation\'s own time runs at that pace', st.slice(0, 3).every(x => Math.abs(x.rate / x.k - 1) < 0.2), st.slice(0, 3).map(x => `${x.k}×: ${x.rate.toFixed(2)} s a second`).join(', '));
+    t('the button shows the pace and names it', st.slice(0, 3).every(x => /[1½¼]×/.test(x.btn) && x.name && x.name.length > 2), st.slice(0, 3).map(x => x.btn + ' / ' + x.name).join(', '));
+  }
+
+  // ── 2. simulations ──────────────────────────────────────────────────────
+  if (part('sims') && !args.includes('anims')) {
+    console.log('\n2) simulations: one pace on every screen; what moves is listed; it opens at its pace');
+    const sims = all.filter(x => x.type && picked(x.key));
+    const table = await p.evaluate(() => ({ pace: Object.assign({}, SIM_PACE), own: Object.assign({}, SIM_OWN_TIME) }));
+    // a run of the sim on our clock: idle, then each of its own buttons in turn
+    const runAt = async (key, hz) => {
+      await go(key, 'sim');
+      await p.waitForFunction(() => !!document.querySelector('#app .sk-panel') && Object.keys(_simStop).some(k => _simStop[k] === false), null, { timeout: 15000 });
+      await p.waitForTimeout(250);
+      return p.evaluate(async hz => {
+        const cv = document.getElementById('sim-canvas'), out = { parts: [], shown0: !document.querySelector('#app .sim-speed').hidden, k0: _clk.on ? _clk.k : 1,
+          lit: (document.querySelector('#app .sim-sp[aria-pressed=true]') || { dataset: {} }).dataset.k };
+        simSpeed(1);
+        cv._cssW = cv._fitWH ? cv._fitWH[0] : cv.offsetWidth; out.W = cv._cssW;
+        __von(hz);
+        // the frames the sim had already asked the screen for run once more, and ask us for the next
+        await new Promise(r => setTimeout(r, 90));
+        const fr = s => Math.round(s * hz);
+        out.parts.push(Object.assign({ on: 'idle' }, __vstep(fr(2.5), cv)));
+        const btns = [...document.querySelectorAll('#app .sim-controls:not(.sim-foot) button[id^="btn-"]')].map(x => x.id);
+        for (const id of btns) { const e = document.getElementById(id); if (!e) continue; e.click(); await new Promise(r => setTimeout(r, 30));
+          out.parts.push(Object.assign({ on: id.slice(4) }, __vstep(fr(2.5), cv))); }
+        __voff();
+        return out;
+      }, hz);
+    };
+    const unlisted = [];
+    for (const { key, type } of sims) {
+      let A, B;
+      try { A = await runAt(key, 60); B = await runAt(key, 120); } catch (e) { t(key + ': runs on a driven clock', false, e.message.split('\n')[0]); continue; }
+      const listed = table.pace.hasOwnProperty(type), own = !!table.own[type];
+      const sa = stats([].concat(...A.parts.map(x => x.sp))), sb = stats([].concat(...B.parts.map(x => x.sp)));
+      const movedFrames = A.parts.reduce((s, x) => s + x.moved, 0), seen = A.parts.reduce((s, x) => s + x.seen, 0);
+      const moves = sa.n > 40 && movedFrames / Math.max(1, seen) > 0.08;
+      if (REPORT) console.log(`   ${key.padEnd(30)} ${String(type).padEnd(18)} pace ${listed ? table.pace[type] : own ? 'own' : '-'}  W ${A.W}  ` +
+        A.parts.filter(x => x.sp.length > 20).map(x => { const s = stats(x.sp); return `${x.on}: p50 ${(s.p50 / A.W).toFixed(2)} p90 ${(s.p90 / A.W).toFixed(2)} W/s`; }).join(' | '));
+      // the same pixels a second at 60 and at 120 frames a second
+      // (what creeps by under 8 px a second -- a glow, a needle settling -- is not compared)
+      if (moves && sb.n > 40 && sa.p90 >= 8) {
+        const r50 = sa.p50 >= 3 ? sb.p50 / sa.p50 : 1, r90 = sb.p90 / sa.p90;
+        t(`${key}: one pace at 60 Hz and at 120 Hz`, r50 > 0.7 && r50 < 1.4 && r90 > 0.7 && r90 < 1.4, `120 Hz / 60 Hz: median ×${r50.toFixed(2)}, fast end ×${r90.toFixed(2)}`);
+      }
+      if (moves && !listed && !own) unlisted.push(`${key} (${type})`);
+      if (listed && !own) {
+        const want = [0.5, 0.25].includes(table.pace[type]) ? table.pace[type] : 1;
+        t(`${key}: opens at its pace of ${want}×, its buttons there and lit`, A.shown0 && A.k0 === want && +A.lit === want, `shown ${A.shown0}, clock ${A.k0}, lit ${A.lit}`);
+      }
+      if (own) t(`${key}: its time is the learner's hand, never slowed`, !A.shown0 && A.k0 === 1, `shown ${A.shown0}, clock ${A.k0}`);
+    }
+    t('every simulation that moves by itself is listed in SIM_PACE', unlisted.length === 0, unlisted.join(', '));
+    console.log(`   ${sims.length} simulations`);
+
+    // on a phone as on a desktop; the buttons change the pace; a restart keeps the learner's choice
+    if (!args.some(x => SUBJECTS.includes(x) || x.includes('.'))) {
+      const paced = await p.evaluate(() => { const k = Object.keys(SIM_PACE).filter(x => SIM_PACE[x] < 1)[0]; if (!k) return null;
+        const key = Object.keys(CONTENT).filter(q => CONTENT[q].sim && CONTENT[q].sim.type === k)[0]; return { key, k: SIM_PACE[k] }; });
+      if (paced) {
+        for (const [name, vp, mob] of [['desktop', { width: 1280, height: 900 }, false], ['phone', { width: 390, height: 844 }, true]]) {
+          const q = await page(vp, mob);
+          const r = await q.evaluate(async ([key, subj]) => {
+            const [c, s] = key.split('.'); state.subject = subj; state.chapter = c; state.section = s; state.tab = 'sim'; render();
+            for (let i = 0; i < 80 && !Object.keys(_simStop).some(k => _simStop[k] === false); i++) await new Promise(r => setTimeout(r, 50));
+            await new Promise(r => setTimeout(r, 400));
+            const sp = document.querySelector('#app .sim-speed'), lit = () => document.querySelector('#app .sim-sp[aria-pressed=true]').dataset.k;
+            const out = { vis: !sp.hidden && sp.getBoundingClientRect().height > 20, k: _clk.on ? _clk.k : 1, lit: lit() };
+            document.querySelector('#app .sim-sp[data-k="1"]').click(); out.k1 = _clk.k; out.lit1 = lit();
+            restartSim(); await new Promise(r => setTimeout(r, 700)); out.kRestart = _clk.k; out.litRestart = lit();
+            return out;
+          }, [paced.key, SUBJECT(paced.key.split('.')[0])]);
+          t(`${name}: ${paced.key} opens at ${paced.k}×, its buttons on the screen`, r.vis && r.k === paced.k && +r.lit === paced.k, JSON.stringify(r));
+          t(`${name}: 1× is a tap away, and a restart keeps it`, r.k1 === 1 && r.lit1 === '1' && r.kRestart === 1 && r.litRestart === '1', JSON.stringify(r));
+          await q.context().close();
+        }
+      }
+    }
+  }
+
+  console.log(`   ${n} checks`);
+  console.log('   page errors:', errs.length ? errs.slice(0, 3).join(' | ') : 'NONE');
+  if (errs.length) fail++;
+  await b.close();
+  console.log(fail ? `\n❌ ${fail} FAILED` : '\n✅ EVERYTHING THAT MOVES CAN BE FOLLOWED');
+  process.exit(fail ? 1 : 0);
+})();
