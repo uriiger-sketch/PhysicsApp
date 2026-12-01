@@ -11438,7 +11438,7 @@ var SIM_PACE={
   // mechanics -- forces, Newton's laws
   'inertia':1,'newton2':1,'newton3':1,'incline':1,'tension':1,'atwood':1,
   // mechanics -- gravity, friction, the spring force, statics, motion in a plane
-  'gravity-force':1,'static-friction':1,'kinetic-friction':1,'friction-combined':1,'spring-force':1,'projectile':1,'circular':1,
+  'gravity-force':0.25,'static-friction':1,'kinetic-friction':1,'friction-combined':1,'spring-force':1,'projectile':1,'circular':1,
   // mechanics -- momentum, energy, oscillations, gravitation
   'momentum':1,'momentum-cons':1,'collision':1,'energy-kinetic':1,'energy-potential':1,'energy':1,'power':1,'shm-def':1,'spring':1,'pendulum':1,'orbit':1,'kepler':1,'grav-escape':1,
   // optics -- light, reflection, refraction, lenses
@@ -16881,7 +16881,7 @@ function simGravityForce(canvas){
      hint:'הקישו על הפס העליון: כל הכדורים נופלים מגובה '+_skM('2 m')+' באותו רגע. השוו את הזמנים.',
      why:_skM('h = ½gt²')+', ולכן '+_skM('t = √(2h/g)')+'. על הירח g קטן פי 6 בערך, והזמן ארוך פי '+_skM('√6 ≈ 2.5')+' — לא פי 6.',
      done:function(q){return q.race;}},
-    {text:'מצאו מסה שהמשקל שלה על הירח שווה למשקל של תיק של '+_skM('10 kg')+' על כדור הארץ',
+    {text:'מצאו מסה שהמשקל שלה על הירח שווה למשקל של תיק של '+_skM('10 kg')+' על כדור הארץ (עד '+_skM('8 N')+')',
      hint:'משקל התיק על כדור הארץ: '+_skM('W = 10 × 9.8 = 98 N')+'. איזו מסה נותנת את אותו W כש־'+_skM('g = 1.62 m/s²')+'?',
      why:_skM('m = 98 / 1.62 ≈ 60 kg')+': על הירח אפשר להרים גוש של '+_skM('60 kg')+' באותו מאמץ שבו מרימים '+_skM('10 kg')+' על כדור הארץ — אבל כדי להאיץ אותו הצידה באותה תאוצה צריך כוח פי 6, כי ההתמדה שלו, המסה, היא עדיין '+_skM('60 kg')+'.',
      done:function(q){return q.moonBag;}}]});
@@ -16916,7 +16916,9 @@ function simGravityForce(canvas){
     if(!pT)pT=ts; var dt=Math.min((ts-pT)/1000,.04); pT=ts;
     t+=dt;
     var m=getMass();
-    if(Math.abs(m*1.62-10*9.8)<=1.0)moonBag=true;
+    // within 8 N of the bag's 98 N: 56 to 65 kg, ten positions of the slider's
+    // two hundred (within 1 N it was two of them, a pixel of a phone's track)
+    if(simNear(m*1.62,10*9.8,8))moonBag=true;
     if(raceOn&&PLANETS.every(function(pl,i){return drops[i]&&drops[i].land;}))race=true;
     canvas._probe=function(){var o={};for(var k in drops)o[k]={y:drops[k].y,land:drops[k].land};return {drops:o,race:race,moonBag:moonBag,m:m};};
 
@@ -16933,10 +16935,14 @@ function simGravityForce(canvas){
       var cx=colW*i+colW/2;
       var PY=50;
 
-      // Animate scale reading
-      var target=W_force;
+      // The scale's needle settles on the weight: a time constant of a third
+      // of a second, the same on every screen (it was a fixed share of the
+      // gap each frame), and never slower than a tenth of the scale a second,
+      // so it arrives instead of creeping for ever
+      var target=W_force, full=m*24.8;
       if(!scaleReadings[pl.name]) scaleReadings[pl.name]=0;
-      scaleReadings[pl.name]+=(target-scaleReadings[pl.name])*Math.min(1,dt*3);
+      var gap=target-scaleReadings[pl.name], stp=Math.max(Math.abs(gap)*(1-Math.exp(-3*dt)),full*0.1*dt);
+      scaleReadings[pl.name]=Math.abs(gap)<=stp?target:scaleReadings[pl.name]+(gap>0?stp:-stp);
       var reading=scaleReadings[pl.name];
 
       // Planet background strip
