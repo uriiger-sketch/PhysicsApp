@@ -16,11 +16,12 @@
 //   - a press at the canvas's far corner maps to the sim's own (W, H);
 //   - nothing runs past the screen's side.
 // Then: the speed buttons (shown by a moving sim, never by a still one or by
-// position-time; the clock really runs slow, smooth for the sims that step by
-// the frame's time, on fewer frames for those that step per frame; a new page
-// starts at normal speed), the pin (full size, kept across a reload), the
-// description shown once, the layout undone on another tab, a phone turned
-// and turned back, and a desktop left exactly as it was.
+// position-time; the clock really runs slow, smooth for a loop that steps by
+// the frame's time, on fewer frames for one that takes no timestamp; a new
+// page starts at its own pace), the pin (full size, kept across a reload),
+// the description shown once, the layout undone on another tab, a phone
+// turned and turned back, and a desktop: not docked, its only bar the speed
+// buttons of a sim that moves.
 const { chromium } = require('playwright');
 const path = require('path');
 const K = require('./_katex');   // KATEX=local: with KaTeX loaded
@@ -205,7 +206,7 @@ function judge(tag, m, want) {
     await new Promise(r => setTimeout(r, 900));
     const P = CanvasRenderingContext2D.prototype, of = P.fillText; let last = null;
     P.fillText = function (s, ...a) { if (/^t = /.test(s)) last = s; return of.call(this, s, ...a); };
-    if (k !== 1) document.querySelector('.sim-sp[data-k="' + k + '"]').click();
+    document.querySelector('.sim-sp[data-k="' + k + '"]').click();      // whatever pace the sim opened at
     document.getElementById('btn-proj-launch').click();
     await new Promise(r => setTimeout(r, 1000));
     P.fillText = of;
@@ -216,21 +217,28 @@ function judge(tag, m, want) {
     t(`projectile at ${k}×: one second takes the flight to t = ${k} s`, r.t !== null && Math.abs(r.t - k) < 0.06 + 0.06 * k, r.t);
     t(`projectile at ${k}×: its button is the one pressed`, r.pressed === String(k), r.pressed);
   }
-  // a sim stepping a fixed amount per frame is run on k of them
-  const draws = k => p.evaluate(async ([w, k]) => {
+  // a loop that takes no timestamp cannot be handed the slowed time: it is run
+  // on k of the frames (no sim steps that way any more -- check_pace.js --
+  // but the clock still keeps such a loop from running at full speed)
+  const frames = k => p.evaluate(async ([w, k]) => {
     state.subject = w[0]; state.chapter = w[1]; state.section = w[2]; state.tab = 'sim'; render();
     await new Promise(r => setTimeout(r, 900));
-    if (k !== 1) simSpeed(k);
-    const g = document.getElementById('sim-canvas').getContext('2d'), P = CanvasRenderingContext2D.prototype, of = P.fillRect;
-    let n = 0, lt = -1;
-    P.fillRect = function (...a) { if (this === g) { const x = performance.now(); if (x - lt > 4) { n++; lt = x; } } return of.apply(this, a); };
-    await new Promise(r => setTimeout(r, 1000)); P.fillRect = of;
-    return n;
-  }, [where('dc-junction'), k]);
-  const d1 = await draws(1), d4 = await draws(0.25);
-  t('a sim stepping per frame (dc-junction) draws a quarter of the frames at ¼×', d4 > 0 && d4 / d1 > 0.18 && d4 / d1 < 0.34, `${d4}/${d1}`);
-  await open(p, where('pendulum'), 300);
-  t('a new page starts at normal speed, the buttons hidden again', await p.evaluate(() =>
+    simSpeed(k);
+    let n = 0, m = 0, go = true;
+    (function plain() { if (!go) return; n++; requestAnimationFrame(plain); })();
+    (function timed(ts) { if (!go) return; m++; requestAnimationFrame(timed); })(0);
+    await new Promise(r => setTimeout(r, 1000)); go = false;
+    return { n, m };
+  }, [where('pendulum'), k]);
+  const f1 = await frames(1), f4 = await frames(0.25);
+  t('at ¼× a loop that takes no timestamp runs on a quarter of the frames', f4.n > 0 && f4.n / f1.n > 0.18 && f4.n / f1.n < 0.34, `${f4.n}/${f1.n}`);
+  t('and one that takes the timestamp runs on every frame, in slowed time', f4.m / f1.m > 0.8, `${f4.m}/${f1.m}`);
+  // a new page starts at its own pace, whatever was chosen on the last one
+  await open(p, where('pendulum'), 900);
+  t('a new page opens at its own pace (SIM_PACE), its button lit', await p.evaluate(() => {
+    const k = simPace('pendulum'); return (_clk.on ? _clk.k : 1) === k && +document.querySelector('.sim-sp[aria-pressed=true]').dataset.k === k && !document.querySelector('.sim-speed').hidden; }));
+  await open(p, where('vectors-basic'), 900);
+  t('a still sim: normal speed, the buttons hidden', await p.evaluate(() =>
     !_clk.on && _clk.k === 1 && document.querySelector('.sim-sp[aria-pressed=true]').dataset.k === '1' && document.querySelector('.sim-speed').hidden));
   t('at normal speed the browser\'s own requestAnimationFrame runs the sims', await p.evaluate(() => {
     const before = _clk.map.size; let id = requestAnimationFrame(function () {}); cancelAnimationFrame(id);
@@ -286,17 +294,22 @@ function judge(tag, m, want) {
   errs = errs.concat(p._errs);
   await p.context().close();
 
-  // a desktop: as it was
+  // a desktop: not docked; the bar under the canvas is there only for the
+  // speed buttons of a sim that moves by itself
   const d = await page(b, 1280, 800, false);
-  await open(d, where('incline'));
-  const desk = await d.evaluate(() => {
-    const sc = document.querySelector('#app .sim-container'), w = sc.querySelector('.sim-canvas-wrap');
+  const deskOf = async type => { await open(d, where(type)); return d.evaluate(() => {
+    const sc = document.querySelector('#app .sim-container'), w = sc.querySelector('.sim-canvas-wrap'), sp = sc.querySelector('.sim-speed');
     return { cls: document.documentElement.className, bar: getComputedStyle(sc.querySelector('.sim-bar')).display,
+      speed: !sp.hidden && sp.getBoundingClientRect().height > 20, pin: getComputedStyle(sc.querySelector('.sim-pin')).display,
+      lit: +sc.querySelector('.sim-sp[aria-pressed=true]').dataset.k, pace: simPace(CONTENT[state.chapter + '.' + state.section].sim.type),
       fit: document.getElementById('sim-canvas').classList.contains('sim-fit'), pos: getComputedStyle(w).position,
-      hint: !!sc.querySelector(':scope > .sim-hint'), main: getComputedStyle(document.querySelector('.main')).overflowY };
-  });
-  t('a desktop is not docked', !/sim-dock/.test(desk.cls) && desk.bar === 'none' && !desk.fit && desk.pos === 'relative' && desk.main === 'auto', JSON.stringify(desk));
+      hint: !!sc.querySelector(':scope > .sim-hint'), main: getComputedStyle(document.querySelector('.main')).overflowY }; }); };
+  const desk = await deskOf('incline');
+  t('a desktop is not docked', !/sim-dock/.test(desk.cls) && !desk.fit && desk.pos === 'relative' && desk.main === 'auto', JSON.stringify(desk));
+  t('a sim that moves has its speed buttons there too, lit at its pace, and no pin', desk.bar === 'flex' && desk.speed && desk.pin === 'none' && desk.lit === desk.pace, JSON.stringify(desk));
   t('its touch hint under the canvas, as before', desk.hint);
+  const still = await deskOf('vectors-basic');
+  t('a still sim has no bar at all', still.bar === 'none' && !still.speed, JSON.stringify(still));
   errs = errs.concat(d._errs);
   await d.context().close();
 
