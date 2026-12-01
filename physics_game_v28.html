@@ -11438,7 +11438,7 @@ var SIM_PACE={
   // mechanics -- forces, Newton's laws
   'inertia':1,'newton2':1,'newton3':1,'incline':1,'tension':1,'atwood':1,
   // mechanics -- gravity, friction, the spring force, statics, motion in a plane
-  'gravity-force':0.25,'static-friction':1,'kinetic-friction':0.5,'friction-combined':1,'spring-force':1,'projectile':1,'circular':1,
+  'gravity-force':0.25,'static-friction':1,'kinetic-friction':0.5,'friction-combined':0.25,'spring-force':1,'projectile':1,'circular':1,
   // mechanics -- momentum, energy, oscillations, gravitation
   'momentum':1,'momentum-cons':1,'collision':1,'energy-kinetic':1,'energy-potential':1,'energy':1,'power':1,'shm-def':1,'spring':1,'pendulum':1,'orbit':1,'kepler':1,'grav-escape':1,
   // optics -- light, reflection, refraction, lenses
@@ -17643,13 +17643,13 @@ function simFrictionCombined(canvas){
   var resetBtn=document.getElementById('btn-fc-reset');
   if(resetBtn)resetBtn.addEventListener('click',reset);
 
-  var mMax=false, mZero=false, mDown=false;
+  var mMax=false, mZero=false, mDown=false, wasStatic=false;
   var kit=simKit(canvas,{missions:[
-    {text:'מצאו את הדחיפה F הגדולה ביותר שבה הגוש עדיין נשאר במנוחה',
+    {text:'מצאו את הדחיפה F הגדולה ביותר שבה הגוש עדיין נשאר במנוחה (עד '+_skM('3 N')+')',
      hint:'הגדילו את F בהדרגה. מתי החיכוך הסטטי כבר לא מספיק?',
      why:'הגוש נשאר במנוחה כל עוד '+_skM('F − mg·sinθ ≤ μₛN')+'. בגבול הזה, ורק בו, החיכוך הסטטי שווה ל־'+_skM('μₛN')+'; לפניו הוא קטן יותר — בדיוק כמה שצריך.',
      done:function(q){return q.mMax;}},
-    {text:'מצאו דחיפה שבה כוח החיכוך מתאפס — והגוש עדיין במנוחה',
+    {text:'מצאו דחיפה שבה כוח החיכוך מתאפס (עד '+_skM('1 N')+') — והגוש עדיין במנוחה',
      hint:'מה צריך להיות F כדי שהדחיפה לבדה תאזן את רכיב המשקל לאורך המדרון?',
      why:'כש־'+_skM('F = mg·sinθ')+' הכוחות לאורך המדרון מתאזנים בלי חיכוך, ולכן '+_skM('fₛ = 0')+'. מתחת לזה החיכוך מכוון במעלה, ומעל זה — במורד: החיכוך הסטטי מתאים את עצמו.',
      done:function(q){return q.mZero;}},
@@ -17699,7 +17699,13 @@ function simFrictionCombined(canvas){
     var sx=BASE_X+sPos*PPM*dux, sy=BASE_Y+sPos*PPM*duy;
     var bCX=sx+nux*bS/2, bCY=sy+nuy*bS/2;
 
-    if(state==='static'&&!edge){if(F0>0&&F0+2>fsMax)mMax=true;if(F>0.5&&Math.abs(f)<=1)mZero=true;}
+    // The largest push that holds is found from either side: one that still
+    // holds within 3 N under W∥ + μₛN, or the one that has just broken the block
+    // loose, within 3 N over it -- three positions of the slider's 41 (at rest,
+    // 2 N under, was one)
+    if(state==='static'&&!edge){if(F0>0&&F0+3>fsMax)mMax=true;if(F>0.5&&Math.abs(f)<=1)mZero=true;}
+    else if(wasStatic&&!edge&&state==='up'&&F0-fsMax<=3)mMax=true;
+    wasStatic=state==='static'&&!edge;
     if(state==='down'&&sVel<-0.05&&F>=1.5)mDown=true;
     canvas._probe=function(){return {state:state,f:f,a:a,F:F,F0:F0,fsMax:fsMax,fk:fk,sVel:sVel,mMax:mMax,mZero:mZero,mDown:mDown};};
     var stateCol=state==='static'?'#34d399':state==='up'?'#60a5fa':'#f87171';

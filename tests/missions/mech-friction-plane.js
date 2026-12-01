@@ -32,4 +32,14 @@ module.exports = [
     { steps: [['set', 'kf-v0', 4], ['click', 'kf-launch'], ['until', () => document.getElementById('sim-canvas')._probe().runs === 1, 20],
         ['set', 'kf-mass', 10], ['click', 'kf-launch'], ['until', () => document.getElementById('sim-canvas')._probe().runs === 2, 20]],
       band: { slider: 'kf-mass', values: [10, 15] } }] },
+
+  { sim: 'forces2.friction-combined', missions: [
+    // 20°, 5 kg, μ = 0.45: W∥ + μₛN = 16.76 + 20.72 = 37.48 N; 36 N holds, 38 and 40 N have just broken it loose
+    { steps: [['set', 'fc-F', 36]], band: { slider: 'fc-F', values: [36, 40] } },
+    // fₛ = W∥ − F = 0.76 N at 16 N
+    { steps: [['set', 'fc-F', 16]],
+      band: { slider: 'fc-F', values: [16, 16], exact: 'the friction vanishes: at the next positions, 14 and 18 N, it is 2.8 and 1.2 N' } },
+    // down the slope against a push of 2 N: from 27° on
+    { steps: [['set', 'fc-F', 2], ['set', 'fc-theta', 40], ['until', () => document.getElementById('sim-canvas')._probe().mDown, 20]],
+      band: { slider: 'fc-theta', values: [27, 70] } }] },
 ];
