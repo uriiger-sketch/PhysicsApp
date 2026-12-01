@@ -11442,7 +11442,7 @@ var SIM_PACE={
   // mechanics -- momentum, energy, oscillations, gravitation
   'momentum':1,'momentum-cons':1,'collision':1,'energy-kinetic':1,'energy-potential':1,'energy':1,'power':1,'shm-def':1,'spring':1,'pendulum':1,'orbit':1,'kepler':1,'grav-escape':1,
   // optics -- light, reflection, refraction, lenses
-  'opt-em-wave':1,'opt-refr-index':1,
+  'opt-em-wave':1,'opt-refr-index':1,'opt-em-spectrum':1,
   // optics -- waves, modern physics, quanta
   'opt-doppler':1,
   // electrostatics -- charges and fields, motion in a field
@@ -22799,16 +22799,38 @@ function simOptEMSpectrum(canvas){
   var dragBar=false;
   function _barHit(p){return p.x>=8&&p.x<=R.W-8&&p.y>=16&&p.y<=84;}
   function _sSet(p){simSyncSlider('ems-pos',(p.x-20)/(R.W-40)*100,1);}
+  // ── The magnifier: one order of magnitude around the cursor, as wide as the
+  // whole bar, dragged for fine tuning. On the bar a phone gives a decade
+  // 17 px (a desktop 43): the oven's 2.45 GHz, FM's 100 MHz, the red laser's
+  // 650 nm and the step past 10 eV were each a third of a pixel there -- one
+  // position of the slider, whose step (0.1% of the bar) is 4.5% in f. Under
+  // the magnifier a decade is the bar's width, the marker follows the finger
+  // (the window stands still while it is held, and centres itself again when
+  // it is let go), and the value it sets is kept as it is (fine), between
+  // the slider's steps.
+  var RY=134,RH=30,fd=null,fine=null;
+  function _rHit(p){return p.x>=8&&p.x<=R.W-8&&p.y>=RY-8&&p.y<=RY+RH+8;}
+  // log10(f/Hz) now: the slider's 0…100 over 3…22 -- or the magnifier's value,
+  // while the slider still stands where that put it
+  function _logNow(){var e=document.getElementById('inp-ems-pos');
+    if(fine&&(!e||e.value!==fine.at))fine=null;
+    return fine?fine.log:3+getPos()*19;}
+  function _fSet(lg){
+    lg=Math.max(3,Math.min(22,lg));simSyncSlider('ems-pos',(lg-3)/19*100,1);
+    var e=document.getElementById('inp-ems-pos');fine=e?{at:e.value,log:lg}:null;}
   function _sDn(e){var p=simPointerXY(canvas,R.dpr,e);
-    if(_barHit(p)){dragBar=true;_sSet(p);canvas.style.cursor='ew-resize';e.preventDefault();}}
+    if(_barHit(p)){dragBar=true;_sSet(p);canvas.style.cursor='ew-resize';e.preventDefault();}
+    else if(_rHit(p)){var l0=_logNow();fd={x0:p.x,log0:l0,c:l0};canvas.style.cursor='ew-resize';e.preventDefault();}}
   function _sMv(e){var p=simPointerXY(canvas,R.dpr,e);
     if(dragBar){_sSet(p);e.preventDefault();}
-    else canvas.style.cursor=_barHit(p)?'ew-resize':'';}
-  function _sUp(){dragBar=false;canvas.style.cursor='';}
-  var lastPos=null,stillT=0;
+    else if(fd){_fSet(Math.max(fd.c-0.5,Math.min(fd.c+0.5,fd.log0+(p.x-fd.x0)/(R.W-40))));e.preventDefault();}
+    else canvas.style.cursor=_barHit(p)||_rHit(p)?'ew-resize':'';}
+  function _sUp(){dragBar=false;fd=null;canvas.style.cursor='';}
+  var lastLog=null,stillT=0;
   canvas.addEventListener('mousedown',_sDn);canvas.addEventListener('touchstart',_sDn,{passive:false});
   canvas.addEventListener('mousemove',_sMv);canvas.addEventListener('touchmove',_sMv,{passive:false});
-  canvas.addEventListener('mouseup',_sUp);canvas.addEventListener('touchend',_sUp);
+  canvas.addEventListener('mouseup',_sUp);canvas.addEventListener('mouseleave',_sUp);
+  canvas.addEventListener('touchend',_sUp);canvas.addEventListener('touchcancel',_sUp);
   canvas.tabIndex=0;
   canvas.addEventListener('keydown',function(e){if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();
     simSyncSlider('ems-pos',getPos()*100+(e.key==='ArrowRight'?1:-1)*(e.shiftKey?1:0.1),1);});
@@ -22818,27 +22840,31 @@ function simOptEMSpectrum(canvas){
   var full=(typeof state!=='undefined'&&state.section==='em-spectrum-full');
   var kit=simKit(canvas,{missions:full?[
     {text:'מצאו את התדירות הנמוכה ביותר שבה פוטון בודד מייֵנן (E ≥ 10 eV)',
-     hint:'התקדמו לאט ימינה מהאולטרה־סגול (במקלדת: חצים), עד שהקריאה עוברת את '+_skM('10 eV')+'.',
+     hint:'התקדמו לאט ימינה מהאולטרה־סגול — בסרגל המוגדל שמתחת לפס, או בחצי המקלדת — עד שהקריאה עוברת את '+_skM('10 eV')+'.',
      why:_skM('f = E/h = 10 × 1.602×10⁻¹⁹ / 6.626×10⁻³⁴ = 2.4×10¹⁵ Hz')+', '+_skM('λ ≈ 124 nm')+': אולטרה־סגול רחוק. מה שקובע אם קרינה מייננת הוא האנרגיה של הפוטון הבודד — לא עוצמת האלומה.',
      done:function(s){return s.eV>=10&&s.eV<11.5;}},
     {text:'מצאו פוטון ששובר קשר כימי אך אינו מייֵנן',
      hint:'קשר כימי נשבר בכ־'+_skM('3 eV')+'; יינון דורש כ־'+_skM('10 eV')+'.',
      why:'אולטרה־סגול (ושולי הסגול של האור הנראה): '+_skM('3 eV ≤ E < 10 eV')+'. לכן קרינת UV שורפת את העור ופוגעת ב־DNA, ואילו לרוב האור הנראה ('+_skM('1.8–3 eV')+') אין השפעה כזו.',
      done:function(s){return s.eV>=3&&s.eV<10;}},
-    {text:'כמה פוטונים בשנייה פולט מצביע לייזר אדום של '+_skM('1 mW')+' (λ = 650 nm)?',
-     hint:'כוונו ל־'+_skM('650 nm')+' וקראו את מספר הפוטונים בשנייה.',
+    {text:'כמה פוטונים בשנייה פולט מצביע לייזר אדום של '+_skM('1 mW')+' (λ = 650 nm, בדיוק של 5%)?',
+     hint:'כוונו ל־'+_skM('650 nm')+' — בפס, ואז בסרגל המוגדל שמתחתיו — וקראו את מספר הפוטונים בשנייה.',
      why:_skM('E = hc/λ = 3.06×10⁻¹⁹ J = 1.91 eV')+', ולכן '+_skM('N = P/E = 10⁻³ / 3.06×10⁻¹⁹ = 3.3×10¹⁵')+' פוטונים בשנייה. פוטון ״חלש״ אינו אור חלש: באותו הספק פשוט יש יותר פוטונים.',
-     done:function(s){return Math.abs(s.lam-650e-9)<650e-9*0.015;}}]:[
-    {text:'כוונו לתדירות של תנור מיקרוגל, '+_skM('2.45 GHz')+'. מה אורך הגל שלו?',
-     hint:'התנור נמצא בתחום המיקרוגל. כוונו עד שהתדירות תהיה '+_skM('2.4–2.5 GHz')+' (במקלדת: חצים).',
+     // 617…683 nm: 14 px of the magnifier on a phone (1.5% was the one
+     // position of the slider nearest 650 nm)
+     done:function(s){return simNear(s.lam,650e-9,650e-9*0.05);}}]:[
+    {text:'כוונו לתדירות של תנור מיקרוגל, '+_skM('2.45 GHz')+' (בדיוק של 5%). מה אורך הגל שלו?',
+     hint:'התנור נמצא בתחום המיקרוגל. הביאו את הסמן לשם בפס, ואז גררו את הסרגל המוגדל שמתחתיו עד שהתדירות תהיה '+_skM('2.4–2.5 GHz')+' (במקלדת: חצים).',
      why:_skM('λ = c/f = 3.00×10⁸ / 2.45×10⁹ = 12.2 cm')+': גל באורך של כף יד. הרשת שבדלת התנור, שחוריה קטנים בהרבה מ־12 cm, חוסמת אותו — ואור נראה עובר דרכה.',
-     done:function(s){return Math.abs(s.logF-Math.log10(2.45e9))<0.011;}},
-    {text:'מצאו תחנת רדיו FM בתדר '+_skM('100 MHz')+'. מה אורך הגל?',
-     hint:'גלי רדיו נמצאים בקצה השמאלי של הפס.',
+     // f within 5%: 2.33…2.57 GHz, 14 px of the magnifier on a phone (it was
+     // one position of the slider, a third of a pixel of the bar)
+     done:function(s){return simNear(Math.pow(10,s.logF),2.45e9,2.45e9*0.05);}},
+    {text:'מצאו תחנת רדיו FM בתדר '+_skM('100 MHz')+' (בדיוק של 5%). מה אורך הגל?',
+     hint:'גלי רדיו נמצאים בקצה השמאלי של הפס. לכוונון עדין גררו את הסרגל המוגדל שמתחת לפס.',
      why:_skM('λ = 3.00×10⁸ / 1.00×10⁸ = 3.0 m')+': גל באורך של חדר. גם הוא גל אלקטרומגנטי שנע ב־'+_skM('c')+', כמו האור — רק העין אינה רגישה לו.',
-     done:function(s){return Math.abs(s.logF-8)<0.011;}},
+     done:function(s){return simNear(Math.pow(10,s.logF),1e8,5e6);}},
     {text:'מצאו את האור הנראה. איזה חלק מהפס הוא תופס?',
-     hint:'חפשו את הסוגר הצהוב מתחת לפס.',
+     hint:'חפשו את הסוגר הצהוב מתחת לפס. בסרגל המוגדל הוא נראה במלוא רוחבו.',
      why:'האור הנראה, '+_skM('380–700 nm')+', תופס פחות מ־1.5% מהפס: התדירות בתוכו גדלה פחות מפי 2 '+_skM('(700/380 = 1.84)')+', ואילו הפס כולו משתרע על פני 19 סדרי גודל.',
      done:function(s){return s.logF>=14.632&&s.logF<=14.897;}}]});
   function logToMeters(log10_f){
@@ -22879,12 +22905,11 @@ function simOptEMSpectrum(canvas){
     if(_simGen[id]!==_g)return;
     if(_simStop[id])return;
     var dt=last?Math.min((ts-last)/1000,0.05):0.016;last=ts;animT+=dt;
-    var pos=getPos(); // 0..1
-    // a mission counts where the learner STOPS, not where a sweep passes:
-    // the position must hold for 0.4 s with the finger off the bar
-    if(pos!==lastPos){lastPos=pos;stillT=0;}else stillT+=dt;
     // Map pos to log10(f): range 3Hz (radio AM) to 22Hz (ultra-gamma)
-    var logF=3+pos*19; // log10 of freq in Hz
+    var logF=_logNow(),pos=(logF-3)/19; // log10 of freq in Hz; 0..1 along the bar
+    // a mission counts where the learner STOPS, not where a sweep passes: the
+    // value must hold for 0.4 s with the finger off the bar and the magnifier
+    if(logF!==lastLog){lastLog=logF;stillT=0;}else stillT+=dt;
     var freq=Math.pow(10,logF);
     var lambda=3e8/freq;
     ctx.fillStyle='#0f172a';ctx.fillRect(0,0,W,H);
@@ -22984,9 +23009,37 @@ function simOptEMSpectrum(canvas){
     // right (centred, the line ran through the middle of the words)
     var visL='אור נראה',visW=labelW(ctx,visL,9);
     ctx.restore();optLabel(ctx,visL,Math.min((visX1+visX2)/2,ionX-6-visW/2),barY+barH+38,'#fbbf24',9);
+    // ── the magnifier: log f from c0 − ½ to c0 + ½ across the bar's width, with
+    // the visible band and the 10 eV line as wide apart as they are there ──
+    var c0=fd?fd.c:logF,rx=function(lg){return barX+barW*(lg-c0+0.5);},tk=[];
+    ctx.save();
+    ctx.beginPath();ctx.roundRect(barX,RY,barW,RH,5);ctx.fillStyle='rgba(2,6,23,.92)';ctx.fill();ctx.clip();
+    var mv1=rx(14.632),mv2=rx(14.897);
+    if(mv2>barX&&mv1<barX+barW){var vg=ctx.createLinearGradient(mv1,0,mv2,0);
+      [[0,'#ff0000'],[0.3,'#ffaa00'],[0.56,'#00ee00'],[0.86,'#4444ff'],[1,'#8b5cf6']].forEach(function(q){vg.addColorStop(q[0],q[1]);});
+      ctx.globalAlpha=0.4;ctx.fillStyle=vg;ctx.fillRect(mv1,RY,mv2-mv1,RH);ctx.globalAlpha=1;}
+    for(var te=Math.floor(c0-0.5);te<=Math.ceil(c0+0.5);te++)for(var tm=1;tm<10;tm++){
+      var tl=te+Math.log10(tm),tx=rx(tl);if(tx<barX-1||tx>barX+barW+1||tl<3-1e-9||tl>22+1e-9)continue;
+      var big=tm===1,mid=tm===2||tm===5;
+      ctx.strokeStyle=big?'#e2e8f0':'rgba(148,163,184,.75)';ctx.lineWidth=big?1.6:1;
+      ctx.beginPath();ctx.moveTo(tx,RY);ctx.lineTo(tx,RY+(big?12:mid?9:5));ctx.stroke();
+      if(big||mid)tk.push([tx,tm,te,big]);}
+    var mIon=rx(Math.log10(10*1.602e-19/6.626e-34));
+    if(mIon>barX&&mIon<barX+barW){ctx.strokeStyle='#f87171';ctx.lineWidth=1.5;ctx.setLineDash([3,3]);
+      ctx.beginPath();ctx.moveTo(mIon,RY);ctx.lineTo(mIon,RY+RH);ctx.stroke();ctx.setLineDash([]);}
+    ctx.restore();
+    ctx.save();ctx.strokeStyle='rgba(148,163,184,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(barX,RY,barW,RH,5);ctx.stroke();ctx.restore();
+    tk.forEach(function(q){var g=Math.min(6,Math.floor(q[2]/3)),s=(q[1]*Math.pow(10,q[2]-3*g))+' '+['Hz','kHz','MHz','GHz','THz','PHz','EHz'][g],w=labelW(ctx,s,9);
+      if(q[0]-w/2<barX+3||q[0]+w/2>barX+barW-3)return;
+      optLabel(ctx,s,q[0],RY+RH-8,q[3]?'#e2e8f0':'#94a3b8',9);});
+    // its marker: the bar's cursor, here (it stops above the row of the ticks' names)
+    var mx=rx(logF);
+    ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(mx,RY-1);ctx.lineTo(mx,RY+14);ctx.stroke();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(mx,RY-1);ctx.lineTo(mx-6,RY-11);ctx.lineTo(mx+6,RY-11);ctx.closePath();ctx.fill();ctx.restore();
+    optLabel(ctx,'🔍 סדר גודל אחד, מוגדל — גררו לכוונון עדין',W/2,RY+RH+12,'#94a3b8',9.5);
     kit.model('תחום: '+curBand.name+'. '+_skM('λ = c/f = 3.00×10⁸ / '+_sci(freq)+' Hz = '+formatLambda(lambda))+'. אנרגיית פוטון: '+_skM('E = hf = '+formatEnergy(freq))+'.'+
       (full?' ב־1 mW: '+_skM('N = P/E = '+_sci(nPh))+' פוטונים בשנייה — '+act+'.':''));
-    if(stillT>0.4&&!dragBar)kit.check({logF:logF,eV:eVnow,lam:lambda});
+    if(stillT>0.4&&!dragBar&&!fd)kit.check({logF:logF,eV:eVnow,lam:lambda});
     requestAnimationFrame(draw);
   }
   function poll(){if(_simStop[id])return;requestAnimationFrame(draw);}poll();
