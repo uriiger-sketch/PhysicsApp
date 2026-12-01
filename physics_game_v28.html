@@ -11440,7 +11440,7 @@ var SIM_PACE={
   // mechanics -- gravity, friction, the spring force, statics, motion in a plane
   'gravity-force':1,'static-friction':1,'kinetic-friction':1,'friction-combined':1,'spring-force':1,'projectile':1,'circular':1,
   // mechanics -- momentum, energy, oscillations, gravitation
-  'momentum':0.5,'momentum-cons':1,'collision':1,'energy-kinetic':1,'energy-potential':1,'energy':1,'power':1,'shm-def':1,'spring':1,'pendulum':1,'orbit':1,'kepler':1,'grav-escape':1,
+  'momentum':0.5,'momentum-cons':1,'collision':1,'energy-kinetic':1,'energy-potential':1,'energy':1,'power':1,'shm-def':1,'spring':1,'pendulum':1,'orbit':1,'kepler':0.5,'grav-escape':1,
   // optics -- light, reflection, refraction, lenses
   'opt-em-wave':1,
   // optics -- waves, modern physics, quanta
@@ -15166,7 +15166,7 @@ function simKepler(canvas){
   function at(M){var E=M,i;for(i=0;i<8;i++)E-=(E-e*Math.sin(E)-M)/(1-e*Math.cos(E));
     return {x:a*(Math.cos(E)-e),y:a*Math.sqrt(1-e*e)*Math.sin(E)};}
   var kit=simKit(canvas,{missions:[
-    {text:'מצאו את חצי־הציר הגדול שבו שנת הכוכב נמשכת 8 שנות ארץ',
+    {text:'מצאו את חצי־הציר הגדול שבו שנת הכוכב נמשכת 8 שנות ארץ (עד 0.4 שנים)',
      hint:'בשנים וביחידות אסטרונומיות, T² = a³. איזה a נותן T² = 64?',
      why:_skM('T² = a³')+': '+_skM('8² = 64 = 4³')+', ולכן '+_skM('a = 4 AU')+'. מרחק גדול פי 4 — שנה ארוכה פי 8.',
      done:function(q){return q.T8;}},
@@ -15183,15 +15183,20 @@ function simKepler(canvas){
     opts:['כשהוא קרוב לשמש','כשהוא רחוק מהשמש','מהירותו קבועה לאורך המסלול'],correct:0,
     why:'חוק השטחים: הקו אל השמש מכסה שטחים שווים בזמנים שווים. קרוב לשמש הקו קצר, ולכן הכוכב חייב לעבור קשת ארוכה יותר באותו זמן.'},function(){});
   canvas._probe=function(){return {a:a,e:e,T:Math.pow(a,1.5),ratio:(1+e)/(1-e),flags:flags};};
-  var NAR=W<520;
+  var NAR=W<520, hold={T:0,r:0};
   function draw(ts){
     if(_simStop[id])return;
     if(pT==null)pT=ts;
     var dt=Math.min((ts-pT)/1000,0.05);pT=ts;
     var T=Math.pow(a,1.5), b=a*Math.sqrt(1-e*e), ratio=(1+e)/(1-e);
     tt+=dt/4;                                   // a year in four seconds
-    if(Math.abs(T-8)<=0.15)flags.T8=true;
-    if(Math.abs(ratio-3)<=0.15)flags.ratio3=true;
+    // 8 years within 0.4: a = 3.9, 4.0 and 4.1 AU (7.70, 8.00 and 8.30 years)
+    // -- within 0.15 it was one position of the slider's forty-seven. The
+    // ratio 3 is e = 0.5, one of seventeen. An orbit found is an orbit stopped
+    // at: half a second there, so a slider swept from end to end finds nothing.
+    hold.T=simNear(T,8,0.4)?hold.T+dt:0;hold.r=simNear(ratio,3,0.15)?hold.r+dt:0;
+    if(hold.T>=0.5)flags.T8=true;
+    if(hold.r>=0.5)flags.ratio3=true;
     if(seen.mx-seen.mn>=0.3-1e-9)flags.eChange=true;
     simBg(ctx,W,H);
     var AT=NAR?96:20, AL=NAR?14:W*0.34, AR=W-14, AB=H-30;

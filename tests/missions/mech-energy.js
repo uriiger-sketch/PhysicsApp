@@ -35,4 +35,12 @@ module.exports = [
     { steps: [['set', 'ob-r', 26.4], ['wait', 0.8]], band: { slider: 'ob-r', values: [25.2, 27.8] } },
     // ten times the mass, in one orbit: from 100 kg to anything from 1000 kg up
     { steps: [['set', 'ob-m', 100], ['set', 'ob-m', 1000], ['wait', 0.2]], band: { slider: 'ob-m', values: [1000, 5000] } }] },
+
+  { sim: 'gravitation.kepler', missions: [
+    // T = a^1.5 years: 7.70 at 3.9 AU, 8.30 at 4.1 AU
+    { steps: [['set', 'kp-a', 4], ['wait', 0.8]], band: { slider: 'kp-a', values: [3.9, 4.1] } },
+    // (1 + e)/(1 − e) = 3 at e = 0.5; 2.64 at 0.45 and 3.44 at 0.55
+    { steps: [['set', 'kp-e', 0.5], ['wait', 0.8]], band: { slider: 'kp-e', values: [0.5, 0.5] } },
+    // e moved by 0.3 or more with a untouched: from 0.3 to anything from 0.6 up
+    { steps: [['set', 'kp-e', 0.6], ['wait', 0.2]], band: { slider: 'kp-e', values: [0.6, 0.8] } }] },
 ];
