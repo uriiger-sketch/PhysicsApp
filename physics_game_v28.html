@@ -15076,11 +15076,11 @@ function simOrbit(canvas){
   read();
   var V0=Math.sqrt(GM/6.6e6)/1000;
   var kit=simKit(canvas,{missions:[
-    {text:'מצאו את רדיוס המסלול שבו זמן המחזור הוא 24 שעות',
+    {text:'מצאו את רדיוס המסלול שבו זמן המחזור הוא 24 שעות (עד שעה אחת)',
      hint:'מסלול גבוה יותר הוא מסלול ארוך יותר, והלוויין נע בו לאט יותר. הגדילו את r עד ש־T יגיע ליממה.',
      why:'זה המסלול הגאוסטציונרי: '+_skM('r ≈ 42,200 km')+', גובה של כ־'+_skM('35,800 km')+'. לוויין שם משלים הקפה בדיוק ביממה, ולכן נראה מהקרקע קבוע בשמיים.',
      done:function(q){return q.geo;}},
-    {text:'מצאו מסלול שבו מהירות הלוויין היא חצי ממהירותו במסלול הנמוך ביותר, '+_skM('r = 6600 km'),
+    {text:'מצאו מסלול שבו מהירות הלוויין היא חצי ממהירותו במסלול הנמוך ביותר, '+_skM('r = 6600 km')+' (עד '+_skM('0.1 km/s')+')',
      hint:'המהירות קטנה כמו אחד חלקי שורש הרדיוס. פי כמה צריך הרדיוס לגדול?',
      why:_skM('v = √(GM/r)')+', ולכן מהירות קטנה פי 2 דורשת רדיוס גדול פי '+_skM('2² = 4')+': '+_skM('r = 26,400 km')+'.',
      done:function(q){return q.half;}},
@@ -15093,15 +15093,22 @@ function simOrbit(canvas){
     opts:['הקרוב','הרחוק','שניהם באותה מהירות'],correct:0,
     why:_skM('v = √(GM/r)')+': ככל שהרדיוס קטן יותר, הכבידה חזקה יותר, והלוויין חייב לנוע מהר יותר כדי להישאר במסלול.'},function(){});
   canvas._probe=function(){var rm=r*1e6;return {r:r,m:m,v:Math.sqrt(GM/rm)/1000,T:2*Math.PI*Math.sqrt(rm*rm*rm/GM),flags:flags};};
-  var NAR=W<520;
+  var NAR=W<520, hold={g:0,h:0};
   function draw(ts){
     if(_simStop[id])return;
     if(pT==null)pT=ts;
     var dt=Math.min((ts-pT)/1000,0.05);pT=ts;
     var rm=r*1e6, v=Math.sqrt(GM/rm), T=2*Math.PI*rm/v, g=GM/(rm*rm);
     th+=2*Math.PI*dt*TS/T;
-    if(Math.abs(T/3600-24)<=0.3)flags.geo=true;
-    if(Math.abs(v/1000-V0/2)<=0.02)flags.half=true;
+    // The radius slider has 198 positions on a track of 137 to 200 px: 24 h
+    // within 0.3 h was three of them, half the speed within 0.02 km/s three.
+    // Within an hour it is 41,200 to 43,400 km (twelve positions), within
+    // 0.1 km/s 25,200 to 27,800 km (fourteen). An orbit found is an orbit
+    // stopped at: half a second there, so a slider swept from end to end
+    // finds nothing on its way.
+    hold.g=simNear(T/3600,24,1)?hold.g+dt:0;hold.h=simNear(v/1000,V0/2,0.1)?hold.h+dt:0;
+    if(hold.g>=0.5)flags.geo=true;
+    if(hold.h>=0.5)flags.half=true;
     if(seen.mx/seen.mn>=10-1e-9)flags.mass10=true;
     simBg(ctx,W,H);
     var CY=NAR?H*0.60:H*0.52, CX=NAR?W*0.5:W*0.62, RM=Math.min(NAR?W*0.46:W*0.34,NAR?H*0.36:H*0.44), S=RM/Math.max(12,r*1.1);   // px per 1000 km: the view zooms so the orbit fills it, the Earth always to the same scale

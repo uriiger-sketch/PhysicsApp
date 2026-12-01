@@ -27,4 +27,12 @@ module.exports = [
     { steps: [['set', 'gf-r', 3], ['wait', 0.8]], band: { slider: 'gf-r', values: [3, 3.25] } },
     // ten times the mass, at one distance: from 5 kg to anything from 50 kg up
     { steps: [['set', 'gf-m', 5], ['set', 'gf-m', 50], ['wait', 0.2]], band: { slider: 'gf-m', values: [50, 100] } }] },
+
+  { sim: 'gravitation.orbits', missions: [
+    // T = 2π√(r³/GM): 23.1 h at 41,200 km, 25.0 h at 43,400 km
+    { steps: [['set', 'ob-r', 42.2], ['wait', 0.8]], band: { slider: 'ob-r', values: [41.2, 43.4] } },
+    // v = √(GM/r), half of 7.77 km/s is 3.89: 3.98 km/s at 25,200 km, 3.79 km/s at 27,800 km
+    { steps: [['set', 'ob-r', 26.4], ['wait', 0.8]], band: { slider: 'ob-r', values: [25.2, 27.8] } },
+    // ten times the mass, in one orbit: from 100 kg to anything from 1000 kg up
+    { steps: [['set', 'ob-m', 100], ['set', 'ob-m', 1000], ['wait', 0.2]], band: { slider: 'ob-m', values: [1000, 5000] } }] },
 ];
