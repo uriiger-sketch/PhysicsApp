@@ -14873,17 +14873,17 @@ function simPower(canvas){
   if(rs)rs.addEventListener('click',function(){reset();});
   read();
   var kit=simKit(canvas,{missions:[
-    {text:'הרימו את הארגז לגובה '+_skM('10 m')+' בתוך '+_skM('5 s')+' בדיוק',
+    {text:'הרימו את הארגז לגובה '+_skM('10 m')+' בתוך '+_skM('5 s')+' (עד '+_skM('0.25 s')+')',
      hint:'העבודה היא mgh. איזה הספק עושה אותה בחמש שניות?',
      why:_skM('P = mgh/t')+': לארגז של '+_skM('50 kg')+' העבודה היא '+_skM('50 × 9.8 × 10 = 4900 J')+', ובחמש שניות דרושים '+_skM('980 W')+'. מסה אחרת דורשת הספק אחר, באותו יחס.',
      done:function(q){return q.t5;}},
-    {text:'הכפילו את המסה, והרימו אותה באותו זמן כמו קודם',
+    {text:'הכפילו את המסה, והרימו אותה באותו זמן כמו קודם (בדיוק של 5%)',
      hint:'העבודה גדלה פי 2. מה צריך לקרות להספק כדי שהזמן לא ישתנה?',
      why:'מסה כפולה פירושה עבודה כפולה, '+_skM('W = mgh')+'. כדי לעשות אותה באותו זמן דרוש הספק כפול: '+_skM('P = W/t')+'.',
      done:function(q){return q.dbl;}},
-    {text:'הרימו ארגז במהירות קבועה של '+_skM('1 m/s')+' בדיוק',
+    {text:'הרימו ארגז של '+_skM('150 kg')+' במהירות קבועה של '+_skM('1 m/s')+' (עד '+_skM('0.05 m/s')+')',
      hint:'בהרמה במהירות קבועה כוח המנוף שווה למשקל. מה ההספק של כוח F שפועל על גוף במהירות v?',
-     why:_skM('P = Fv = mg·v')+': לארגז של '+_skM('100 kg')+' במהירות '+_skM('1 m/s')+' דרושים '+_skM('980 N × 1 m/s = 980 W')+'. באותו הספק, ארגז כבד פי 2 יעלה לאט פי 2.',
+     why:_skM('P = Fv = mg·v')+': לארגז של '+_skM('150 kg')+' במהירות '+_skM('1 m/s')+' דרושים '+_skM('1470 N × 1 m/s = 1470 W')+'. באותו הספק, ארגז כבד פי 2 יעלה לאט פי 2.',
      done:function(q){return q.v1;}}]});
   var model=_mbModel(kit);
   kit.predict({q:'שני מנופים מרימים ארגזים זהים לאותו גובה. מנוף א׳ עושה זאת ב־'+_skM('10 s')+', ומנוף ב׳ ב־'+_skM('20 s')+'. מי מהם עשה עבודה גדולה יותר?',
@@ -14893,10 +14893,16 @@ function simPower(canvas){
   function finish(){
     fin=true;run=false;y=HT;t=m*G*HT/P;
     runs.push({m:m,P:P,t:t});if(runs.length>12)runs.shift();
-    if(Math.abs(t-5)<=0.1)flags.t5=true;
-    if(Math.abs(P/(m*G)-1)<=0.03)flags.v1=true;
+    // 5 s within a quarter of a second: for the 50 kg crate, 940 to 1020 W --
+    // five positions of the power slider's ninety-one (0.1 s left it two)
+    if(simNear(t,5,0.25))flags.t5=true;
+    // 1 m/s within 0.05 m/s, for the 150 kg crate: 1400 to 1540 W. (Any crate
+    // at 1 m/s within 0.03 was the sliders as they open, 50 kg and 500 W: the
+    // first press of the button finished the mission.)
+    if(m===150&&simNear(P/(m*G),1,0.05))flags.v1=true;
+    // the same time within 5%: twice the power, two positions to either side
     runs.forEach(function(a){runs.forEach(function(b){
-      if(Math.abs(b.m-2*a.m)<1e-9&&Math.abs(b.t-a.t)<=0.1)flags.dbl=true;});});
+      if(Math.abs(b.m-2*a.m)<1e-9&&simNear(b.t,a.t,0.05*a.t))flags.dbl=true;});});
   }
   var NAR=W<520;
   function draw(ts){
