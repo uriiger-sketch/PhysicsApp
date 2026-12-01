@@ -123,7 +123,9 @@ const t = (name, ok, info) => { n++; if (!ok) fail++; if (!ok || process.env.VER
     } else if (op === 'wait') {
       await p.waitForTimeout(1000 * (alt && alt.wait !== undefined ? alt.wait : a));
     } else if (op === 'until') {
-      await p.waitForFunction(a, null, { timeout: 1000 * (b2 || 20) });
+      // (polled from here: the page's CSP has no 'unsafe-eval', and waitForFunction of a string needs it)
+      for (const t0 = Date.now(); !(await p.evaluate(e => !!(0, eval)(e), a)); await p.waitForTimeout(40))
+        if (Date.now() - t0 > 1000 * (b2 || 20)) throw new Error('until: never true: ' + a);
     } else if (op === 'eval') {
       await p.evaluate(a);
       await p.waitForTimeout(60);
