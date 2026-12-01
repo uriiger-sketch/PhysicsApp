@@ -20362,8 +20362,20 @@ function simVecOps(canvas){
     if(!dragging)return; e.preventDefault();
     var p=getXY(e);
     var dx=p.x-dragStart.x, dy=p.y-dragStart.y;
-    if(dragging==='A'){vA.x=vecStart.x+dx;vA.y=vecStart.y+dy;_voClamp(vA);}
-    else{vB.x=vecStart.x+dx;vB.y=vecStart.y+dy;_voClamp(vB);}
+    var v=dragging==='A'?vA:vB, o=dragging==='A'?vB:vA;
+    v.x=vecStart.x+dx;v.y=vecStart.y+dy;_voClamp(v);
+    // A = B is one point of the canvas, and A ⊥ B one line: a finger lands
+    // near them, not on them. A tip brought within 9 px of the other tip is
+    // put on it (A − B is then 0, not "nearly 0"), and in the A·B mode a tip
+    // within 9 px of the perpendicular to the other vector is put on that
+    // line (θ = 90.0°, A·B = 0.00). "Perpendicular within 1°" was 1.4 px for
+    // a vector two units long.
+    if(op!=='scalar'){
+      var mo=Math.hypot(o.x,o.y);
+      if(Math.hypot(v.x-o.x,v.y-o.y)<=9){v.x=o.x;v.y=o.y;}
+      else if(op==='dot'&&mo>0){var al=(v.x*o.x+v.y*o.y)/mo;
+        if(Math.abs(al)<=9){v.x-=al*o.x/mo;v.y-=al*o.y/mo;_voClamp(v);}}
+    }
   }
   function onUp(){dragging=null;}
   canvas.addEventListener('mousedown',onDown); canvas.addEventListener('touchstart',onDown,{passive:false});
@@ -20585,14 +20597,31 @@ function simVecComponents(canvas){
     vx=p.x-CX; vy=p.y-CY;
     var mag=Math.sqrt(vx*vx+vy*vy);
     if(mag>RMAX){vx=vx/mag*RMAX; vy=vy/mag*RMAX;}
-    // keep the sliders in step so the two input routes never disagree
+    _vcSync();
+    if(mag<20){vx=vx/mag*20; vy=vy/mag*20;}
+  }
+  // keep the sliders in step so the two input routes never disagree
+  function _vcSync(){
     var _m=Math.hypot(vx,vy)/PPU_C, _a=(Math.atan2(-vy,vx)*180/Math.PI+360)%360;
     simSyncSlider('vc-mag',_m,1); simSyncSlider('vc-ang',_a,0);
     var me=document.getElementById('inp-vc-mag'), ae=document.getElementById('inp-vc-ang');
     if(me&&ae)_vcLast=me.value+'|'+ae.value;
-    if(mag<20){vx=vx/mag*20; vy=vy/mag*20;}
   }
-  function onUp(){dragging=false;}
+  // A finger lets go near a point, not on it. A tip let go within 10 px of a
+  // point whose components are whole numbers settles on it, and one within
+  // 9 px of the line Ax = Ay settles on that line: "A = (−3, 2)" and
+  // "Ax = Ay" are then exactly what the canvas shows. (They asked for the tip
+  // within 2 px, and within 1 px of the line -- on a phone, less than that of
+  // the screen.) While it is dragged the tip is free; the sliders set any
+  // vector in between.
+  function onUp(){
+    if(!dragging)return; dragging=false;
+    var gx=Math.round(vx/PPU_C)*PPU_C, gy=Math.round(vy/PPU_C)*PPU_C, gm=Math.hypot(gx,gy), d=(vx+vy)/2;
+    if(gm>=20&&gm<=RMAX+1e-6&&Math.hypot(vx-gx,vy-gy)<=10){vx=gx;vy=gy;}
+    else if(Math.abs(d)*Math.SQRT2<=9&&Math.hypot(vx-d,vy-d)>=20){vx-=d;vy-=d;}
+    else return;
+    _vcSync();
+  }
   canvas.addEventListener('mousedown',onDown); canvas.addEventListener('touchstart',onDown,{passive:false});
   canvas.addEventListener('mousemove',onMove); canvas.addEventListener('touchmove',onMove,{passive:false});
   canvas.addEventListener('mouseup',onUp); canvas.addEventListener('touchend',onUp);
@@ -20728,7 +20757,7 @@ function simVecComponents(canvas){
   }
   var kit=simKit(canvas,{missions:[
     {text:'בנו את הווקטור '+_skM('A = (−3, 2)')+'.',
-     hint:'רכיב x שלילי ורכיב y חיובי: לאיזה רביע זה שייך? גררו את הקצה לשם, וקראו את הרכיבים.',
+     hint:'רכיב x שלילי ורכיב y חיובי: לאיזה רביע זה שייך? גררו את הקצה לשם, וקראו את הרכיבים. קצה שמשחררים קרוב לנקודה שרכיביה מספרים שלמים נצמד אליה.',
      why:'הרכיבים הם ההיטלים של הווקטור על הצירים, עם סימן: '+_skM('Ax = −3')+' ו־'+_skM('Ay = +2')+'. לכן הווקטור ברביע השני, שבו '+_skM('cosθ < 0')+' ו־'+_skM('sinθ > 0')+': '+_skM('|A| = √(3² + 2²) ≈ 3.61')+' ו־'+_skM('θ ≈ 146°')+'.',
      done:function(s){return Math.abs(s.Ax+3)<0.06&&Math.abs(s.Ay-2)<0.06;}},
     {text:'מדדו את הזווית מציר y (לחצו ״📐 הזווית נמדדת מציר x״). איזה רכיב מקבל עכשיו את ה־'+_skM('cos')+'?',
@@ -20736,7 +20765,7 @@ function simVecComponents(canvas){
      why:'כשהזווית נמדדת מציר y, הצלע הצמודה לה היא רכיב y: '+_skM('Ay = A·cosφ')+' ו־'+_skM('Ax = A·sinφ')+'. בדיקה מהירה: ב־'+_skM('φ = 0')+' כל הווקטור צריך לשכב על ציר y.',
      done:function(s){return s.refY;}},
     {text:'גרמו לשני הרכיבים להיות שווים, '+_skM('Ax = Ay')+', כש־'+_skM('|A| ≥ 2')+'.',
-     hint:'באיזו זווית '+_skM('cosθ = sinθ')+'?',
+     hint:'באיזו זווית '+_skM('cosθ = sinθ')+'? קצה שמשחררים קרוב מאוד לזווית הזאת נצמד אליה.',
      why:'ב־'+_skM('θ = 45°')+' (או '+_skM('225°')+') '+_skM('cosθ = sinθ')+', ולכן '+_skM('Ax = Ay = A/√2')+' (וב־'+_skM('225°')+' שניהם '+_skM('−A/√2')+').',
      done:function(s){return s.A>=2&&Math.abs(s.Ax-s.Ay)<0.03;}}
   ]});
@@ -41300,7 +41329,7 @@ function buildSim(sim){
   else if(sim.type==='energy-potential')extra=C(rng('ep-m',0.5,8,2,0.5,'מסה m',' kg')+rng('ep-g',1.6,25,9.8,0.2,'g',' m/s²')+btn('ep-elastic','🟢 הציגו אנרגיה אלסטית','btn-secondary')+btn('ep-reset','↺ איפוס','btn-secondary'));
   else if(sim.type==='energy')extra=C(rng('energy-m',0.5,4,1,0.5,'מסה m',' kg')+rng('energy-mu',0,0.1,0,0.005,'מקדם חיכוך μ','')+btn('energy-reset','↺ איפוס','btn-secondary')+btn('energy-shape','〰 המסלול המקורי','btn-secondary'));
   else if(sim.type==='shm-def')extra=C(rng('shm-A',2,13,8,0.5,'אמפליטודה A',' cm')+rng('shm-T',0.5,5,2,0.1,'מחזור T',' s')+btn('shm-pause','⏸ עצרו','btn-primary')+btn('shm-reset','↺ איפוס','btn-secondary'));
-  else if(sim.type==='vec-ops')extra=C(rng('vo-scalar',-3,3,2,0.1,'מכפיל c')+btn('vo-add','A+B')+btn('vo-sub','A−B','btn-secondary')+btn('vo-scalar','c·A','btn-secondary')+btn('vo-dot','A·B','btn-secondary')+btn('vo-reset','↺ איפוס','btn-secondary'));
+  else if(sim.type==='vec-ops')extra=C(rng('vo-scalar',-3,3,2,0.5,'מכפיל c')+btn('vo-add','A+B')+btn('vo-sub','A−B','btn-secondary')+btn('vo-scalar','c·A','btn-secondary')+btn('vo-dot','A·B','btn-secondary')+btn('vo-reset','↺ איפוס','btn-secondary'));
   else if(sim.type==='vec-components')extra=C(rng('vc-mag',0.5,4,2.8,0.1,'גודל |A|')+rng('vc-ang',0,360,32,1,'זווית θ','°')+btn('vc-ref','📐 הזווית נמדדת מציר x','btn-secondary')+btn('vc-reset','↺ איפוס','btn-secondary'));
   else if(sim.type==='spring')extra=C(rng('spring-k',10,400,50,1,'קבוע הקפיץ k',' N/m')+rng('spring-m',0.5,8,1,0.1,'מסה m',' kg')+btn('spring-slow','🐢 הילוך איטי ×¼','btn-secondary')+btn('spring-reset','↺ איפוס','btn-secondary'));
   else if(sim.type==='gravity-force')extra=C(rng('gf-m',1,200,70,1,'מסה m',' kg'));
