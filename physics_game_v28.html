@@ -13427,6 +13427,10 @@ function simVectors(canvas){
     ctx.beginPath(); ctx.moveTo(CX+vB.x,CY+vB.y); ctx.lineTo(CX+R.x,CY+R.y); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
     // Resultant
     simArrow(ctx,CX,CY,CX+R.x,CY+R.y,COLORS.R,3.5,14);
+    // while a tip is dragged: the circle of the length it was taken at, so a
+    // turn that keeps the length has something to follow
+    if(dragging&&grab){ctx.save();ctx.strokeStyle=COLORS[dragging];ctx.globalAlpha=.3;ctx.lineWidth=1;ctx.setLineDash([3,6]);
+      ctx.beginPath();ctx.arc(CX,CY,grab.L*U,0,6.2832);ctx.stroke();ctx.restore();}
     simHandle(ctx,CX+vA.x,CY+vA.y,COLORS.A);
     simHandle(ctx,CX+vB.x,CY+vB.y,COLORS.B);
 
@@ -13461,10 +13465,17 @@ function simVectors(canvas){
     const p=simPointerXY(canvas,dpr,e);
     // keep the tip on the canvas, and snap to tenths of a unit
     const x=Math.max(8,Math.min(W-8,p.x)), y=Math.max(52,Math.min(H-22,p.y));
-    const v={x:Math.round((x-CX)/U*10)/10*U,y:Math.round((y-CY)/U*10)/10*U};
+    let v={x:Math.round((x-CX)/U*10)/10*U,y:Math.round((y-CY)/U*10)/10*U};
+    // A + B = 0 is one point of the canvas, and a finger lands near it, not on
+    // it: a tip brought within 9 px of the other vector's opposite is put
+    // exactly there (the sum then is 0, not "nearly 0")
+    const o=dragging==='A'?vB:vA, ox=CX-o.x, oy=CY-o.y;
+    if(ox>=8&&ox<=W-8&&oy>=52&&oy<=H-22&&Math.hypot(p.x-ox,p.y-oy)<=9)v={x:-o.x,y:-o.y};
     if(dragging==='A')vA=v; else vB=v;
-    // turned through 30° or more with its length kept (within 0.15 of a unit)
-    if(grab&&Math.abs(Math.hypot(v.x,v.y)/U-grab.L)<=0.15){var dg=Math.abs(Math.atan2(v.y,v.x)-grab.ang);if(dg>Math.PI)dg=2*Math.PI-dg;if(dg>=Math.PI/6)rotated=true;}
+    // turned through 30° or more with its length kept: within 0.3 of a unit,
+    // 12 px (at 0.15 a finger 6 px off the circle, on the tenths the tip
+    // snaps to, was already outside)
+    if(grab&&Math.abs(Math.hypot(v.x,v.y)/U-grab.L)<=0.3){var dg=Math.abs(Math.atan2(v.y,v.x)-grab.ang);if(dg>Math.PI)dg=2*Math.PI-dg;if(dg>=Math.PI/6)rotated=true;}
     e.preventDefault();
   }
   function _vUp(){dragging=null;grab=null;}
@@ -13474,8 +13485,8 @@ function simVectors(canvas){
   canvas.addEventListener('mouseup',_vUp);canvas.addEventListener('touchend',_vUp);canvas.addEventListener('mouseleave',_vUp);
   canvas.style.touchAction='manipulation';
   var kit=simKit(canvas,{missions:[
-    {text:'סובבו את A בלי לשנות את אורכו, בזווית של '+_skM('30°')+' לפחות. האם זה אותו וקטור?',
-     hint:'גררו את ראש החץ האדום לאורך מעגל סביב הראשית; '+_skM('|A|')+' שבראש התרשים צריך להישאר כמעט קבוע.',
+    {text:'סובבו את A בזווית של '+_skM('30°')+' לפחות בלי לשנות את אורכו (עד '+_skM('0.3')+' יחידות). האם זה אותו וקטור?',
+     hint:'גררו את ראש החץ האדום לאורך המעגל המקווקו שמופיע סביב הראשית; '+_skM('|A|')+' שבראש התרשים צריך להישאר כמעט קבוע.',
      why:'לא. וקטור הוא גודל וגם כיוון: אותו אורך בכיוון אחר הוא וקטור אחר. כך גם מכונית שנכנסת לסיבוב כשמד המהירות מראה ערך קבוע — הגודל קבוע, אבל וקטור המהירות משתנה.',
      done:function(s){return s.rot;}},
     {text:'גרמו לסכום להיות קצר יותר משני הווקטורים, '+_skM('|A+B| < |A|')+' וגם '+_skM('|A+B| < |B|')+'.',
