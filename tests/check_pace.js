@@ -100,6 +100,10 @@ const INIT = () => {
     return { sp, moved, seen };
   };
 };
+// a sim that deals itself something new at random on every opening moves at a
+// different speed each time: two runs of it cannot be compared (its loop steps
+// by the frame's time like the others: simTick)
+const DEALT = { 'elc-millikan': 'each opening deals a drop of its own size and charge' };
 const stats = sp => { const a = sp.slice().sort((x, y) => x - y), q = f => a.length ? a[Math.min(a.length - 1, Math.floor(f * a.length))] : 0; return { n: a.length, p50: q(0.5), p90: q(0.9) }; };
 
 (async () => {
@@ -227,7 +231,8 @@ const stats = sp => { const a = sp.slice().sort((x, y) => x - y), q = f => a.len
         A.parts.filter(x => x.sp.length > 20).map(x => { const s = stats(x.sp); return `${x.on}: p50 ${(s.p50 / A.W).toFixed(2)} p90 ${(s.p90 / A.W).toFixed(2)} W/s`; }).join(' | '));
       // the same pixels a second at 60 and at 120 frames a second
       // (what creeps by under 8 px a second -- a glow, a needle settling -- is not compared)
-      if (moves && sb.n > 40 && sa.p90 >= 8) {
+      if (DEALT[type]) { if (REPORT) console.log(`   (${key}: not compared at 60 and 120 Hz -- ${DEALT[type]})`); }
+      else if (moves && sb.n > 40 && sa.p90 >= 8) {
         const r50 = sa.p50 >= 3 ? sb.p50 / sa.p50 : 1, r90 = sb.p90 / sa.p90;
         // (a sim that deals itself a new drop or target each time differs in its middle from run to run: there the fast end decides)
         t(`${key}: one pace at 60 Hz and at 120 Hz`, r90 > 0.7 && r90 < 1.4 && ((r50 > 0.7 && r50 < 1.4) || Math.abs(r90 - 1) < 0.15), `120 Hz / 60 Hz: median ×${r50.toFixed(2)}, fast end ×${r90.toFixed(2)}`);
