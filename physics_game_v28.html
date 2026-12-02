@@ -20128,8 +20128,16 @@ function simEnergyPotential(canvas){
   // drops "from the same height" (mission 2) then fall exactly the same
   // height and hit the floor at exactly the same speed -- by hand they
   // needed 3 px of precision on a phone, and their readouts differed
+  // ...and "the same height" again is a place a finger can find: once the
+  // reference line has been moved by a metre or more since the last drop
+  // (mission 2), the height of that drop catches the ball within 0.15 m of it
+  // -- a finger's 9 px either way, 6 of a phone's screen; one step of 0.1 m
+  // was 4 px there. Otherwise the ball is free, in its steps.
+  function catchH(){return lastImp&&Math.abs(ref-lastImp.ref)>=1-1e-9?lastImp.hd:null;}
   function onMove(ev){if(!dragging&&!dragRef)return;ev.preventDefault();var p=simPointerXY(canvas,dpr,ev);
-    if(dragging)objY=FLOOR_POS-Math.max(0,Math.min(Math.floor(HTOP*10)/10,Math.round((FLOOR_POS-p.y)/PX*10)/10))*PX;
+    if(dragging){var hh=Math.max(0,Math.min(Math.floor(HTOP*10)/10,Math.round((FLOOR_POS-p.y)/PX*10)/10)),hc=catchH();
+      if(hc!==null&&Math.abs(hh-hc)<=0.15+1e-9)hh=hc;
+      objY=FLOOR_POS-hh*PX;}
     else{ref=Math.max(0,Math.min(Math.floor(HTOP*10)/10,Math.round((GROUND_Y-p.y)/PX*10)/10));refMoved=true;}}
   function onUp(){if(dragging){dragging=false;release();}dragRef=false;}
   canvas.addEventListener('mousedown',onDown);canvas.addEventListener('touchstart',onDown,{passive:false});
@@ -20152,10 +20160,10 @@ function simEnergyPotential(canvas){
      why:'מתחת לרמת הייחוס '+_skM('h < 0')+', ולכן '+_skM('Eₚ = mgh < 0')+'. אין בזה שום בעיה: לערך של '+_skM('Eₚ')+' עצמו אין משמעות — רק לשינוי שלה, '+_skM('ΔEₚ')+', שאינו תלוי בבחירת הקו.',
      done:function(s){return s.negEp;}},
     {text:'הפילו את הכדור מאותו גובה פעמיים, עם רמות ייחוס שונות ב־'+_skM('1 m')+' לפחות — והשוו את המהירות ברצפה',
-     hint:'הפילו את הכדור, הזיזו את רמת הייחוס, והפילו אותו שוב מאותו גובה מעל הרצפה (החצים ↑↓ עוזרים לדייק).',
+     hint:'הפילו את הכדור, הזיזו את רמת הייחוס, והפילו אותו שוב מאותו גובה מעל הרצפה: כשמקרבים את הכדור לגובה הקודם, הוא נתפס בו (וגם החצים ↑↓ עוזרים לדייק).',
      why:'הזזת הקו משנה את '+_skM('Eₚ')+' ואת '+_skM('E')+' באותו סכום, אבל הנפילה הופכת לאנרגיה קינטית את ההפרש '+_skM('ΔEₚ = mgΔh')+' — וההפרש לא השתנה. לכן גם '+_skM('v = √(2gΔh)')+' לא השתנתה.',
      done:function(s){return s.refSame;}},
-    {text:'הפילו את הכדור כך שיפגע ברצפה במהירות '+_skM('7.0 m/s'),
+    {text:'הפילו את הכדור כך שיפגע ברצפה במהירות '+_skM('7.0 m/s')+' (עד '+_skM('0.25 m/s')+')',
      hint:'כל ה־'+_skM('mgΔh')+' הופכת ל־'+_skM('½mv²')+'. מאיזה גובה מעל הרצפה צריך להפיל?',
      why:_skM('mgΔh = ½mv²')+' ולכן '+_skM('Δh = v²/2g = 7² / (2 × 9.8) = 2.5 m')+'. המסה מצטמצמת: כדור כבד יותר מקבל יותר אנרגיה, אבל גם צריך יותר אנרגיה לכל '+_skM('m/s')+'.',
      done:function(s){return s.v7;}}]});
@@ -20181,7 +20189,8 @@ function simEnergyPotential(canvas){
           if(hRel!==null&&hRel>0.02){
             lastImp={hd:hRel,ref:ref,m:m,g:g,v:contactVelOut/PX};drops.push(lastImp);if(drops.length>30)drops.shift();
             drops.forEach(function(o){if(o!==lastImp&&Math.abs(o.hd-lastImp.hd)<0.05&&o.g===lastImp.g&&Math.abs(o.ref-lastImp.ref)>=1-1e-9&&Math.abs(o.v/lastImp.v-1)<0.01)refSame=true;});
-            if(Math.abs(lastImp.v-7)<=0.25)v7=true;
+            // 7 m/s within 0.25: a fall of 2.4, 2.5 or 2.6 m -- 19 px of the canvas, a finger 6 px off on a phone's screen
+            if(simNear(lastImp.v,7,0.25))v7=true;
             hRel=null;
           }
         }
@@ -20237,6 +20246,11 @@ function simEnergyPotential(canvas){
       simArrow(ctx,RX+14,rY,RX+14,bY,'#fbbf24',1.8,7);
       simText(ctx,'h = '+_mbS(h,2)+' m',RX+22,(rY+bY)/2+3,'#fbbf24',9,'left',true);
     }
+    // while the ball is lifted: the height of the last drop, where it is caught
+    var hcM=dragging?catchH():null;
+    if(hcM!==null){var cyM=FLOOR_POS-hcM*PX+BALL_R;ctx.save();ctx.strokeStyle='#22d3ee';ctx.lineWidth=1.4;ctx.setLineDash([4,3]);
+      ctx.beginPath();ctx.moveTo(ballX-BALL_R-14,cyM);ctx.lineTo(ballX+BALL_R+14,cyM);ctx.stroke();ctx.restore();
+      simText(ctx,'הגובה הקודם',ballX+BALL_R+18,cyM+3,'#67e8f9',8.5,'left',true);}
     // the ball
     var sY=contactTimer>0?(1-0.25*cf):1, sX=contactTimer>0?(1+0.18*cf):1, spd2=Math.abs(vms);
     var col=contactTimer>0?'#34d399':dragging?'#a78bfa':spd2>1?'#ef4444':'#3b82f6';

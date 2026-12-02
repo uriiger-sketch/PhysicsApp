@@ -77,4 +77,15 @@ module.exports = [
     // the section's problem; the mass (2 kg) opens there
     { steps: [['set', 'ek-v0', 3], ['set', 'ek-d', 5], ['set', 'ek-F', 10], ['click', 'ek-launch'], ['until', P + '.runs>=1', 20]],
       band: { slider: 'ek-F', values: [9, 11] } }] },
+  { sim: 'energy.potential', missions: [
+    // the reference line (grabbed beside its handle) taken 2 m up: the ball is below it at every bounce
+    { steps: [['drag', '(W,H,p)=>[[p.SX1-25,p.refY],[p.SX1-25,p.GROUND_Y-2*p.PX]]'], ['wait', 1.2]],
+      band: { open: 'a threshold: the line anywhere above the ball' } },
+    // the ball as it opens falls 3.15 m; the line goes up 1.5 m; the ball is lifted to that height again
+    { steps: [['until', P + '.drops>=1', 10], ['drag', '(W,H,p)=>[[p.SX1-25,p.refY],[p.SX1-25,p.GROUND_Y-1.5*p.PX]]'],
+        ['drag', '(W,H,p)=>[[p.ballX,p.FLOOR_POS-2*p.PX],[p.ballX,p.FLOOR_POS-3.15*p.PX]]'], ['until', P + '.drops>=2', 10]],
+      band: { drag: 2, r: 6, axis: 'y' } },
+    // v = √(2gΔh) = 7 m/s after a fall of 2.5 m
+    { steps: [['until', P + '.drops>=1', 10], ['drag', '(W,H,p)=>[[p.ballX,p.FLOOR_POS-1.5*p.PX],[p.ballX,p.FLOOR_POS-2.5*p.PX]]'], ['until', P + '.drops>=2', 10]],
+      band: { drag: 1, r: 6, axis: 'y' } }] },
 ];
