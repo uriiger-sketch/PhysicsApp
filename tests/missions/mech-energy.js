@@ -1,0 +1,54 @@
+// Mission recipes (tests/check_missions.js): mechanics -- momentum, energy,
+// oscillations, gravitation.
+// Canvas points are in the sim's own drawing, W × H, as a phone lays it out.
+const P = "document.getElementById('sim-canvas')._probe()";   // what the sim tells of itself
+module.exports = [
+  { sim: 'momentum.momentum-def', missions: [
+    // p = mv = 12 kg·m/s twice: 2 kg × 6 m/s, then 4 kg × 3 m/s
+    { steps: [['set', 'mom-mass', 2], ['set', 'mom-vel', 6], ['wait', 0.2], ['set', 'mom-mass', 4], ['set', 'mom-vel', 3], ['wait', 0.2]],
+      band: { slider: 'mom-vel', values: [3, 3] } },
+    // the wall's impulse is 2mv = 40 kg·m/s for 4 kg × 5 m/s; the ball reaches a wall within 2 s
+    { steps: [['set', 'mom-mass', 4], ['set', 'mom-vel', 5], ['until', P + '.kick40', 12]],
+      band: { slider: 'mom-vel', values: [5, 5] } }] },
+
+  { sim: 'energy.power', missions: [
+    // t = mgh/P = 4900/P for the 50 kg crate: 5.21 s at 940 W, 4.80 s at 1020 W
+    { steps: [['set', 'pw-P', 980], ['click', 'pw-go'], ['until', P + '.fin', 12]], band: { slider: 'pw-P', values: [940, 1020] } },
+    // 50 kg at 500 W takes 9.8 s; 100 kg takes 10.2 s at 960 W and 9.42 s at 1040 W
+    { steps: [['click', 'pw-go'], ['until', P + '.fin', 16], ['set', 'pw-m', 100], ['set', 'pw-P', 1000], ['click', 'pw-go'], ['until', P + '.fin', 16]],
+      band: { slider: 'pw-P', values: [960, 1040] } },
+    // v = P/mg = P/1470 for the 150 kg crate: 0.95 m/s at 1400 W, 1.05 m/s at 1540 W
+    { steps: [['set', 'pw-m', 150], ['set', 'pw-P', 1480], ['click', 'pw-go'], ['until', P + '.fin', 16]], band: { slider: 'pw-P', values: [1400, 1540] } }] },
+
+  { sim: 'gravitation.grav-law', missions: [
+    { steps: [['set', 'gf-r', 2], ['wait', 0.8]],
+      band: { slider: 'gf-r', values: [2, 2], exact: 'a quarter of the weight is r = 2R: at 1.75R it is a third, at 2.25R a fifth' } },
+    // g = 9.8/r²: 1.09 m/s² at 3R, 0.93 m/s² at 3.25R
+    { steps: [['set', 'gf-r', 3], ['wait', 0.8]], band: { slider: 'gf-r', values: [3, 3.25] } },
+    // ten times the mass, at one distance: from 5 kg to anything from 50 kg up
+    { steps: [['set', 'gf-m', 5], ['set', 'gf-m', 50], ['wait', 0.2]], band: { slider: 'gf-m', values: [50, 100] } }] },
+
+  { sim: 'gravitation.orbits', missions: [
+    // T = 2π√(r³/GM): 23.1 h at 41,200 km, 25.0 h at 43,400 km
+    { steps: [['set', 'ob-r', 42.2], ['wait', 0.8]], band: { slider: 'ob-r', values: [41.2, 43.4] } },
+    // v = √(GM/r), half of 7.77 km/s is 3.89: 3.98 km/s at 25,200 km, 3.79 km/s at 27,800 km
+    { steps: [['set', 'ob-r', 26.4], ['wait', 0.8]], band: { slider: 'ob-r', values: [25.2, 27.8] } },
+    // ten times the mass, in one orbit: from 100 kg to anything from 1000 kg up
+    { steps: [['set', 'ob-m', 100], ['set', 'ob-m', 1000], ['wait', 0.2]], band: { slider: 'ob-m', values: [1000, 5000] } }] },
+
+  { sim: 'gravitation.kepler', missions: [
+    // T = a^1.5 years: 7.70 at 3.9 AU, 8.30 at 4.1 AU
+    { steps: [['set', 'kp-a', 4], ['wait', 0.8]], band: { slider: 'kp-a', values: [3.9, 4.1] } },
+    // (1 + e)/(1 − e) = 3 at e = 0.5; 2.64 at 0.45 and 3.44 at 0.55
+    { steps: [['set', 'kp-e', 0.5], ['wait', 0.8]], band: { slider: 'kp-e', values: [0.5, 0.5] } },
+    // e moved by 0.3 or more with a untouched: from 0.3 to anything from 0.6 up
+    { steps: [['set', 'kp-e', 0.6], ['wait', 0.2]], band: { slider: 'kp-e', values: [0.6, 0.8] } }] },
+
+  { sim: 'gravitation.grav-energy', missions: [
+    // r_max = R/(1 − v₀²/v_esc²): 1.82R at 7.5 km/s, 2.16R at 8.2 km/s
+    { steps: [['set', 'ge-v', 7.9], ['click', 'ge-go'], ['until', P + ".ph!=='fly'", 20]], band: { slider: 'ge-v', values: [7.5, 8.2] } },
+    // v_esc = 11.19 km/s: everything from 11.2 km/s up escapes
+    { steps: [['set', 'ge-v', 11.4], ['click', 'ge-go'], ['until', P + ".ph!=='fly'", 20]], band: { slider: 'ge-v', values: [11.2, 11.8] } },
+    // the Moon: v_esc = 2.38 km/s, and its slider ends at 3 km/s
+    { steps: [['click', 'sk-ge-moon'], ['set', 'ge-v', 2.4], ['click', 'ge-go'], ['until', P + ".ph!=='fly'", 20]], band: { slider: 'ge-v', values: [2.4, 2.5] } }] },
+];

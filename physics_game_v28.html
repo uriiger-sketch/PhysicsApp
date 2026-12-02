@@ -11451,7 +11451,7 @@ var SIM_PACE={
   // mechanics -- gravity, friction, the spring force, statics, motion in a plane
   'gravity-force':0.25,'static-friction':1,'kinetic-friction':0.5,'friction-combined':0.25,'spring-force':0.25,'projectile':1,'circular':1,
   // mechanics -- momentum, energy, oscillations, gravitation
-  'momentum':1,'momentum-cons':1,'collision':1,'energy-kinetic':1,'energy-potential':1,'energy':1,'power':1,'shm-def':1,'spring':1,'pendulum':1,'orbit':1,'kepler':1,'grav-escape':1,
+  'momentum':0.5,'momentum-cons':1,'collision':1,'energy-kinetic':1,'energy-potential':1,'energy':1,'power':1,'shm-def':1,'spring':1,'pendulum':1,'orbit':1,'kepler':0.5,'grav-escape':0.5,
   // optics -- light, reflection, refraction, lenses
   'opt-em-wave':1,
   // optics -- waves, modern physics, quanta
@@ -14903,17 +14903,17 @@ function simPower(canvas){
   if(rs)rs.addEventListener('click',function(){reset();});
   read();
   var kit=simKit(canvas,{missions:[
-    {text:'הרימו את הארגז לגובה '+_skM('10 m')+' בתוך '+_skM('5 s')+' בדיוק',
+    {text:'הרימו את הארגז לגובה '+_skM('10 m')+' בתוך '+_skM('5 s')+' (עד '+_skM('0.25 s')+')',
      hint:'העבודה היא mgh. איזה הספק עושה אותה בחמש שניות?',
      why:_skM('P = mgh/t')+': לארגז של '+_skM('50 kg')+' העבודה היא '+_skM('50 × 9.8 × 10 = 4900 J')+', ובחמש שניות דרושים '+_skM('980 W')+'. מסה אחרת דורשת הספק אחר, באותו יחס.',
      done:function(q){return q.t5;}},
-    {text:'הכפילו את המסה, והרימו אותה באותו זמן כמו קודם',
+    {text:'הכפילו את המסה, והרימו אותה באותו זמן כמו קודם (בדיוק של 5%)',
      hint:'העבודה גדלה פי 2. מה צריך לקרות להספק כדי שהזמן לא ישתנה?',
      why:'מסה כפולה פירושה עבודה כפולה, '+_skM('W = mgh')+'. כדי לעשות אותה באותו זמן דרוש הספק כפול: '+_skM('P = W/t')+'.',
      done:function(q){return q.dbl;}},
-    {text:'הרימו ארגז במהירות קבועה של '+_skM('1 m/s')+' בדיוק',
+    {text:'הרימו ארגז של '+_skM('150 kg')+' במהירות קבועה של '+_skM('1 m/s')+' (עד '+_skM('0.05 m/s')+')',
      hint:'בהרמה במהירות קבועה כוח המנוף שווה למשקל. מה ההספק של כוח F שפועל על גוף במהירות v?',
-     why:_skM('P = Fv = mg·v')+': לארגז של '+_skM('100 kg')+' במהירות '+_skM('1 m/s')+' דרושים '+_skM('980 N × 1 m/s = 980 W')+'. באותו הספק, ארגז כבד פי 2 יעלה לאט פי 2.',
+     why:_skM('P = Fv = mg·v')+': לארגז של '+_skM('150 kg')+' במהירות '+_skM('1 m/s')+' דרושים '+_skM('1470 N × 1 m/s = 1470 W')+'. באותו הספק, ארגז כבד פי 2 יעלה לאט פי 2.',
      done:function(q){return q.v1;}}]});
   var model=_mbModel(kit);
   kit.predict({q:'שני מנופים מרימים ארגזים זהים לאותו גובה. מנוף א׳ עושה זאת ב־'+_skM('10 s')+', ומנוף ב׳ ב־'+_skM('20 s')+'. מי מהם עשה עבודה גדולה יותר?',
@@ -14923,10 +14923,16 @@ function simPower(canvas){
   function finish(){
     fin=true;run=false;y=HT;t=m*G*HT/P;
     runs.push({m:m,P:P,t:t});if(runs.length>12)runs.shift();
-    if(Math.abs(t-5)<=0.1)flags.t5=true;
-    if(Math.abs(P/(m*G)-1)<=0.03)flags.v1=true;
+    // 5 s within a quarter of a second: for the 50 kg crate, 940 to 1020 W --
+    // five positions of the power slider's ninety-one (0.1 s left it two)
+    if(simNear(t,5,0.25))flags.t5=true;
+    // 1 m/s within 0.05 m/s, for the 150 kg crate: 1400 to 1540 W. (Any crate
+    // at 1 m/s within 0.03 was the sliders as they open, 50 kg and 500 W: the
+    // first press of the button finished the mission.)
+    if(m===150&&simNear(P/(m*G),1,0.05))flags.v1=true;
+    // the same time within 5%: twice the power, two positions to either side
     runs.forEach(function(a){runs.forEach(function(b){
-      if(Math.abs(b.m-2*a.m)<1e-9&&Math.abs(b.t-a.t)<=0.1)flags.dbl=true;});});
+      if(Math.abs(b.m-2*a.m)<1e-9&&simNear(b.t,a.t,0.05*a.t))flags.dbl=true;});});
   }
   var NAR=W<520;
   function draw(ts){
@@ -15010,7 +15016,7 @@ function simGravField(canvas){
      hint:'הכוח קטן עם ריבוע המרחק מהמרכז. פי כמה צריך המרחק לגדול כדי שהכוח יקטן פי 4?',
      why:_skM('F ∝ 1/r²')+': במרחק '+_skM('r = 2R')+' הכוח קטן פי '+_skM('2² = 4')+'. זה גובה של רדיוס שלם של כדור הארץ, '+_skM('6370 km')+', מעל פני השטח.',
      done:function(q){return q.quarter;}},
-    {text:'מצאו את המרחק שבו תאוצת הכובד היא '+_skM('1 m/s²'),
+    {text:'מצאו את המרחק שבו תאוצת הכובד היא '+_skM('1 m/s²')+' (עד '+_skM('0.1 m/s²')+')',
      hint:'על פני השטח g = 9.8 m/s². פי כמה צריך g לקטון, ומה זה אומר על r?',
      why:_skM('g = 9.8/(r/R)²')+', ולכן '+_skM('g = 1 m/s²')+' כאשר '+_skM('r/R = √9.8 ≈ 3.13')+' — מרחק של כ־'+_skM('20,000 km')+' מהמרכז.',
      done:function(q){return q.g1;}},
@@ -15023,12 +15029,19 @@ function simGravField(canvas){
     opts:['חצי','רבע','אפס — בחלל אין כבידה'],correct:1,
     why:'המרחק נמדד מהמרכז: בגובה R מעל פני השטח '+_skM('r = 2R')+', והכוח קטן פי '+_skM('2² = 4')+'.'},function(){});
   canvas._probe=function(){return {r:r,m:m,g:GS/(r*r),flags:flags};};
-  var NAR=W<520;
-  function draw(){
+  var NAR=W<520, clk={t:0}, hold={q:0,g:0};
+  function draw(ts){
     if(_simStop[id])return;
+    var dt=simTick(clk,ts);
     var g=GS/(r*r), Wt=m*g;
-    if(Math.abs(r-2)<=0.03)flags.quarter=true;
-    if(Math.abs(g-1)<=0.03)flags.g1=true;
+    // A distance found is a distance stopped at: half a second there, so a
+    // slider swept from end to end finds nothing on its way. The slider steps
+    // by a quarter of a radius (it had 181 positions on a track of 168 px): a
+    // quarter of the weight is r = 2R and no other position (a third at
+    // 1.75R, a fifth at 2.25R); g = 1 m/s² within 0.1 is 3R and 3.25R.
+    hold.q=simNear(r,2,0.03)?hold.q+dt:0;hold.g=simNear(g,1,0.1)?hold.g+dt:0;
+    if(hold.q>=0.5)flags.quarter=true;
+    if(hold.g>=0.5)flags.g1=true;
     if(seen.mx/seen.mn>=10-1e-9)flags.mass10=true;
     simBg(ctx,W,H);
     // the scene: the Earth on the left, the body at r
@@ -15093,11 +15106,11 @@ function simOrbit(canvas){
   read();
   var V0=Math.sqrt(GM/6.6e6)/1000;
   var kit=simKit(canvas,{missions:[
-    {text:'מצאו את רדיוס המסלול שבו זמן המחזור הוא 24 שעות',
+    {text:'מצאו את רדיוס המסלול שבו זמן המחזור הוא 24 שעות (עד שעה אחת)',
      hint:'מסלול גבוה יותר הוא מסלול ארוך יותר, והלוויין נע בו לאט יותר. הגדילו את r עד ש־T יגיע ליממה.',
      why:'זה המסלול הגאוסטציונרי: '+_skM('r ≈ 42,200 km')+', גובה של כ־'+_skM('35,800 km')+'. לוויין שם משלים הקפה בדיוק ביממה, ולכן נראה מהקרקע קבוע בשמיים.',
      done:function(q){return q.geo;}},
-    {text:'מצאו מסלול שבו מהירות הלוויין היא חצי ממהירותו במסלול הנמוך ביותר, '+_skM('r = 6600 km'),
+    {text:'מצאו מסלול שבו מהירות הלוויין היא חצי ממהירותו במסלול הנמוך ביותר, '+_skM('r = 6600 km')+' (עד '+_skM('0.1 km/s')+')',
      hint:'המהירות קטנה כמו אחד חלקי שורש הרדיוס. פי כמה צריך הרדיוס לגדול?',
      why:_skM('v = √(GM/r)')+', ולכן מהירות קטנה פי 2 דורשת רדיוס גדול פי '+_skM('2² = 4')+': '+_skM('r = 26,400 km')+'.',
      done:function(q){return q.half;}},
@@ -15110,15 +15123,22 @@ function simOrbit(canvas){
     opts:['הקרוב','הרחוק','שניהם באותה מהירות'],correct:0,
     why:_skM('v = √(GM/r)')+': ככל שהרדיוס קטן יותר, הכבידה חזקה יותר, והלוויין חייב לנוע מהר יותר כדי להישאר במסלול.'},function(){});
   canvas._probe=function(){var rm=r*1e6;return {r:r,m:m,v:Math.sqrt(GM/rm)/1000,T:2*Math.PI*Math.sqrt(rm*rm*rm/GM),flags:flags};};
-  var NAR=W<520;
+  var NAR=W<520, hold={g:0,h:0};
   function draw(ts){
     if(_simStop[id])return;
     if(pT==null)pT=ts;
     var dt=Math.min((ts-pT)/1000,0.05);pT=ts;
     var rm=r*1e6, v=Math.sqrt(GM/rm), T=2*Math.PI*rm/v, g=GM/(rm*rm);
     th+=2*Math.PI*dt*TS/T;
-    if(Math.abs(T/3600-24)<=0.3)flags.geo=true;
-    if(Math.abs(v/1000-V0/2)<=0.02)flags.half=true;
+    // The radius slider has 198 positions on a track of 137 to 200 px: 24 h
+    // within 0.3 h was three of them, half the speed within 0.02 km/s three.
+    // Within an hour it is 41,200 to 43,400 km (twelve positions), within
+    // 0.1 km/s 25,200 to 27,800 km (fourteen). An orbit found is an orbit
+    // stopped at: half a second there, so a slider swept from end to end
+    // finds nothing on its way.
+    hold.g=simNear(T/3600,24,1)?hold.g+dt:0;hold.h=simNear(v/1000,V0/2,0.1)?hold.h+dt:0;
+    if(hold.g>=0.5)flags.geo=true;
+    if(hold.h>=0.5)flags.half=true;
     if(seen.mx/seen.mn>=10-1e-9)flags.mass10=true;
     simBg(ctx,W,H);
     var CY=NAR?H*0.60:H*0.52, CX=NAR?W*0.5:W*0.62, RM=Math.min(NAR?W*0.46:W*0.34,NAR?H*0.36:H*0.44), S=RM/Math.max(12,r*1.1);   // px per 1000 km: the view zooms so the orbit fills it, the Earth always to the same scale
@@ -15176,7 +15196,7 @@ function simKepler(canvas){
   function at(M){var E=M,i;for(i=0;i<8;i++)E-=(E-e*Math.sin(E)-M)/(1-e*Math.cos(E));
     return {x:a*(Math.cos(E)-e),y:a*Math.sqrt(1-e*e)*Math.sin(E)};}
   var kit=simKit(canvas,{missions:[
-    {text:'מצאו את חצי־הציר הגדול שבו שנת הכוכב נמשכת 8 שנות ארץ',
+    {text:'מצאו את חצי־הציר הגדול שבו שנת הכוכב נמשכת 8 שנות ארץ (עד 0.4 שנים)',
      hint:'בשנים וביחידות אסטרונומיות, T² = a³. איזה a נותן T² = 64?',
      why:_skM('T² = a³')+': '+_skM('8² = 64 = 4³')+', ולכן '+_skM('a = 4 AU')+'. מרחק גדול פי 4 — שנה ארוכה פי 8.',
      done:function(q){return q.T8;}},
@@ -15193,15 +15213,20 @@ function simKepler(canvas){
     opts:['כשהוא קרוב לשמש','כשהוא רחוק מהשמש','מהירותו קבועה לאורך המסלול'],correct:0,
     why:'חוק השטחים: הקו אל השמש מכסה שטחים שווים בזמנים שווים. קרוב לשמש הקו קצר, ולכן הכוכב חייב לעבור קשת ארוכה יותר באותו זמן.'},function(){});
   canvas._probe=function(){return {a:a,e:e,T:Math.pow(a,1.5),ratio:(1+e)/(1-e),flags:flags};};
-  var NAR=W<520;
+  var NAR=W<520, hold={T:0,r:0};
   function draw(ts){
     if(_simStop[id])return;
     if(pT==null)pT=ts;
     var dt=Math.min((ts-pT)/1000,0.05);pT=ts;
     var T=Math.pow(a,1.5), b=a*Math.sqrt(1-e*e), ratio=(1+e)/(1-e);
     tt+=dt/4;                                   // a year in four seconds
-    if(Math.abs(T-8)<=0.15)flags.T8=true;
-    if(Math.abs(ratio-3)<=0.15)flags.ratio3=true;
+    // 8 years within 0.4: a = 3.9, 4.0 and 4.1 AU (7.70, 8.00 and 8.30 years)
+    // -- within 0.15 it was one position of the slider's forty-seven. The
+    // ratio 3 is e = 0.5, one of seventeen. An orbit found is an orbit stopped
+    // at: half a second there, so a slider swept from end to end finds nothing.
+    hold.T=simNear(T,8,0.4)?hold.T+dt:0;hold.r=simNear(ratio,3,0.15)?hold.r+dt:0;
+    if(hold.T>=0.5)flags.T8=true;
+    if(hold.r>=0.5)flags.ratio3=true;
     if(seen.mx-seen.mn>=0.3-1e-9)flags.eChange=true;
     simBg(ctx,W,H);
     var AT=NAR?96:20, AL=NAR?14:W*0.34, AR=W-14, AB=H-30;
@@ -15260,6 +15285,12 @@ function simGravEscape(canvas){
   var BODY={'ge-earth':{GM:3.986e14,R:6.371e6,col:'#1d4ed8',name:'כדור הארץ'},'ge-moon':{GM:4.905e12,R:1.737e6,col:'#64748b',name:'הירח'},'ge-mars':{GM:4.283e13,R:3.390e6,col:'#b45309',name:'מאדים'}};
   var bid='ge-earth', B=BODY[bid], v0=6, r=B.R, v=0, ph='idle', pT=null, peak=B.R;
   var flags={r2:false,escE:false,escM:false};
+  // The slider's top is a little above the body's escape speed (11.2, 5.0 and
+  // 2.4 km/s). With 13 km/s for all three, everything the Moon has to show
+  // lay in the first fifth of the track: 30 px of a phone's 150.
+  var VMAX={'ge-earth':13,'ge-mars':6,'ge-moon':3};
+  function fit(){var a=document.getElementById('inp-ge-v');if(!a)return;var was=a.value;a.max=VMAX[bid];
+    if(a.value!==was)a.dispatchEvent(new Event('input'));}
   function read(){var a=document.getElementById('inp-ge-v');if(a)v0=parseFloat(a.value);}
   function reset(){r=B.R;v=0;ph='idle';pT=null;peak=B.R;}
   var e0=document.getElementById('inp-ge-v');if(e0)e0.addEventListener('input',function(){read();reset();});
@@ -15268,21 +15299,22 @@ function simGravEscape(canvas){
   if(rs)rs.addEventListener('click',reset);
   read();
   var kit=simKit(canvas,{missions:[
-    {text:'שגרו גוף מכדור הארץ כך שיגיע בדיוק עד למרחק '+_skM('2R')+' מהמרכז',
+    {text:'שגרו גוף מכדור הארץ כך שיגיע עד למרחק '+_skM('2R')+' מהמרכז (בסטייה של עד '+_skM('0.2R')+')',
      hint:'בשיא הגובה כל האנרגיה פוטנציאלית. השוו את האנרגיה בשיגור לאנרגיה ב־r = 2R.',
      why:_skM('½v² − GM/R = −GM/2R')+', ולכן '+_skM('v = √(GM/R) ≈ 7.9 km/s')+' — בדיוק המהירות של לוויין שחג ליד פני השטח, וקטנה פי '+_skM('√2')+' ממהירות המילוט.',
      done:function(q){return q.r2;}},
-    {text:'מצאו את המהירות הקטנה ביותר שבה הגוף אינו חוזר לכדור הארץ',
+    {text:'מצאו את המהירות הקטנה ביותר שבה הגוף אינו חוזר לכדור הארץ (עד '+_skM('0.7 km/s')+' מעליה)',
      hint:'הגוף נמלט כשקו האנרגיה הכוללת אינו מתחת לאפס. הגדילו את v₀ עד שהוא מגיע לשם.',
      why:'מהירות המילוט: '+_skM('½v² − GM/R = 0')+', כלומר '+_skM('v_esc = √(2GM/R) ≈ 11.2 km/s')+'. מעליה האנרגיה הכוללת חיובית, והגוף מתרחק לעד.',
      done:function(q){return q.escE;}},
-    {text:'עברו אל הירח, ומצאו את מהירות המילוט ממנו',
+    {text:'עברו אל הירח, ומצאו את מהירות המילוט ממנו (עד '+_skM('0.2 km/s')+' מעליה)',
      hint:'לירח מסה קטנה פי 81 ורדיוס קטן פי 3.7. נסו מהירויות קטנות בהרבה.',
      why:'מהירות המילוט מהירח היא '+_skM('√(2GM/R) ≈ 2.4 km/s')+' בלבד. לכן רכב הנחיתה של אפולו המריא ממנו במנוע קטן, ואילו מכדור הארץ נדרש טיל ענק.',
      done:function(q){return q.escM;}}]});
   var model=_mbModel(kit);
   kit.tabs({label:'הגוף שממנו משגרים',value:'ge-earth',items:[{id:'ge-earth',label:'🌍 כדור הארץ'},{id:'ge-moon',label:'🌙 הירח'},{id:'ge-mars',label:'🔴 מאדים'}],
-    onChange:function(x){bid=x;B=BODY[x];reset();}});
+    onChange:function(x){bid=x;B=BODY[x];fit();reset();}});
+  fit();
   kit.predict({q:'משגרים מפני כדור הארץ, באותה מהירות, גוף קל וגוף כבד פי 100. בלי התנגדות אוויר, מי מהם מגיע גבוה יותר?',
     opts:['הקל','הכבד','שניהם מגיעים לאותו גובה'],correct:2,
     why:'במשוואת האנרגיה, '+_skM('½mv² − GMm/r = const')+', המסה מופיעה בכל האיברים ומצטמצמת. הגובה נקבע ממהירות השיגור בלבד.'},function(){});
@@ -15301,9 +15333,13 @@ function simGravEscape(canvas){
         if(r<=R&&v<0){r=R;v=0;ph='landed';}
         else if(r>=10*R){ph=E0>=0?'escaped':'far';}
       }
-      if(v<=0&&ph!=='idle'&&bid==='ge-earth'&&Math.abs(peak/R-2)<=0.06)flags.r2=true;
-      if(ph==='escaped'&&bid==='ge-earth'&&v0<=11.4)flags.escE=true;
-      if(ph==='escaped'&&bid==='ge-moon'&&v0<=2.6)flags.escM=true;
+      // 2R within 0.2R: 7.5 to 8.2 km/s, eight of the slider's 126 positions
+      // (within 0.06R it was three). The smallest speed that escapes, within
+      // 0.7 km/s above it: 11.2 to 11.8 km/s, seven positions (three before);
+      // from the Moon within 0.2 km/s: 2.4 and 2.5 km/s, of twenty-six.
+      if(v<=0&&ph!=='idle'&&bid==='ge-earth'&&simNear(peak/R,2,0.2))flags.r2=true;
+      if(ph==='escaped'&&bid==='ge-earth'&&v0*1000-vesc<=700)flags.escE=true;
+      if(ph==='escaped'&&bid==='ge-moon'&&v0*1000-vesc<=200)flags.escM=true;
     }
     var E=ph==='idle'?E0:0.5*v*v-GM/r;
     if(ph==='landed')E=E0;
@@ -41389,7 +41425,7 @@ function buildSim(sim){
   else if(sim.type==='momentum-cons')extra=C(rng('mc-m1',1,8,3,0.5,'m₁',' kg','_fmtKg1')+rng('mc-m2',1,8,1.5,0.5,'m₂',' kg','_fmtKg1')+rng('mc-v1',-8,8,6,1,'v₁',' m/s','_fmtMs1')+rng('mc-v2',-8,8,-2,1,'v₂',' m/s','_fmtMs1')+rng('mc-E',2,40,12,1,'אנרגיית הקפיץ',' J')+btn('mc-run','💥 שחררו את הקפיץ','btn-primary')+btn('mc-mode','🧲 הצמדה','btn-secondary')+btn('mc-air','💨 אוויר: מופעל','btn-secondary'));
   else if(sim.type==='collision')extra=C(rng('col-e',0,1,1,0.05,'מקדם התקומה e — מ־0 (נצמדות) עד 1 (אלסטית)')+rng('col-m1',1,8,3,0.5,'m₁',' kg')+rng('col-m2',1,8,2,0.5,'m₂',' kg')+rng('col-v1',-8,8,4,0.5,'v₁ התחלתית',' m/s')+rng('col-v2',-8,8,-2,0.5,'v₂ התחלתית',' m/s')+btn('col-run','▶ הפעילו','btn-primary')+btn('col-reset','↺ איפוס','btn-secondary'));
   else if(sim.type==='energy-kinetic')extra=C(rng('ek-F',2,50,10,1,'כוח F',' N')+rng('ek-m',0.5,10,2,0.5,'מסה m',' kg')+rng('ek-v0',0,5,0,0.5,'מהירות התחלתית v₀',' m/s')+rng('ek-d',1,5,4,0.5,'מרחק הדחיפה d',' m')+btn('ek-launch','▶ הפעילו!','btn-primary')+btn('ek-reset','↺ איפוס','btn-secondary'));
-  else if(sim.type==='grav-field')extra=C(rng('gf-r',1,10,1,0.05,'המרחק מהמרכז r',' R')+rng('gf-m',1,100,10,1,'מסת הגוף m',' kg'));
+  else if(sim.type==='grav-field')extra=C(rng('gf-r',1,10,1,0.25,'המרחק מהמרכז r',' R')+rng('gf-m',1,100,10,1,'מסת הגוף m',' kg'));
   else if(sim.type==='orbit')extra=C(rng('ob-r',6.6,46,6.8,0.2,'רדיוס המסלול r',' ×10³ km')+rng('ob-m',100,5000,500,100,'מסת הלוויין m',' kg'));
   else if(sim.type==='kepler')extra=C(rng('kp-a',0.4,5,1,0.1,'חצי־הציר הגדול a',' AU')+rng('kp-e',0,0.8,0.3,0.05,'אקסצנטריות e'));
   else if(sim.type==='grav-escape')extra=C(rng('ge-v',0.5,13,6,0.1,'מהירות השיגור v₀',' km/s')+btn('ge-go','🚀 שגרו')+btn('ge-reset','↺ איפוס','btn-secondary'));
