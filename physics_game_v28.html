@@ -19475,9 +19475,18 @@ function simCircular(canvas){
   function sx(x){return CX+x*S;} function sy(y){return CY-y*S;}
   function rd(){R=_mbV('circ-r',R);v=_mbV('circ-v',v);m=_mbV('circ-m',m);}
   rd();
+  // The target is as near and as large as a hand needs. The puck hits it when
+  // the string is cut while the tangent ahead passes within HITR of its centre:
+  // with a 16 px target anywhere up to 2.3 m outside the circle that was 13°
+  // to 28° of the lap -- 0.11 to 0.25 s at the default speed, half a second at
+  // best in slow motion. A target 0.75 to 0.95 m outside the circle that the
+  // puck touches at 0.65 m gives 37° to 45°: 0.32 s or more, 0.64 s at the ½
+  // pace the sim opens at.
+  var HITR=Math.max(0.65,28/S), TR=HITR*S-PR;   // metres between the centres at a hit; the target's radius, px
+  function nearRing(){if(target){var d=Math.hypot(target.x,target.y);if(d<R+0.6||d>R+1.3)newTarget();}}
   function newTarget(){
     for(var k=0;k<60;k++){
-      var a=Math.random()*Math.PI*2, d=R+0.7+Math.random()*1.6;
+      var a=Math.random()*Math.PI*2, d=R+0.75+Math.random()*0.2;
       var x=d*Math.cos(a), y=d*Math.sin(a);
       // clear of the edges and of the captions in the top corners
       if(x<XL+0.35||x>XR-0.35||y<YB+0.35||y>YT-0.35)continue;
@@ -19496,7 +19505,7 @@ function simCircular(canvas){
      hint:'קבעו מהירות כלשהי, למשל '+km('2 m/s')+', ואז הזיזו רק את המחוון של v ל־'+km('4 m/s')+'.',
      why:km('F = mv²/R')+': המהירות מופיעה בריבוע, ולכן מהירות כפולה דורשת כוח פי 4. לכן פנייה במהירות כפולה דורשת מהצמיגים חיכוך פי 4.',
      done:function(s){return s.twoV;}},
-    {text:'כוונו את המעגל כך שהקפה אחת תימשך 2 שניות',
+    {text:'כוונו את המעגל כך שהקפה אחת תימשך 2 שניות (עד '+km('0.1 s')+')',
      hint:'בהקפה אחת הדיסקית עוברת את היקף המעגל: '+km('T = 2πR/v')+'. למשל, ב־'+km('R = 1.6 m')+' צריך '+km('v ≈ 5.0 m/s')+'.',
      why:km('T = 2πR/v')+': באותו זמן מחזור, מעגל כפול ברדיוסו דורש מהירות כפולה — ואז גם התאוצה '+km('v²/R')+' כפולה.',
      done:function(s){return !s.cut&&simNear(s.T,2,0.1);}}]});
@@ -19529,7 +19538,7 @@ function simCircular(canvas){
   var cb=document.getElementById('btn-circ-cut');
   if(cb)cb.addEventListener('click',wantCut);
   ['circ-r','circ-v','circ-m'].forEach(function(k){var e=document.getElementById('inp-'+k);
-    if(e)e.addEventListener('input',function(){rd();if(target&&Math.hypot(target.x,target.y)<R+0.5)newTarget();});});
+    if(e)e.addEventListener('input',function(){rd();nearRing();});});
 
   function puckXY(){return cut?{x:sx(fx),y:sy(fy)}:{x:sx(R*Math.cos(th)),y:sy(R*Math.sin(th))};}
   function segDist(px,py,ax,ay,bx,by){var dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy||1,u=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/L));
@@ -19548,7 +19557,7 @@ function simCircular(canvas){
       th=Math.atan2(CY-p.y,p.x-CX);
       var r=Math.max(0.5,Math.min(3,Math.hypot(p.x-CX,p.y-CY)/S));
       simSyncSlider('circ-r',r,1);rd();
-      if(target&&Math.hypot(target.x,target.y)<R+0.5)newTarget();
+      nearRing();
     },
     up:function(){dragging=false;}
   });
@@ -19559,7 +19568,7 @@ function simCircular(canvas){
     'ArrowLeft':function(){simSyncSlider('circ-v',v-0.5,1);rd();},
     'Enter':wantCut,' ':wantCut});
   canvas._probe=function(){var q=puckXY();return {clock:t,px:q.x,py:q.y,cx:CX,cy:CY,cut:cut,x:cut?fx:R*Math.cos(th),y:cut?fy:R*Math.sin(th),
-    vx:cut?fvx:-v*Math.sin(th),vy:cut?fvy:v*Math.cos(th),R:R,v:v,m:m,F:F(),th:th,thCut:thCut,hits:hits,target:target};};
+    vx:cut?fvx:-v*Math.sin(th),vy:cut?fvy:v*Math.cos(th),R:R,v:v,m:m,F:F(),th:th,thCut:thCut,hits:hits,target:target,hitR:HITR,twoV:twoV};};
 
   function draw(ts){
     if(_simStop[id])return;
@@ -19570,8 +19579,8 @@ function simCircular(canvas){
     if(cut&&flying){
       fx+=fvx*dt;fy+=fvy*dt;
       if(!strobe.length||t-strobe[strobe.length-1].t>=0.12)strobe.push({x:fx,y:fy,t:t});
-      if(target){var dh=Math.hypot(fx-target.x,fy-target.y)*S;
-        if(dh<PR+15){hits++;hitFx=t;var old=target;target=null;
+      if(target){var dh=Math.hypot(fx-target.x,fy-target.y);
+        if(dh<HITR){hits++;hitFx=t;var old=target;target=null;
           setTimeout(function(){if(!target)newTarget();},900);hitAt={x:old.x,y:old.y};}}
       if(fx<XL||fx>XR||fy<YB||fy>YT){
         fx=Math.max(XL,Math.min(XR,fx));fy=Math.max(YB,Math.min(YT,fy));flying=false;tStop=t;}
@@ -19594,12 +19603,12 @@ function simCircular(canvas){
     ctx.beginPath();ctx.arc(CX,CY,R*S,0,Math.PI*2);ctx.stroke();ctx.restore();
     // target
     if(target){var tx=sx(target.x),ty=sy(target.y);
-      [[16,'rgba(239,68,68,.85)'],[11,'rgba(248,250,252,.9)'],[6,'rgba(239,68,68,.95)']].forEach(function(c){
+      [[TR,'rgba(239,68,68,.85)'],[TR*0.69,'rgba(248,250,252,.9)'],[TR*0.375,'rgba(239,68,68,.95)']].forEach(function(c){
         ctx.fillStyle=c[1];ctx.beginPath();ctx.arc(tx,ty,c[0],0,6.2832);ctx.fill();});}
     if(hitFx>0&&t-hitFx<1&&hitAt){var f2=(t-hitFx);
       ctx.save();ctx.globalAlpha=1-f2;ctx.strokeStyle='#fbbf24';ctx.lineWidth=3;
-      ctx.beginPath();ctx.arc(sx(hitAt.x),sy(hitAt.y),16+f2*40,0,6.2832);ctx.stroke();ctx.restore();
-      simText(ctx,'פגיעה! 🎯',sx(hitAt.x),sy(hitAt.y)-26-f2*14,'#fbbf24',12,'center',true);}
+      ctx.beginPath();ctx.arc(sx(hitAt.x),sy(hitAt.y),TR+f2*40,0,6.2832);ctx.stroke();ctx.restore();
+      simText(ctx,'פגיעה! 🎯',sx(hitAt.x),sy(hitAt.y)-TR-10-f2*14,'#fbbf24',12,'center',true);}
     simText(ctx,'🎯 '+hits,W-18,24,'#fbbf24',11,'right',true);
 
     var q=puckXY();

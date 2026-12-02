@@ -2,6 +2,9 @@
 // spring force, statics, motion in a plane.
 // Canvas points are in the sim's own drawing, W × H, as a phone lays it out.
 const Q = 'document.getElementById("sim-canvas")._probe()';   // what a sim says of itself
+// A drag's options ({hold}, {keep}) are written twice: the runner's header gives them as the step's third
+// item, and the runner reads them from its fourth.
+const HELD = { hold: 0.2 }, KEPT = { keep: true };
 // projectile: the target is drawn afresh (15 … 45 m) each time the sim opens, so the recipe aims as a
 // learner does, by the landing point drawn before the shot. From the ground R = v₀²·sin2θ/g.
 //   AIM(1): the speed and angle that land nearest the target;
@@ -16,6 +19,17 @@ const AIM = n => `(()=>{const T=${Q}.target,R=(v,a)=>v*v*Math.sin(2*a*Math.PI/18
       if(run.length&&(!b||run.length>b.n))b={v,a:run[Math.floor(run.length/2)],n:run.length};}}
   set("proj-v0",b.v);set("proj-angle",b.a);window.__mirror=90-b.a;})()`;
 const MIRROR = '(()=>{const e=document.getElementById("inp-proj-angle");e.value=window.__mirror;e.dispatchEvent(new Event("input",{bubbles:true}));e.dispatchEvent(new Event("change",{bubbles:true}));})()';
+// circular: the puck, taken round the circle and held L seconds of the lap before the place where a cut
+// begins to hit the target (the tangent ahead comes within the hit radius of it). At v = 4 m/s on R = 2 m
+// the lap turns 2 rad/s, and the hitting stretch lasts Tw = 0.32 … 0.39 s, by where the target was drawn.
+// The finger lifts, 0.08 s go by in the runner, then the recipe's wait, then the cut: L is set so that a
+// wait of 0.10 … 0.35 s lies in the middle of the stretch.
+const HOLD = `(W,H,q)=>{const T=q.target,d=Math.hypot(T.x,T.y),al=Math.atan2(T.y,T.x),R=q.R,S=Math.hypot(q.px-q.cx,q.py-q.cy)/R,
+  s=al-Math.acos((R-q.hitR)/d),e=al-Math.acos((R+q.hitR)/d),Tw=(e-s)/2,L=0.20-(Tw-0.25)/2,hold=s-2*L,
+  th=q.th+0.06,D=((hold-th+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI,n=Math.max(1,Math.ceil(Math.abs(D)/1)),pts=[];
+  for(let i=0;i<=n;i++){const a=th+D*i/n;pts.push([q.cx+R*S*Math.cos(a),q.cy-R*S*Math.sin(a)]);}return pts;}`;
+// (the finger comes down where the slowed puck will be a tenth of a second on, and goes round in few
+// stretches: the runner places each point with a call of its own, and the puck does not wait)
 // spring-force: the mass, pulled from its rest at x = 0 to z metres (a phone's layout)
 const SF = z => `W=>{const E=W*0.52,P=(W-34-E)/0.22;return [[E,150],[E+${z / 2}*P,150],[E+${z}*P,150]];}`;
 module.exports = [
@@ -59,10 +73,10 @@ module.exports = [
 
   { sim: 'forces2.spring-force', missions: [
     // the mass to +10 cm, back to rest (↺), then to −10 cm: the marks catch it within 9 px of the canvas
-    { steps: [['drag', SF(0.1), { hold: 0.2 }], ['click', 'sf-reset'], ['drag', SF(-0.1), { hold: 0.2 }]],
+    { steps: [['drag', SF(0.1), HELD, HELD], ['click', 'sf-reset'], ['drag', SF(-0.1), HELD, HELD]],
       band: { drag: 2, r: 6, axis: 'x' } },
     // F = k × 0.10 m: 14.5, 15 and 15.5 N
-    { steps: [['set', 'sf-k', 150], ['click', 'sf-reset'], ['drag', SF(0.1), { hold: 0.2 }]],
+    { steps: [['set', 'sf-k', 150], ['click', 'sf-reset'], ['drag', SF(0.1), HELD, HELD]],
       band: { slider: 'sf-k', values: [145, 155] } }] },
 
   { sim: 'statics.torque', missions: [
@@ -97,4 +111,16 @@ module.exports = [
     // beside the dropped twin, from 20 m: a shot within 3° of level is fired level, and the two land together
     { steps: [['set', 'proj-h', 20], ['click', 'proj-twin'], ['set', 'proj-angle', 0], ['click', 'proj-launch'], ['until', Q + '.sameT', 20]],
       band: { slider: 'proj-angle', values: [-3, 3] } }] },
+
+  { sim: 'planar.circular', missions: [
+    // the first cut of a visit answers the prediction (asked once); tied again, the puck is slowed, taken round to
+    // its place before the target, set back to 4 m/s and let go -- and the string is cut 0.10 … 0.35 s later
+    // (0.5 s at the ½ pace)
+    { steps: [['eval', '(()=>{const o=document.querySelector("#app .sk-predict .sk-opt");if(o)o.click();})()'], ['until', '!' + Q + '.cut', 20], ['set', 'circ-v', 1],
+        ['drag', HOLD, KEPT, KEPT], ['set', 'circ-v', 4], ['lift'], ['wait', 0.22], ['click', 'circ-cut'], ['until', Q + '.hits>0', 12]],
+      band: { time: 6, window: [0.10, 0.35] } },
+    // 4 m/s has been there since the sim opened; 8 m/s, held for half a second: F = mv²/R is four times as large
+    { steps: [['wait', 0.8], ['set', 'circ-v', 8], ['wait', 0.8]], band: { slider: 'circ-v', values: [8, 8] } },
+    // T = 2πR/v on R = 2 m: 2.09 s at 6 m/s, 1.93 s at 6.5 m/s
+    { steps: [['set', 'circ-v', 6]], band: { slider: 'circ-v', values: [6, 6.5] } }] },
 ];
