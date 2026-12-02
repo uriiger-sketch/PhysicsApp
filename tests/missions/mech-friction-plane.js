@@ -32,7 +32,7 @@ const HOLD = `(W,H,q)=>{const T=q.target,d=Math.hypot(T.x,T.y),al=Math.atan2(T.y
 // stretches: the runner places each point with a call of its own, and the puck does not wait)
 // spring-force: the mass, pulled from its rest at x = 0 to z metres (a phone's layout)
 const SF = z => `W=>{const E=W*0.52,P=(W-34-E)/0.22;return [[E,150],[E+${z / 2}*P,150],[E+${z}*P,150]];}`;
-module.exports = [
+const RECIPES = [
   { sim: 'forces2.gravity-force', missions: [
     // one tap on the banner drops all six balls; the Moon's lands last, after 1.57 s
     { steps: [['tap', 'W=>[W/2,25]'], ['until', Q + '.race', 20]],
@@ -124,3 +124,15 @@ module.exports = [
     // T = 2πR/v on R = 2 m: 2.09 s at 6 m/s, 1.93 s at 6.5 m/s
     { steps: [['set', 'circ-v', 6]], band: { slider: 'circ-v', values: [6, 6.5] } }] },
 ];
+// Every replay starts from a mission that is not finished. The runner clears the record and renders the
+// section again; for the 60 ms and more until the page starts the new sim, the old one is still running,
+// with the mission finished in it, and writes the record back -- and the replays at the ends of a band
+// would then pass whatever they did (a finger 30 px off the mark "finished" too). So each recipe begins by
+// clearing the record once more, when only the fresh sim is left. A band's step index counts from the
+// recipe as it is written above.
+module.exports = RECIPES.map(r => ({ sim: r.sim, missions: r.missions.map(m => {
+  const band = Object.assign({}, m.band);
+  if (band.drag !== undefined) band.drag++;
+  if (band.time !== undefined) band.time++;
+  return { steps: [['eval', `(()=>{if(state.missions)delete state.missions[${JSON.stringify(r.sim)}];})()`]].concat(m.steps), band };
+}) }));
