@@ -11463,7 +11463,7 @@ var SIM_PACE={
   // mechanics -- gravity, friction, the spring force, statics, motion in a plane
   'gravity-force':0.25,'static-friction':1,'kinetic-friction':0.5,'friction-combined':0.25,'spring-force':0.25,'statics-com':1,'projectile':0.5,'circular':0.5,
   // mechanics -- momentum, energy, oscillations, gravitation
-  'momentum':0.5,'momentum-cons':0.5,'collision':0.5,'energy-kinetic':0.25,'energy-potential':0.5,'energy':0.5,'power':1,'shm-def':0.5,'spring':0.25,'pendulum':0.5,'orbit':1,'kepler':0.5,'grav-escape':0.5,
+  'momentum':0.5,'momentum-cons':0.25,'collision':0.25,'energy-kinetic':0.25,'energy-potential':0.5,'energy':0.5,'power':1,'shm-def':0.5,'spring':0.25,'pendulum':0.5,'orbit':1,'kepler':0.5,'grav-escape':0.5,
   // optics -- light, reflection, refraction, lenses
   'opt-em-wave':1,'opt-refr-index':1,'opt-em-spectrum':1,'opt-reflection':1,'opt-concave-mirror':1,'opt-convex-mirror':1,'opt-snell':1,'opt-tir':1,'opt-prism':1,'opt-fiber':1,'opt-convex-lens':1,'opt-concave-lens':1,'opt-eye':1,'opt-telescope':1,
   // optics -- waves, modern physics, quanta
@@ -15585,10 +15585,12 @@ function simCollision(canvas){
      hint:'תנע כולל אפס לפני ההתנגשות, ועגלות שנצמדות ('+km('e = 0')+').',
      why:km('Σp')+' לפני היה אפס, ולכן גם אחרי: כשהעגלות נצמדות הן נעות יחד ב־'+km('v = Σp/(m₁+m₂) = 0')+'. התנע לא ״אבד״ — הוא היה אפס מההתחלה. כל האנרגיה הקינטית הפכה לחום ולעיוות.',
      done:function(s){return s.hit&&s.e<=0.01&&Math.abs(s.p0)<0.05&&s.K0>0.5&&Math.abs(s.v1)<0.02&&Math.abs(s.v2)<0.02;}},
-    {text:'כוונו את ההתנגשות כך שחצי מהאנרגיה הקינטית יהפוך לחום',
+    {text:'כוונו את ההתנגשות כך שחצי מהאנרגיה הקינטית יהפוך לחום (בין 45% ל־55%)',
      hint:'נסו מסות שוות, אחת מהן במנוחה, ו־'+km('e = 0')+'.',
      why:'מסות שוות, אחת במנוחה, ונצמדות: המהירות המשותפת '+km('v/2')+', ולכן '+km('Eₖ = ½(2m)(v/2)²')+' — חצי מההתחלה. באופן כללי מה שאובד הוא החלק '+km('(1−e²)')+' של אנרגיית התנועה היחסית, '+km('m₁m₂(v₁−v₂)²/(2(m₁+m₂))')+'.',
-     done:function(s){return s.hit&&s.K0>0.5&&Math.abs(s.K1/s.K0-0.5)<=0.05;}},
+     // 45% to 55%: with equal masses, one at rest, every e from 0 to 0.3 (seven
+     // positions of its twenty-one); with the sliders as they open, e = 0.55 and 0.6
+     done:function(s){return s.hit&&s.K0>0.5&&simNear(s.K1/s.K0,0.5,0.05);}},
     {text:'גרמו לשתי העגלות להחליף ביניהן מהירויות',
      hint:'התנגשות אלסטית ('+km('e = 1')+') של מסות שוות.',
      why:'בהתנגשות אלסטית של מסות שוות, שימור התנע ושימור האנרגיה הקינטית יחד מותירים פתרון אחד: העגלות מחליפות מהירויות — כמו בעריסת ניוטון.',
@@ -15788,7 +15790,7 @@ function simEnergy(canvas){
      why:'בלי חיכוך העגלה מגיעה בדיוק לגובה שממנו שוחררה: '+_skM('mgh₀ = ½mv² + mgh')+'. כדי לעבור גבעה צריך לשחרר אותה מגובה רב יותר — לעגלה אין ״תנופה״ נוספת מעבר לאנרגיה שלה. ובפסגה חדה ומהירה המסילה צריכה גם למשוך את העגלה כלפי מטה — לכן לרכבות הרים יש גלגלים גם מתחת למסילה.',
      done:function(s){return s.crossed;}},
     {text:'שנו את צורת המסלול, שחררו מאותו גובה — ובדקו שהמהירות בתחתית לא השתנתה',
-     hint:'בלי חיכוך: שחררו את העגלה מקצה המסלול, בגובה '+_skM('4 m')+', וקראו את המהירות המרבית. שנו גבעה (לא את העמקים) ושחררו שוב מהקצה.',
+     hint:'בלי חיכוך: שחררו את העגלה מקצה המסלול, בגובה '+_skM('4 m')+', וקראו את המהירות המרבית. שנו גבעה (לא את העמקים) ושחררו שוב מהקצה. אפשר גם מגובה אחר: אחרי שינוי המסלול, העגלה נתפסת בגובה שממנו שוחררה קודם.',
      why:_skM('v = √(2gΔh)')+': רק הפרש הגבהים קובע את המהירות, לא צורת המסלול ולא אורכו. מה שהצורה משנה הוא הזמן.',
      done:function(s){return s.sameBottom;}},
     {text:'הוסיפו חיכוך ותנו לעגלה לעצור — לאן נעלמה האנרגיה?',
@@ -15806,16 +15808,43 @@ function simEnergy(canvas){
     for(var j=0;j<N;j+=2){var d=Math.hypot(TX(j/(N-1))-px,TY(Hm[j])-py);if(d<bd){bd=d;best=S[j];}}
     return {s:best,d:bd};
   }
+  // "From the same height" again is a place a finger can find (mission 2):
+  // once the track has been reshaped, the height the cart was last released
+  // from on the earlier shape catches it within 10 px along the rail -- 7 of
+  // a phone's screen. (The two releases had to agree to 5 cm, 1.3 px there:
+  // only the end of the track, where the cart stops, could be found twice.)
+  // On a track that has not changed since, the cart is free everywhere.
+  function catchH(){
+    var all=run?runs.concat([run]):runs;
+    for(var i=all.length-1;i>=0;i--){var o=all[i];if(o.mu!==0||o.vmax<0.5)continue;
+      var dif=0;for(var q=0;q<NK;q++)dif=Math.max(dif,Math.abs(o.shape[q]-KN[q]));
+      if(dif>0.3)return o.h0;}
+    return null;
+  }
+  function caught(sv){
+    var hc=catchH();if(hc===null)return sv;
+    var best=sv,bd=10/PXY;
+    for(var j=0;j<N-1;j++){var a=Hm[j]-hc,b=Hm[j+1]-hc;if(a*b>0||a===b)continue;
+      var sc=S[j]+a/(a-b)*(S[j+1]-S[j]),d=Math.abs(sc-sv);if(d<bd){bd=d;best=sc;}}
+    return best;
+  }
+  // a label over a level line, where the track under it leaves it room (away from the cart at xf)
+  function lvlSpot(hL,txt,xf){
+    var lc=0.5,lb=-1e9;[0.25,0.375,0.5,0.625,0.75].forEach(function(c){var sc=Math.abs(c-xf)<0.2?-1e9:hL-hOf(c);if(sc>lb){lb=sc;lc=c;}});
+    var half=labelW(ctx,txt,9)/2/(LX*PXY),ok=lb>0.35;
+    for(var lq=-1;lq<=1&&ok;lq+=0.25){var lx=lc+lq*half;if(lx<0||lx>1||(hL-hOf(lx))*PXY<15)ok=false;}
+    return ok?lc:null;
+  }
   var cartX=-99, cartY=-99;            // where the cart was last drawn
   function knotAt(p){var kb=-1,db=18;for(var k=1;k<NK-1;k++){var d=Math.hypot(p.x-TX(k/(NK-1)),p.y-TY(KN[k]));if(d<db){db=d;kb=k;}}return {k:kb,d:db};}
   function onDown(ev){var p=simPointerXY(canvas,dpr,ev); if(p.y>FLOOR_Y+6)return; touched=true;
     var kn=knotAt(p), k=kn.k, dc=Math.hypot(p.x-cartX,p.y-cartY);
     if(k>=0&&dc<16&&dc<kn.d)k=-1;      // the cart sits on a handle: the nearer one wins
     if(k>=0){dragK=k;var xf0=xfAt(s);v=0;Emech=null;atRest=false;dragK=k;s=sAtXf(xf0);ev.preventDefault();return;}
-    var c=closestS(p.x,p.y); if(c.d<40){dragging=true; s=c.s; v=0; Emech=null; Q=0; ev.preventDefault();}}
+    var c=closestS(p.x,p.y); if(c.d<40){dragging=true; s=caught(c.s); v=0; Emech=null; Q=0; ev.preventDefault();}}
   function onMove(ev){var p=simPointerXY(canvas,dpr,ev);
     if(dragK>=0){ev.preventDefault();var xf=xfAt(s);KN[dragK]=Math.max(0.2,Math.min(3.8,(FLOOR_Y-p.y)/PXY));build();s=sAtXf(xf);return;}
-    if(!dragging)return; ev.preventDefault(); s=closestS(p.x,p.y).s;}
+    if(!dragging)return; ev.preventDefault(); s=caught(closestS(p.x,p.y).s);}
   function onUp(){if(dragK>=0){dragK=-1;release();return;} if(!dragging)return; dragging=false; release();}
   canvas.addEventListener('mousedown',onDown);canvas.addEventListener('touchstart',onDown,{passive:false});
   canvas.addEventListener('mousemove',onMove);canvas.addEventListener('touchmove',onMove,{passive:false});
@@ -15931,6 +15960,12 @@ function simEnergy(canvas){
       for(var lq=-1;lq<=1&&lOk;lq+=0.25){var lx2=lc+lq*lHalf;if(lx2<0||lx2>1||(hTop-hOf(lx2))*PXY<15)lOk=false;}
       if(lOk)simText(ctx,lTxt,TX(lc),TY(hTop)-5,'#34d399',8,'center');
     }
+    // while the cart is held over a reshaped track: the height it was last released from, where it is caught
+    var hcD=dragging?catchH():null;
+    if(hcD!==null){ctx.save();ctx.strokeStyle='rgba(251,191,36,.6)';ctx.setLineDash([3,5]);ctx.lineWidth=1.3;
+      ctx.beginPath();ctx.moveTo(TX(0),TY(hcD));ctx.lineTo(TX(1),TY(hcD));ctx.stroke();ctx.restore();
+      var hcX=lvlSpot(hcD,'הגובה הקודם',bxf);
+      if(hcX!==null)simText(ctx,'הגובה הקודם',TX(hcX),TY(hcD)-5,'#fbbf24',8,'center');}
     // height line under the cart
     ctx.save();ctx.strokeStyle='rgba(251,191,36,.4)';ctx.setLineDash([2,4]);ctx.beginPath();ctx.moveTo(tx0,ty0);ctx.lineTo(tx0,FLOOR_Y);ctx.stroke();ctx.restore();
     // the height label: beside its dashed line, or beside the cart when the line is too short
@@ -16033,8 +16068,9 @@ function simSpring(canvas){
   // energy ½mv² + ½kx² never drifts. A stopwatch times the motion itself from
   // the exact instants the block passes x = 0 moving right; a ruler in metres
   // reads the amplitude. Drag the block to set A; k and m restart the motion
-  // from rest at the same amplitude. A slow-motion switch makes a 0.6 s period
-  // watchable without changing a single number.
+  // from rest at the same amplitude. A 0.6 s period is watchable in the
+  // clock's own slow motion (the sim opens at ¼×, SIM_PACE), which changes no
+  // number: the stopwatch and the graph are in the sim's own seconds.
   const H=500; const {ctx,W,dpr}=setupCanvas(canvas,H);
   const id=canvas.id;
   const AMAX=0.25;                         // m: the longest pull
@@ -16042,7 +16078,7 @@ function simSpring(canvas){
   const EQ=Math.round(WX+(W-WX)*0.52);     // the block's centre at x = 0
   const L0=EQ-BW/2-WX;                     // the spring's natural length (px)
   const PPM=Math.min((W-EQ-BW/2-12)/AMAX,(L0-36)/AMAX,800);   // px per metre
-  var k=50, m=1, x=0.15, v=0, A=0.15, clock=0, pT=null, slow=false, dragging=false, userA=false;
+  var k=50, m=1, x=0.15, v=0, A=0.15, clock=0, pT=null, dragging=false, userA=false;
   var cross=[], Tmeas=null, meas=[], hist=[];
   function omega(){return Math.sqrt(k/m);}
   function readSliders(){k=_mbV('spring-k',k);m=_mbV('spring-m',m);}
@@ -16053,21 +16089,21 @@ function simSpring(canvas){
     if(el)el.addEventListener('input',function(){readSliders();restart(rel);});});
   var resetBtn=document.getElementById('btn-spring-reset');
   if(resetBtn)resetBtn.addEventListener('click',function(){userA=false;restart(0.15);});
-  var slowBtn=document.getElementById('btn-spring-slow');
-  function slowLbl(){_mbBtn('spring-slow',slow?'🐇 מהירות רגילה':'🐢 הילוך איטי ×¼');}
-  if(slowBtn)slowBtn.addEventListener('click',function(){slow=!slow;slowLbl();});
 
   var kit=simKit(canvas,{missions:[
     {text:'הראו שהמשרעת לא משנה את המחזור: מדדו T בשתי משרעות, אחת לפחות פי 2 מהשנייה',
      hint:'חכו שהשעון ימדוד מחזור, גררו את הגוש למשרעת גדולה פי 2 — בלי לשנות את k ואת m — ומדדו שוב.',
      why:'משרעת כפולה היא דרך כפולה, אבל גם הכוח המשחזר '+_skM('F = −kx')+' כפול בכל נקודה, ולכן המהירות כפולה — והזמן זהה. בנוסחה '+_skM('T = 2π√(m/k)')+' המשרעת כלל אינה מופיעה.',
      done:function(s){return s.ampSame;}},
-    {text:'בנו מתנד שזמן המחזור שלו, לפי השעון, הוא '+_skM('1.00 s'),
-     hint:'מ־'+_skM('T = 2π√(m/k)')+' יוצא '+_skM('k = 4π²m/T²')+'. עם '+_skM('m = 2 kg')+' — איזה k צריך?',
-     why:_skM('k = 4π²m/T² = 4π² × 2 / 1² ≈ 79 N/m')+'. מסה גדולה פי 4 דורשת קפיץ קשיח פי 4 כדי לשמור על אותו מחזור — רק היחס '+_skM('m/k')+' קובע.',
+    // 1 s within 0.05 s is a band of k as wide as the mass is heavy: 16 of the
+    // slider's 391 positions at 2 kg (4%), 31 at 4 kg, 144 to 174 N/m (8%) --
+    // so the hint and the reason work the example at 4 kg
+    {text:'בנו מתנד שזמן המחזור שלו, לפי השעון, הוא '+_skM('1.00 s')+' (עד '+_skM('0.05 s')+')',
+     hint:'מ־'+_skM('T = 2π√(m/k)')+' יוצא '+_skM('k = 4π²m/T²')+'. עם '+_skM('m = 4 kg')+' — איזה k צריך?',
+     why:_skM('k = 4π²m/T² = 4π² × 4 / 1² ≈ 158 N/m')+'. מסה גדולה פי 4 דורשת קפיץ קשיח פי 4 כדי לשמור על אותו מחזור — רק היחס '+_skM('m/k')+' קובע.',
      done:function(s){return s.T1;}},
-    {text:'שחזרו את הבעיה של הסעיף: '+_skM('k = 200 N/m, m = 2 kg, A = 0.10 m')+' — ובדקו את התשובות',
-     hint:'כוונו את k ואת m, גררו את הגוש ל־'+_skM('0.10 m')+' על הסרגל, שחררו וחכו שהשעון ימדוד.',
+    {text:'שחזרו את הבעיה של הסעיף: '+_skM('k = 200 N/m, m = 2 kg, A = 0.10 m')+' ('+_skM('k')+' עד '+_skM('10 N/m')+', '+_skM('m')+' עד '+_skM('0.1 kg')+') — ובדקו את התשובות',
+     hint:'כוונו את k ואת m, גררו את הגוש ל־'+_skM('0.10 m')+' על הסרגל (הוא נתפס בשנתות הגדולות), שחררו וחכו שהשעון ימדוד.',
      why:_skM('T = 2π√(2/200) = 0.628 s')+', '+_skM('E = ½kA² = 1 J')+' ו־'+_skM('vₘₐₓ = Aω = 0.1 × 10 = 1 m/s')+' — אותם מספרים שבבעיה. המהירות מרבית במרכז, שם כל האנרגיה קינטית.',
      done:function(s){return s.problem;}}]});
   var model=_mbModel(kit);
@@ -16077,11 +16113,16 @@ function simSpring(canvas){
   var ampSame=false, T1=false, problem=false;
 
   // ── drag the block to set the amplitude (to the centimetre, as the ruler reads)
+  // The ruler's big marks, every 5 cm, catch the block within 10 px of them:
+  // on a phone a centimetre is 5 px of the canvas (3.4 of the screen), and
+  // A = 0.10 m was one such step. Between the marks it goes by centimetres,
+  // as do the arrow keys everywhere.
+  function snapA(q){var mk=Math.round(q*20)/20;return mk!==0&&Math.abs(q-mk)*PPM<=10?mk:Math.round(q*100)/100;}
   function bx(){return EQ+x*PPM;}
   function onDown(e){var p=simPointerXY(canvas,dpr,e);
     if(Math.abs(p.x-bx())<BW/2+14&&p.y>FY-BH-16&&p.y<FY+12){dragging=true;e.preventDefault();onMove(e);}}
   function onMove(e){if(!dragging)return;e.preventDefault();var p=simPointerXY(canvas,dpr,e);
-    var q=Math.max(-AMAX,Math.min(AMAX,(p.x-EQ)/PPM));q=Math.round(q*100)/100;x=q;v=0;A=Math.abs(q);cross=[];Tmeas=null;hist=[];}
+    var q=snapA(Math.max(-AMAX,Math.min(AMAX,(p.x-EQ)/PPM)));x=q;v=0;A=Math.abs(q);cross=[];Tmeas=null;hist=[];}
   function onUp(){if(dragging){dragging=false;userA=true;restart(x);}}
   canvas.addEventListener('mousedown',onDown);canvas.addEventListener('touchstart',onDown,{passive:false});
   canvas.addEventListener('mousemove',onMove);canvas.addEventListener('touchmove',onMove,{passive:false});
@@ -16089,7 +16130,7 @@ function simSpring(canvas){
   _mbKeys(canvas,{'ArrowLeft':function(){userA=true;restart(Math.max(-AMAX,Math.round((rel-0.01)*100)/100));},
     'ArrowRight':function(){userA=true;restart(Math.min(AMAX,Math.round((rel+0.01)*100)/100));}});
   canvas._probe=function(){return {x:x,v:v,A:A,k:k,m:m,T:2*Math.PI/omega(),Tmeas:Tmeas,meas:meas.length,clock:clock,
-    rel:rel,bx:bx(),by:FY-BH/2,EQ:EQ,PPM:PPM,slow:slow,ampSame:ampSame,T1:T1,problem:problem};};
+    rel:rel,bx:bx(),by:FY-BH/2,EQ:EQ,PPM:PPM,ampSame:ampSame,T1:T1,problem:problem};};
 
   // exact step: (x, v/ω) turns by ωh; the stopwatch takes the instant x = 0 moving right
   function step(h){
@@ -16100,8 +16141,9 @@ function simSpring(canvas){
         meas.push({k:k,m:m,A:A,T:Tmeas});if(meas.length>40)meas.shift();
         var last=meas[meas.length-1];
         meas.forEach(function(o){if(o.k===last.k&&o.m===last.m&&Math.max(o.A,last.A)>=2*Math.min(o.A,last.A)-1e-9&&Math.min(o.A,last.A)>0.005&&Math.abs(o.T/last.T-1)<0.005)ampSame=true;});
-        if(Math.abs(Tmeas-1)<=0.05)T1=true;
-        if(userA&&Math.abs(k-200)<=10&&Math.abs(m-2)<=0.1+1e-9&&Math.abs(A-0.1)<0.012)problem=true;}
+        if(simNear(Tmeas,1,0.05))T1=true;
+        // k within 10 N/m (21 positions of 391), m within 0.1 kg (three of 76); A is the 0.10 m mark itself
+        if(userA&&simNear(k,200,10)&&simNear(m,2,0.1)&&Math.abs(A-0.1)<0.005)problem=true;}
       if(cross.length>6)cross.shift();}
     x=x1;v=v1;clock+=h;
   }
@@ -16119,7 +16161,7 @@ function simSpring(canvas){
     if(_simStop[id])return;
     if(!pT)pT=ts;
     var dt=Math.min((ts-pT)/1000,0.025);pT=ts;
-    if(!dragging&&A>0){var hh=dt*(slow?0.25:1), n=Math.max(1,Math.ceil(hh/0.004));for(var i=0;i<n;i++)step(hh/n);}
+    if(!dragging&&A>0){var n=Math.max(1,Math.ceil(dt/0.004));for(var i=0;i<n;i++)step(dt/n);}
     var w=omega(), T=2*Math.PI/w, F=-k*x, Ek=0.5*m*v*v, Ep=0.5*k*x*x, E=0.5*k*A*A, vmax=A*w;
     var WIN=Math.max(3,2.5*T);
     if(!dragging&&A>0){hist.push([clock,x,v]);while(hist.length&&clock-hist[0][0]>WIN)hist.shift();}
@@ -16166,7 +16208,6 @@ function simSpring(canvas){
     simText(ctx,'x = '+_mbS(x,3)+' m',X0,RY+24,'#fbbf24',9,'center',true);
     if(dragging)simText(ctx,'A = '+A.toFixed(2)+' m — שחררו',X0,FY-BH-52,'#c4b5fd',9,'center',true);
     else if(clock<0.01)simText(ctx,'✋ גררו את הגוש כדי לבחור משרעת',W/2,FY-BH-70,'#fbbf24',9.5,'center',true);
-    if(slow)simText(ctx,'🐢 ×¼',W-12,FY-BH-70,'#94a3b8',9,'right',true);
 
     // ── energy strip
     var EY=RY+36;
@@ -16209,7 +16250,6 @@ function simSpring(canvas){
     kit.check({ampSame:ampSame,T1:T1,problem:problem});
     requestAnimationFrame(draw);
   }
-  slowLbl();
   requestAnimationFrame(draw);
 }
 
@@ -18129,15 +18169,17 @@ function simPendulum(canvas){
   canvas._probe=function(){return {px:PIV_X,py:PIV_Y,PX:PX,L:L,theta:theta,omega:omega,Tmeas:Tmeas,M:M,clock:clock,amp0:ampAtRelease};};
   function agm(a,c){for(var i=0;i<30;i++){var n=(a+c)/2;c=Math.sqrt(a*c);a=n;}return a;}
   var kit=simKit(canvas,{missions:[
-    {text:'הראו שהמסה אינה משנה את זמן המחזור: מדדו את T פעמיים, במסות שונות',
+    {text:'הראו שהמסה אינה משנה את זמן המחזור: מדדו את T פעמיים, במסות שונות ב־'+_skM('1 kg')+' לפחות',
      hint:'חכו שהשעון ימדוד מחזור, שנו את המסה ב־'+_skM('1 kg')+' לפחות — באותם L, g ומשרעת — ומדדו שוב.',
      why:'הכוח המשחזר '+_skM('mg·sinθ')+' יחסי למסה, וגם ההתמדה '+_skM('ma')+': המסה מצטמצמת, ונשאר '+_skM('T₀ = 2π√(L/g)')+'. זו אותה סיבה שכל הגופים נופלים באותה תאוצה.',
      done:function(s){return s.massSame;}},
-    {text:'מצאו משרעת שבה המחזור האמיתי ארוך ב־10% מ־'+_skM('2π√(L/g)'),
+    // 8% to 12% is θ₀ from 63° to 75°: on a phone 33 px along the bob's arc, a
+    // finger 12 px of the screen to either side (9% to 11% was 6°, under 6 px)
+    {text:'מצאו משרעת שבה המחזור האמיתי ארוך ב־10% מ־'+_skM('2π√(L/g)')+' (בין 8% ל־12%)',
      hint:'גררו את המשקולת לזוויות גדולות יותר ועקבו אחרי הנקודה על עקומת '+_skM('T/T₀')+'.',
      why:'הקירוב '+_skM('sinθ ≈ θ')+' מתאים רק לזוויות קטנות. בזוויות גדולות הכוח המשחזר קטן מהקירוב, ולכן המטוטלת איטית יותר: ב־'+_skM('θ₀ ≈ 70°')+' המחזור ארוך ב־10%, וב־'+_skM('15°')+' רק ב־0.4%.',
-     done:function(s){return s.rel&&s.dev>=9&&s.dev<=11;}},
-    {text:'בנו ״מטוטלת שניות״: זמן מחזור של '+_skM('2.00 s')+' על כדור הארץ, במשרעת קטנה',
+     done:function(s){return s.rel&&s.dev>=8&&s.dev<=12;}},
+    {text:'בנו ״מטוטלת שניות״: זמן מחזור של '+_skM('2.00 s')+' (עד '+_skM('0.03 s')+') על כדור הארץ, במשרעת קטנה (עד '+_skM('10°')+')',
      hint:_skM('L = gT²/4π²')+': עם '+_skM('g = 9.8 m/s²')+' ו־'+_skM('T = 2 s')+' יוצא כמעט מטר.',
      why:_skM('T₀ = 2π√(L/g)')+': אורך של כמטר נותן חצי תנודה בכל שנייה — לכן מטוטלת כזו שימשה בשעונים, ובעזרתה אפשר למדוד את g.',
      done:function(s){return s.rel&&s.amp<0.18&&simNear(s.g,9.8,0.3)&&simNear(s.T,2,0.03);}}]});
@@ -19912,11 +19954,11 @@ function simEnergyKinetic(canvas){
      hint:'הפעילו פעם אחת עם '+_skM('m = 2 kg')+' ופעם עם '+_skM('m = 4 kg')+', עם '+_skM('v₀ = 0')+' ובלי לשנות את F ואת d.',
      why:'לשניהם אותה '+_skM('Eₖ')+': הכוח עשה אותה עבודה, '+_skM('W = F·d')+', וזו כל האנרגיה שקיבלו. הגוש הכבד מגיע לאותה אנרגיה במהירות קטנה יותר — '+_skM('v = √(2W/m)')+'.',
      done:function(q){return q.sameEk;}},
-    {text:'הגיעו למהירות סופית כפולה, באותה מסה וממנוחה — כמה עבודה נדרשה?',
+    {text:'הגיעו למהירות סופית כפולה (בדיוק של 1.5%), באותה מסה וממנוחה — כמה עבודה נדרשה?',
      hint:'הפעילו פעם אחת, ואז שנו את F או את d עד שהמהירות בסוף הדחיפה כפולה.',
      why:_skM('Eₖ = ½mv²')+': מהירות כפולה היא אנרגיה פי 4, ולכן נדרשת עבודה פי 4 — למשל כוח פי 4 על אותו מרחק. זו הסיבה שמרחק הבלימה של מכונית גדל פי 4 כשמהירותה כפולה.',
      done:function(q){return q.twiceV;}},
-    {text:'פתרו את הבעיה בסימולציה: '+_skM('m = 2 kg, v₀ = 3 m/s, F = 10 N, d = 5 m'),
+    {text:'פתרו את הבעיה בסימולציה: '+_skM('m = 2 kg, v₀ = 3 m/s, F = 10 N, d = 5 m')+' (הכוח עד '+_skM('1 N')+')',
      hint:'כוונו את ארבעת הגדלים והפעילו. מה המהירות בסוף הדחיפה?',
      why:_skM('W = F·d = 50 J')+', ו־'+_skM('½mv² = ½mv₀² + W = 9 + 50 = 59 J')+', ולכן '+_skM('v = √(2 × 59 / 2) ≈ 7.68 m/s')+'. העבודה היא השינוי באנרגיה, '+_skM('ΔEₖ')+' — לא האנרגיה הסופית.',
      done:function(q){return q.probDone;}}]});
@@ -19932,7 +19974,11 @@ function simEnergyKinetic(canvas){
       if(Math.max(o.m,r.m)>=2*Math.min(o.m,r.m)-1e-9&&Math.abs(o.Ek/r.Ek-1)<1e-6)sameEk=true;});
     runs.forEach(function(o){if(o===r||o.m!==r.m||o.v0!==0||r.v0!==0)return;
       var q=Math.max(o.v,r.v)/Math.min(o.v,r.v);if(Math.abs(q-2)<0.03)twiceV=true;});
-    if(r.m===2&&r.v0===3&&r.F===10&&r.d===5)probDone=true;
+    // (twice the speed within 1.5%: four times the work -- from 10 N, 39 to
+    // 41 N, three positions of the force slider's forty-nine)
+    // the mass, v₀ and d have twenty positions or fewer, a finger's width each;
+    // the force has forty-nine: 9 to 11 N
+    if(r.m===2&&r.v0===3&&simNear(r.F,10,1)&&r.d===5)probDone=true;
   }
 
   var launchBtn=document.getElementById('btn-ek-launch');
@@ -20149,8 +20195,16 @@ function simEnergyPotential(canvas){
   // drops "from the same height" (mission 2) then fall exactly the same
   // height and hit the floor at exactly the same speed -- by hand they
   // needed 3 px of precision on a phone, and their readouts differed
+  // ...and "the same height" again is a place a finger can find: once the
+  // reference line has been moved by a metre or more since the last drop
+  // (mission 2), the height of that drop catches the ball within 0.15 m of it
+  // -- a finger's 9 px either way, 6 of a phone's screen; one step of 0.1 m
+  // was 4 px there. Otherwise the ball is free, in its steps.
+  function catchH(){return lastImp&&Math.abs(ref-lastImp.ref)>=1-1e-9?lastImp.hd:null;}
   function onMove(ev){if(!dragging&&!dragRef)return;ev.preventDefault();var p=simPointerXY(canvas,dpr,ev);
-    if(dragging)objY=FLOOR_POS-Math.max(0,Math.min(Math.floor(HTOP*10)/10,Math.round((FLOOR_POS-p.y)/PX*10)/10))*PX;
+    if(dragging){var hh=Math.max(0,Math.min(Math.floor(HTOP*10)/10,Math.round((FLOOR_POS-p.y)/PX*10)/10)),hc=catchH();
+      if(hc!==null&&Math.abs(hh-hc)<=0.15+1e-9)hh=hc;
+      objY=FLOOR_POS-hh*PX;}
     else{ref=Math.max(0,Math.min(Math.floor(HTOP*10)/10,Math.round((GROUND_Y-p.y)/PX*10)/10));refMoved=true;}}
   function onUp(){if(dragging){dragging=false;release();}dragRef=false;}
   canvas.addEventListener('mousedown',onDown);canvas.addEventListener('touchstart',onDown,{passive:false});
@@ -20173,10 +20227,10 @@ function simEnergyPotential(canvas){
      why:'מתחת לרמת הייחוס '+_skM('h < 0')+', ולכן '+_skM('Eₚ = mgh < 0')+'. אין בזה שום בעיה: לערך של '+_skM('Eₚ')+' עצמו אין משמעות — רק לשינוי שלה, '+_skM('ΔEₚ')+', שאינו תלוי בבחירת הקו.',
      done:function(s){return s.negEp;}},
     {text:'הפילו את הכדור מאותו גובה פעמיים, עם רמות ייחוס שונות ב־'+_skM('1 m')+' לפחות — והשוו את המהירות ברצפה',
-     hint:'הפילו את הכדור, הזיזו את רמת הייחוס, והפילו אותו שוב מאותו גובה מעל הרצפה (החצים ↑↓ עוזרים לדייק).',
+     hint:'הפילו את הכדור, הזיזו את רמת הייחוס, והפילו אותו שוב מאותו גובה מעל הרצפה: כשמקרבים את הכדור לגובה הקודם, הוא נתפס בו (וגם החצים ↑↓ עוזרים לדייק).',
      why:'הזזת הקו משנה את '+_skM('Eₚ')+' ואת '+_skM('E')+' באותו סכום, אבל הנפילה הופכת לאנרגיה קינטית את ההפרש '+_skM('ΔEₚ = mgΔh')+' — וההפרש לא השתנה. לכן גם '+_skM('v = √(2gΔh)')+' לא השתנתה.',
      done:function(s){return s.refSame;}},
-    {text:'הפילו את הכדור כך שיפגע ברצפה במהירות '+_skM('7.0 m/s'),
+    {text:'הפילו את הכדור כך שיפגע ברצפה במהירות '+_skM('7.0 m/s')+' (עד '+_skM('0.25 m/s')+')',
      hint:'כל ה־'+_skM('mgΔh')+' הופכת ל־'+_skM('½mv²')+'. מאיזה גובה מעל הרצפה צריך להפיל?',
      why:_skM('mgΔh = ½mv²')+' ולכן '+_skM('Δh = v²/2g = 7² / (2 × 9.8) = 2.5 m')+'. המסה מצטמצמת: כדור כבד יותר מקבל יותר אנרגיה, אבל גם צריך יותר אנרגיה לכל '+_skM('m/s')+'.',
      done:function(s){return s.v7;}}]});
@@ -20202,7 +20256,8 @@ function simEnergyPotential(canvas){
           if(hRel!==null&&hRel>0.02){
             lastImp={hd:hRel,ref:ref,m:m,g:g,v:contactVelOut/PX};drops.push(lastImp);if(drops.length>30)drops.shift();
             drops.forEach(function(o){if(o!==lastImp&&Math.abs(o.hd-lastImp.hd)<0.05&&o.g===lastImp.g&&Math.abs(o.ref-lastImp.ref)>=1-1e-9&&Math.abs(o.v/lastImp.v-1)<0.01)refSame=true;});
-            if(Math.abs(lastImp.v-7)<=0.25)v7=true;
+            // 7 m/s within 0.25: a fall of 2.4, 2.5 or 2.6 m -- 19 px of the canvas, a finger 6 px off on a phone's screen
+            if(simNear(lastImp.v,7,0.25))v7=true;
             hRel=null;
           }
         }
@@ -20258,6 +20313,11 @@ function simEnergyPotential(canvas){
       simArrow(ctx,RX+14,rY,RX+14,bY,'#fbbf24',1.8,7);
       simText(ctx,'h = '+_mbS(h,2)+' m',RX+22,(rY+bY)/2+3,'#fbbf24',9,'left',true);
     }
+    // while the ball is lifted: the height of the last drop, where it is caught
+    var hcM=dragging?catchH():null;
+    if(hcM!==null){var cyM=FLOOR_POS-hcM*PX+BALL_R;ctx.save();ctx.strokeStyle='#22d3ee';ctx.lineWidth=1.4;ctx.setLineDash([4,3]);
+      ctx.beginPath();ctx.moveTo(ballX-BALL_R-14,cyM);ctx.lineTo(ballX+BALL_R+14,cyM);ctx.stroke();ctx.restore();
+      simText(ctx,'הגובה הקודם',ballX+BALL_R+18,cyM+3,'#67e8f9',8.5,'left',true);}
     // the ball
     var sY=contactTimer>0?(1-0.25*cf):1, sX=contactTimer>0?(1+0.18*cf):1, spd2=Math.abs(vms);
     var col=contactTimer>0?'#34d399':dragging?'#a78bfa':spd2>1?'#ef4444':'#3b82f6';
@@ -20317,7 +20377,7 @@ function simSHMDef(canvas){
   // Drag P to set the phase and the amplitude; pause to read a moment.
   var cv0=setupCanvas(canvas,470), W=cv0.W, dpr=cv0.dpr, PH=W<560, H=PH?600:440, ctx=setupCanvas(canvas,H).ctx;
   const id=canvas.id;
-  var t=0, phi=0, run=true, pT=null, drag=false;
+  var t=0, phi=0, run=true, pT=null, drag=false, vHeld=0;
   // layout: the circle and the track on the left (or on top), the graphs beside (or under)
   var LW=PH?W:Math.round(W*0.46);
   var RM=PH?Math.min(78,W*0.22):Math.min(122,LW*0.3);      // px for 13 cm
@@ -20330,18 +20390,27 @@ function simSHMDef(canvas){
   var rb=document.getElementById('btn-shm-reset');
   if(rb)rb.addEventListener('click',function(){t=0;phi=0;setRun(true);});
   var kit=simKit(canvas,{missions:[
-    {text:'עצרו את התנועה ברגע שבו המהירות היא הגדולה ביותר',
+    // A moment the hand can catch: "greatest" is at least 85% of the greatest.
+    // With T = 2 s that is 0.35 s of each pass through the centre (and of each
+    // end, for the acceleration) -- 0.7 s on the screen at the ½× the sim
+    // opens at. (|x| < 0.06A was 40 ms.) Paused beside the moment, P or the
+    // mass can still be dragged to it.
+    {text:'עצרו את התנועה ברגע שבו המהירות היא הגדולה ביותר (לפחות 85% מהמרבית)',
      hint:'עקבו אחרי הגרף של v, או אחרי חץ המהירות של המסה. היכן הוא הארוך ביותר?',
      why:'ב־'+_skM('x = 0')+' הצל נע במלוא מהירותה של הנקודה על המעגל, '+_skM('Aω')+': שם הנקודה נעה במקביל לציר. בקצוות היא נעה בניצב לציר, והצל עוצר לרגע.',
-     done:function(s){return s.paused&&Math.abs(s.x)<0.4*s.A;}},
-    {text:'עצרו את התנועה ברגע שבו התאוצה היא הגדולה ביותר — ושימו לב לאן היא מכוונת',
+     done:function(s){return s.paused&&Math.abs(s.v)>=0.85*s.vmax;}},
+    {text:'עצרו את התנועה ברגע שבו התאוצה היא הגדולה ביותר (לפחות 85% מהמרבית) — ושימו לב לאן היא מכוונת',
      hint:'התאוצה יחסית להסטה: '+_skM('a = −ω²x')+'. היכן ההסטה הגדולה ביותר?',
      why:_skM('a = −ω²x')+': היא מרבית בקצוות, '+_skM('Aω²')+', ומכוונת אל המרכז — דווקא שם, היכן שהמהירות אפס. שם התאוצה הצנטריפטלית של הנקודה על המעגל מקבילה לציר כולה.',
-     done:function(s){return s.paused&&Math.abs(s.x)>0.9*s.A;}},
-    {text:'כוונו את A ואת T כך שהמהירות המרבית תהיה '+_skM('0.50 m/s'),
-     hint:_skM('vₘₐₓ = Aω = 2πA/T')+'. למשל, ב־'+_skM('A = 8 cm')+' צריך '+_skM('T ≈ 1.0 s')+'.',
+     done:function(s){return s.paused&&Math.abs(s.x)>=0.85*s.A;}},     // a = −ω²x: 85% of Aω²
+    // 0.50 m/s within 0.04: the amplitude is the slider to end on -- with
+    // T = 1.0 s, A = 7.5, 8 and 8.5 cm (of its twenty-three positions), and some
+    // A for every T from 0.5 to 1.6 s; T alone, at A = 8 cm, has one position of
+    // forty-six. And stopped at for half a second: a slider swept past is not it.
+    {text:'כוונו את A ואת T כך שהמהירות המרבית תהיה '+_skM('0.50 m/s')+' (עד '+_skM('0.04 m/s')+')',
+     hint:_skM('vₘₐₓ = Aω = 2πA/T')+'. בחרו T, ואז כוונו את A: למשל, ב־'+_skM('T = 1.0 s')+' צריך '+_skM('A ≈ 8 cm')+'.',
      why:'הנקודה על המעגל עוברת את ההיקף '+_skM('2πA')+' בזמן מחזור אחד, ולכן מהירותה '+_skM('2πA/T = Aω')+' — וזו המהירות של הצל כשהוא עובר במרכז.',
-     done:function(s){return simNear(s.vmax,0.5,0.04);}}]});
+     done:function(s){return s.vHeld>=0.5;}}]});
   var model=_mbModel(kit);
   kit.predict({q:'המסה מתנודדת בין '+_skM('x = −A')+' ל־'+_skM('x = +A')+'. היכן מהירותה הגדולה ביותר?',
     opts:['בקצוות, '+_skM('x = ±A'),'במרכז, '+_skM('x = 0'),'בכל מקום אותה מהירות'],correct:1,
@@ -20436,7 +20505,8 @@ function simSHMDef(canvas){
     model(kit.m('x = A·cos(ωt + φ) = '+(a*100).toFixed(1)+' cm × cos('+thm.toFixed(2)+') = '+_mbS(x*100,2)+' cm')+'<br>'+
       kit.m('v = −Aω·sin(ωt + φ) = '+_mbS(v,3)+' m/s,   vₘₐₓ = Aω = '+vmax.toFixed(3)+' m/s')+'<br>'+
       kit.m('a = −ω²x = −'+(w*w).toFixed(2)+' × '+_mbP(x,4)+' = '+_mbS(ac,3)+' m/s²'));
-    kit.check({paused:!run,x:x,A:a,vmax:vmax});
+    vHeld=simNear(vmax,0.5,0.04)?vHeld+dt:0;
+    kit.check({paused:!run,x:x,v:v,A:a,vmax:vmax,vHeld:vHeld});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
@@ -41567,7 +41637,7 @@ function buildSim(sim){
   else if(sim.type==='shm-def')extra=C(rng('shm-A',2,13,8,0.5,'אמפליטודה A',' cm')+rng('shm-T',0.5,5,2,0.1,'מחזור T',' s')+btn('shm-pause','⏸ עצרו','btn-primary')+btn('shm-reset','↺ איפוס','btn-secondary'));
   else if(sim.type==='vec-ops')extra=C(rng('vo-scalar',-3,3,2,0.5,'מכפיל c')+btn('vo-add','A+B')+btn('vo-sub','A−B','btn-secondary')+btn('vo-scalar','c·A','btn-secondary')+btn('vo-dot','A·B','btn-secondary')+btn('vo-reset','↺ איפוס','btn-secondary'));
   else if(sim.type==='vec-components')extra=C(rng('vc-mag',0.5,4,2.8,0.1,'גודל |A|')+rng('vc-ang',0,360,32,1,'זווית θ','°')+btn('vc-ref','📐 הזווית נמדדת מציר x','btn-secondary')+btn('vc-reset','↺ איפוס','btn-secondary'));
-  else if(sim.type==='spring')extra=C(rng('spring-k',10,400,50,1,'קבוע הקפיץ k',' N/m')+rng('spring-m',0.5,8,1,0.1,'מסה m',' kg')+btn('spring-slow','🐢 הילוך איטי ×¼','btn-secondary')+btn('spring-reset','↺ איפוס','btn-secondary'));
+  else if(sim.type==='spring')extra=C(rng('spring-k',10,400,50,1,'קבוע הקפיץ k',' N/m')+rng('spring-m',0.5,8,1,0.1,'מסה m',' kg')+btn('spring-reset','↺ איפוס','btn-secondary'));
   else if(sim.type==='gravity-force')extra=C(rng('gf-m',1,200,70,1,'מסה m',' kg'));
   else if(sim.type==='spring-force')extra=C(rng('sf-k',5,200,40,5,'קבוע הקפיץ k',' N/m')+rng('sf-m',0.1,2,0.4,0.05,'מסה m',' kg')+rng('sf-damp',0,2,0.8,0.1,'ריסון b')+btn('sf-reset','↺ איפוס','btn-secondary')+btn('sf-fmode','📐 הציגו F = −kx (עם סימן)','btn-secondary'));
   else if(sim.type==='static-friction')extra=C(rng('sft-mu',0.1,0.9,0.55,0.05,'μ_s')+rng('sft-mass',1,15,3,0.5,'מסה m',' kg')+rng('sft-F',0,80,0,0.5,'דחיפה F',' N')+rng('sft-a',-6,6,0,0.1,'תאוצת המשאית a',' m/s²')+btn('sft-scene','🚚 ארגז על משאית','btn-secondary')+btn('sft-reset','↺ איפוס','btn-secondary'));
