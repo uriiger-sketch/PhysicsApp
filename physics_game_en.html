@@ -1497,6 +1497,8 @@ var APP_CHANGELOG=[
   {v:'28.50',d:'2026-12-02',notes:[
     `Mechanics — statics and motion in a plane: every mission was replayed on a phone screen, at the ends of its range. The direction in which the force does not turn the bar is now caught from a finger’s width away, the cut-the-string target can be hit for more than half a second, and the prediction’s demonstration in the horizontal shot no longer completes the mission in the learner’s place`,
     `The center-of-mass simulation now advances by the time that has passed, like all the others: on 120 Hz screens it ran twice as fast`,
+    `Mechanics — momentum, energy and oscillations: every mission was checked the same way. A height released from before is caught again by the hand (in the fall and on the energy track), “pause when the speed is greatest” accepts any moment at which it is at least 85% of the greatest, and the marks of the spring’s ruler catch the block. Collisions and momentum conservation open at a quarter of the speed`,
+    `The spring simulation: its own “slow motion” button is gone — the 🐢 buttons under the diagram do the same in every simulation`,
   ]},
   {v:'28.49',d:'2026-12-02',notes:[
     `Simulation pace: every simulation that moves by itself now opens at a pace you can follow — normal speed, half or a quarter — according to how long its event lasts (a throw, a collision, an oscillation). The 🐢 buttons under the diagram show the pace and change it, now on a computer too; the clock and the numbers stay in the simulation’s own seconds`,
@@ -11458,7 +11460,7 @@ var SIM_PACE={
   // mechanics -- gravity, friction, the spring force, statics, motion in a plane
   'gravity-force':0.25,'static-friction':1,'kinetic-friction':0.5,'friction-combined':0.25,'spring-force':0.25,'statics-com':1,'projectile':0.5,'circular':0.5,
   // mechanics -- momentum, energy, oscillations, gravitation
-  'momentum':0.5,'momentum-cons':0.5,'collision':0.5,'energy-kinetic':0.25,'energy-potential':0.5,'energy':0.5,'power':1,'shm-def':0.5,'spring':0.25,'pendulum':0.5,'orbit':1,'kepler':0.5,'grav-escape':0.5,
+  'momentum':0.5,'momentum-cons':0.25,'collision':0.25,'energy-kinetic':0.25,'energy-potential':0.5,'energy':0.5,'power':1,'shm-def':0.5,'spring':0.25,'pendulum':0.5,'orbit':1,'kepler':0.5,'grav-escape':0.5,
   // optics -- light, reflection, refraction, lenses
   'opt-em-wave':1,'opt-refr-index':1,'opt-em-spectrum':1,'opt-reflection':1,'opt-concave-mirror':1,'opt-convex-mirror':1,'opt-snell':1,'opt-tir':1,'opt-prism':1,'opt-fiber':1,'opt-convex-lens':1,'opt-concave-lens':1,'opt-eye':1,'opt-telescope':1,
   // optics -- waves, modern physics, quanta
@@ -15577,10 +15579,12 @@ function simCollision(canvas){
      hint:`Zero total momentum before the collision, and carts that stick (${km('e = 0')}).`,
      why:`${km('Σp')} before was zero, so it is zero after: when the carts stick they move together at ${km('v = Σp/(m₁+m₂) = 0')}. The momentum was not “lost” — it was zero from the start. All the kinetic energy became heat and deformation.`,
      done:function(s){return s.hit&&s.e<=0.01&&Math.abs(s.p0)<0.05&&s.K0>0.5&&Math.abs(s.v1)<0.02&&Math.abs(s.v2)<0.02;}},
-    {text:`Set up the collision so that half of the kinetic energy turns into heat`,
+    {text:`Set up the collision so that half of the kinetic energy turns into heat (between 45% and 55%)`,
      hint:`Try equal masses, one of them at rest, and ${km('e = 0')}.`,
      why:`Equal masses, one at rest, sticking: the common velocity is ${km('v/2')}, so ${km('Eₖ = ½(2m)(v/2)²')} — half of what it was. In general, what is lost is the fraction ${km('(1−e²)')} of the energy of the relative motion, ${km('m₁m₂(v₁−v₂)²/(2(m₁+m₂))')}.`,
-     done:function(s){return s.hit&&s.K0>0.5&&Math.abs(s.K1/s.K0-0.5)<=0.05;}},
+     // 45% to 55%: with equal masses, one at rest, every e from 0 to 0.3 (seven
+     // positions of its twenty-one); with the sliders as they open, e = 0.55 and 0.6
+     done:function(s){return s.hit&&s.K0>0.5&&simNear(s.K1/s.K0,0.5,0.05);}},
     {text:`Make the two carts swap velocities`,
      hint:`An elastic collision (${km('e = 1')}) of equal masses.`,
      why:`In an elastic collision of equal masses, conservation of momentum and of kinetic energy together leave one solution: the carts swap velocities — as in Newton’s cradle.`,
@@ -15780,7 +15784,7 @@ function simEnergy(canvas){
      why:`Without friction the cart rises exactly to the height it was released from: ${_skM('mgh₀ = ½mv² + mgh')}. To get over a hill it must be released from higher still — the cart carries no extra “impetus” beyond its energy. And over a sharp, fast crest the rail must also pull the cart down — that is why roller coasters have wheels under the rail too.`,
      done:function(s){return s.crossed;}},
     {text:`Change the shape of the track, release from the same height — and check that the speed at the bottom has not changed`,
-     hint:`Without friction: release the cart from the end of the track, at a height of ${_skM('4 m')}, and read its top speed. Change a hill (not the valleys) and release again from the end.`,
+     hint:`Without friction: release the cart from the end of the track, at a height of ${_skM('4 m')}, and read its top speed. Change a hill (not the valleys) and release again from the end. Another height works too: once the track has changed, the cart is caught at the height it was last released from.`,
      why:`${_skM('v = √(2gΔh)')}: only the difference in height sets the speed — not the shape of the track, nor its length. What the shape changes is the time.`,
      done:function(s){return s.sameBottom;}},
     {text:`Add friction and let the cart stop — where did the energy go?`,
@@ -15798,16 +15802,43 @@ function simEnergy(canvas){
     for(var j=0;j<N;j+=2){var d=Math.hypot(TX(j/(N-1))-px,TY(Hm[j])-py);if(d<bd){bd=d;best=S[j];}}
     return {s:best,d:bd};
   }
+  // "From the same height" again is a place a finger can find (mission 2):
+  // once the track has been reshaped, the height the cart was last released
+  // from on the earlier shape catches it within 10 px along the rail -- 7 of
+  // a phone's screen. (The two releases had to agree to 5 cm, 1.3 px there:
+  // only the end of the track, where the cart stops, could be found twice.)
+  // On a track that has not changed since, the cart is free everywhere.
+  function catchH(){
+    var all=run?runs.concat([run]):runs;
+    for(var i=all.length-1;i>=0;i--){var o=all[i];if(o.mu!==0||o.vmax<0.5)continue;
+      var dif=0;for(var q=0;q<NK;q++)dif=Math.max(dif,Math.abs(o.shape[q]-KN[q]));
+      if(dif>0.3)return o.h0;}
+    return null;
+  }
+  function caught(sv){
+    var hc=catchH();if(hc===null)return sv;
+    var best=sv,bd=10/PXY;
+    for(var j=0;j<N-1;j++){var a=Hm[j]-hc,b=Hm[j+1]-hc;if(a*b>0||a===b)continue;
+      var sc=S[j]+a/(a-b)*(S[j+1]-S[j]),d=Math.abs(sc-sv);if(d<bd){bd=d;best=sc;}}
+    return best;
+  }
+  // a label over a level line, where the track under it leaves it room (away from the cart at xf)
+  function lvlSpot(hL,txt,xf){
+    var lc=0.5,lb=-1e9;[0.25,0.375,0.5,0.625,0.75].forEach(function(c){var sc=Math.abs(c-xf)<0.2?-1e9:hL-hOf(c);if(sc>lb){lb=sc;lc=c;}});
+    var half=labelW(ctx,txt,9)/2/(LX*PXY),ok=lb>0.35;
+    for(var lq=-1;lq<=1&&ok;lq+=0.25){var lx=lc+lq*half;if(lx<0||lx>1||(hL-hOf(lx))*PXY<15)ok=false;}
+    return ok?lc:null;
+  }
   var cartX=-99, cartY=-99;            // where the cart was last drawn
   function knotAt(p){var kb=-1,db=18;for(var k=1;k<NK-1;k++){var d=Math.hypot(p.x-TX(k/(NK-1)),p.y-TY(KN[k]));if(d<db){db=d;kb=k;}}return {k:kb,d:db};}
   function onDown(ev){var p=simPointerXY(canvas,dpr,ev); if(p.y>FLOOR_Y+6)return; touched=true;
     var kn=knotAt(p), k=kn.k, dc=Math.hypot(p.x-cartX,p.y-cartY);
     if(k>=0&&dc<16&&dc<kn.d)k=-1;      // the cart sits on a handle: the nearer one wins
     if(k>=0){dragK=k;var xf0=xfAt(s);v=0;Emech=null;atRest=false;dragK=k;s=sAtXf(xf0);ev.preventDefault();return;}
-    var c=closestS(p.x,p.y); if(c.d<40){dragging=true; s=c.s; v=0; Emech=null; Q=0; ev.preventDefault();}}
+    var c=closestS(p.x,p.y); if(c.d<40){dragging=true; s=caught(c.s); v=0; Emech=null; Q=0; ev.preventDefault();}}
   function onMove(ev){var p=simPointerXY(canvas,dpr,ev);
     if(dragK>=0){ev.preventDefault();var xf=xfAt(s);KN[dragK]=Math.max(0.2,Math.min(3.8,(FLOOR_Y-p.y)/PXY));build();s=sAtXf(xf);return;}
-    if(!dragging)return; ev.preventDefault(); s=closestS(p.x,p.y).s;}
+    if(!dragging)return; ev.preventDefault(); s=caught(closestS(p.x,p.y).s);}
   function onUp(){if(dragK>=0){dragK=-1;release();return;} if(!dragging)return; dragging=false; release();}
   canvas.addEventListener('mousedown',onDown);canvas.addEventListener('touchstart',onDown,{passive:false});
   canvas.addEventListener('mousemove',onMove);canvas.addEventListener('touchmove',onMove,{passive:false});
@@ -15923,6 +15954,12 @@ function simEnergy(canvas){
       for(var lq=-1;lq<=1&&lOk;lq+=0.25){var lx2=lc+lq*lHalf;if(lx2<0||lx2>1||(hTop-hOf(lx2))*PXY<15)lOk=false;}
       if(lOk)simText(ctx,lTxt,TX(lc),TY(hTop)-5,'#34d399',8,'center');
     }
+    // while the cart is held over a reshaped track: the height it was last released from, where it is caught
+    var hcD=dragging?catchH():null;
+    if(hcD!==null){ctx.save();ctx.strokeStyle='rgba(251,191,36,.6)';ctx.setLineDash([3,5]);ctx.lineWidth=1.3;
+      ctx.beginPath();ctx.moveTo(TX(0),TY(hcD));ctx.lineTo(TX(1),TY(hcD));ctx.stroke();ctx.restore();
+      var hcX=lvlSpot(hcD,`Previous height`,bxf);
+      if(hcX!==null)simText(ctx,`Previous height`,TX(hcX),TY(hcD)-5,'#fbbf24',8,'center');}
     // height line under the cart
     ctx.save();ctx.strokeStyle='rgba(251,191,36,.4)';ctx.setLineDash([2,4]);ctx.beginPath();ctx.moveTo(tx0,ty0);ctx.lineTo(tx0,FLOOR_Y);ctx.stroke();ctx.restore();
     // the height label: beside its dashed line, or beside the cart when the line is too short
@@ -16024,8 +16061,9 @@ function simSpring(canvas){
   // energy ½mv² + ½kx² never drifts. A stopwatch times the motion itself from
   // the exact instants the block passes x = 0 moving right; a ruler in metres
   // reads the amplitude. Drag the block to set A; k and m restart the motion
-  // from rest at the same amplitude. A slow-motion switch makes a 0.6 s period
-  // watchable without changing a single number.
+  // from rest at the same amplitude. A 0.6 s period is watchable in the
+  // clock's own slow motion (the sim opens at ¼×, SIM_PACE), which changes no
+  // number: the stopwatch and the graph are in the sim's own seconds.
   const H=500; const {ctx,W,dpr}=setupCanvas(canvas,H);
   const id=canvas.id;
   const AMAX=0.25;                         // m: the longest pull
@@ -16033,7 +16071,7 @@ function simSpring(canvas){
   const EQ=Math.round(WX+(W-WX)*0.52);     // the block's centre at x = 0
   const L0=EQ-BW/2-WX;                     // the spring's natural length (px)
   const PPM=Math.min((W-EQ-BW/2-12)/AMAX,(L0-36)/AMAX,800);   // px per metre
-  var k=50, m=1, x=0.15, v=0, A=0.15, clock=0, pT=null, slow=false, dragging=false, userA=false;
+  var k=50, m=1, x=0.15, v=0, A=0.15, clock=0, pT=null, dragging=false, userA=false;
   var cross=[], Tmeas=null, meas=[], hist=[];
   function omega(){return Math.sqrt(k/m);}
   function readSliders(){k=_mbV('spring-k',k);m=_mbV('spring-m',m);}
@@ -16044,21 +16082,21 @@ function simSpring(canvas){
     if(el)el.addEventListener('input',function(){readSliders();restart(rel);});});
   var resetBtn=document.getElementById('btn-spring-reset');
   if(resetBtn)resetBtn.addEventListener('click',function(){userA=false;restart(0.15);});
-  var slowBtn=document.getElementById('btn-spring-slow');
-  function slowLbl(){_mbBtn('spring-slow',slow?`🐇 Normal speed`:`🐢 Slow motion ×¼`);}
-  if(slowBtn)slowBtn.addEventListener('click',function(){slow=!slow;slowLbl();});
 
   var kit=simKit(canvas,{missions:[
     {text:`Show that the amplitude does not change the period: measure T at two amplitudes, one at least 2 times the other`,
      hint:`Wait for the stopwatch to time a period, drag the block to an amplitude 2 times as large — without changing k or m — and measure again.`,
      why:`Twice the amplitude means twice the distance, but the restoring force ${_skM('F = −kx')} is also twice as large at every point, so the speed is twice as large — and the time is the same. The amplitude does not appear in the formula ${_skM('T = 2π√(m/k)')} at all.`,
      done:function(s){return s.ampSame;}},
-    {text:`Build an oscillator whose period, by the stopwatch, is ${_skM('1.00 s')}`,
-     hint:`From ${_skM('T = 2π√(m/k)')} it follows that ${_skM('k = 4π²m/T²')}. With ${_skM('m = 2 kg')} — what k do you need?`,
-     why:`${_skM('k = 4π²m/T² = 4π² × 2 / 1² ≈ 79 N/m')}. A mass 4 times as large needs a spring 4 times as stiff to keep the same period — only the ratio ${_skM('m/k')} matters.`,
+    // 1 s within 0.05 s is a band of k as wide as the mass is heavy: 16 of the
+    // slider's 391 positions at 2 kg (4%), 31 at 4 kg, 144 to 174 N/m (8%) --
+    // so the hint and the reason work the example at 4 kg
+    {text:`Build an oscillator whose period, by the stopwatch, is ${_skM('1.00 s')} (within ${_skM('0.05 s')})`,
+     hint:`From ${_skM('T = 2π√(m/k)')} it follows that ${_skM('k = 4π²m/T²')}. With ${_skM('m = 4 kg')} — what k do you need?`,
+     why:`${_skM('k = 4π²m/T² = 4π² × 4 / 1² ≈ 158 N/m')}. A mass 4 times as large needs a spring 4 times as stiff to keep the same period — only the ratio ${_skM('m/k')} matters.`,
      done:function(s){return s.T1;}},
-    {text:`Reproduce the section’s problem: ${_skM('k = 200 N/m, m = 2 kg, A = 0.10 m')} — and check the answers`,
-     hint:`Set k and m, drag the block to ${_skM('0.10 m')} on the ruler, release it, and wait for the stopwatch.`,
+    {text:`Reproduce the section’s problem: ${_skM('k = 200 N/m, m = 2 kg, A = 0.10 m')} (${_skM('k')} within ${_skM('10 N/m')}, ${_skM('m')} within ${_skM('0.1 kg')}) — and check the answers`,
+     hint:`Set k and m, drag the block to ${_skM('0.10 m')} on the ruler (the big marks catch it), release it, and wait for the stopwatch.`,
      why:`${_skM('T = 2π√(2/200) = 0.628 s')}, ${_skM('E = ½kA² = 1 J')}, and ${_skM('vₘₐₓ = Aω = 0.1 × 10 = 1 m/s')} — the same numbers as in the problem. The speed is greatest at the center, where all the energy is kinetic.`,
      done:function(s){return s.problem;}}]});
   var model=_mbModel(kit);
@@ -16068,11 +16106,16 @@ function simSpring(canvas){
   var ampSame=false, T1=false, problem=false;
 
   // ── drag the block to set the amplitude (to the centimetre, as the ruler reads)
+  // The ruler's big marks, every 5 cm, catch the block within 10 px of them:
+  // on a phone a centimetre is 5 px of the canvas (3.4 of the screen), and
+  // A = 0.10 m was one such step. Between the marks it goes by centimetres,
+  // as do the arrow keys everywhere.
+  function snapA(q){var mk=Math.round(q*20)/20;return mk!==0&&Math.abs(q-mk)*PPM<=10?mk:Math.round(q*100)/100;}
   function bx(){return EQ+x*PPM;}
   function onDown(e){var p=simPointerXY(canvas,dpr,e);
     if(Math.abs(p.x-bx())<BW/2+14&&p.y>FY-BH-16&&p.y<FY+12){dragging=true;e.preventDefault();onMove(e);}}
   function onMove(e){if(!dragging)return;e.preventDefault();var p=simPointerXY(canvas,dpr,e);
-    var q=Math.max(-AMAX,Math.min(AMAX,(p.x-EQ)/PPM));q=Math.round(q*100)/100;x=q;v=0;A=Math.abs(q);cross=[];Tmeas=null;hist=[];}
+    var q=snapA(Math.max(-AMAX,Math.min(AMAX,(p.x-EQ)/PPM)));x=q;v=0;A=Math.abs(q);cross=[];Tmeas=null;hist=[];}
   function onUp(){if(dragging){dragging=false;userA=true;restart(x);}}
   canvas.addEventListener('mousedown',onDown);canvas.addEventListener('touchstart',onDown,{passive:false});
   canvas.addEventListener('mousemove',onMove);canvas.addEventListener('touchmove',onMove,{passive:false});
@@ -16080,7 +16123,7 @@ function simSpring(canvas){
   _mbKeys(canvas,{'ArrowLeft':function(){userA=true;restart(Math.max(-AMAX,Math.round((rel-0.01)*100)/100));},
     'ArrowRight':function(){userA=true;restart(Math.min(AMAX,Math.round((rel+0.01)*100)/100));}});
   canvas._probe=function(){return {x:x,v:v,A:A,k:k,m:m,T:2*Math.PI/omega(),Tmeas:Tmeas,meas:meas.length,clock:clock,
-    rel:rel,bx:bx(),by:FY-BH/2,EQ:EQ,PPM:PPM,slow:slow,ampSame:ampSame,T1:T1,problem:problem};};
+    rel:rel,bx:bx(),by:FY-BH/2,EQ:EQ,PPM:PPM,ampSame:ampSame,T1:T1,problem:problem};};
 
   // exact step: (x, v/ω) turns by ωh; the stopwatch takes the instant x = 0 moving right
   function step(h){
@@ -16091,8 +16134,9 @@ function simSpring(canvas){
         meas.push({k:k,m:m,A:A,T:Tmeas});if(meas.length>40)meas.shift();
         var last=meas[meas.length-1];
         meas.forEach(function(o){if(o.k===last.k&&o.m===last.m&&Math.max(o.A,last.A)>=2*Math.min(o.A,last.A)-1e-9&&Math.min(o.A,last.A)>0.005&&Math.abs(o.T/last.T-1)<0.005)ampSame=true;});
-        if(Math.abs(Tmeas-1)<=0.05)T1=true;
-        if(userA&&Math.abs(k-200)<=10&&Math.abs(m-2)<=0.1+1e-9&&Math.abs(A-0.1)<0.012)problem=true;}
+        if(simNear(Tmeas,1,0.05))T1=true;
+        // k within 10 N/m (21 positions of 391), m within 0.1 kg (three of 76); A is the 0.10 m mark itself
+        if(userA&&simNear(k,200,10)&&simNear(m,2,0.1)&&Math.abs(A-0.1)<0.005)problem=true;}
       if(cross.length>6)cross.shift();}
     x=x1;v=v1;clock+=h;
   }
@@ -16110,7 +16154,7 @@ function simSpring(canvas){
     if(_simStop[id])return;
     if(!pT)pT=ts;
     var dt=Math.min((ts-pT)/1000,0.025);pT=ts;
-    if(!dragging&&A>0){var hh=dt*(slow?0.25:1), n=Math.max(1,Math.ceil(hh/0.004));for(var i=0;i<n;i++)step(hh/n);}
+    if(!dragging&&A>0){var n=Math.max(1,Math.ceil(dt/0.004));for(var i=0;i<n;i++)step(dt/n);}
     var w=omega(), T=2*Math.PI/w, F=-k*x, Ek=0.5*m*v*v, Ep=0.5*k*x*x, E=0.5*k*A*A, vmax=A*w;
     var WIN=Math.max(3,2.5*T);
     if(!dragging&&A>0){hist.push([clock,x,v]);while(hist.length&&clock-hist[0][0]>WIN)hist.shift();}
@@ -16157,7 +16201,6 @@ function simSpring(canvas){
     simText(ctx,'x = '+_mbS(x,3)+' m',X0,RY+24,'#fbbf24',9,'center',true);
     if(dragging)simText(ctx,`A = ${A.toFixed(2)} m — release`,X0,FY-BH-52,'#c4b5fd',9,'center',true);
     else if(clock<0.01)simText(ctx,`✋ Drag the block to choose an amplitude`,W/2,FY-BH-70,'#fbbf24',9.5,'center',true);
-    if(slow)simText(ctx,'🐢 ×¼',W-12,FY-BH-70,'#94a3b8',9,'right',true);
 
     // ── energy strip
     var EY=RY+36;
@@ -16200,7 +16243,6 @@ function simSpring(canvas){
     kit.check({ampSame:ampSame,T1:T1,problem:problem});
     requestAnimationFrame(draw);
   }
-  slowLbl();
   requestAnimationFrame(draw);
 }
 
@@ -18119,15 +18161,17 @@ function simPendulum(canvas){
   canvas._probe=function(){return {px:PIV_X,py:PIV_Y,PX:PX,L:L,theta:theta,omega:omega,Tmeas:Tmeas,M:M,clock:clock,amp0:ampAtRelease};};
   function agm(a,c){for(var i=0;i<30;i++){var n=(a+c)/2;c=Math.sqrt(a*c);a=n;}return a;}
   var kit=simKit(canvas,{missions:[
-    {text:`Show that the mass does not change the period: measure T twice, with different masses`,
+    {text:`Show that the mass does not change the period: measure T twice, with masses at least ${_skM('1 kg')} apart`,
      hint:`Wait for the stopwatch to time a period, change the mass by ${_skM('1 kg')} or more — with the same L, g, and amplitude — and measure again.`,
      why:`The restoring force ${_skM('mg·sinθ')} is proportional to the mass, and so is the inertia ${_skM('ma')}: the mass cancels, leaving ${_skM('T₀ = 2π√(L/g)')}. It is the same reason all objects fall with the same acceleration.`,
      done:function(s){return s.massSame;}},
-    {text:`Find an amplitude at which the true period is 10% longer than ${_skM('2π√(L/g)')}`,
+    // 8% to 12% is θ₀ from 63° to 75°: on a phone 33 px along the bob's arc, a
+    // finger 12 px of the screen to either side (9% to 11% was 6°, under 6 px)
+    {text:`Find an amplitude at which the true period is 10% longer than ${_skM('2π√(L/g)')} (between 8% and 12%)`,
      hint:`Drag the bob to larger angles and follow the dot on the ${_skM('T/T₀')} curve.`,
      why:`The approximation ${_skM('sinθ ≈ θ')} fits small angles only. At large angles the restoring force is smaller than the approximation says, so the pendulum is slower: at ${_skM('θ₀ ≈ 70°')} the period is 10% longer, and at ${_skM('15°')} only 0.4%.`,
-     done:function(s){return s.rel&&s.dev>=9&&s.dev<=11;}},
-    {text:`Build a “seconds pendulum”: a period of ${_skM('2.00 s')} on Earth, at a small amplitude`,
+     done:function(s){return s.rel&&s.dev>=8&&s.dev<=12;}},
+    {text:`Build a “seconds pendulum”: a period of ${_skM('2.00 s')} (within ${_skM('0.03 s')}) on Earth, at a small amplitude (up to ${_skM('10°')})`,
      hint:`${_skM('L = gT²/4π²')}: with ${_skM('g = 9.8 m/s²')} and ${_skM('T = 2 s')} it comes out at almost a meter.`,
      why:`${_skM('T₀ = 2π√(L/g)')}: a length of about a meter makes each swing — half an oscillation — last one second; that is why such a pendulum was used in clocks, and it can be used to measure g.`,
      done:function(s){return s.rel&&s.amp<0.18&&simNear(s.g,9.8,0.3)&&simNear(s.T,2,0.03);}}]});
@@ -19902,11 +19946,11 @@ function simEnergyKinetic(canvas){
      hint:`Run it once with ${_skM('m = 2 kg')} and once with ${_skM('m = 4 kg')}, with ${_skM('v₀ = 0')} and without changing F or d.`,
      why:`Both have the same ${_skM('Eₖ')}: the force did the same work, ${_skM('W = F·d')}, and that is all the energy they received. The heavy block reaches the same energy at a lower speed — ${_skM('v = √(2W/m)')}.`,
      done:function(q){return q.sameEk;}},
-    {text:`Reach twice the final speed, with the same mass and starting from rest — how much work did it take?`,
+    {text:`Reach twice the final speed (within 1.5%), with the same mass and starting from rest — how much work did it take?`,
      hint:`Run it once, then change F or d until the speed at the end of the push has doubled.`,
      why:`${_skM('Eₖ = ½mv²')}: twice the speed is 4 times the energy, so it takes 4 times the work — for example 4 times the force over the same distance. That is why a car’s braking distance is 4 times as long when its speed doubles.`,
      done:function(q){return q.twiceV;}},
-    {text:`Solve the problem in the simulation: ${_skM('m = 2 kg, v₀ = 3 m/s, F = 10 N, d = 5 m')}`,
+    {text:`Solve the problem in the simulation: ${_skM('m = 2 kg, v₀ = 3 m/s, F = 10 N, d = 5 m')} (the force within ${_skM('1 N')})`,
      hint:`Set the four quantities and run it. What is the speed at the end of the push?`,
      why:`${_skM('W = F·d = 50 J')}, and ${_skM('½mv² = ½mv₀² + W = 9 + 50 = 59 J')}, so ${_skM('v = √(2 × 59 / 2) ≈ 7.68 m/s')}. Work is the change in energy, ${_skM('ΔEₖ')} — not the final energy.`,
      done:function(q){return q.probDone;}}]});
@@ -19922,7 +19966,11 @@ function simEnergyKinetic(canvas){
       if(Math.max(o.m,r.m)>=2*Math.min(o.m,r.m)-1e-9&&Math.abs(o.Ek/r.Ek-1)<1e-6)sameEk=true;});
     runs.forEach(function(o){if(o===r||o.m!==r.m||o.v0!==0||r.v0!==0)return;
       var q=Math.max(o.v,r.v)/Math.min(o.v,r.v);if(Math.abs(q-2)<0.03)twiceV=true;});
-    if(r.m===2&&r.v0===3&&r.F===10&&r.d===5)probDone=true;
+    // (twice the speed within 1.5%: four times the work -- from 10 N, 39 to
+    // 41 N, three positions of the force slider's forty-nine)
+    // the mass, v₀ and d have twenty positions or fewer, a finger's width each;
+    // the force has forty-nine: 9 to 11 N
+    if(r.m===2&&r.v0===3&&simNear(r.F,10,1)&&r.d===5)probDone=true;
   }
 
   var launchBtn=document.getElementById('btn-ek-launch');
@@ -20139,8 +20187,16 @@ function simEnergyPotential(canvas){
   // drops "from the same height" (mission 2) then fall exactly the same
   // height and hit the floor at exactly the same speed -- by hand they
   // needed 3 px of precision on a phone, and their readouts differed
+  // ...and "the same height" again is a place a finger can find: once the
+  // reference line has been moved by a metre or more since the last drop
+  // (mission 2), the height of that drop catches the ball within 0.15 m of it
+  // -- a finger's 9 px either way, 6 of a phone's screen; one step of 0.1 m
+  // was 4 px there. Otherwise the ball is free, in its steps.
+  function catchH(){return lastImp&&Math.abs(ref-lastImp.ref)>=1-1e-9?lastImp.hd:null;}
   function onMove(ev){if(!dragging&&!dragRef)return;ev.preventDefault();var p=simPointerXY(canvas,dpr,ev);
-    if(dragging)objY=FLOOR_POS-Math.max(0,Math.min(Math.floor(HTOP*10)/10,Math.round((FLOOR_POS-p.y)/PX*10)/10))*PX;
+    if(dragging){var hh=Math.max(0,Math.min(Math.floor(HTOP*10)/10,Math.round((FLOOR_POS-p.y)/PX*10)/10)),hc=catchH();
+      if(hc!==null&&Math.abs(hh-hc)<=0.15+1e-9)hh=hc;
+      objY=FLOOR_POS-hh*PX;}
     else{ref=Math.max(0,Math.min(Math.floor(HTOP*10)/10,Math.round((GROUND_Y-p.y)/PX*10)/10));refMoved=true;}}
   function onUp(){if(dragging){dragging=false;release();}dragRef=false;}
   canvas.addEventListener('mousedown',onDown);canvas.addEventListener('touchstart',onDown,{passive:false});
@@ -20163,10 +20219,10 @@ function simEnergyPotential(canvas){
      why:`Below the reference level ${_skM('h < 0')}, so ${_skM('Eₚ = mgh < 0')}. There is nothing wrong with that: the value of ${_skM('Eₚ')} itself has no meaning — only its change, ${_skM('ΔEₚ')}, which does not depend on where the line is.`,
      done:function(s){return s.negEp;}},
     {text:`Drop the ball from the same height twice, with reference levels at least ${_skM('1 m')} apart — and compare the speed at the floor`,
-     hint:`Drop the ball, move the reference level, and drop it again from the same height above the floor (the ↑↓ keys help you be exact).`,
+     hint:`Drop the ball, move the reference level, and drop it again from the same height above the floor: bring the ball near its previous height and it is caught there (the ↑↓ keys help you be exact, too).`,
      why:`Moving the line changes ${_skM('Eₚ')} and ${_skM('E')} by the same amount, but what the fall turns into kinetic energy is the difference ${_skM('ΔEₚ = mgΔh')} — and that difference has not changed. So ${_skM('v = √(2gΔh)')} has not changed either.`,
      done:function(s){return s.refSame;}},
-    {text:`Drop the ball so that it hits the floor at ${_skM('7.0 m/s')}`,
+    {text:`Drop the ball so that it hits the floor at ${_skM('7.0 m/s')} (within ${_skM('0.25 m/s')})`,
      hint:`All of the ${_skM('mgΔh')} becomes ${_skM('½mv²')}. From what height above the floor must it be dropped?`,
      why:`${_skM('mgΔh = ½mv²')}, so ${_skM('Δh = v²/2g = 7² / (2 × 9.8) = 2.5 m')}. The mass cancels: a heavier ball gains more energy, but it also needs more energy for every ${_skM('m/s')}.`,
      done:function(s){return s.v7;}}]});
@@ -20192,7 +20248,8 @@ function simEnergyPotential(canvas){
           if(hRel!==null&&hRel>0.02){
             lastImp={hd:hRel,ref:ref,m:m,g:g,v:contactVelOut/PX};drops.push(lastImp);if(drops.length>30)drops.shift();
             drops.forEach(function(o){if(o!==lastImp&&Math.abs(o.hd-lastImp.hd)<0.05&&o.g===lastImp.g&&Math.abs(o.ref-lastImp.ref)>=1-1e-9&&Math.abs(o.v/lastImp.v-1)<0.01)refSame=true;});
-            if(Math.abs(lastImp.v-7)<=0.25)v7=true;
+            // 7 m/s within 0.25: a fall of 2.4, 2.5 or 2.6 m -- 19 px of the canvas, a finger 6 px off on a phone's screen
+            if(simNear(lastImp.v,7,0.25))v7=true;
             hRel=null;
           }
         }
@@ -20248,6 +20305,11 @@ function simEnergyPotential(canvas){
       simArrow(ctx,RX+14,rY,RX+14,bY,'#fbbf24',1.8,7);
       simText(ctx,'h = '+_mbS(h,2)+' m',RX+22,(rY+bY)/2+3,'#fbbf24',9,'left',true);
     }
+    // while the ball is lifted: the height of the last drop, where it is caught
+    var hcM=dragging?catchH():null;
+    if(hcM!==null){var cyM=FLOOR_POS-hcM*PX+BALL_R;ctx.save();ctx.strokeStyle='#22d3ee';ctx.lineWidth=1.4;ctx.setLineDash([4,3]);
+      ctx.beginPath();ctx.moveTo(ballX-BALL_R-14,cyM);ctx.lineTo(ballX+BALL_R+14,cyM);ctx.stroke();ctx.restore();
+      simText(ctx,`Previous height`,ballX+BALL_R+18,cyM+3,'#67e8f9',8.5,'left',true);}
     // the ball
     var sY=contactTimer>0?(1-0.25*cf):1, sX=contactTimer>0?(1+0.18*cf):1, spd2=Math.abs(vms);
     var col=contactTimer>0?'#34d399':dragging?'#a78bfa':spd2>1?'#ef4444':'#3b82f6';
@@ -20307,7 +20369,7 @@ function simSHMDef(canvas){
   // Drag P to set the phase and the amplitude; pause to read a moment.
   var cv0=setupCanvas(canvas,470), W=cv0.W, dpr=cv0.dpr, PH=W<560, H=PH?600:440, ctx=setupCanvas(canvas,H).ctx;
   const id=canvas.id;
-  var t=0, phi=0, run=true, pT=null, drag=false;
+  var t=0, phi=0, run=true, pT=null, drag=false, vHeld=0;
   // layout: the circle and the track on the left (or on top), the graphs beside (or under)
   var LW=PH?W:Math.round(W*0.46);
   var RM=PH?Math.min(78,W*0.22):Math.min(122,LW*0.3);      // px for 13 cm
@@ -20320,18 +20382,27 @@ function simSHMDef(canvas){
   var rb=document.getElementById('btn-shm-reset');
   if(rb)rb.addEventListener('click',function(){t=0;phi=0;setRun(true);});
   var kit=simKit(canvas,{missions:[
-    {text:`Pause the motion at the moment the speed is greatest`,
+    // A moment the hand can catch: "greatest" is at least 85% of the greatest.
+    // With T = 2 s that is 0.35 s of each pass through the centre (and of each
+    // end, for the acceleration) -- 0.7 s on the screen at the ½× the sim
+    // opens at. (|x| < 0.06A was 40 ms.) Paused beside the moment, P or the
+    // mass can still be dragged to it.
+    {text:`Pause the motion at the moment the speed is greatest (at least 85% of the maximum)`,
      hint:`Watch the v graph, or the mass’s velocity arrow. Where is it longest?`,
      why:`At ${_skM('x = 0')} the shadow moves with the full speed of the point on the circle, ${_skM('Aω')}: there the point moves parallel to the axis. At the ends it moves perpendicular to the axis, and the shadow stops for an instant.`,
-     done:function(s){return s.paused&&Math.abs(s.x)<0.4*s.A;}},
-    {text:`Pause the motion at the moment the acceleration is greatest — and notice which way it points`,
+     done:function(s){return s.paused&&Math.abs(s.v)>=0.85*s.vmax;}},
+    {text:`Pause the motion at the moment the acceleration is greatest (at least 85% of the maximum) — and notice which way it points`,
      hint:`The acceleration is proportional to the displacement: ${_skM('a = −ω²x')}. Where is the displacement greatest?`,
      why:`${_skM('a = −ω²x')}: it is greatest at the ends, ${_skM('Aω²')}, and points toward the center — exactly there, where the speed is zero. There the centripetal acceleration of the point on the circle lies entirely along the axis.`,
-     done:function(s){return s.paused&&Math.abs(s.x)>0.9*s.A;}},
-    {text:`Set A and T so that the maximum speed is ${_skM('0.50 m/s')}`,
-     hint:`${_skM('vₘₐₓ = Aω = 2πA/T')}. For example, with ${_skM('A = 8 cm')} you need ${_skM('T ≈ 1.0 s')}.`,
+     done:function(s){return s.paused&&Math.abs(s.x)>=0.85*s.A;}},     // a = −ω²x: 85% of Aω²
+    // 0.50 m/s within 0.04: the amplitude is the slider to end on -- with
+    // T = 1.0 s, A = 7.5, 8 and 8.5 cm (of its twenty-three positions), and some
+    // A for every T from 0.5 to 1.6 s; T alone, at A = 8 cm, has one position of
+    // forty-six. And stopped at for half a second: a slider swept past is not it.
+    {text:`Set A and T so that the maximum speed is ${_skM('0.50 m/s')} (within ${_skM('0.04 m/s')})`,
+     hint:`${_skM('vₘₐₓ = Aω = 2πA/T')}. Choose T, then tune A: for example, with ${_skM('T = 1.0 s')} you need ${_skM('A ≈ 8 cm')}.`,
      why:`The point on the circle covers the circumference ${_skM('2πA')} in one period, so its speed is ${_skM('2πA/T = Aω')} — and that is the shadow’s speed as it passes the center.`,
-     done:function(s){return simNear(s.vmax,0.5,0.04);}}]});
+     done:function(s){return s.vHeld>=0.5;}}]});
   var model=_mbModel(kit);
   kit.predict({q:`The mass oscillates between ${_skM('x = −A')} and ${_skM('x = +A')}. Where is its speed greatest?`,
     opts:[`At the ends, ${_skM('x = ±A')}`,`At the center, ${_skM('x = 0')}`,`The same speed everywhere`],correct:1,
@@ -20426,7 +20497,8 @@ function simSHMDef(canvas){
     model(kit.m('x = A·cos(ωt + φ) = '+(a*100).toFixed(1)+' cm × cos('+thm.toFixed(2)+') = '+_mbS(x*100,2)+' cm')+'<br>'+
       kit.m('v = −Aω·sin(ωt + φ) = '+_mbS(v,3)+' m/s,   vₘₐₓ = Aω = '+vmax.toFixed(3)+' m/s')+'<br>'+
       kit.m('a = −ω²x = −'+(w*w).toFixed(2)+' × '+_mbP(x,4)+' = '+_mbS(ac,3)+' m/s²'));
-    kit.check({paused:!run,x:x,A:a,vmax:vmax});
+    vHeld=simNear(vmax,0.5,0.04)?vHeld+dt:0;
+    kit.check({paused:!run,x:x,v:v,A:a,vmax:vmax,vHeld:vHeld});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
@@ -41525,7 +41597,7 @@ function buildSim(sim){
   else if(sim.type==='shm-def')extra=C(rng('shm-A',2,13,8,0.5,`Amplitude A`,' cm')+rng('shm-T',0.5,5,2,0.1,`Period T`,' s')+btn('shm-pause',`⏸ Pause`,'btn-primary')+btn('shm-reset',`↺ Reset`,'btn-secondary'));
   else if(sim.type==='vec-ops')extra=C(rng('vo-scalar',-3,3,2,0.5,`Scalar c`)+btn('vo-add','A+B')+btn('vo-sub','A−B','btn-secondary')+btn('vo-scalar','c·A','btn-secondary')+btn('vo-dot','A·B','btn-secondary')+btn('vo-reset',`↺ Reset`,'btn-secondary'));
   else if(sim.type==='vec-components')extra=C(rng('vc-mag',0.5,4,2.8,0.1,`Magnitude |A|`)+rng('vc-ang',0,360,32,1,`Angle θ`,'°')+btn('vc-ref',`📐 Angle measured from the x-axis`,'btn-secondary')+btn('vc-reset',`↺ Reset`,'btn-secondary'));
-  else if(sim.type==='spring')extra=C(rng('spring-k',10,400,50,1,`Spring constant k`,' N/m')+rng('spring-m',0.5,8,1,0.1,`Mass m`,' kg')+btn('spring-slow',`🐢 Slow motion ×¼`,'btn-secondary')+btn('spring-reset',`↺ Reset`,'btn-secondary'));
+  else if(sim.type==='spring')extra=C(rng('spring-k',10,400,50,1,`Spring constant k`,' N/m')+rng('spring-m',0.5,8,1,0.1,`Mass m`,' kg')+btn('spring-reset',`↺ Reset`,'btn-secondary'));
   else if(sim.type==='gravity-force')extra=C(rng('gf-m',1,200,70,1,`Mass m`,' kg'));
   else if(sim.type==='spring-force')extra=C(rng('sf-k',5,200,40,5,`Spring constant k`,' N/m')+rng('sf-m',0.1,2,0.4,0.05,`Mass m`,' kg')+rng('sf-damp',0,2,0.8,0.1,`Damping b`)+btn('sf-reset',`↺ Reset`,'btn-secondary')+btn('sf-fmode',`📐 Show F = −kx (with sign)`,'btn-secondary'));
   else if(sim.type==='static-friction')extra=C(rng('sft-mu',0.1,0.9,0.55,0.05,'μ_s')+rng('sft-mass',1,15,3,0.5,`Mass m`,' kg')+rng('sft-F',0,80,0,0.5,`Push F`,' N')+rng('sft-a',-6,6,0,0.1,`Truck acceleration a`,' m/s²')+btn('sft-scene',`🚚 Crate on a truck`,'btn-secondary')+btn('sft-reset',`↺ Reset`,'btn-secondary'));
