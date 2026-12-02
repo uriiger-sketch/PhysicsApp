@@ -11438,7 +11438,7 @@ var SIM_PACE={
   // mechanics -- forces, Newton's laws
   'inertia':1,'newton2':1,'newton3':1,'incline':1,'tension':1,'atwood':1,
   // mechanics -- gravity, friction, the spring force, statics, motion in a plane
-  'gravity-force':0.25,'static-friction':1,'kinetic-friction':0.5,'friction-combined':0.25,'spring-force':1,'projectile':1,'circular':1,
+  'gravity-force':0.25,'static-friction':1,'kinetic-friction':0.5,'friction-combined':0.25,'spring-force':0.25,'projectile':1,'circular':1,
   // mechanics -- momentum, energy, oscillations, gravitation
   'momentum':1,'momentum-cons':1,'collision':1,'energy-kinetic':1,'energy-potential':1,'energy':1,'power':1,'shm-def':1,'spring':1,'pendulum':1,'orbit':1,'kepler':1,'grav-escape':1,
   // optics -- light, reflection, refraction, lenses
@@ -16202,7 +16202,12 @@ function simSpringForce(canvas){
     if(!dragging)return; e.preventDefault();
     var mx=getMouseX(e);
     x=dragStartX+(mx-dragStartMouseX)/PX_PER_M;
-    x=Math.max(-0.22,Math.min(0.22,Math.round(x*200)/200));   // to the half centimetre, as the ruler reads
+    // The ±10 cm marks, which the missions ask for, catch a mass brought within
+    // 9 px of them (6 px of a phone's screen): the half centimetre on either
+    // side of the mark was 3 px of the canvas there, 2 of the screen -- and at
+    // 9.5 or 10.5 cm the two forces compared would not be equal.
+    if(Math.abs(Math.abs(x)-0.10)<=9/PX_PER_M)x=x>0?0.10:-0.10;
+    else x=Math.max(-0.22,Math.min(0.22,Math.round(x*200)/200));   // to the half centimetre, as the ruler reads
     vel=0;
   }
   function onUp(){dragging=false;}
@@ -16214,10 +16219,10 @@ function simSpringForce(canvas){
   var heldPos=false, heldNeg=false, k150=false;
   var kit=simKit(canvas,{missions:[
     {text:'מתחו את הקפיץ ב־'+_skM('10 cm')+', ואחר כך דחסו אותו ב־'+_skM('10 cm')+' — והשוו את הכוח',
-     hint:'גררו את המסה ימינה עד '+_skM('+10 cm')+' על הסרגל, ואחר כך שמאלה עד '+_skM('−10 cm')+'.',
+     hint:'גררו את המסה ימינה עד '+_skM('+10 cm')+' על הסרגל, ואחר כך שמאלה עד '+_skM('−10 cm')+'. כשהמסה קרובה לסימן היא נצמדת אליו.',
      why:'אותו גודל, '+_skM('|F| = k|x|')+', וכיוון הפוך: הקפיץ תמיד מושך או דוחף אל '+_skM('x = 0')+'. זה מה שאומר הסימן מינוס ב־'+_skM('F = −kx')+'.',
      done:function(q){return q.heldPos&&q.heldNeg;}},
-    {text:'כוונו את הקפיץ כך שמתיחה של '+_skM('10 cm')+' תדרוש כוח של '+_skM('15 N')+' בדיוק',
+    {text:'כוונו את הקפיץ כך שמתיחה של '+_skM('10 cm')+' תדרוש כוח של '+_skM('15 N')+' (עד '+_skM('0.5 N')+')',
      hint:_skM('k = F/x')+'. בחרו k, ואז גררו את המסה ל־'+_skM('10 cm')+' ובדקו.',
      why:_skM('k = F/x = 15 N / 0.10 m = 150 N/m')+'. קבוע הקפיץ הוא הכוח לכל מטר של התארכות — לא האורך של הקפיץ.',
      done:function(q){return q.k150;}}]});
@@ -16241,7 +16246,8 @@ function simSpringForce(canvas){
     }
     var F=-k*x;
     if(dragging){if(Math.abs(x-0.10)<0.0026)heldPos=true;if(Math.abs(x+0.10)<0.0026)heldNeg=true;
-      if(k===150&&Math.abs(Math.abs(x)-0.10)<0.0026)k150=true;}
+      // 15 N within 0.5 N: k = 145, 150 or 155 N/m, three positions of the slider's forty
+      if(simNear(k*0.10,15,0.5)&&Math.abs(Math.abs(x)-0.10)<0.0026)k150=true;}
     // What k, m and b actually determine — true even while the mass sits still,
     // so the panel is informative before anything is dragged.
     var _w0=Math.sqrt(k/m), _Tsp=2*Math.PI/_w0, _bc=2*Math.sqrt(k*m);
