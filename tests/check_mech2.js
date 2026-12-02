@@ -197,10 +197,11 @@ const EXPECT = {
   t('energy track: the cart is dragged to the 2.8 m hill', /×2\.[78]\d =/.test(eh), eh && eh.split('   ')[0]);
 
   await open('shm.shm-spring'); r = await rect(); W = r.w;
-  await p.evaluate(() => document.getElementById('btn-spring-slow').click());   // a quarter of the speed: the finger lands on the block
+  await p.evaluate(() => simSpeed(0.25));   // a quarter of the speed, as the sim opens for a learner: the finger lands on the block
   const sq0 = await p.evaluate(() => document.querySelector('#app canvas')._probe());
   await drag(r, [[sq0.bx, sq0.by], [sq0.EQ + 0.1 * sq0.PPM, sq0.by], [sq0.EQ + 0.2 * sq0.PPM, sq0.by]]);
   await p.waitForTimeout(300);
+  await p.evaluate(() => simSpeed(1));
   const A = await last('^A = ');
   t('spring: the block is dragged to A = 0.20 m on the ruler', /^A = 0\.200 m/.test(A), A);
 
@@ -446,7 +447,7 @@ const EXPECT = {
   await set('shm-T', 3.3); await p.waitForTimeout(200);
   const ph1 = (await shp()).th;
   t('changing T (paused) does not make the mass jump: θ = ωt + φ is continuous', Math.abs(ph1 - ph0) < 1e-9, ph0.toFixed(4) + ' → ' + ph1.toFixed(4));
-  await set('shm-A', 8); await set('shm-T', 1); await p.waitForTimeout(200);
+  await set('shm-A', 8); await set('shm-T', 1); await p.waitForTimeout(900);   // a value found is a value stopped at: half a second there
   const shm = await missionsDone();
   t('SHM missions: paused at the fastest point, at the greatest acceleration, vₘₐₓ = 0.50 m/s', shm.length === 3 && shm.every(Boolean), JSON.stringify(shm));
   // drag P outward: the amplitude follows
