@@ -43,4 +43,12 @@ module.exports = [
     { steps: [['set', 'kp-e', 0.5], ['wait', 0.8]], band: { slider: 'kp-e', values: [0.5, 0.5] } },
     // e moved by 0.3 or more with a untouched: from 0.3 to anything from 0.6 up
     { steps: [['set', 'kp-e', 0.6], ['wait', 0.2]], band: { slider: 'kp-e', values: [0.6, 0.8] } }] },
+
+  { sim: 'gravitation.grav-energy', missions: [
+    // r_max = R/(1 − v₀²/v_esc²): 1.82R at 7.5 km/s, 2.16R at 8.2 km/s
+    { steps: [['set', 'ge-v', 7.9], ['click', 'ge-go'], ['until', P + ".ph!=='fly'", 20]], band: { slider: 'ge-v', values: [7.5, 8.2] } },
+    // v_esc = 11.19 km/s: everything from 11.2 km/s up escapes
+    { steps: [['set', 'ge-v', 11.4], ['click', 'ge-go'], ['until', P + ".ph!=='fly'", 20]], band: { slider: 'ge-v', values: [11.2, 11.8] } },
+    // the Moon: v_esc = 2.38 km/s, and its slider ends at 3 km/s
+    { steps: [['click', 'sk-ge-moon'], ['set', 'ge-v', 2.4], ['click', 'ge-go'], ['until', P + ".ph!=='fly'", 20]], band: { slider: 'ge-v', values: [2.4, 2.5] } }] },
 ];

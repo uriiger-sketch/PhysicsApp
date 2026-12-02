@@ -11440,7 +11440,7 @@ var SIM_PACE={
   // mechanics -- gravity, friction, the spring force, statics, motion in a plane
   'gravity-force':1,'static-friction':1,'kinetic-friction':1,'friction-combined':1,'spring-force':1,'projectile':1,'circular':1,
   // mechanics -- momentum, energy, oscillations, gravitation
-  'momentum':0.5,'momentum-cons':1,'collision':1,'energy-kinetic':1,'energy-potential':1,'energy':1,'power':1,'shm-def':1,'spring':1,'pendulum':1,'orbit':1,'kepler':0.5,'grav-escape':1,
+  'momentum':0.5,'momentum-cons':1,'collision':1,'energy-kinetic':1,'energy-potential':1,'energy':1,'power':1,'shm-def':1,'spring':1,'pendulum':1,'orbit':1,'kepler':0.5,'grav-escape':0.5,
   // optics -- light, reflection, refraction, lenses
   'opt-em-wave':1,
   // optics -- waves, modern physics, quanta
@@ -15255,6 +15255,12 @@ function simGravEscape(canvas){
   var BODY={'ge-earth':{GM:3.986e14,R:6.371e6,col:'#1d4ed8',name:'כדור הארץ'},'ge-moon':{GM:4.905e12,R:1.737e6,col:'#64748b',name:'הירח'},'ge-mars':{GM:4.283e13,R:3.390e6,col:'#b45309',name:'מאדים'}};
   var bid='ge-earth', B=BODY[bid], v0=6, r=B.R, v=0, ph='idle', pT=null, peak=B.R;
   var flags={r2:false,escE:false,escM:false};
+  // The slider's top is a little above the body's escape speed (11.2, 5.0 and
+  // 2.4 km/s). With 13 km/s for all three, everything the Moon has to show
+  // lay in the first fifth of the track: 30 px of a phone's 150.
+  var VMAX={'ge-earth':13,'ge-mars':6,'ge-moon':3};
+  function fit(){var a=document.getElementById('inp-ge-v');if(!a)return;var was=a.value;a.max=VMAX[bid];
+    if(a.value!==was)a.dispatchEvent(new Event('input'));}
   function read(){var a=document.getElementById('inp-ge-v');if(a)v0=parseFloat(a.value);}
   function reset(){r=B.R;v=0;ph='idle';pT=null;peak=B.R;}
   var e0=document.getElementById('inp-ge-v');if(e0)e0.addEventListener('input',function(){read();reset();});
@@ -15263,21 +15269,22 @@ function simGravEscape(canvas){
   if(rs)rs.addEventListener('click',reset);
   read();
   var kit=simKit(canvas,{missions:[
-    {text:'שגרו גוף מכדור הארץ כך שיגיע בדיוק עד למרחק '+_skM('2R')+' מהמרכז',
+    {text:'שגרו גוף מכדור הארץ כך שיגיע עד למרחק '+_skM('2R')+' מהמרכז (בסטייה של עד '+_skM('0.2R')+')',
      hint:'בשיא הגובה כל האנרגיה פוטנציאלית. השוו את האנרגיה בשיגור לאנרגיה ב־r = 2R.',
      why:_skM('½v² − GM/R = −GM/2R')+', ולכן '+_skM('v = √(GM/R) ≈ 7.9 km/s')+' — בדיוק המהירות של לוויין שחג ליד פני השטח, וקטנה פי '+_skM('√2')+' ממהירות המילוט.',
      done:function(q){return q.r2;}},
-    {text:'מצאו את המהירות הקטנה ביותר שבה הגוף אינו חוזר לכדור הארץ',
+    {text:'מצאו את המהירות הקטנה ביותר שבה הגוף אינו חוזר לכדור הארץ (עד '+_skM('0.7 km/s')+' מעליה)',
      hint:'הגוף נמלט כשקו האנרגיה הכוללת אינו מתחת לאפס. הגדילו את v₀ עד שהוא מגיע לשם.',
      why:'מהירות המילוט: '+_skM('½v² − GM/R = 0')+', כלומר '+_skM('v_esc = √(2GM/R) ≈ 11.2 km/s')+'. מעליה האנרגיה הכוללת חיובית, והגוף מתרחק לעד.',
      done:function(q){return q.escE;}},
-    {text:'עברו אל הירח, ומצאו את מהירות המילוט ממנו',
+    {text:'עברו אל הירח, ומצאו את מהירות המילוט ממנו (עד '+_skM('0.2 km/s')+' מעליה)',
      hint:'לירח מסה קטנה פי 81 ורדיוס קטן פי 3.7. נסו מהירויות קטנות בהרבה.',
      why:'מהירות המילוט מהירח היא '+_skM('√(2GM/R) ≈ 2.4 km/s')+' בלבד. לכן רכב הנחיתה של אפולו המריא ממנו במנוע קטן, ואילו מכדור הארץ נדרש טיל ענק.',
      done:function(q){return q.escM;}}]});
   var model=_mbModel(kit);
   kit.tabs({label:'הגוף שממנו משגרים',value:'ge-earth',items:[{id:'ge-earth',label:'🌍 כדור הארץ'},{id:'ge-moon',label:'🌙 הירח'},{id:'ge-mars',label:'🔴 מאדים'}],
-    onChange:function(x){bid=x;B=BODY[x];reset();}});
+    onChange:function(x){bid=x;B=BODY[x];fit();reset();}});
+  fit();
   kit.predict({q:'משגרים מפני כדור הארץ, באותה מהירות, גוף קל וגוף כבד פי 100. בלי התנגדות אוויר, מי מהם מגיע גבוה יותר?',
     opts:['הקל','הכבד','שניהם מגיעים לאותו גובה'],correct:2,
     why:'במשוואת האנרגיה, '+_skM('½mv² − GMm/r = const')+', המסה מופיעה בכל האיברים ומצטמצמת. הגובה נקבע ממהירות השיגור בלבד.'},function(){});
@@ -15296,9 +15303,13 @@ function simGravEscape(canvas){
         if(r<=R&&v<0){r=R;v=0;ph='landed';}
         else if(r>=10*R){ph=E0>=0?'escaped':'far';}
       }
-      if(v<=0&&ph!=='idle'&&bid==='ge-earth'&&Math.abs(peak/R-2)<=0.06)flags.r2=true;
-      if(ph==='escaped'&&bid==='ge-earth'&&v0<=11.4)flags.escE=true;
-      if(ph==='escaped'&&bid==='ge-moon'&&v0<=2.6)flags.escM=true;
+      // 2R within 0.2R: 7.5 to 8.2 km/s, eight of the slider's 126 positions
+      // (within 0.06R it was three). The smallest speed that escapes, within
+      // 0.7 km/s above it: 11.2 to 11.8 km/s, seven positions (three before);
+      // from the Moon within 0.2 km/s: 2.4 and 2.5 km/s, of twenty-six.
+      if(v<=0&&ph!=='idle'&&bid==='ge-earth'&&simNear(peak/R,2,0.2))flags.r2=true;
+      if(ph==='escaped'&&bid==='ge-earth'&&v0*1000-vesc<=700)flags.escE=true;
+      if(ph==='escaped'&&bid==='ge-moon'&&v0*1000-vesc<=200)flags.escM=true;
     }
     var E=ph==='idle'?E0:0.5*v*v-GM/r;
     if(ph==='landed')E=E0;
