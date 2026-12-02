@@ -51,4 +51,20 @@ module.exports = [
     { steps: [['set', 'ge-v', 11.4], ['click', 'ge-go'], ['until', P + ".ph!=='fly'", 20]], band: { slider: 'ge-v', values: [11.2, 11.8] } },
     // the Moon: v_esc = 2.38 km/s, and its slider ends at 3 km/s
     { steps: [['click', 'sk-ge-moon'], ['set', 'ge-v', 2.4], ['click', 'ge-go'], ['until', P + ".ph!=='fly'", 20]], band: { slider: 'ge-v', values: [2.4, 2.5] } }] },
+
+  { sim: 'momentum.momentum-cons', missions: [
+    // the spring between 3 kg and 1 kg: |v₂/v₁| = m₁/m₂ = 3
+    { steps: [['set', 'mc-m2', 1], ['click', 'mc-run'], ['until', P + ".st==='done'", 20]], band: { slider: 'mc-m2', values: [1, 1] } },
+    // the section's problem: 3 kg at +6 m/s and 1 kg at −2 m/s, sticking (the other three sliders open there)
+    { steps: [['click', 'mc-mode'], ['set', 'mc-m2', 1], ['click', 'mc-run'], ['until', P + '.stuck', 20], ['wait', 0.2]], band: { slider: 'mc-m2', values: [1, 1] } },
+    { steps: [['click', 'mc-air'], ['click', 'mc-run'], ['until', P + ".st==='done'", 20]], band: { open: 'a procedure: the air off, carts of different masses released' } }] },
+
+  { sim: 'momentum.collision', missions: [
+    // Σp = 1×4 + 2×(−2) = 0, and the carts stick
+    { steps: [['set', 'col-e', 0], ['set', 'col-m1', 1], ['click', 'col-run'], ['until', P + '.hit', 20], ['wait', 0.2]], band: { slider: 'col-m1', values: [1, 1] } },
+    // 2 kg into 2 kg at rest: E_k after is (1 + e²)/2 of E_k before -- 50% at e = 0, 54.5% at e = 0.3
+    { steps: [['set', 'col-m1', 2], ['set', 'col-v2', 0], ['set', 'col-e', 0], ['click', 'col-run'], ['until', P + '.hit', 20], ['wait', 0.2]],
+      band: { slider: 'col-e', values: [0, 0.3] } },
+    // equal masses, elastic: 4 and −2 m/s become −2 and 4 m/s
+    { steps: [['set', 'col-m1', 2], ['click', 'col-run'], ['until', P + '.hit', 20], ['wait', 0.2]], band: { slider: 'col-m1', values: [2, 2] } }] },
 ];
