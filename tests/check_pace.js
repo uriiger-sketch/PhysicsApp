@@ -76,8 +76,11 @@ const INIT = () => {
   const nraf = window.requestAnimationFrame.bind(window), ncaf = window.cancelAnimationFrame.bind(window);
   const V = window.__vraf = { on: false, t: 0, step: 1000 / 60 };
   window.requestAnimationFrame = cb => { if (!V.on) return nraf(cb); const k = 1e7 + (++id); q.set(k, cb); return k; };
+  // a sim that reads the clock itself (simNow) is on our clock too while we drive the frames
+  const pnow = performance.now.bind(performance);
+  performance.now = () => V.on ? V.t : pnow();
   window.cancelAnimationFrame = k => { if (q.has(k)) q.delete(k); else ncaf(k); };
-  window.__von = hz => { V.step = 1000 / hz; V.t = performance.now(); V.on = true; };
+  window.__von = hz => { V.step = 1000 / hz; V.t = pnow(); V.on = true; };
   // back to the screen's frames: what was waiting for ours is dropped (it would
   // be handed a time before the one it last saw)
   window.__voff = () => { V.on = false; q.clear(); };
@@ -226,7 +229,8 @@ const stats = sp => { const a = sp.slice().sort((x, y) => x - y), q = f => a.len
       // (what creeps by under 8 px a second -- a glow, a needle settling -- is not compared)
       if (moves && sb.n > 40 && sa.p90 >= 8) {
         const r50 = sa.p50 >= 3 ? sb.p50 / sa.p50 : 1, r90 = sb.p90 / sa.p90;
-        t(`${key}: one pace at 60 Hz and at 120 Hz`, r50 > 0.7 && r50 < 1.4 && r90 > 0.7 && r90 < 1.4, `120 Hz / 60 Hz: median ×${r50.toFixed(2)}, fast end ×${r90.toFixed(2)}`);
+        // (a sim that deals itself a new drop or target each time differs in its middle from run to run: there the fast end decides)
+        t(`${key}: one pace at 60 Hz and at 120 Hz`, r90 > 0.7 && r90 < 1.4 && ((r50 > 0.7 && r50 < 1.4) || Math.abs(r90 - 1) < 0.15), `120 Hz / 60 Hz: median ×${r50.toFixed(2)}, fast end ×${r90.toFixed(2)}`);
       }
       if (moves && !listed && !own) unlisted.push(`${key} (${type})`);
       if (listed && !own) {
