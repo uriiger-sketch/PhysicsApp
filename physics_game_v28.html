@@ -19109,6 +19109,10 @@ function simStaticsTorque(canvas){
     if(drag==='app'){simSyncSlider('tq-r',Math.max(0.05,Math.min(0.5,(p.x-PX)/PPM)),2);e.preventDefault();}
     else if(drag==='tip'){var a=appPt();
       var d=(Math.atan2(-(p.y-a.y),p.x-a.x))*180/Math.PI; if(d<0)d+=360; if(d>180)d=(d>270?0:180);
+      // a finger within 10 px of the bar's line has laid the force along the
+      // bar: 0° or 180°, the one direction that does not turn it (2.5° above
+      // the line -- 4 px at this arrow's length -- already read as 5°)
+      if(Math.abs(p.y-a.y)<10)d=p.x>=a.x?0:180;
       simSyncSlider('tq-th',d,0);e.preventDefault();}
     else{var a2=appPt(),t2=tipPt();
       canvas.style.cursor=(Math.hypot(p.x-t2.x,p.y-t2.y)<26||Math.hypot(p.x-a2.x,p.y-a2.y)<26)?'grab':'';}}
@@ -19123,7 +19127,7 @@ function simStaticsTorque(canvas){
      hint:'גררו את ראש החץ. מתי הקו המקווקו — קו הפעולה — עובר דרך הציר?',
      why:'כשקו הפעולה עובר דרך הציר, הזרוע '+_skM('d = r·sinθ')+' מתאפסת, ולכן '+_skM('τ = F·d = 0')+'. דוחפים דלת לכיוון הצירים — והיא לא זזה.',
      done:function(q){return q.zeroT;}},
-    {text:'צרו מומנט של '+_skM('9.0 N·m')+' פעמיים: פעם בכוח '+_skM('F = 30 N')+' ופעם בכוח '+_skM('F = 20 N'),
+    {text:'צרו מומנט של '+_skM('9.0 N·m')+' פעמיים: פעם בכוח '+_skM('F = 30 N')+' ופעם בכוח '+_skM('F = 20 N')+' (בדיוק של 5%)',
      hint:_skM('τ = F·d')+': איזו זרוע d צריך לכל כוח? שנו את r או את הזווית.',
      why:_skM('d = τ/F')+': בכוח של '+_skM('30 N')+' צריך זרוע של '+_skM('0.30 m')+', ובכוח של '+_skM('20 N')+' — '+_skM('0.45 m')+'. כוח קטן יותר מסובב באותה מידה אם הוא פועל רחוק יותר מהציר — זה כל העניין של מנוף.',
      done:function(q){return q.t30&&q.t20;}}]});

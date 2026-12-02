@@ -50,4 +50,11 @@ module.exports = [
     // F = k × 0.10 m: 14.5, 15 and 15.5 N
     { steps: [['set', 'sf-k', 150], ['click', 'sf-reset'], ['drag', SF(0.1), { hold: 0.2 }]],
       band: { slider: 'sf-k', values: [145, 155] } }] },
+
+  { sim: 'statics.torque', missions: [
+    // the arrow's head, dragged round onto the bar's line: within 10 px of it (and anywhere under it) the force lies along the bar
+    { steps: [['drag', '(W,H,q)=>{const ax=q.PX+q.r*q.PPM,L=28+q.F*2.1,t=q.th*Math.PI/180;return [[ax+Math.cos(t)*L,q.PY-Math.sin(t)*L],[ax+L,q.PY-40],[ax+L,q.PY]];}']],
+      band: { drag: 0, r: 6 } },
+    // τ = r·F·sinθ: 0.30 × 30 × sin 90° = 9.0, then 20 N at 0.43 … 0.47 m (8.6 … 9.4 N·m)
+    { steps: [['set', 'tq-th', 90], ['set', 'tq-F', 20], ['set', 'tq-r', 0.45]], band: { slider: 'tq-r', values: [0.43, 0.47] } }] },
 ];
