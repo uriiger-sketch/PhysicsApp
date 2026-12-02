@@ -2,6 +2,20 @@
 // spring force, statics, motion in a plane.
 // Canvas points are in the sim's own drawing, W × H, as a phone lays it out.
 const Q = 'document.getElementById("sim-canvas")._probe()';   // what a sim says of itself
+// projectile: the target is drawn afresh (15 … 45 m) each time the sim opens, so the recipe aims as a
+// learner does, by the landing point drawn before the shot. From the ground R = v₀²·sin2θ/g.
+//   AIM(1): the speed and angle that land nearest the target;
+//   AIM(2): the speed at which the target is hit at two angles, each by the widest run of positions --
+//           the lower angle's middle is set, and its mirror 90° − θ kept for the second shot.
+const AIM = n => `(()=>{const T=${Q}.target,R=(v,a)=>v*v*Math.sin(2*a*Math.PI/180)/9.8,
+  set=(id,x)=>{const e=document.getElementById("inp-"+id);e.value=x;e.dispatchEvent(new Event("input",{bubbles:true}));e.dispatchEvent(new Event("change",{bubbles:true}));};
+  let b=null;
+  for(let v=5;v<=35;v++){
+    if(${n}===1){for(let a=30;a<=45;a++){const m=Math.abs(R(v,a)-T);if(!b||m<b.m)b={v,a,m};}}
+    else{const run=[];for(let a=10;a<=41;a++)if(Math.abs(R(v,a)-T)<=1.9)run.push(a);
+      if(run.length&&(!b||run.length>b.n))b={v,a:run[Math.floor(run.length/2)],n:run.length};}}
+  set("proj-v0",b.v);set("proj-angle",b.a);window.__mirror=90-b.a;})()`;
+const MIRROR = '(()=>{const e=document.getElementById("inp-proj-angle");e.value=window.__mirror;e.dispatchEvent(new Event("input",{bubbles:true}));e.dispatchEvent(new Event("change",{bubbles:true}));})()';
 // spring-force: the mass, pulled from its rest at x = 0 to z metres (a phone's layout)
 const SF = z => `W=>{const E=W*0.52,P=(W-34-E)/0.22;return [[E,150],[E+${z / 2}*P,150],[E+${z}*P,150]];}`;
 module.exports = [
@@ -70,4 +84,17 @@ module.exports = [
     { steps: [['set', 'cm-mu', 0.8], ['set', 'cm-th', 35], ['until', Q + '.didTop', 20]], band: { slider: 'cm-th', values: [31, 55] } },
     // μₛ = 0.4 < w/h: it slides from arctan 0.4 = 21.8° on, shown over 2.8 s
     { steps: [['set', 'cm-th', 30], ['until', Q + '.didSl', 20]], band: { slider: 'cm-th', values: [22, 55] } }] },
+
+  { sim: 'planar.projectile', missions: [
+    // a hit is a landing within 2 m of the target. For every target one of v₀'s 31 positions hits at 45°
+    // (for 43 m: at 44° or 46°), and at the speed whose longest range just reaches it, 11 or more of the angle's 111
+    { steps: [['eval', AIM(1)], ['click', 'proj-launch'], ['until', Q + '.hits>0', 20]],
+      band: { open: 'an aim, by the landing point drawn before the shot: a coarse speed slider (31 positions, at least one hits), then 11 positions or more of the angle' } },
+    // the same target at θ and at 90° − θ: at the best speed each angle has 6 positions or more (5.4% of its travel)
+    { steps: [['eval', AIM(2)], ['click', 'proj-launch'], ['until', Q + '.hits===1&&!' + Q + '.fly', 20],
+        ['eval', MIRROR], ['click', 'proj-launch'], ['until', Q + '.twoAng', 20]],
+      band: { open: 'two hits 8° or more apart on a target drawn afresh each time: at the best speed, 6 positions or more of the angle for each' } },
+    // beside the dropped twin, from 20 m: a shot within 3° of level is fired level, and the two land together
+    { steps: [['set', 'proj-h', 20], ['click', 'proj-twin'], ['set', 'proj-angle', 0], ['click', 'proj-launch'], ['until', Q + '.sameT', 20]],
+      band: { slider: 'proj-angle', values: [-3, 3] } }] },
 ];

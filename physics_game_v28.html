@@ -18327,7 +18327,7 @@ function simProjectile(canvas){
      why:'מהקרקע '+km('R = v₀²sin2θ/g')+', ו־'+km('sin2θ = sin(180° − 2θ)')+': הזוויות θ ו־'+km('90° − θ')+' נותנות אותו טווח. הזווית הגבוהה עולה גבוה יותר ושוהה באוויר זמן רב יותר — אבל מתקדמת לאט יותר. מראש מגדל עדיין יש שתי זוויות שפוגעות באותה מטרה, אבל סכומן קטן מ־'+km('90°')+'.',
      done:function(s){return s.twoAng;}},
     {text:'מראש המגדל, ירו אופקית לצד כדור שמשמיטים באותו רגע — ובדקו מי נוחת ראשון',
-     hint:'קבעו '+km('θ = 0°')+' וגובה מגדל של '+km('10 m')+' או יותר, והפעילו את ״👥 כדור מושמט״.',
+     hint:'קבעו '+km('θ = 0°')+' וגובה מגדל של '+km('10 m')+' או יותר, והפעילו את ״👥 כדור מושמט״. לצד הכדור המושמט, ירייה בזווית של עד '+km('3°')+' מהאופק נורית אופקית.',
      why:'שניהם נוחתים יחד: לשניהם אין מהירות אנכית התחלתית, ו־g מאיצה את שניהם כלפי מטה באותה מידה. המהירות האופקית אינה משנה את הנפילה — שתי התנועות בלתי תלויות.',
      done:function(s){return s.sameT;}}]});
   var model=_mbModel(kit);
@@ -18335,8 +18335,12 @@ function simProjectile(canvas){
     opts:['הכדור המושמט','הכדור שנורה אופקית','שניהם יחד'],correct:2,
     why:'הנפילה של כל אחד מהם נקבעת רק מהתנועה האנכית: שניהם מתחילים בלי מהירות אנכית ונופלים באותה תאוצה g. התנועה האופקית של הכדור שנורה מתרחשת ״לצד״ הנפילה ואינה משנה אותה.'},
     function(){ if(HH()<10)simSyncSlider('proj-h',20,0); simSyncSlider('proj-angle',0,0);
-      var b=document.getElementById('btn-proj-twin'); if(b&&b.dataset.on!=='1')b.click(); setTimeout(fire,350);});
+      // the answer's own demonstration: it is not the learner's shot, and the
+      // third mission waits for theirs (answering the question -- rightly or
+      // not -- used to finish it)
+      var b=document.getElementById('btn-proj-twin'); if(b&&b.dataset.on!=='1')b.click(); setTimeout(function(){demo=true;fire();demo=false;},350);});
 
+  var demo=false;
   function fire(){
     if(fly)return;
     var v0=V0(), thd=TH(), h=HH();
@@ -18344,7 +18348,7 @@ function simProjectile(canvas){
     // slider follows: the angle has 111 positions, and one of them is 0°
     if(twinOn()&&h>0&&thd!==0&&Math.abs(thd)<=3){thd=0;simSyncSlider('proj-angle',0,0);}
     var f=flightOf(v0,thd,h);
-    shot={v0:v0,th:thd,h:h,vx:f.vx,vy0:f.vy,tf:f.tf,R:f.R,Hm:f.Hm,t:0};
+    shot={v0:v0,th:thd,h:h,vx:f.vx,vy0:f.vy,tf:f.tf,R:f.R,Hm:f.Hm,t:0,demo:demo};
     fly=true;trail=[];ghosts=[];landT=-1;aimed=true;
     twin=twinOn()&&h>0?{t:0,land:Math.sqrt(2*h/g),done:false}:null;
     if(f.tf<=1e-6){fly=false;landT=t;shot.t=0;}
@@ -18372,7 +18376,7 @@ function simProjectile(canvas){
     'ArrowRight':function(){simSyncSlider('proj-v0',V0()+1,0);},'ArrowLeft':function(){simSyncSlider('proj-v0',V0()-1,0);},
     'Enter':fire,' ':fire});
   canvas._probe=function(){var c=cannon();return {fly:fly,shot:shot,landT:landT,target:target,hits:hits,cx:c.x,cy:c.y,S:S,
-    twin:twin,trail:trail.length?trail[trail.length-1]:null};};
+    twin:twin,trail:trail.length?trail[trail.length-1]:null,twoAng:twoAng,sameT:sameT};};
 
   function draw(ts){
     if(_simStop[id])return;
@@ -18395,7 +18399,7 @@ function simProjectile(canvas){
           else msg='🎯 פגיעה! נסו לפגוע בה שוב — בזווית אחרת';}
         else{msgOk=false;msgGood=false;msg=miss<0?'הכדור נחת '+(-miss).toFixed(1)+' m לפני המטרה':'הכדור נחת '+miss.toFixed(1)+' m אחרי המטרה';}
         msgT=t;
-        if(twin&&shot.th===0&&shot.h>=10&&Math.abs(twin.land-shot.tf)<1e-9)sameT=true;
+        if(twin&&!shot.demo&&shot.th===0&&shot.h>=10&&Math.abs(twin.land-shot.tf)<1e-9)sameT=true;
       }
     }
     // the twin falls on its own clock, started with the shot
