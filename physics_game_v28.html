@@ -13574,7 +13574,7 @@ function simInertia(canvas){
      hint:'הורידו את החיכוך לאפס, החזיקו את הלחיצה שנייה אחת ושחררו, וצפו בגרף המהירות.',
      why:'אחרי שעזבתם '+_skM('ΣF = 0')+', ולכן המהירות קבועה — היא לא הייתה קטנה גם אחרי שעה. כוח אינו דרוש כדי להמשיך לנוע; הוא דרוש כדי לשנות את התנועה.',
      done:function(s){return s.mu<1e-6&&s.coast>=2.5&&Math.abs(s.v)>0.3;}},
-    {text:'על משטח מחוספס, דחפו כך שהגוש ינוע במהירות קבועה במשך '+_skM('2 s')+'.',
+    {text:'על משטח מחוספס, דחפו כך שהגוש ינוע במהירות קבועה במשך '+_skM('2 s')+' (בסטייה של עד '+_skM('0.5 m/s')+').',
      hint:'הפעילו ״✋ דחיפה רציפה״ כדי שהגוש יתחיל לנוע, ואז כוונו את F במחוון. מהירות קבועה פירושה '+_skM('ΣF = 0')+': מה צריך להיות F לעומת החיכוך '+_skM('μmg')+'?',
      why:'בתנועה במהירות קבועה הדחיפה רק מאזנת את החיכוך: '+_skM('F = μmg')+' ו־'+_skM('ΣF = 0')+'. זה מה שרואים כל יום — ולכן נדמה ש״צריך כוח כדי לנוע״.',
      done:function(s){return s.mu>=0.1&&s.steady>=2;}},
@@ -13594,10 +13594,13 @@ function simInertia(canvas){
     step(dt); t+=dt;
     var q=forces(), m=q.m, mu=getMu(), a=q.S/m, moving=Math.abs(v)>1e-9;
     coast=dir()===0&&moving?coast+dt:0;
-    // "constant velocity": |ΣF| ≤ 0.5 N was a = 0.5 m/s² on a 1 kg block -- a
-    // velocity that visibly changes by 1 m/s in the 2 s; |a| ≤ 0.1 m/s² as well
-    steady=dir()!==0&&mu>=0.1&&Math.abs(v)>0.3&&Math.abs(q.S)<=0.5&&Math.abs(q.S)/m<=0.1?steady+dt:0;
-    cam+=(x-cam)*Math.min(1,dt*3.5);
+    // "constant velocity", as the mission states it: the velocity changes by
+    // 0.5 m/s at most in the 2 s, |a| ≤ 0.25 m/s². On the default 5 kg block
+    // that is F from 9 to 11 N around μmg = 9.8 N, five positions of the
+    // slider's 81 (|ΣF| ≤ 0.5 N was two of them); the bound is on a, not on
+    // ΣF, so that a light block's velocity cannot visibly change either.
+    steady=dir()!==0&&mu>=0.1&&Math.abs(v)>0.3&&Math.abs(q.S)/m<=0.25?steady+dt:0;
+    cam+=(x-cam)*(1-Math.exp(-dt*3.5));
     hist.push([t,v]);while(hist.length&&hist[0][0]<t-8)hist.shift();
     maxV=Math.max(maxV,Math.abs(v)*1.1);
     simBg(ctx,W,H);

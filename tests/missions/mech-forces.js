@@ -1,6 +1,8 @@
 // Mission recipes (tests/check_missions.js): mechanics, chapters ב–ד -- vectors,
 // forces, Newton's laws. Canvas points are in the sim's own drawing, W × H, as
 // a phone lays it out.
+// wait until mission i of a sim is finished (a hold, a coast, a run that takes its own time)
+const DONE = (key, i, sec) => ['until', "!!(state.missions['" + key + "']||{})['" + i + "']", sec || 8];
 // vectors-basic: the origin, 40 px to a unit; A = (3, 1) and B = (1, −2) at the start (y up)
 const VB = 'const CX=Math.round(W/2-40),CY=176,U=40;';
 // vec-ops: the origin; A = (90, −40) px and B = (50, 60) px from it at the start (y down)
@@ -43,4 +45,14 @@ module.exports = [
     { steps: [HANG, ['set', 'fbd-F', 12]], band: { slider: 'fbd-F', values: [9.8, 25] } },
     // T = W − F within 1 N of 1.5 W = 14.7 N
     { steps: [HANG, ['set', 'fbd-F', -4.9]], band: { slider: 'fbd-F', values: [-5.9, -3.9] } }] },
+
+  { sim: 'forces.inertia', missions: [
+    // a finger held for a second left of the block pushes it right; then it coasts for 2.5 s
+    { steps: [['set', 'friction', 0], ['drag', 'W=>[[W/2-80,280],[W/2-80,281]]', { hold: 1 }], DONE('forces.inertia', 0, 8)],
+      band: { open: 'a procedure: one push on the smooth floor (μ = 0 is the slider\'s end), then 2.5 s of coasting' } },
+    // μmg = 0.2 × 5 × 9.8 = 9.8 N: from 9 to 11 N the velocity changes by less than 0.5 m/s in 2 s
+    { steps: [['click', 'in-hold'], ['wait', 1.5], ['set', 'in-F', 10], DONE('forces.inertia', 1, 8)],
+      band: { slider: 'in-F', values: [9, 11] } },
+    { steps: [['drag', 'W=>[[W/2-80,280],[W/2-80,281]]', { hold: 1 }]],
+      band: { open: 'a procedure: pushed on the rough floor and let go, the block slows down' } }] },
 ];
