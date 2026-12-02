@@ -16064,8 +16064,9 @@ function simSpring(canvas){
   // energy ½mv² + ½kx² never drifts. A stopwatch times the motion itself from
   // the exact instants the block passes x = 0 moving right; a ruler in metres
   // reads the amplitude. Drag the block to set A; k and m restart the motion
-  // from rest at the same amplitude. A slow-motion switch makes a 0.6 s period
-  // watchable without changing a single number.
+  // from rest at the same amplitude. A 0.6 s period is watchable in the
+  // clock's own slow motion (the sim opens at ¼×, SIM_PACE), which changes no
+  // number: the stopwatch and the graph are in the sim's own seconds.
   const H=500; const {ctx,W,dpr}=setupCanvas(canvas,H);
   const id=canvas.id;
   const AMAX=0.25;                         // m: the longest pull
@@ -16073,7 +16074,7 @@ function simSpring(canvas){
   const EQ=Math.round(WX+(W-WX)*0.52);     // the block's centre at x = 0
   const L0=EQ-BW/2-WX;                     // the spring's natural length (px)
   const PPM=Math.min((W-EQ-BW/2-12)/AMAX,(L0-36)/AMAX,800);   // px per metre
-  var k=50, m=1, x=0.15, v=0, A=0.15, clock=0, pT=null, slow=false, dragging=false, userA=false;
+  var k=50, m=1, x=0.15, v=0, A=0.15, clock=0, pT=null, dragging=false, userA=false;
   var cross=[], Tmeas=null, meas=[], hist=[];
   function omega(){return Math.sqrt(k/m);}
   function readSliders(){k=_mbV('spring-k',k);m=_mbV('spring-m',m);}
@@ -16084,21 +16085,21 @@ function simSpring(canvas){
     if(el)el.addEventListener('input',function(){readSliders();restart(rel);});});
   var resetBtn=document.getElementById('btn-spring-reset');
   if(resetBtn)resetBtn.addEventListener('click',function(){userA=false;restart(0.15);});
-  var slowBtn=document.getElementById('btn-spring-slow');
-  function slowLbl(){_mbBtn('spring-slow',slow?'🐇 מהירות רגילה':'🐢 הילוך איטי ×¼');}
-  if(slowBtn)slowBtn.addEventListener('click',function(){slow=!slow;slowLbl();});
 
   var kit=simKit(canvas,{missions:[
     {text:'הראו שהמשרעת לא משנה את המחזור: מדדו T בשתי משרעות, אחת לפחות פי 2 מהשנייה',
      hint:'חכו שהשעון ימדוד מחזור, גררו את הגוש למשרעת גדולה פי 2 — בלי לשנות את k ואת m — ומדדו שוב.',
      why:'משרעת כפולה היא דרך כפולה, אבל גם הכוח המשחזר '+_skM('F = −kx')+' כפול בכל נקודה, ולכן המהירות כפולה — והזמן זהה. בנוסחה '+_skM('T = 2π√(m/k)')+' המשרעת כלל אינה מופיעה.',
      done:function(s){return s.ampSame;}},
-    {text:'בנו מתנד שזמן המחזור שלו, לפי השעון, הוא '+_skM('1.00 s'),
-     hint:'מ־'+_skM('T = 2π√(m/k)')+' יוצא '+_skM('k = 4π²m/T²')+'. עם '+_skM('m = 2 kg')+' — איזה k צריך?',
-     why:_skM('k = 4π²m/T² = 4π² × 2 / 1² ≈ 79 N/m')+'. מסה גדולה פי 4 דורשת קפיץ קשיח פי 4 כדי לשמור על אותו מחזור — רק היחס '+_skM('m/k')+' קובע.',
+    // 1 s within 0.05 s is a band of k as wide as the mass is heavy: 16 of the
+    // slider's 391 positions at 2 kg (4%), 31 at 4 kg, 144 to 174 N/m (8%) --
+    // so the hint and the reason work the example at 4 kg
+    {text:'בנו מתנד שזמן המחזור שלו, לפי השעון, הוא '+_skM('1.00 s')+' (עד '+_skM('0.05 s')+')',
+     hint:'מ־'+_skM('T = 2π√(m/k)')+' יוצא '+_skM('k = 4π²m/T²')+'. עם '+_skM('m = 4 kg')+' — איזה k צריך?',
+     why:_skM('k = 4π²m/T² = 4π² × 4 / 1² ≈ 158 N/m')+'. מסה גדולה פי 4 דורשת קפיץ קשיח פי 4 כדי לשמור על אותו מחזור — רק היחס '+_skM('m/k')+' קובע.',
      done:function(s){return s.T1;}},
-    {text:'שחזרו את הבעיה של הסעיף: '+_skM('k = 200 N/m, m = 2 kg, A = 0.10 m')+' — ובדקו את התשובות',
-     hint:'כוונו את k ואת m, גררו את הגוש ל־'+_skM('0.10 m')+' על הסרגל, שחררו וחכו שהשעון ימדוד.',
+    {text:'שחזרו את הבעיה של הסעיף: '+_skM('k = 200 N/m, m = 2 kg, A = 0.10 m')+' ('+_skM('k')+' עד '+_skM('10 N/m')+', '+_skM('m')+' עד '+_skM('0.1 kg')+') — ובדקו את התשובות',
+     hint:'כוונו את k ואת m, גררו את הגוש ל־'+_skM('0.10 m')+' על הסרגל (הוא נתפס בשנתות הגדולות), שחררו וחכו שהשעון ימדוד.',
      why:_skM('T = 2π√(2/200) = 0.628 s')+', '+_skM('E = ½kA² = 1 J')+' ו־'+_skM('vₘₐₓ = Aω = 0.1 × 10 = 1 m/s')+' — אותם מספרים שבבעיה. המהירות מרבית במרכז, שם כל האנרגיה קינטית.',
      done:function(s){return s.problem;}}]});
   var model=_mbModel(kit);
@@ -16108,11 +16109,16 @@ function simSpring(canvas){
   var ampSame=false, T1=false, problem=false;
 
   // ── drag the block to set the amplitude (to the centimetre, as the ruler reads)
+  // The ruler's big marks, every 5 cm, catch the block within 10 px of them:
+  // on a phone a centimetre is 5 px of the canvas (3.4 of the screen), and
+  // A = 0.10 m was one such step. Between the marks it goes by centimetres,
+  // as do the arrow keys everywhere.
+  function snapA(q){var mk=Math.round(q*20)/20;return mk!==0&&Math.abs(q-mk)*PPM<=10?mk:Math.round(q*100)/100;}
   function bx(){return EQ+x*PPM;}
   function onDown(e){var p=simPointerXY(canvas,dpr,e);
     if(Math.abs(p.x-bx())<BW/2+14&&p.y>FY-BH-16&&p.y<FY+12){dragging=true;e.preventDefault();onMove(e);}}
   function onMove(e){if(!dragging)return;e.preventDefault();var p=simPointerXY(canvas,dpr,e);
-    var q=Math.max(-AMAX,Math.min(AMAX,(p.x-EQ)/PPM));q=Math.round(q*100)/100;x=q;v=0;A=Math.abs(q);cross=[];Tmeas=null;hist=[];}
+    var q=snapA(Math.max(-AMAX,Math.min(AMAX,(p.x-EQ)/PPM)));x=q;v=0;A=Math.abs(q);cross=[];Tmeas=null;hist=[];}
   function onUp(){if(dragging){dragging=false;userA=true;restart(x);}}
   canvas.addEventListener('mousedown',onDown);canvas.addEventListener('touchstart',onDown,{passive:false});
   canvas.addEventListener('mousemove',onMove);canvas.addEventListener('touchmove',onMove,{passive:false});
@@ -16120,7 +16126,7 @@ function simSpring(canvas){
   _mbKeys(canvas,{'ArrowLeft':function(){userA=true;restart(Math.max(-AMAX,Math.round((rel-0.01)*100)/100));},
     'ArrowRight':function(){userA=true;restart(Math.min(AMAX,Math.round((rel+0.01)*100)/100));}});
   canvas._probe=function(){return {x:x,v:v,A:A,k:k,m:m,T:2*Math.PI/omega(),Tmeas:Tmeas,meas:meas.length,clock:clock,
-    rel:rel,bx:bx(),by:FY-BH/2,EQ:EQ,PPM:PPM,slow:slow,ampSame:ampSame,T1:T1,problem:problem};};
+    rel:rel,bx:bx(),by:FY-BH/2,EQ:EQ,PPM:PPM,ampSame:ampSame,T1:T1,problem:problem};};
 
   // exact step: (x, v/ω) turns by ωh; the stopwatch takes the instant x = 0 moving right
   function step(h){
@@ -16131,8 +16137,9 @@ function simSpring(canvas){
         meas.push({k:k,m:m,A:A,T:Tmeas});if(meas.length>40)meas.shift();
         var last=meas[meas.length-1];
         meas.forEach(function(o){if(o.k===last.k&&o.m===last.m&&Math.max(o.A,last.A)>=2*Math.min(o.A,last.A)-1e-9&&Math.min(o.A,last.A)>0.005&&Math.abs(o.T/last.T-1)<0.005)ampSame=true;});
-        if(Math.abs(Tmeas-1)<=0.05)T1=true;
-        if(userA&&Math.abs(k-200)<=10&&Math.abs(m-2)<=0.1+1e-9&&Math.abs(A-0.1)<0.012)problem=true;}
+        if(simNear(Tmeas,1,0.05))T1=true;
+        // k within 10 N/m (21 positions of 391), m within 0.1 kg (three of 76); A is the 0.10 m mark itself
+        if(userA&&simNear(k,200,10)&&simNear(m,2,0.1)&&Math.abs(A-0.1)<0.005)problem=true;}
       if(cross.length>6)cross.shift();}
     x=x1;v=v1;clock+=h;
   }
@@ -16150,7 +16157,7 @@ function simSpring(canvas){
     if(_simStop[id])return;
     if(!pT)pT=ts;
     var dt=Math.min((ts-pT)/1000,0.025);pT=ts;
-    if(!dragging&&A>0){var hh=dt*(slow?0.25:1), n=Math.max(1,Math.ceil(hh/0.004));for(var i=0;i<n;i++)step(hh/n);}
+    if(!dragging&&A>0){var n=Math.max(1,Math.ceil(dt/0.004));for(var i=0;i<n;i++)step(dt/n);}
     var w=omega(), T=2*Math.PI/w, F=-k*x, Ek=0.5*m*v*v, Ep=0.5*k*x*x, E=0.5*k*A*A, vmax=A*w;
     var WIN=Math.max(3,2.5*T);
     if(!dragging&&A>0){hist.push([clock,x,v]);while(hist.length&&clock-hist[0][0]>WIN)hist.shift();}
@@ -16197,7 +16204,6 @@ function simSpring(canvas){
     simText(ctx,'x = '+_mbS(x,3)+' m',X0,RY+24,'#fbbf24',9,'center',true);
     if(dragging)simText(ctx,'A = '+A.toFixed(2)+' m — שחררו',X0,FY-BH-52,'#c4b5fd',9,'center',true);
     else if(clock<0.01)simText(ctx,'✋ גררו את הגוש כדי לבחור משרעת',W/2,FY-BH-70,'#fbbf24',9.5,'center',true);
-    if(slow)simText(ctx,'🐢 ×¼',W-12,FY-BH-70,'#94a3b8',9,'right',true);
 
     // ── energy strip
     var EY=RY+36;
@@ -16240,7 +16246,6 @@ function simSpring(canvas){
     kit.check({ampSame:ampSame,T1:T1,problem:problem});
     requestAnimationFrame(draw);
   }
-  slowLbl();
   requestAnimationFrame(draw);
 }
 
@@ -41603,7 +41608,7 @@ function buildSim(sim){
   else if(sim.type==='shm-def')extra=C(rng('shm-A',2,13,8,0.5,'אמפליטודה A',' cm')+rng('shm-T',0.5,5,2,0.1,'מחזור T',' s')+btn('shm-pause','⏸ עצרו','btn-primary')+btn('shm-reset','↺ איפוס','btn-secondary'));
   else if(sim.type==='vec-ops')extra=C(rng('vo-scalar',-3,3,2,0.5,'מכפיל c')+btn('vo-add','A+B')+btn('vo-sub','A−B','btn-secondary')+btn('vo-scalar','c·A','btn-secondary')+btn('vo-dot','A·B','btn-secondary')+btn('vo-reset','↺ איפוס','btn-secondary'));
   else if(sim.type==='vec-components')extra=C(rng('vc-mag',0.5,4,2.8,0.1,'גודל |A|')+rng('vc-ang',0,360,32,1,'זווית θ','°')+btn('vc-ref','📐 הזווית נמדדת מציר x','btn-secondary')+btn('vc-reset','↺ איפוס','btn-secondary'));
-  else if(sim.type==='spring')extra=C(rng('spring-k',10,400,50,1,'קבוע הקפיץ k',' N/m')+rng('spring-m',0.5,8,1,0.1,'מסה m',' kg')+btn('spring-slow','🐢 הילוך איטי ×¼','btn-secondary')+btn('spring-reset','↺ איפוס','btn-secondary'));
+  else if(sim.type==='spring')extra=C(rng('spring-k',10,400,50,1,'קבוע הקפיץ k',' N/m')+rng('spring-m',0.5,8,1,0.1,'מסה m',' kg')+btn('spring-reset','↺ איפוס','btn-secondary'));
   else if(sim.type==='gravity-force')extra=C(rng('gf-m',1,200,70,1,'מסה m',' kg'));
   else if(sim.type==='spring-force')extra=C(rng('sf-k',5,200,40,5,'קבוע הקפיץ k',' N/m')+rng('sf-m',0.1,2,0.4,0.05,'מסה m',' kg')+rng('sf-damp',0,2,0.8,0.1,'ריסון b')+btn('sf-reset','↺ איפוס','btn-secondary')+btn('sf-fmode','📐 הציגו F = −kx (עם סימן)','btn-secondary'));
   else if(sim.type==='static-friction')extra=C(rng('sft-mu',0.1,0.9,0.55,0.05,'μ_s')+rng('sft-mass',1,15,3,0.5,'מסה m',' kg')+rng('sft-F',0,80,0,0.5,'דחיפה F',' N')+rng('sft-a',-6,6,0,0.1,'תאוצת המשאית a',' m/s²')+btn('sft-scene','🚚 ארגז על משאית','btn-secondary')+btn('sft-reset','↺ איפוס','btn-secondary'));

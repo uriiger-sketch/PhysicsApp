@@ -109,4 +109,14 @@ module.exports = [
     { steps: [['click', 'shm-reset'], ['wait', 0.935], ['click', 'shm-pause']], band: { time: 1, window: [0.81, 1.06] } },
     // v_max = 2πA/T: 0.47 m/s at 7.5 cm, 0.53 m/s at 8.5 cm, with T = 1 s
     { steps: [['set', 'shm-T', 1], ['set', 'shm-A', 8], ['wait', 0.8]], band: { slider: 'shm-A', values: [7.5, 8.5] } }] },
+  // the block is taken where it is (it moves) and let go at x metres on the ruler
+  { sim: 'shm.shm-spring', missions: [
+    // timed at 0.15 m as it opens, then at 0.05 m: the mark catches the block
+    { steps: [['until', P + '.meas>=1', 12], ['drag', '(W,H,p)=>[[p.bx,p.by],[p.EQ+0.05*p.PPM,p.by]]'], ['until', P + '.ampSame', 12]],
+      band: { drag: 1, r: 6, axis: 'x' } },
+    // T = 2π√(m/k) with 4 kg: 1.047 s at 144 N/m, 0.953 s at 174 N/m
+    { steps: [['set', 'spring-m', 4], ['set', 'spring-k', 158], ['until', P + '.T1', 14]], band: { slider: 'spring-k', values: [144, 174] } },
+    // the section's problem: k and m (each has its band: 190 to 210 N/m, 1.9 to 2.1 kg), then the block to the 0.10 m mark
+    { steps: [['set', 'spring-m', 2], ['set', 'spring-k', 200], ['drag', '(W,H,p)=>[[p.bx,p.by],[p.EQ+0.10*p.PPM,p.by]]'], ['until', P + '.problem', 12]],
+      band: { drag: 2, r: 6, axis: 'x' } }] },
 ];
