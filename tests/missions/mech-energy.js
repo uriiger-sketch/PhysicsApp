@@ -2,6 +2,7 @@
 // oscillations, gravitation.
 // Canvas points are in the sim's own drawing, W × H, as a phone lays it out.
 const P = "document.getElementById('sim-canvas')._probe()";   // what the sim tells of itself
+const BOB = '(W,H,p)=>{const R=p.L*p.PX,a=';   // the pendulum: the string in pixels, and the angle the bob is taken to
 const TRK = '(W,H,p)=>{const g=p.geo,X=f=>g.x0+f*g.xw,Y=h=>g.fy-h*g.ppm;';   // the energy track: a fraction of its length, a height in metres
 module.exports = [
   { sim: 'momentum.momentum-def', missions: [
@@ -119,4 +120,15 @@ module.exports = [
     // the section's problem: k and m (each has its band: 190 to 210 N/m, 1.9 to 2.1 kg), then the block to the 0.10 m mark
     { steps: [['set', 'spring-m', 2], ['set', 'spring-k', 200], ['drag', '(W,H,p)=>[[p.bx,p.by],[p.EQ+0.10*p.PPM,p.by]]'], ['until', P + '.problem', 12]],
       band: { drag: 2, r: 6, axis: 'x' } }] },
+  // the bob is taken where it is (it swings) and let go at an angle from the vertical
+  { sim: 'shm.pendulum', missions: [
+    // the stopwatch's reading at 1 kg, then at any mass from 2 kg up (the motion goes on: the same amplitude)
+    { steps: [['until', P + '.Tmeas!==null', 14], ['set', 'pend-m', 2], ['wait', 0.2], ['until', P + '.Tmeas!==null', 14], ['wait', 0.2]],
+      band: { slider: 'pend-m', values: [2, 5] } },
+    // T/T₀ = 1.10 at θ₀ = 69°; 1.08 at 63°, 1.12 at 75°
+    { steps: [['drag', BOB + '69*Math.PI/180;return [[p.px+R*Math.sin(p.theta),p.py+R*Math.cos(p.theta)],[p.px+R*Math.sin(a),p.py+R*Math.cos(a)]];}'], ['wait', 0.3]],
+      band: { drag: 0, r: 6 } },
+    // 1 m and 9.8 m/s² as it opens (T₀ = 2.007 s): let go at 5°, anywhere under 10°
+    { steps: [['set', 'pend-L', 1], ['drag', BOB + '5*Math.PI/180;return [[p.px+R*Math.sin(p.theta),p.py+R*Math.cos(p.theta)],[p.px+R*Math.sin(a),p.py+R*Math.cos(a)]];}'], ['wait', 0.3]],
+      band: { drag: 1, r: 6 } }] },
 ];
