@@ -64,4 +64,10 @@ module.exports = [
       band: { drag: 0, r: 6, axis: 'x' } },
     // support B to 2.5 m, the load to the far end: N(A) = −140 N; it lifts with B anywhere up to 3.1 m
     { steps: [['set', 'bm-xp', 4], ['set', 'bm-xb', 2.5]], band: { slider: 'bm-xb', values: [1.5, 3.1] } }] },
+
+  { sim: 'statics.center-mass', missions: [
+    // μₛ = 0.8 > w/h = 0.6: it falls over from arctan 0.6 = 31° on, shown over 2.1 s
+    { steps: [['set', 'cm-mu', 0.8], ['set', 'cm-th', 35], ['until', Q + '.didTop', 20]], band: { slider: 'cm-th', values: [31, 55] } },
+    // μₛ = 0.4 < w/h: it slides from arctan 0.4 = 21.8° on, shown over 2.8 s
+    { steps: [['set', 'cm-th', 30], ['until', Q + '.didSl', 20]], band: { slider: 'cm-th', values: [22, 55] } }] },
 ];
