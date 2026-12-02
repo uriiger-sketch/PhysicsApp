@@ -1492,8 +1492,16 @@ var APP_LANGS=[
   {code:'he',name:'עברית',file:'physics_game_v28.html'},
   {code:'en',name:'English',file:'physics_game_en.html'}
 ];
-var APP_VERSION='28.48';
+var APP_VERSION='28.49';
 var APP_CHANGELOG=[
+  {v:'28.49',d:'2026-12-02',notes:[
+    `Simulation pace: every simulation that moves by itself now opens at a pace you can follow — normal speed, half or a quarter — according to how long its event lasts (a throw, a collision, an oscillation). The 🐢 buttons under the diagram show the pace and change it, now on a computer too; the clock and the numbers stay in the simulation’s own seconds`,
+    `One pace on every screen: 20 simulations advanced by a fixed step every frame, so they ran twice as fast on 120 Hz screens. Now all of them advance by the time that has passed`,
+    `Missions: a mission that asks for a value now always has a small range of values that completes it — no longer one position of a slider, one pixel of the diagram or an instant of a few thousandths of a second. More than a hundred conditions were widened, and the missions’ wording states the allowed deviation instead of “exactly”`,
+    `Demonstrations on the theory pages: 18 demonstrations in which the motion crossed the diagram in under four seconds open in slow motion; a new 🐢 button next to “Pause” switches between the three paces`,
+    `Longer sliders on a computer (200 pixels instead of 129), so that every value has room under the mouse`,
+    `New checks: missions replayed at the ends of their range on a phone screen, and the pace of every simulation and demonstration measured at 60 and at 120 Hz`,
+  ]},
   {v:'28.48',d:'2026-11-21',notes:[
     `Enrichment labs (🔭 at the head of the topic list; from the keyboard: Shift+L): five open labs beyond the syllabus. In each one the physics of the course meets a circuit you built yourself or a phenomenon from the frontier of research, and each has inquiry tasks with full answers`,
     `Circuit Bench: build a circuit from batteries, resistors, capacitors, switches, diodes, and wires, and measure every voltage, current, and power in it — with a characteristic and a load line for every part, the junction rule at every junction, and an energy ledger, even while a capacitor charges. Eight ready-made examples, and the circuit you built is kept on your device`,
@@ -2261,11 +2269,22 @@ const _anim = {};   // id → {t, paused, fn, raf, k}
 // is over before that. Each opens at the pace at which it can be followed --
 // 1 as it was written, ½ or ¼ in slow motion -- and the 🐢 button beside
 // "pause" shows the pace and steps through the three. The rule
-// (tests/check_pace.js keeps it): at its opening pace nothing in an animation
-// moves faster than about a quarter of the canvas's width a second. An
+// (tests/check_pace.js keeps it): an animation in which things move faster
+// than a quarter of the canvas's width a second, as it was written, opens at
+// the pace that brings them under it -- three tenths at the very most. An
 // animation is a function of its own time, so only that time runs slower:
 // every number it shows stays in its own seconds.
 var ANIM_PACE={
+  // mechanics: a throw, a slide and a fall last a second or two in their own time
+  'anim-fall':0.5,'anim-gravity2':0.5,'anim-static-frict':0.5,'anim-kinetic-frict':0.5,'anim-friction3':0.5,
+  'anim-com-throw':0.25,'anim-momentum':0.5,'anim-rocket':0.5,'anim-ek':0.25,'anim-work-thm':0.5,
+  // the same track with and without friction: one pace for the two, or the pair would not compare
+  'anim-econs-track':0.5,'anim-econs-fric':0.5,
+  'anim-pend-amp':0.5,
+  // optics: light crossing the canvas, the cursor crossing the spectrum
+  'anim-em-spectrum':0.5,'anim-refr-speed':0.5,'anim-fiber-t':0.5,
+  // electricity and magnetism
+  'anim-elc-deflect':0.5,'anim-mag-motional':0.5
 };
 var _ANIM_SP=[[1,'1×',`Normal speed`],[0.5,'½×',`Half speed`],[0.25,'¼×',`Quarter speed`]];
 function animPace(id){var k=ANIM_PACE[id];return (k===0.5||k===0.25)?k:1;}
@@ -11431,27 +11450,27 @@ var SIM_PACE={
   // mechanics -- kinematics
   'const-velocity':1,'avg-instant':1,'acceleration':0.5,'freefall':0.5,
   // mechanics -- forces, Newton's laws
-  'inertia':1,'newton2':1,'newton3':1,'incline':1,'tension':1,'atwood':1,
+  'inertia':1,'newton2':0.5,'newton3':1,'incline':0.5,'tension':0.5,'atwood':0.5,
   // mechanics -- gravity, friction, the spring force, statics, motion in a plane
-  'gravity-force':1,'static-friction':1,'kinetic-friction':1,'friction-combined':1,'spring-force':1,'projectile':1,'circular':1,
+  'gravity-force':0.25,'static-friction':1,'kinetic-friction':0.5,'friction-combined':0.25,'spring-force':0.25,'projectile':0.5,'circular':0.5,
   // mechanics -- momentum, energy, oscillations, gravitation
-  'momentum':1,'momentum-cons':1,'collision':1,'energy-kinetic':1,'energy-potential':1,'energy':1,'power':1,'shm-def':1,'spring':1,'pendulum':1,'orbit':1,'kepler':1,'grav-escape':1,
+  'momentum':0.5,'momentum-cons':0.5,'collision':0.5,'energy-kinetic':0.25,'energy-potential':0.5,'energy':0.5,'power':1,'shm-def':0.5,'spring':0.25,'pendulum':0.5,'orbit':1,'kepler':0.5,'grav-escape':0.5,
   // optics -- light, reflection, refraction, lenses
-  'opt-em-wave':1,
+  'opt-em-wave':1,'opt-refr-index':1,'opt-em-spectrum':1,'opt-reflection':1,'opt-concave-mirror':1,'opt-convex-mirror':1,'opt-snell':1,'opt-tir':1,'opt-prism':1,'opt-fiber':1,'opt-convex-lens':1,'opt-concave-lens':1,'opt-eye':1,'opt-telescope':1,
   // optics -- waves, modern physics, quanta
-  'opt-doppler':1,
+  'opt-interference':1,'opt-youngs':1,'opt-diffraction':1,'opt-thin-film':1,'opt-grating':1,'opt-polarization':1,'opt-doppler':1,'opt-laser':1,'photoelectric':0.5,'radioactivity':0.5,
   // electrostatics -- charges and fields, motion in a field
-  'elc-field':1,
+  'elc-scope':1,'elc-field':1,'elc-deflect':1,'elc-millikan':1,
   // electrostatics -- potential, energy, capacitors
-  'elc-upair':1,
+  'elc-upair':0.5,'elc-plates':1,
   // circuits -- basics, networks
-  'dc-current':1,
+  'dc-current':1,'dc-ohm':1,'dc-power':1,'dc-series':1,'dc-parallel':1,'dc-mixed':1,'dc-switch':1,
   // circuits -- real components, Kirchhoff's laws
-  'dc-cap':1,
+  'dc-meters':1,'dc-emf':1,'dc-cap':1,'dc-junction':1,'dc-loop':1,'dc-twoloop':1,'dc-bridge':1,
   // magnetism -- fields and forces
-  'mag-lorentz':1,
+  'mag-lorentz':1,'mag-circle':1,'mag-motor':0.25,
   // magnetism -- induction
-  'mag-faraday':1
+  'mag-faraday':1,'mag-lenz':1,'mag-motional':1,'mag-generator':0.5,'mag-transformer':1
 };
 function simPace(type){var k=SIM_PACE[type];return (k===0.5||k===0.25)?k:1;}
 // The speed buttons appear once the canvas moves by itself -- a picture that
@@ -13419,6 +13438,10 @@ function simVectors(canvas){
     ctx.beginPath(); ctx.moveTo(CX+vB.x,CY+vB.y); ctx.lineTo(CX+R.x,CY+R.y); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
     // Resultant
     simArrow(ctx,CX,CY,CX+R.x,CY+R.y,COLORS.R,3.5,14);
+    // while a tip is dragged: the circle of the length it was taken at, so a
+    // turn that keeps the length has something to follow
+    if(dragging&&grab){ctx.save();ctx.strokeStyle=COLORS[dragging];ctx.globalAlpha=.3;ctx.lineWidth=1;ctx.setLineDash([3,6]);
+      ctx.beginPath();ctx.arc(CX,CY,grab.L*U,0,6.2832);ctx.stroke();ctx.restore();}
     simHandle(ctx,CX+vA.x,CY+vA.y,COLORS.A);
     simHandle(ctx,CX+vB.x,CY+vB.y,COLORS.B);
 
@@ -13453,10 +13476,17 @@ function simVectors(canvas){
     const p=simPointerXY(canvas,dpr,e);
     // keep the tip on the canvas, and snap to tenths of a unit
     const x=Math.max(8,Math.min(W-8,p.x)), y=Math.max(52,Math.min(H-22,p.y));
-    const v={x:Math.round((x-CX)/U*10)/10*U,y:Math.round((y-CY)/U*10)/10*U};
+    let v={x:Math.round((x-CX)/U*10)/10*U,y:Math.round((y-CY)/U*10)/10*U};
+    // A + B = 0 is one point of the canvas, and a finger lands near it, not on
+    // it: a tip brought within 9 px of the other vector's opposite is put
+    // exactly there (the sum then is 0, not "nearly 0")
+    const o=dragging==='A'?vB:vA, ox=CX-o.x, oy=CY-o.y;
+    if(ox>=8&&ox<=W-8&&oy>=52&&oy<=H-22&&Math.hypot(p.x-ox,p.y-oy)<=9)v={x:-o.x,y:-o.y};
     if(dragging==='A')vA=v; else vB=v;
-    // turned through 30° or more with its length kept (within 0.15 of a unit)
-    if(grab&&Math.abs(Math.hypot(v.x,v.y)/U-grab.L)<=0.15){var dg=Math.abs(Math.atan2(v.y,v.x)-grab.ang);if(dg>Math.PI)dg=2*Math.PI-dg;if(dg>=Math.PI/6)rotated=true;}
+    // turned through 30° or more with its length kept: within 0.3 of a unit,
+    // 12 px (at 0.15 a finger 6 px off the circle, on the tenths the tip
+    // snaps to, was already outside)
+    if(grab&&Math.abs(Math.hypot(v.x,v.y)/U-grab.L)<=0.3){var dg=Math.abs(Math.atan2(v.y,v.x)-grab.ang);if(dg>Math.PI)dg=2*Math.PI-dg;if(dg>=Math.PI/6)rotated=true;}
     e.preventDefault();
   }
   function _vUp(){dragging=null;grab=null;}
@@ -13466,8 +13496,8 @@ function simVectors(canvas){
   canvas.addEventListener('mouseup',_vUp);canvas.addEventListener('touchend',_vUp);canvas.addEventListener('mouseleave',_vUp);
   canvas.style.touchAction='manipulation';
   var kit=simKit(canvas,{missions:[
-    {text:`Turn A through at least ${_skM('30°')} without changing its length. Is it the same vector?`,
-     hint:`Drag the red arrowhead along a circle around the origin; ${_skM('|A|')} at the top of the diagram should stay almost the same.`,
+    {text:`Turn A through at least ${_skM('30°')} without changing its length (within ${_skM('0.3')} units). Is it the same vector?`,
+     hint:`Drag the red arrowhead along the dashed circle that appears around the origin; ${_skM('|A|')} at the top of the diagram should stay almost the same.`,
      why:`No. A vector is a magnitude and a direction: the same length in another direction is another vector. The same goes for a car taking a bend while the speedometer shows a steady reading: the magnitude is constant, but the velocity vector changes.`,
      done:function(s){return s.rot;}},
     {text:`Make the sum shorter than both vectors, ${_skM('|A+B| < |A|')} and ${_skM('|A+B| < |B|')}.`,
@@ -13577,7 +13607,7 @@ function simInertia(canvas){
     coast=dir()===0&&moving?coast+dt:0;
     // "constant velocity": |ΣF| ≤ 0.5 N was a = 0.5 m/s² on a 1 kg block -- a
     // velocity that visibly changes by 1 m/s in the 2 s; |a| ≤ 0.1 m/s² as well
-    steady=dir()!==0&&mu>=0.1&&Math.abs(v)>0.3&&Math.abs(q.S)<=0.5&&Math.abs(q.S)/m<=0.1?steady+dt:0;
+    steady=dir()!==0&&mu>=0.1&&Math.abs(v)>0.3&&Math.abs(q.S)<=0.8&&Math.abs(q.S)/m<=0.16?steady+dt:0;
     cam+=(x-cam)*Math.min(1,dt*3.5);
     hist.push([t,v]);while(hist.length&&hist[0][0]<t-8)hist.shift();
     maxV=Math.max(maxV,Math.abs(v)*1.1);
@@ -13857,14 +13887,14 @@ function simNewton2(canvas){
      hint:`Add friction, let the block gain speed to the right — then turn F down below the friction.`,
      why:`The block keeps going right, but ${_skM('ΣF')} points left — so it slows down. ${_skM('ΣF = ma')} sets which way the velocity changes, not which way the object moves.`,
      done:function(s){return s.v>0.3&&s.S<-0.5;}},
-    {text:`On a frictionless surface, give a ${_skM('10 kg')} block an acceleration of ${_skM('2.00 m/s²')}.`,
+    {text:`On a frictionless surface, give a ${_skM('10 kg')} block an acceleration of ${_skM('2 m/s²')} (the mass within ${_skM('0.5 kg')}, the acceleration within ${_skM('0.1 m/s²')}).`,
      hint:`Without friction, ${_skM('a = F/m')}. Which F gives a ${_skM('10 kg')} block ${_skM('2 m/s²')}?`,
      why:`${_skM('F = ma = 10×2 = 20 N')}. The same ${_skM('20 N')} on ${_skM('5 kg')} gives ${_skM('4 m/s²')}: 2 times the mass, half the acceleration.`,
-     done:function(s){return s.m===10&&s.mu<1e-6&&Math.abs(s.a-2)<0.005;}},
-    {text:`On a surface with ${_skM('μ = 0.2')}, give a ${_skM('5 kg')} block an acceleration of ${_skM('3 m/s²')} (within ${_skM('0.05 m/s²')}).`,
+     done:function(s){return simNear(s.m,10,0.5)&&s.mu<1e-6&&simNear(s.a,2,0.11);}},
+    {text:`On a surface with ${_skM('μ = 0.2')}, give a ${_skM('5 kg')} block an acceleration of ${_skM('3 m/s²')} (within ${_skM('0.25 m/s²')}).`,
      hint:`Kinetic friction is ${_skM('μmg = 9.8 N')}. From ${_skM('F − μmg = ma')}, how large must F be?`,
      why:`${_skM('F = m(a + μg) = 5×(3 + 1.96) ≈ 25 N')}: part of the force only balances friction (${_skM('9.8 N')}), and only the rest (${_skM('15 N')}) accelerates.`,
-     done:function(s){return Math.abs(s.mu-0.2)<1e-6&&s.m===5&&s.moving&&Math.abs(s.a-3)<=0.05;}}
+     done:function(s){return simNear(s.mu,0.2,1e-6)&&simNear(s.m,5,0.5)&&s.moving&&simNear(s.a,3,0.25);}}
   ]});
   var model=_mkModel(kit);
   kit.predict({q:`A crate slides to the right across the floor and slows down. Which way does the net force on it point?`,
@@ -14006,7 +14036,7 @@ function simIncline(canvas){
     {text:`Reproduce the section’s problem: ${_skM('θ = 37°, μ = 0.2')}, and a push at ${_skM('v₀ = 7.6 m/s')}. How many meters up the incline does the block go?`,
      hint:`Set the angle, the friction, and ${_skM('v₀')} on the sliders, and press “⬆ Push up”.`,
      why:`Going up ${_skM('|a| = g(sinθ + μcosθ) = 9.8×(0.6018 + 0.2×0.7986) ≈ 7.46 m/s²')}, so ${_skM('d = v₀²/2|a| ≈ 3.9 m')}. In the problem, with ${_skM('g = 10 m/s²')}, the answer is ${_skM('3.8 m')}.`,
-     done:function(s){return s.run&&s.run.kind==='push'&&s.run.theta===37&&Math.abs(s.run.mu-0.2)<1e-6&&Math.abs(s.run.v0-7.6)<0.051&&s.run.stopUp!==null&&!s.run.bump;}},
+     done:function(s){return s.run&&s.run.kind==='push'&&simNear(s.run.theta,37,1)&&simNear(s.run.mu,0.2,1e-6)&&simNear(s.run.v0,7.6,0.25)&&s.run.stopUp!==null&&!s.run.bump;}},
     {text:`Find the steepest angle at which the block, once pushed up and stopped, stays put and does not slide back (to within ${_skM('2°')}).`,
      hint:`The block stays put when ${_skM('mg sinθ ≤ μₛ·mg cosθ')}. What does that say about ${_skM('tanθ')}?`,
      why:`The block stays put as long as ${_skM('tanθ ≤ μₛ')}: the component of the weight along the slope is no larger than the maximum static friction. The limiting angle, ${_skM('θ = arctan μₛ')}, does not depend on the mass. Whether it stays put is set by the static coefficient — in the simulation, ${_skM('μₛ = μₖ = μ')}.`,
@@ -14433,6 +14463,9 @@ function simFBD(canvas){
   if(resetBtn)resetBtn.addEventListener('click',()=>{
     OBJ.forEach(o=>{o.x=o.ox;o.y=o.oy;o.onScale=false;});
     activeObj=null; scaleTarget=0; scaleReading=0;
+    // "clear everything" clears the extra force too: its slider has 351
+    // positions, and nobody puts it back on 0.0 by hand
+    simSyncSlider('fbd-F',0,1);
   });
 
   function drawSpring(x1,y1,x2,y2,coils,cw,col,lw){
@@ -14464,9 +14497,9 @@ function simFBD(canvas){
     // a = (F − W)/m. (It used to be drawn at rest with ΣF = F − W > 0.) The
     // rise is shown over 70 px and then starts again.
     var liftedOff=!!activeObj&&Fextra>activeObj.m*g+1e-9;
-    if(liftedOff){var aUp=(Fextra-activeObj.m*g)/activeObj.m;liftV+=aUp*dt;lift+=liftV*dt;if(lift*40>70){lift=0;liftV=0;}}
+    if(liftedOff){var aUp=(Fextra-activeObj.m*g)/activeObj.m;lift+=liftV*dt+0.5*aUp*dt*dt;liftV+=aUp*dt;if(lift*40>70){lift=0;liftV=0;}}
     else{lift=0;liftV=0;}
-    scaleReading+=(scaleTarget-scaleReading)*Math.min(1,dt*5);
+    scaleReading+=(scaleTarget-scaleReading)*(1-Math.exp(-dt*5));
 
     simBg(ctx,W,H);
 
@@ -14611,17 +14644,22 @@ function simFBD(canvas){
   var lift=0, liftV=0;
   var kit=simKit(canvas,{missions:[
     {text:`Hang an object on the spring scale, with no extra force. What does the scale read, and why?`,
-     hint:`Drag one of the objects to the hook under the scale.`,
+     hint:`Drag one of the objects to the hook under the scale. If you have already changed the extra force, “↺ Clear all” resets it too.`,
      why:`The object is at rest, so ${_skM('ΣF = 0')}: the string pulls up exactly as hard as gravity pulls down, ${_skM('T = W = mg')}. The scale measures T — it equals the weight only when no other force acts on the object and the object does not accelerate.`,
      done:function(s){return s.obj>0&&Math.abs(s.F)<0.01&&Math.abs(s.rd-s.T)<0.02;}},
-    {text:`Make the scale read zero while the object still hangs on it, at rest.`,
+    // The balance itself, F = W with the body at rest, is one position of the
+    // slider's 351 (a third of a pixel of a phone's track). The mission is
+    // the push that brings the scale to zero -- F = W or more -- and what
+    // the body does then.
+    {text:`Push the hanging object upward until the scale reads zero. Is the object still at rest?`,
      hint:`The extra force F acts upward. How large must F be for ${_skM('T = W − F')} to become zero?`,
-     why:`When ${_skM('F = W')} the hand carries the whole weight, and the string does not need to pull: ${_skM('T = 0')}. A little more — ${_skM('F > W')} — and the object already accelerates upward.`,
-     done:function(s){return s.obj>0&&!s.lifted&&s.T<0.05&&s.F>0;}},
-    {text:`Push the object down so that the scale reads ${_skM('1.5')} times its weight.`,
+     why:`When ${_skM('F = W')} the hand carries the whole weight, and the string does not need to pull: ${_skM('T = 0')}, and the object is still at rest. A little more — ${_skM('F > W')} — the string goes slack, the scale keeps reading zero, and the object already accelerates upward.`,
+     done:function(s){return s.obj>0&&s.T<0.05&&s.F>0;}},
+    {text:`Push the object down so that the scale reads ${_skM('1.5')} times its weight (within ${_skM('1 N')}).`,
      hint:`A push downward is a negative F. From ${_skM('T = W − F')}, which F gives ${_skM('T = 1.5W')}?`,
      why:`${_skM('T = W − F = 1.5W')} when ${_skM('F = −0.5W')}: the string must balance both the weight and the push. That is why a spring-scale reading is not always “the weight.”`,
-     done:function(s){return s.obj>0&&s.F<0&&Math.abs(s.T-1.5*s.obj*9.8)<=0.02*s.obj*9.8;}}
+     // within 1 N of 1.5 W: 21 positions of the slider (it was 2 or 3 of the 351)
+     done:function(s){return s.obj>0&&s.F<0&&simNear(s.T,1.5*s.obj*9.8,1);}}
   ]});
   var model=_mkModel(kit);
   kit.predict({q:`A ${_skM('1 kg')} book hangs on a spring scale. It is pushed up gently from below with a force of ${_skM('4 N')} and stays at rest. What does the scale read?`,
@@ -14865,17 +14903,17 @@ function simPower(canvas){
   if(rs)rs.addEventListener('click',function(){reset();});
   read();
   var kit=simKit(canvas,{missions:[
-    {text:`Lift the crate to a height of ${_skM('10 m')} in exactly ${_skM('5 s')}`,
+    {text:`Lift the crate to a height of ${_skM('10 m')} in ${_skM('5 s')} (within ${_skM('0.25 s')})`,
      hint:`The work is mgh. What power does it in five seconds?`,
      why:`${_skM('P = mgh/t')}: for a crate of ${_skM('50 kg')} the work is ${_skM('50 × 9.8 × 10 = 4900 J')}, and in five seconds that takes ${_skM('980 W')}. A different mass needs a different power, in the same ratio.`,
      done:function(q){return q.t5;}},
-    {text:`Double the mass, and lift it in the same time as before`,
+    {text:`Double the mass, and lift it in the same time as before (within 5%)`,
      hint:`The work increases by a factor of 2. What must happen to the power for the time to stay the same?`,
      why:`Double the mass means double the work, ${_skM('W = mgh')}. Doing it in the same time takes double the power: ${_skM('P = W/t')}.`,
      done:function(q){return q.dbl;}},
-    {text:`Lift a crate at a constant speed of exactly ${_skM('1 m/s')}`,
+    {text:`Lift a crate of ${_skM('150 kg')} at a constant speed of ${_skM('1 m/s')} (within ${_skM('0.05 m/s')})`,
      hint:`In lifting at constant speed the crane’s force equals the weight. What is the power of a force F acting on an object moving at speed v?`,
-     why:`${_skM('P = Fv = mg·v')}: a crate of ${_skM('100 kg')} at a speed of ${_skM('1 m/s')} needs ${_skM('980 N × 1 m/s = 980 W')}. At the same power, a crate 2 times heavier rises 2 times more slowly.`,
+     why:`${_skM('P = Fv = mg·v')}: a crate of ${_skM('150 kg')} at a speed of ${_skM('1 m/s')} needs ${_skM('1470 N × 1 m/s = 1470 W')}. At the same power, a crate 2 times heavier rises 2 times more slowly.`,
      done:function(q){return q.v1;}}]});
   var model=_mbModel(kit);
   kit.predict({q:`Two cranes lift identical crates to the same height. Crane A does it in ${_skM('10 s')}, and crane B in ${_skM('20 s')}. Which one did more work?`,
@@ -14885,10 +14923,16 @@ function simPower(canvas){
   function finish(){
     fin=true;run=false;y=HT;t=m*G*HT/P;
     runs.push({m:m,P:P,t:t});if(runs.length>12)runs.shift();
-    if(Math.abs(t-5)<=0.1)flags.t5=true;
-    if(Math.abs(P/(m*G)-1)<=0.03)flags.v1=true;
+    // 5 s within a quarter of a second: for the 50 kg crate, 940 to 1020 W --
+    // five positions of the power slider's ninety-one (0.1 s left it two)
+    if(simNear(t,5,0.25))flags.t5=true;
+    // 1 m/s within 0.05 m/s, for the 150 kg crate: 1400 to 1540 W. (Any crate
+    // at 1 m/s within 0.03 was the sliders as they open, 50 kg and 500 W: the
+    // first press of the button finished the mission.)
+    if(m===150&&simNear(P/(m*G),1,0.05))flags.v1=true;
+    // the same time within 5%: twice the power, two positions to either side
     runs.forEach(function(a){runs.forEach(function(b){
-      if(Math.abs(b.m-2*a.m)<1e-9&&Math.abs(b.t-a.t)<=0.1)flags.dbl=true;});});
+      if(Math.abs(b.m-2*a.m)<1e-9&&simNear(b.t,a.t,0.05*a.t))flags.dbl=true;});});
   }
   var NAR=W<520;
   function draw(ts){
@@ -14972,7 +15016,7 @@ function simGravField(canvas){
      hint:`The force decreases with the square of the distance from the center. By what factor must the distance grow for the force to decrease by a factor of 4?`,
      why:`${_skM('F ∝ 1/r²')}: at a distance of ${_skM('r = 2R')} the force is smaller by a factor of ${_skM('2² = 4')}. That is a height of one full Earth radius, ${_skM('6370 km')}, above the surface.`,
      done:function(q){return q.quarter;}},
-    {text:`Find the distance at which the acceleration due to gravity is ${_skM('1 m/s²')}`,
+    {text:`Find the distance at which the acceleration due to gravity is ${_skM('1 m/s²')} (within ${_skM('0.1 m/s²')})`,
      hint:`On the surface g = 9.8 m/s². By what factor must g decrease, and what does that say about r?`,
      why:`${_skM('g = 9.8/(r/R)²')}, so ${_skM('g = 1 m/s²')} when ${_skM('r/R = √9.8 ≈ 3.13')} — a distance of about ${_skM('20,000 km')} from the center.`,
      done:function(q){return q.g1;}},
@@ -14985,12 +15029,19 @@ function simGravField(canvas){
     opts:[`Half`,`A quarter`,`Zero — there is no gravity in space`],correct:1,
     why:`The distance is measured from the center: at a height R above the surface ${_skM('r = 2R')}, and the force is smaller by a factor of ${_skM('2² = 4')}.`},function(){});
   canvas._probe=function(){return {r:r,m:m,g:GS/(r*r),flags:flags};};
-  var NAR=W<520;
-  function draw(){
+  var NAR=W<520, clk={t:0}, hold={q:0,g:0};
+  function draw(ts){
     if(_simStop[id])return;
+    var dt=simTick(clk,ts);
     var g=GS/(r*r), Wt=m*g;
-    if(Math.abs(r-2)<=0.03)flags.quarter=true;
-    if(Math.abs(g-1)<=0.03)flags.g1=true;
+    // A distance found is a distance stopped at: half a second there, so a
+    // slider swept from end to end finds nothing on its way. The slider steps
+    // by a quarter of a radius (it had 181 positions on a track of 168 px): a
+    // quarter of the weight is r = 2R and no other position (a third at
+    // 1.75R, a fifth at 2.25R); g = 1 m/s² within 0.1 is 3R and 3.25R.
+    hold.q=simNear(r,2,0.03)?hold.q+dt:0;hold.g=simNear(g,1,0.1)?hold.g+dt:0;
+    if(hold.q>=0.5)flags.quarter=true;
+    if(hold.g>=0.5)flags.g1=true;
     if(seen.mx/seen.mn>=10-1e-9)flags.mass10=true;
     simBg(ctx,W,H);
     // the scene: the Earth on the left, the body at r
@@ -15055,11 +15106,11 @@ function simOrbit(canvas){
   read();
   var V0=Math.sqrt(GM/6.6e6)/1000;
   var kit=simKit(canvas,{missions:[
-    {text:`Find the orbit radius for which the period is 24 hours`,
+    {text:`Find the orbit radius for which the period is 24 hours (within one hour)`,
      hint:`A higher orbit is a longer orbit, and the satellite moves more slowly in it. Increase r until T reaches one day.`,
      why:`This is the geostationary orbit: ${_skM('r ≈ 42,200 km')}, a height of about ${_skM('35,800 km')}. A satellite there completes one revolution in exactly one day, so from the ground it appears fixed in the sky.`,
      done:function(q){return q.geo;}},
-    {text:`Find an orbit in which the satellite’s speed is half its speed in the lowest orbit, ${_skM('r = 6600 km')}`,
+    {text:`Find an orbit in which the satellite’s speed is half its speed in the lowest orbit, ${_skM('r = 6600 km')} (within ${_skM('0.1 km/s')})`,
      hint:`The speed decreases as one over the square root of the radius. By what factor must the radius grow?`,
      why:`${_skM('v = √(GM/r)')}, so a speed smaller by a factor of 2 requires a radius larger by a factor of ${_skM('2² = 4')}: ${_skM('r = 26,400 km')}.`,
      done:function(q){return q.half;}},
@@ -15072,15 +15123,22 @@ function simOrbit(canvas){
     opts:[`The near one`,`The far one`,`Both at the same speed`],correct:0,
     why:`${_skM('v = √(GM/r)')}: the smaller the radius, the stronger gravity is, and the faster the satellite must move to stay in orbit.`},function(){});
   canvas._probe=function(){var rm=r*1e6;return {r:r,m:m,v:Math.sqrt(GM/rm)/1000,T:2*Math.PI*Math.sqrt(rm*rm*rm/GM),flags:flags};};
-  var NAR=W<520;
+  var NAR=W<520, hold={g:0,h:0};
   function draw(ts){
     if(_simStop[id])return;
     if(pT==null)pT=ts;
     var dt=Math.min((ts-pT)/1000,0.05);pT=ts;
     var rm=r*1e6, v=Math.sqrt(GM/rm), T=2*Math.PI*rm/v, g=GM/(rm*rm);
     th+=2*Math.PI*dt*TS/T;
-    if(Math.abs(T/3600-24)<=0.3)flags.geo=true;
-    if(Math.abs(v/1000-V0/2)<=0.02)flags.half=true;
+    // The radius slider has 198 positions on a track of 137 to 200 px: 24 h
+    // within 0.3 h was three of them, half the speed within 0.02 km/s three.
+    // Within an hour it is 41,200 to 43,400 km (twelve positions), within
+    // 0.1 km/s 25,200 to 27,800 km (fourteen). An orbit found is an orbit
+    // stopped at: half a second there, so a slider swept from end to end
+    // finds nothing on its way.
+    hold.g=simNear(T/3600,24,1)?hold.g+dt:0;hold.h=simNear(v/1000,V0/2,0.1)?hold.h+dt:0;
+    if(hold.g>=0.5)flags.geo=true;
+    if(hold.h>=0.5)flags.half=true;
     if(seen.mx/seen.mn>=10-1e-9)flags.mass10=true;
     simBg(ctx,W,H);
     var CY=NAR?H*0.60:H*0.52, CX=NAR?W*0.5:W*0.62, RM=Math.min(NAR?W*0.46:W*0.34,NAR?H*0.36:H*0.44), S=RM/Math.max(12,r*1.1);   // px per 1000 km: the view zooms so the orbit fills it, the Earth always to the same scale
@@ -15138,7 +15196,7 @@ function simKepler(canvas){
   function at(M){var E=M,i;for(i=0;i<8;i++)E-=(E-e*Math.sin(E)-M)/(1-e*Math.cos(E));
     return {x:a*(Math.cos(E)-e),y:a*Math.sqrt(1-e*e)*Math.sin(E)};}
   var kit=simKit(canvas,{missions:[
-    {text:`Find the semi-major axis for which the planet’s year lasts 8 Earth years`,
+    {text:`Find the semi-major axis for which the planet’s year lasts 8 Earth years (within 0.4 years)`,
      hint:`In years and astronomical units, T² = a³. Which a gives T² = 64?`,
      why:`${_skM('T² = a³')}: ${_skM('8² = 64 = 4³')}, so ${_skM('a = 4 AU')}. A distance 4 times greater — a year 8 times longer.`,
      done:function(q){return q.T8;}},
@@ -15155,15 +15213,20 @@ function simKepler(canvas){
     opts:[`When it is close to the Sun`,`When it is far from the Sun`,`Its speed is constant along the orbit`],correct:0,
     why:`The law of areas: the line to the Sun sweeps out equal areas in equal times. Close to the Sun the line is short, so the planet must cover a longer arc in the same time.`},function(){});
   canvas._probe=function(){return {a:a,e:e,T:Math.pow(a,1.5),ratio:(1+e)/(1-e),flags:flags};};
-  var NAR=W<520;
+  var NAR=W<520, hold={T:0,r:0};
   function draw(ts){
     if(_simStop[id])return;
     if(pT==null)pT=ts;
     var dt=Math.min((ts-pT)/1000,0.05);pT=ts;
     var T=Math.pow(a,1.5), b=a*Math.sqrt(1-e*e), ratio=(1+e)/(1-e);
     tt+=dt/4;                                   // a year in four seconds
-    if(Math.abs(T-8)<=0.15)flags.T8=true;
-    if(Math.abs(ratio-3)<=0.15)flags.ratio3=true;
+    // 8 years within 0.4: a = 3.9, 4.0 and 4.1 AU (7.70, 8.00 and 8.30 years)
+    // -- within 0.15 it was one position of the slider's forty-seven. The
+    // ratio 3 is e = 0.5, one of seventeen. An orbit found is an orbit stopped
+    // at: half a second there, so a slider swept from end to end finds nothing.
+    hold.T=simNear(T,8,0.4)?hold.T+dt:0;hold.r=simNear(ratio,3,0.15)?hold.r+dt:0;
+    if(hold.T>=0.5)flags.T8=true;
+    if(hold.r>=0.5)flags.ratio3=true;
     if(seen.mx-seen.mn>=0.3-1e-9)flags.eChange=true;
     simBg(ctx,W,H);
     var AT=NAR?96:20, AL=NAR?14:W*0.34, AR=W-14, AB=H-30;
@@ -15222,6 +15285,12 @@ function simGravEscape(canvas){
   var BODY={'ge-earth':{GM:3.986e14,R:6.371e6,col:'#1d4ed8',name:`Earth`},'ge-moon':{GM:4.905e12,R:1.737e6,col:'#64748b',name:`The Moon`},'ge-mars':{GM:4.283e13,R:3.390e6,col:'#b45309',name:`Mars`}};
   var bid='ge-earth', B=BODY[bid], v0=6, r=B.R, v=0, ph='idle', pT=null, peak=B.R;
   var flags={r2:false,escE:false,escM:false};
+  // The slider's top is a little above the body's escape speed (11.2, 5.0 and
+  // 2.4 km/s). With 13 km/s for all three, everything the Moon has to show
+  // lay in the first fifth of the track: 30 px of a phone's 150.
+  var VMAX={'ge-earth':13,'ge-mars':6,'ge-moon':3};
+  function fit(){var a=document.getElementById('inp-ge-v');if(!a)return;var was=a.value;a.max=VMAX[bid];
+    if(a.value!==was)a.dispatchEvent(new Event('input'));}
   function read(){var a=document.getElementById('inp-ge-v');if(a)v0=parseFloat(a.value);}
   function reset(){r=B.R;v=0;ph='idle';pT=null;peak=B.R;}
   var e0=document.getElementById('inp-ge-v');if(e0)e0.addEventListener('input',function(){read();reset();});
@@ -15230,21 +15299,22 @@ function simGravEscape(canvas){
   if(rs)rs.addEventListener('click',reset);
   read();
   var kit=simKit(canvas,{missions:[
-    {text:`Launch an object from Earth so that it reaches exactly a distance of ${_skM('2R')} from the center`,
+    {text:`Launch an object from Earth so that it reaches a distance of ${_skM('2R')} from the center (within ${_skM('0.2R')})`,
      hint:`At the peak all the energy is potential. Compare the energy at launch with the energy at r = 2R.`,
      why:`${_skM('½v² − GM/R = −GM/2R')}, so ${_skM('v = √(GM/R) ≈ 7.9 km/s')} — exactly the speed of a satellite orbiting just above the surface, and smaller than the escape speed by a factor of ${_skM('√2')}.`,
      done:function(q){return q.r2;}},
-    {text:`Find the lowest speed at which the object does not return to Earth`,
+    {text:`Find the lowest speed at which the object does not return to Earth (up to ${_skM('0.7 km/s')} above it)`,
      hint:`The object escapes when the total-energy line is not below zero. Increase v₀ until it gets there.`,
      why:`The escape speed: ${_skM('½v² − GM/R = 0')}, that is, ${_skM('v_esc = √(2GM/R) ≈ 11.2 km/s')}. Above it the total energy is positive, and the object recedes forever.`,
      done:function(q){return q.escE;}},
-    {text:`Switch to the Moon, and find its escape speed`,
+    {text:`Switch to the Moon, and find its escape speed (up to ${_skM('0.2 km/s')} above it)`,
      hint:`The Moon’s mass is smaller by a factor of 81 and its radius by a factor of 3.7. Try much lower speeds.`,
      why:`The escape speed from the Moon is only ${_skM('√(2GM/R) ≈ 2.4 km/s')}. That is why the Apollo lunar module lifted off from it with a small engine, while leaving Earth took a giant rocket.`,
      done:function(q){return q.escM;}}]});
   var model=_mbModel(kit);
   kit.tabs({label:`Launch from`,value:'ge-earth',items:[{id:'ge-earth',label:`🌍 Earth`},{id:'ge-moon',label:`🌙 Moon`},{id:'ge-mars',label:`🔴 Mars`}],
-    onChange:function(x){bid=x;B=BODY[x];reset();}});
+    onChange:function(x){bid=x;B=BODY[x];fit();reset();}});
+  fit();
   kit.predict({q:`A light object and one 100 times heavier are launched from Earth’s surface at the same speed. Without air resistance, which one rises higher?`,
     opts:[`The lighter one`,`The heavier one`,`Both reach the same height`],correct:2,
     why:`In the energy equation, ${_skM('½mv² − GMm/r = const')}, the mass appears in every term and cancels. The height is set by the launch speed alone.`},function(){});
@@ -15263,9 +15333,13 @@ function simGravEscape(canvas){
         if(r<=R&&v<0){r=R;v=0;ph='landed';}
         else if(r>=10*R){ph=E0>=0?'escaped':'far';}
       }
-      if(v<=0&&ph!=='idle'&&bid==='ge-earth'&&Math.abs(peak/R-2)<=0.06)flags.r2=true;
-      if(ph==='escaped'&&bid==='ge-earth'&&v0<=11.4)flags.escE=true;
-      if(ph==='escaped'&&bid==='ge-moon'&&v0<=2.6)flags.escM=true;
+      // 2R within 0.2R: 7.5 to 8.2 km/s, eight of the slider's 126 positions
+      // (within 0.06R it was three). The smallest speed that escapes, within
+      // 0.7 km/s above it: 11.2 to 11.8 km/s, seven positions (three before);
+      // from the Moon within 0.2 km/s: 2.4 and 2.5 km/s, of twenty-six.
+      if(v<=0&&ph!=='idle'&&bid==='ge-earth'&&simNear(peak/R,2,0.2))flags.r2=true;
+      if(ph==='escaped'&&bid==='ge-earth'&&v0*1000-vesc<=700)flags.escE=true;
+      if(ph==='escaped'&&bid==='ge-moon'&&v0*1000-vesc<=200)flags.escM=true;
     }
     var E=ph==='idle'?E0:0.5*v*v-GM/r;
     if(ph==='landed')E=E0;
@@ -15499,10 +15573,10 @@ function simCollision(canvas){
      hint:`Zero total momentum before the collision, and carts that stick (${km('e = 0')}).`,
      why:`${km('Σp')} before was zero, so it is zero after: when the carts stick they move together at ${km('v = Σp/(m₁+m₂) = 0')}. The momentum was not “lost” — it was zero from the start. All the kinetic energy became heat and deformation.`,
      done:function(s){return s.hit&&s.e<=0.01&&Math.abs(s.p0)<0.05&&s.K0>0.5&&Math.abs(s.v1)<0.02&&Math.abs(s.v2)<0.02;}},
-    {text:`Set up the collision so that exactly half of the kinetic energy turns into heat`,
+    {text:`Set up the collision so that half of the kinetic energy turns into heat`,
      hint:`Try equal masses, one of them at rest, and ${km('e = 0')}.`,
      why:`Equal masses, one at rest, sticking: the common velocity is ${km('v/2')}, so ${km('Eₖ = ½(2m)(v/2)²')} — half of what it was. In general, what is lost is the fraction ${km('(1−e²)')} of the energy of the relative motion, ${km('m₁m₂(v₁−v₂)²/(2(m₁+m₂))')}.`,
-     done:function(s){return s.hit&&s.K0>0.5&&Math.abs(s.K1/s.K0-0.5)<0.02;}},
+     done:function(s){return s.hit&&s.K0>0.5&&Math.abs(s.K1/s.K0-0.5)<=0.05;}},
     {text:`Make the two carts swap velocities`,
      hint:`An elastic collision (${km('e = 1')}) of equal masses.`,
      why:`In an elastic collision of equal masses, conservation of momentum and of kinetic energy together leave one solution: the carts swap velocities — as in Newton’s cradle.`,
@@ -16013,8 +16087,8 @@ function simSpring(canvas){
         meas.push({k:k,m:m,A:A,T:Tmeas});if(meas.length>40)meas.shift();
         var last=meas[meas.length-1];
         meas.forEach(function(o){if(o.k===last.k&&o.m===last.m&&Math.max(o.A,last.A)>=2*Math.min(o.A,last.A)-1e-9&&Math.min(o.A,last.A)>0.005&&Math.abs(o.T/last.T-1)<0.005)ampSame=true;});
-        if(Math.abs(Tmeas-1)<=0.01)T1=true;
-        if(userA&&k===200&&Math.abs(m-2)<1e-9&&Math.abs(A-0.1)<0.003)problem=true;}
+        if(Math.abs(Tmeas-1)<=0.05)T1=true;
+        if(userA&&Math.abs(k-200)<=10&&Math.abs(m-2)<=0.1+1e-9&&Math.abs(A-0.1)<0.012)problem=true;}
       if(cross.length>6)cross.shift();}
     x=x1;v=v1;clock+=h;
   }
@@ -16193,7 +16267,12 @@ function simSpringForce(canvas){
     if(!dragging)return; e.preventDefault();
     var mx=getMouseX(e);
     x=dragStartX+(mx-dragStartMouseX)/PX_PER_M;
-    x=Math.max(-0.22,Math.min(0.22,Math.round(x*200)/200));   // to the half centimetre, as the ruler reads
+    // The ±10 cm marks, which the missions ask for, catch a mass brought within
+    // 9 px of them (6 px of a phone's screen): the half centimetre on either
+    // side of the mark was 3 px of the canvas there, 2 of the screen -- and at
+    // 9.5 or 10.5 cm the two forces compared would not be equal.
+    if(Math.abs(Math.abs(x)-0.10)<=9/PX_PER_M)x=x>0?0.10:-0.10;
+    else x=Math.max(-0.22,Math.min(0.22,Math.round(x*200)/200));   // to the half centimetre, as the ruler reads
     vel=0;
   }
   function onUp(){dragging=false;}
@@ -16205,10 +16284,10 @@ function simSpringForce(canvas){
   var heldPos=false, heldNeg=false, k150=false;
   var kit=simKit(canvas,{missions:[
     {text:`Stretch the spring by ${_skM('10 cm')}, then compress it by ${_skM('10 cm')} — and compare the force`,
-     hint:`Drag the mass right to ${_skM('+10 cm')} on the ruler, then left to ${_skM('−10 cm')}.`,
+     hint:`Drag the mass right to ${_skM('+10 cm')} on the ruler, then left to ${_skM('−10 cm')}. Near a mark the mass snaps to it.`,
      why:`The same magnitude, ${_skM('|F| = k|x|')}, and the opposite direction: the spring always pulls or pushes toward ${_skM('x = 0')}. That is what the minus sign in ${_skM('F = −kx')} says.`,
      done:function(q){return q.heldPos&&q.heldNeg;}},
-    {text:`Set the spring so that a stretch of ${_skM('10 cm')} takes a force of exactly ${_skM('15 N')}`,
+    {text:`Set the spring so that a stretch of ${_skM('10 cm')} takes a force of ${_skM('15 N')} (within ${_skM('0.5 N')})`,
      hint:`${_skM('k = F/x')}. Choose k, then drag the mass to ${_skM('10 cm')} and check.`,
      why:`${_skM('k = F/x = 15 N / 0.10 m = 150 N/m')}. The spring constant is the force per meter of extension — not the length of the spring.`,
      done:function(q){return q.k150;}}]});
@@ -16232,7 +16311,8 @@ function simSpringForce(canvas){
     }
     var F=-k*x;
     if(dragging){if(Math.abs(x-0.10)<0.0026)heldPos=true;if(Math.abs(x+0.10)<0.0026)heldNeg=true;
-      if(k===150&&Math.abs(Math.abs(x)-0.10)<0.0026)k150=true;}
+      // 15 N within 0.5 N: k = 145, 150 or 155 N/m, three positions of the slider's forty
+      if(simNear(k*0.10,15,0.5)&&Math.abs(Math.abs(x)-0.10)<0.0026)k150=true;}
     // What k, m and b actually determine — true even while the mass sits still,
     // so the panel is informative before anything is dragged.
     var _w0=Math.sqrt(k/m), _Tsp=2*Math.PI/_w0, _bc=2*Math.sqrt(k*m);
@@ -16660,18 +16740,18 @@ function simNormalForce(canvas){
   }
   _mkKeys(canvas,{'ArrowUp':function(){simSyncSlider('nf-theta',getTheta()+1,0);},'ArrowDown':function(){simSyncSlider('nf-theta',getTheta()-1,0);}});
   var kit=simKit(canvas,{missions:[
-    {text:`On a horizontal surface, press down on the block with a force of ${_skM('20 N')}. By how much does N grow?`,
+    {text:`On a horizontal surface, press down on the block with a force of ${_skM('20 N')} (within ${_skM('1 N')}). By how much does N grow?`,
      hint:`Keep ${_skM('θ = 0°')} and move the hand-force slider to ${_skM('20 N')}.`,
      why:`N is a constraint force: it grows as much as needed to keep the block from sinking into the surface. With the hand, ${_skM('N = mg + F')} — it grows by exactly ${_skM('20 N')}, and the weight has not changed.`,
-     done:function(s){return s.theta<0.5&&Math.abs(s.F-20)<0.01;}},
+     done:function(s){return s.theta<0.5&&simNear(s.F,20,1);}},
     {text:`Without tilting the surface, make ${_skM('N')} smaller than the weight.`,
      hint:`What happens if the hand pulls the block up instead of pressing?`,
      why:`When the hand pulls up, it carries part of the weight, and the surface needs to push less: ${_skM('N = mg − |F|')}. When |F| reaches mg, the hand carries it all and ${_skM('N = 0')}.`,
      done:function(s){return s.theta<0.5&&s.N<s.W-0.5;}},
-    {text:`Without the hand, find the angle at which ${_skM('N')} is exactly half the weight.`,
+    {text:`Without the hand, find the angle at which ${_skM('N')} is half the weight.`,
      hint:`On an incline, ${_skM('N = mg·cosθ')}. When is ${_skM('cosθ = ½')}?`,
      why:`${_skM('cos60° = ½')}, so at ${_skM('60°')} the surface pushes with only half the weight. The other component of the weight, ${_skM('mg·sin60° ≈ 0.87 mg')}, lies along the incline — it does not press on the surface at all.`,
-     done:function(s){return Math.abs(s.F)<0.01&&Math.abs(s.N-s.W/2)<=0.01*s.W;}}
+     done:function(s){return Math.abs(s.F)<0.01&&Math.abs(s.N-s.W/2)<=0.03*s.W;}}
   ]});
   var model=_mkModel(kit);
   kit.predict({q:`A block rests on a ${_skM('30°')} incline. The normal force on it is:`,
@@ -16872,7 +16952,7 @@ function simGravityForce(canvas){
      hint:`Tap the top strip: every ball falls from ${_skM('2 m')} at the same moment. Compare the times.`,
      why:`${_skM('h = ½gt²')}, so ${_skM('t = √(2h/g)')}. On the Moon g is smaller by a factor of about 6, and the time is ${_skM('√6 ≈ 2.5')} times as long — not 6 times.`,
      done:function(q){return q.race;}},
-    {text:`Find a mass whose weight on the Moon equals the weight of a ${_skM('10 kg')} bag on Earth`,
+    {text:`Find a mass whose weight on the Moon equals the weight of a ${_skM('10 kg')} bag on Earth (within ${_skM('8 N')})`,
      hint:`The bag’s weight on Earth: ${_skM('W = 10 × 9.8 = 98 N')}. What mass gives the same W when ${_skM('g = 1.62 m/s²')}?`,
      why:`${_skM('m = 98 / 1.62 ≈ 60 kg')}: on the Moon you can lift a ${_skM('60 kg')} block with the effort it takes to lift ${_skM('10 kg')} on Earth — but to give it the same sideways acceleration you need 6 times the force, because its inertia, its mass, is still ${_skM('60 kg')}.`,
      done:function(q){return q.moonBag;}}]});
@@ -16907,7 +16987,9 @@ function simGravityForce(canvas){
     if(!pT)pT=ts; var dt=Math.min((ts-pT)/1000,.04); pT=ts;
     t+=dt;
     var m=getMass();
-    if(Math.abs(m*1.62-10*9.8)<=1.0)moonBag=true;
+    // within 8 N of the bag's 98 N: 56 to 65 kg, ten positions of the slider's
+    // two hundred (within 1 N it was two of them, a pixel of a phone's track)
+    if(simNear(m*1.62,10*9.8,8))moonBag=true;
     if(raceOn&&PLANETS.every(function(pl,i){return drops[i]&&drops[i].land;}))race=true;
     canvas._probe=function(){var o={};for(var k in drops)o[k]={y:drops[k].y,land:drops[k].land};return {drops:o,race:race,moonBag:moonBag,m:m};};
 
@@ -16924,10 +17006,14 @@ function simGravityForce(canvas){
       var cx=colW*i+colW/2;
       var PY=50;
 
-      // Animate scale reading
-      var target=W_force;
+      // The scale's needle settles on the weight: a time constant of a third
+      // of a second, the same on every screen (it was a fixed share of the
+      // gap each frame), and never slower than a tenth of the scale a second,
+      // so it arrives instead of creeping for ever
+      var target=W_force, full=m*24.8;
       if(!scaleReadings[pl.name]) scaleReadings[pl.name]=0;
-      scaleReadings[pl.name]+=(target-scaleReadings[pl.name])*Math.min(1,dt*3);
+      var gap=target-scaleReadings[pl.name], stp=Math.max(Math.abs(gap)*(1-Math.exp(-3*dt)),full*0.1*dt);
+      scaleReadings[pl.name]=Math.abs(gap)<=stp?target:scaleReadings[pl.name]+(gap>0?stp:-stp);
       var reading=scaleReadings[pl.name];
 
       // Planet background strip
@@ -17070,18 +17156,21 @@ function simStaticFriction(canvas){
   function resetTruck(){vt=0;xt=0;vc=0;srel=0;stick=true;wall=0;slipT=0;slipFwdT=0;pts={};}
   var N0=M()*g, fsmax0=mu()*N0;
   var kit=simKit(canvas,{missions:[
-    {text:`Find the strongest push that still does not move the crate`,
+    {text:`Find the strongest push that still does not move the crate (within ${km('2.5 N')})`,
      hint:`Increase F slowly and watch the graph: friction rises with the push — up to a ceiling.`,
      why:`Static friction equals the push exactly, so it grows with it up to the ceiling ${km('μₛN')}. Only at the moment the crate breaks loose is it ${km('μₛN')}; with any weaker push it is weaker — and with no push there is no friction at all.`,
-     done:function(s){return s.scene==='push'&&!s.sliding&&s.F>=s.fsmax-1&&s.F<=s.fsmax;}},
+     // the ceiling is found from either side (stepPush): a push that still
+     // holds, or the one that has just broken the crate loose, within 2.5 N of it
+     done:function(s){return s.scene==='push'&&s.top;}},
     {text:`Get the crate moving, then reduce the push so that it keeps sliding at constant speed`,
-     hint:`While the crate slides, friction drops to ${km('μₖN')}. A push exactly equal to it gives zero net force.`,
+     hint:`While the crate slides, friction drops to ${km('μₖN')}. A push exactly equal to it gives zero net force. When you let go of the slider or the hand near that value (within ${km('2 N')}), the push snaps to it.`,
      why:`While sliding, friction is ${km('μₖN')} — less than the ${km('μₛN')} needed to start. A push equal to ${km('μₖN')} gives ${km('ΣF = 0')}, so the velocity is constant: no force is needed “to keep moving”, only to balance friction.`,
      done:function(s){return s.scene==='push'&&s.steady;}},
-    {text:`On the truck: find the largest acceleration at which the crate still rides along without slipping`,
+    {text:`On the truck: find the largest acceleration at which the crate still rides along without slipping (within ${km('0.4 m/s²')})`,
      hint:`The only force that accelerates the crate is friction: ${km('ma ≤ μₛmg')}. What acceleration is that?`,
      why:`Static friction pulls the crate forward — in the direction of motion! — and gives it the truck’s acceleration: ${km('f = ma ≤ μₛmg')}, so ${km('a ≤ μₛg')}. The mass cancels: a heavy crate and a light one slip at the same acceleration.`,
-     done:function(s){return s.scene==='truck'&&s.stick&&!s.wall&&s.vt>0.2&&s.A>0&&s.A>=s.mug-0.25&&s.A<=s.mug;}},
+     // from either side again (stepTruck): within 0.4 m/s² of μₛg
+     done:function(s){return s.scene==='truck'&&s.edge;}},
     {text:`Brake hard until the crate slides forward on the bed`,
      hint:`Move the truck-acceleration slider to a large negative value while the truck is moving.`,
      why:`Now the crate slides forward relative to the bed, so kinetic friction points backward. The direction of friction is set by the sliding between the surfaces — not by the direction of motion: while speeding up it pointed forward.`,
@@ -17123,26 +17212,49 @@ function simStaticFriction(canvas){
 
   // drag: in the push scene the hand (right = harder), in the truck scene the pedal
   var drag=null, dragged=false;
+  // A push let go of near the kinetic friction settles on it. The crate keeps
+  // its speed only when F = μₖN to within 0.3 N -- one position of the
+  // slider's 161, which no finger lands on. So a slider or a hand released
+  // within 2 N of it (nine positions) while the crate slides is put on the
+  // nearest position to μₖN, and the slider shows it. Not above μₛN (the push
+  // that has just started the slide stays where it was put), and not under the
+  // arrow keys, which step half a newton at a time and need no help.
+  var byKey=false, eF=document.getElementById('inp-sft-F');
+  function settle(){
+    if(scene!=='push'||!sliding||byKey)return;
+    var cs=mu()*M()*g, bal=Math.round(KMU*cs*2)/2, F=Fp();
+    if(F!==bal&&F<=cs&&Math.abs(F-bal)<=Math.min(2,bal/2))simSyncSlider('sft-F',bal,1);
+  }
+  if(eF){eF.addEventListener('change',settle);
+    eF.addEventListener('keydown',function(){byKey=true;});
+    ['pointerdown','touchstart','mousedown'].forEach(function(k){eF.addEventListener(k,function(){byKey=false;},{passive:true});});}
   simDrag(canvas,dpr,{hit:function(){return false;},pad:function(p){return p.x<=SW&&p.y<=SH;},
-    down:function(p){if(p.x>SW||p.y>SH)return;dragged=true;drag={x:p.x,v0:scene==='push'?Fp():At()};},
+    down:function(p){if(p.x>SW||p.y>SH)return;dragged=true;byKey=false;drag={x:p.x,v0:scene==='push'?Fp():At()};},
     move:function(p){if(!drag)return;
       if(scene==='push')simSyncSlider('sft-F',Math.max(0,Math.min(80,drag.v0+(p.x-drag.x)*0.4)),1);
       else simSyncSlider('sft-a',Math.max(-6,Math.min(6,drag.v0+(p.x-drag.x)*0.03)),1);},
-    up:function(){drag=null;}
+    up:function(){if(drag)settle();drag=null;}
   });
   _mbKeys(canvas,{
     'ArrowRight':function(){if(scene==='push')simSyncSlider('sft-F',Fp()+0.5,1);else simSyncSlider('sft-a',At()+0.1,1);},
     'ArrowLeft':function(){if(scene==='push')simSyncSlider('sft-F',Fp()-0.5,1);else simSyncSlider('sft-a',At()-0.1,1);},
     'Enter':function(){if(sb)sb.click();}});
   canvas._probe=function(){var n=M()*g;return {clock:t,scene:scene,x:x,v:v,sliding:sliding,a:aNow,F:Fp(),N:n,fsmax:mu()*n,fk:KMU*mu()*n,
-    vt:vt,vc:vc,srel:srel,stick:stick,wall:wall,A:Ae,ac:ac,f:fNow};};
+    vt:vt,vc:vc,srel:srel,stick:stick,wall:wall,A:Ae,ac:ac,f:fNow,top:topHit,edge:edgeHit,steady:zeroSince>=0?t-zeroSince:0,slipFwd:slipFwdT};};
   var fNow=0;
 
+  // The two ceilings the missions ask for are found the way a ceiling is found
+  // at a bench: from either side. A push that still holds within 2.5 N under
+  // μₛN counts, and so does the push that has just broken the crate loose,
+  // within 2.5 N over it -- ten positions of the slider's 161, where "at rest,
+  // within 1 N under it" was two (a pixel or two of a phone's track, and a
+  // hair further the crate was off). On the truck: within 0.4 m/s² of μₛg.
+  var TOPX=2.5, EDGEX=0.4, topHit=false, edgeHit=false;
   function stepPush(dt){
     var n=M()*g, cs=mu()*n, ck=KMU*mu()*n, F=Fp();
     if(!sliding){
-      if(F>cs){sliding=true;slid=true;}
-      else{v=0;aNow=0;fNow=F;return;}
+      if(F>cs){sliding=true;slid=true;if(F<=cs+TOPX)topHit=true;}
+      else{v=0;aNow=0;fNow=F;if(F>=Math.max(cs-TOPX,cs/2))topHit=true;return;}
     }
     var a=(F-ck)/M();
     var v1=v+a*dt;
@@ -17160,8 +17272,9 @@ function simStaticFriction(canvas){
     xt+=(vt+vt1)/2*dt; vt=vt1;
     var lim=(BED-CR)/2;
     if(stick){
-      if(Math.abs(Ae)<=cs+1e-12){ac=Ae;vc=vt;fNow=M()*Ae;wall=0;slipT=0;slipFwdT=0;return;}
-      stick=false;
+      if(Math.abs(Ae)<=cs+1e-12){ac=Ae;vc=vt;fNow=M()*Ae;wall=0;slipT=0;slipFwdT=0;
+        if(Ae>0&&vt>0.2&&Ae>=cs-EDGEX)edgeHit=true;return;}
+      stick=false;if(Ae>0&&Ae<=cs+EDGEX)edgeHit=true;
     }
     var u=vc-vt;                           // the crate's speed relative to the bed
     if(wall){                             // against the tailgate (−1) or the cab (+1), at rest on the bed
@@ -17265,7 +17378,7 @@ function simStaticFriction(canvas){
       graph(F,fv,80,cs,ck,'F (N)',sliding);
       if(sliding)model(`The crate slides: friction is kinetic and constant, ${kit.m('fₖ = μₖN = '+(KMU*mu()).toFixed(2)+' × '+n.toFixed(1)+' = '+ck.toFixed(1)+' N')}, so ${kit.m('a = (F − fₖ)/m = ('+F.toFixed(1)+' − '+ck.toFixed(1)+')/'+m.toFixed(1)+' = '+aNow.toFixed(2)+' m/s²')}`);
       else model(`The crate is at rest, so static friction equals the push: ${kit.m('fₛ = F = '+F.toFixed(1)+' N ≤ μₛN = '+mu().toFixed(2)+' × '+n.toFixed(1)+' = '+cs.toFixed(1)+' N')}`);
-      kit.check({scene:'push',sliding:sliding,F:F,fsmax:cs,steady:zeroSince>=0&&t-zeroSince>1});
+      kit.check({scene:'push',sliding:sliding,F:F,fsmax:cs,top:topHit,steady:zeroSince>=0&&t-zeroSince>1});
     } else {
       var PPM=Math.min(WIDE?80:64,(SW*0.62)/BED), tx=SW*0.48, ry=FY+26;
       // road, scrolling: the camera rides with the truck
@@ -17310,7 +17423,7 @@ function simStaticFriction(canvas){
       else if(Ae>0.02)model(`Static friction is the only force accelerating the crate — and it points forward, in the direction of motion: ${kit.m('fₛ = ma = '+m.toFixed(1)+' × '+_mbS(Ae,1)+' = '+(m*Ae).toFixed(1)+' N ≤ μₛmg = '+fsT.toFixed(1)+' N')}`);
       else if(Ae<-0.02)model(`The truck brakes: static friction points backward, along the acceleration — while the truck still moves forward: ${kit.m('fₛ = m|a| = '+(m*-Ae).toFixed(1)+' N ≤ μₛmg = '+fsT.toFixed(1)+' N')}`);
       else model(`Constant speed: the crate needs no force to move along, so ${kit.m('f = 0')}. The crate slips only if ${kit.m('|a| > μₛg = '+mg.toFixed(2)+' m/s²')}`);
-      kit.check({scene:'truck',stick:stick,wall:wall,vt:vt,A:Ae,mug:mg,slipFwd:slipFwdT});
+      kit.check({scene:'truck',stick:stick,wall:wall,vt:vt,A:Ae,mug:mg,edge:edgeHit,slipFwd:slipFwdT});
     }
     requestAnimationFrame(draw);
   }
@@ -17450,11 +17563,15 @@ function simKineticFriction(canvas){
       simText(ctx,'d = '+dTheory.toFixed(1)+' m',stopX,FLOOR_Y-78,'#22d3ee',10,undefined,true);
     }
 
-    // Heat sparks while moving
+    // Heat sparks while moving: a new handful fifteen times a second of the
+    // slide's own clock. Thrown afresh every frame they flickered twice as
+    // fast on a 120 Hz screen, and did not slow down with the slide.
     if(running&&vel>0.1){
+      var sk=Math.floor(tClock*15)*4, rnd=function(k){var z=Math.sin(k*12.9898)*43758.5453;return z-Math.floor(z);};
       for(var pi=0;pi<4;pi++){
-        ctx.save(); ctx.fillStyle='rgba(251,191,36,'+( 0.3+Math.random()*0.5)+')';
-        ctx.beginPath(); ctx.arc(pos+(-25+Math.random()*50),FLOOR_Y-1+Math.random()*4,1+Math.random()*2,0,Math.PI*2); ctx.fill(); ctx.restore();
+        var r1=rnd(sk+pi+0.11), r2=rnd(sk+pi+0.37), r3=rnd(sk+pi+0.73);
+        ctx.save(); ctx.fillStyle='rgba(251,191,36,'+(0.3+r1*0.5)+')';
+        ctx.beginPath(); ctx.arc(pos+(-25+r2*50),FLOOR_Y-1+r3*4,1+r1*2,0,Math.PI*2); ctx.fill(); ctx.restore();
       }
     }
 
@@ -17596,13 +17713,13 @@ function simFrictionCombined(canvas){
   var resetBtn=document.getElementById('btn-fc-reset');
   if(resetBtn)resetBtn.addEventListener('click',reset);
 
-  var mMax=false, mZero=false, mDown=false;
+  var mMax=false, mZero=false, mDown=false, wasStatic=false;
   var kit=simKit(canvas,{missions:[
-    {text:`Find the largest push F at which the block still stays at rest`,
+    {text:`Find the largest push F at which the block still stays at rest (within ${_skM('3 N')})`,
      hint:`Increase F step by step. When is static friction no longer enough?`,
      why:`The block stays at rest as long as ${_skM('F − mg·sinθ ≤ μₛN')}. At that limit, and only there, static friction equals ${_skM('μₛN')}; below it, friction is smaller — just as much as is needed.`,
      done:function(q){return q.mMax;}},
-    {text:`Find a push at which the friction force is zero — and the block is still at rest`,
+    {text:`Find a push at which the friction force is zero — and the block is still at rest (within ${_skM('1 N')})`,
      hint:`What must F be for the push alone to balance the component of the weight along the incline?`,
      why:`When ${_skM('F = mg·sinθ')} the forces along the incline balance without friction, so ${_skM('fₛ = 0')}. Below that, friction points up the slope, and above it — down the slope: static friction adjusts itself.`,
      done:function(q){return q.mZero;}},
@@ -17652,7 +17769,13 @@ function simFrictionCombined(canvas){
     var sx=BASE_X+sPos*PPM*dux, sy=BASE_Y+sPos*PPM*duy;
     var bCX=sx+nux*bS/2, bCY=sy+nuy*bS/2;
 
-    if(state==='static'&&!edge){if(F0>0&&F0+2>fsMax)mMax=true;if(F>0.5&&Math.abs(f)<=1)mZero=true;}
+    // The largest push that holds is found from either side: one that still
+    // holds within 3 N under W∥ + μₛN, or the one that has just broken the block
+    // loose, within 3 N over it -- three positions of the slider's 41 (at rest,
+    // 2 N under, was one)
+    if(state==='static'&&!edge){if(F0>0&&F0+3>fsMax)mMax=true;if(F>0.5&&Math.abs(f)<=1)mZero=true;}
+    else if(wasStatic&&!edge&&state==='up'&&F0-fsMax<=3)mMax=true;
+    wasStatic=state==='static'&&!edge;
     if(state==='down'&&sVel<-0.05&&F>=1.5)mDown=true;
     canvas._probe=function(){return {state:state,f:f,a:a,F:F,F0:F0,fsMax:fsMax,fk:fk,sVel:sVel,mMax:mMax,mZero:mZero,mDown:mDown};};
     var stateCol=state==='static'?'#34d399':state==='up'?'#60a5fa':'#f87171';
@@ -17820,10 +17943,10 @@ function simNewton3(canvas){
      hint:`The force and the time of the push are the same for both. Which ratio of masses gives a speed ratio of 3?`,
      why:`The same force acted on both for the same time, so they received equal and opposite impulses: ${M('m_Av_A=-m_Bv_B')}. The speeds are in the inverse ratio of the masses: ${M('|v_B|/|v_A|=m_A/m_B')}.`,
      done:function(s){if(!s.p||!s.p.done)return false;var r=Math.abs(s.p.vB/(s.p.vA||1e-9));return Math.abs(r-3)<0.12||Math.abs(1/r-3)<0.12;}},
-    {text:`During the push, give skater A an acceleration of exactly ${_skM('4 m/s²')}. And what is B’s acceleration at the same time?`,
+    {text:`During the push, give skater A an acceleration of ${_skM('4 m/s²')}. And what is B’s acceleration at the same time?`,
      hint:`The force F acts on A, so ${M('a_A=F/m_A')}. Choose F and A’s mass to match.`,
      why:`The same force F acts on both, so ${M('a_A=F/m_A')} and ${M('a_B=F/m_B')}: the accelerations are in the inverse ratio of the masses — and the forces are equal.`,
-     done:function(s){return s.p&&Math.abs(s.p.aA-4)<0.05;}}
+     done:function(s){return s.p&&simNear(s.p.aA,4,0.2);}}
   ]});
   var model=_mkModel(kit);
   kit.predict({q:`A ${_skM('90 kg')} skater pushes a ${_skM('30 kg')} skater. During the push, which force is larger?`,
@@ -18003,7 +18126,7 @@ function simPendulum(canvas){
     {text:`Build a “seconds pendulum”: a period of ${_skM('2.00 s')} on Earth, at a small amplitude`,
      hint:`${_skM('L = gT²/4π²')}: with ${_skM('g = 9.8 m/s²')} and ${_skM('T = 2 s')} it comes out at almost a meter.`,
      why:`${_skM('T₀ = 2π√(L/g)')}: a length of about a meter makes each swing — half an oscillation — last one second; that is why such a pendulum was used in clocks, and it can be used to measure g.`,
-     done:function(s){return s.rel&&s.amp<0.18&&Math.abs(s.g-9.8)<1e-6&&Math.abs(s.T-2)<0.01;}}]});
+     done:function(s){return s.rel&&s.amp<0.18&&simNear(s.g,9.8,0.3)&&simNear(s.T,2,0.03);}}]});
   var model=_mbModel(kit);
   kit.predict({q:`A pendulum swings with a small amplitude. Its bob is replaced by one 2 times as heavy. The period:`,
     opts:[`Increases by a factor of 2`,`Does not change`,`Decreases by a factor of 2`],correct:1,
@@ -18206,7 +18329,11 @@ function simProjectile(canvas){
 
   function fire(){
     if(fly)return;
-    var v0=V0(), thd=TH(), h=HH(), f=flightOf(v0,thd,h);
+    var v0=V0(), thd=TH(), h=HH();
+    // beside the dropped twin, a shot within 3° of level is fired level -- the
+    // slider follows: the angle has 111 positions, and one of them is 0°
+    if(twinOn()&&h>0&&thd!==0&&Math.abs(thd)<=3){thd=0;simSyncSlider('proj-angle',0,0);}
+    var f=flightOf(v0,thd,h);
     shot={v0:v0,th:thd,h:h,vx:f.vx,vy0:f.vy,tf:f.tf,R:f.R,Hm:f.Hm,t:0};
     fly=true;trail=[];ghosts=[];landT=-1;aimed=true;
     twin=twinOn()&&h>0?{t:0,land:Math.sqrt(2*h/g),done:false}:null;
@@ -18584,22 +18711,23 @@ function simElcDeflect(canvas){
     {text:`Hit the target on the screen with the electron`,
      hint:`The point on the screen is the deflection at the exit plus ${_skM('tan α')} times the distance to the screen. Change the voltage or ${_skM('v₀')} — and notice which way each one moves it.`,
      why:`Two parts: a parabola between the plates, ${_skM('y = qVL²/(2mdv₀²)')}, and a straight line beyond them at an angle given by ${_skM('tan α = qVL/(mdv₀²)')}. Extended backward, the straight line crosses the axis exactly at ${_skM('L/2')}.`,
-     done:function(s){return s.el&&!s.hit&&Math.abs(s.Ys-YT)<0.0015;}},
+     done:function(s){return s.el&&!s.hit&&Math.abs(s.Ys-YT)<=0.003;}},
     {text:`Make the electron hit a plate — then rescue it by changing only its speed`,
      hint:`Raise the voltage until the electron hits the plate. Now change only ${_skM('v₀')}: slower or faster?`,
      why:`A faster electron spends less time between the plates: ${_skM('y = ½a(L/v₀)² ∝ 1/v₀²')}. The force has not changed — only how long it acts.`,
      done:function(s){return s.rescued;}},
-    {text:`Set an exit angle of exactly ${_skM('10°')}, and check it against ${_skM('tan α = qVL/(mdv₀²)')}`,
+    {text:`Set an exit angle of ${_skM('10°')}, and check it against ${_skM('tan α = qVL/(mdv₀²)')}`,
      hint:`The angle grows with ${_skM('V')} and with ${_skM('L')}, and shrinks as ${_skM('1/v₀²')}. Drag the end of the plates to change ${_skM('L')}.`,
      why:`${_skM('tan α = v_y/v₀')}: the vertical velocity gained, ${_skM('v_y = at = (qV/md)(L/v₀)')}, divided by the horizontal velocity — exactly as in a horizontal launch.`,
-     done:function(s){return s.el&&!s.hit&&Math.abs(s.ang-10)<0.25;}}
+     done:function(s){return s.el&&!s.hit&&Math.abs(s.ang-10)<=0.75;}}
   ]});
   kit.predict({q:`You double the entry speed ${_skM('v₀')} (same voltage and plates). The deflection at the exit from the plates:`,
     opts:[`Increases by a factor of 2`,`Decreases by a factor of 2`,`Decreases by a factor of 4`],correct:2,
     why:`The time between the plates, ${_skM('t = L/v₀')}, is halved, and the deflection ${_skM('y = ½at²')} depends on the square of the time — so it decreases by a factor of 4. Try it: move ${_skM('v₀')} from 2 to 4.`});elcKitFix(kit);
-  function draw(){
+  var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
+  function draw(ts){
     if(_simGen[id]!==_g||_simStop[id])return;
-    t0+=0.016;
+    t0+=0.5*simTick(_fk,ts);
     var V=gV(), v0=gv0(), L=gL();
     var m=isElectron?m_e:m_p, sgn=isElectron?1:-1;   // electron pulled to + plate (up)
     var E=V/d_m, a=e_c*E/m;
@@ -18796,15 +18924,16 @@ function simElcMillikan(canvas){
     opts:[`Accelerates upward until it hits the plate`,`Rises at a constant speed`,`Stays where it is`],correct:1,
     why:`Within tens of microseconds the drag grows until it balances the difference ${_skM('qE − mg')}, and the drop rises at a constant terminal speed — which is why Millikan could measure it. Try it: double the voltage.`});elcKitFix(kit);
   canvas.__mk=function(){return {n:nEl,revealed:revealed,Vbal:Vbal,mMeas:mMeas,log:log.slice(),comb:comb,NLy:NLy,qX0:NLx0,qX1:NLx1,QMAX:QMAX};};
-  function draw(){
+  var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
+  function draw(ts){
     if(_simGen[id]!==_g||_simStop[id])return;
-    t+=1/60;
+    var fdt=simTick(_fk,ts);t+=fdt;
     var V=gV(), E=V/d_m, q=nEl*e_c;
     var Fe=q*E, Fg=mD*g, Fnet=Fe-Fg;
     // A micron-sized drop reaches its terminal speed within microseconds, so its
     // velocity simply follows the net force: v = (qE - mg)/(6*pi*eta*r).
     var vy=Fnet/bD;                      // m/s, positive = upward
-    y+=vy*TL*0.016/d_m;                  // fraction of the gap per frame
+    y+=vy*TL*fdt/d_m;                  // fraction of the gap per frame
     var YLO=0.30, YHI=0.70, edge=0;
     if(y>=YHI){y=YHI;edge=vy>0?1:0;} if(y<=YLO){y=YLO;edge=vy<0?-1:0;}
     var off=V<0.5;
@@ -18998,7 +19127,7 @@ function simStaticsTorque(canvas){
     var r=gr(),F=gF(),thd=gth(),th=thd*Math.PI/180;
     var d=r*Math.sin(th), tau=F*d;
     if(F>0&&r>0&&Math.abs(tau)<0.005)zeroT=true;
-    if(Math.abs(tau-9)<=0.1){if(F===30)t30=true;if(F===20)t20=true;}
+    if(Math.abs(tau-9)<=0.45){if(Math.abs(F-30)<=1)t30=true;if(Math.abs(F-20)<=1)t20=true;}
     ctx.clearRect(0,0,W,H);
     ctx.fillStyle='#0f1c2e';ctx.fillRect(0,0,W,H);
     var a=appPt(), tip=tipPt();
@@ -19096,7 +19225,7 @@ function simStaticsBeam(canvas){
 
   var mEq=false, mLift=false;
   var kit=simKit(canvas,{missions:[
-    {text:`Move the load until the two supports carry exactly the same force`,
+    {text:`Move the load until the two supports carry the same force`,
      hint:`Drag the blue crate. When is ${_skM('N(A) = N(B)')}?`,
      why:`With the supports at the two ends, the weight is shared equally only when the load is in the middle — then the torques about the two supports are symmetric. Anywhere else, the support nearer the load carries more.`,
      done:function(q){return q.mEq;}},
@@ -19114,7 +19243,7 @@ function simStaticsBeam(canvas){
     var P=gP(),xp=gxp(),Wb=gW(),xb=gxb();
     // moments about A (x=0): N_B * xb = Wb * L/2 + P * xp
     var NB=xb>0?(Wb*(L/2)+P*xp)/xb:0, NA=Wb+P-NB;
-    if(P>0&&Math.abs(NA-NB)<1)mEq=true;
+    if(P>0&&Math.abs(NA-NB)<=16)mEq=true;
     if(NA<-0.5)mLift=true;
     ctx.clearRect(0,0,W,H);
     ctx.fillStyle='#0f1c2e';ctx.fillRect(0,0,W,H);
@@ -19343,10 +19472,10 @@ function simCircular(canvas){
      hint:`Set some speed, for example ${km('2 m/s')}, then move only the v slider to ${km('4 m/s')}.`,
      why:`${km('F = mv²/R')}: the speed is squared, so twice the speed needs 4 times the force. That is why taking a curve twice as fast needs 4 times the friction from the tires.`,
      done:function(s){return s.twoV;}},
-    {text:`Set up the circle so that one revolution takes exactly 2 seconds`,
+    {text:`Set up the circle so that one revolution takes 2 seconds`,
      hint:`In one revolution the puck travels the circumference: ${km('T = 2πR/v')}. For example, with ${km('R = 1.6 m')} you need ${km('v ≈ 5.0 m/s')}.`,
      why:`${km('T = 2πR/v')}: for the same period, a circle of twice the radius needs twice the speed — and then the acceleration ${km('v²/R')} doubles too.`,
-     done:function(s){return !s.cut&&Math.abs(s.T-2)<0.03;}}]});
+     done:function(s){return !s.cut&&simNear(s.T,2,0.1);}}]});
   var model=_mbModel(kit);
   var PRED={q:`The puck is going around, and the string is cut right now. Which path will it take?`,
     opts:[`Straight outward, away from the center`,`A straight line, along the velocity it had`,`It keeps curving and spirals outward`],
@@ -20036,7 +20165,7 @@ function simEnergyPotential(canvas){
           if(hRel!==null&&hRel>0.02){
             lastImp={hd:hRel,ref:ref,m:m,g:g,v:contactVelOut/PX};drops.push(lastImp);if(drops.length>30)drops.shift();
             drops.forEach(function(o){if(o!==lastImp&&Math.abs(o.hd-lastImp.hd)<0.05&&o.g===lastImp.g&&Math.abs(o.ref-lastImp.ref)>=1-1e-9&&Math.abs(o.v/lastImp.v-1)<0.01)refSame=true;});
-            if(Math.abs(lastImp.v-7)<=0.1)v7=true;
+            if(Math.abs(lastImp.v-7)<=0.25)v7=true;
             hRel=null;
           }
         }
@@ -20167,15 +20296,15 @@ function simSHMDef(canvas){
     {text:`Pause the motion at the moment the speed is greatest`,
      hint:`Watch the v graph, or the mass’s velocity arrow. Where is it longest?`,
      why:`At ${_skM('x = 0')} the shadow moves with the full speed of the point on the circle, ${_skM('Aω')}: there the point moves parallel to the axis. At the ends it moves perpendicular to the axis, and the shadow stops for an instant.`,
-     done:function(s){return s.paused&&Math.abs(s.x)<0.06*s.A;}},
+     done:function(s){return s.paused&&Math.abs(s.x)<0.4*s.A;}},
     {text:`Pause the motion at the moment the acceleration is greatest — and notice which way it points`,
      hint:`The acceleration is proportional to the displacement: ${_skM('a = −ω²x')}. Where is the displacement greatest?`,
      why:`${_skM('a = −ω²x')}: it is greatest at the ends, ${_skM('Aω²')}, and points toward the center — exactly there, where the speed is zero. There the centripetal acceleration of the point on the circle lies entirely along the axis.`,
-     done:function(s){return s.paused&&Math.abs(s.x)>0.97*s.A;}},
+     done:function(s){return s.paused&&Math.abs(s.x)>0.9*s.A;}},
     {text:`Set A and T so that the maximum speed is ${_skM('0.50 m/s')}`,
      hint:`${_skM('vₘₐₓ = Aω = 2πA/T')}. For example, with ${_skM('A = 8 cm')} you need ${_skM('T ≈ 1.0 s')}.`,
      why:`The point on the circle covers the circumference ${_skM('2πA')} in one period, so its speed is ${_skM('2πA/T = Aω')} — and that is the shadow’s speed as it passes the center.`,
-     done:function(s){return Math.abs(s.vmax-0.5)<0.01;}}]});
+     done:function(s){return simNear(s.vmax,0.5,0.04);}}]});
   var model=_mbModel(kit);
   kit.predict({q:`The mass oscillates between ${_skM('x = −A')} and ${_skM('x = +A')}. Where is its speed greatest?`,
     opts:[`At the ends, ${_skM('x = ±A')}`,`At the center, ${_skM('x = 0')}`,`The same speed everywhere`],correct:1,
@@ -20341,8 +20470,20 @@ function simVecOps(canvas){
     if(!dragging)return; e.preventDefault();
     var p=getXY(e);
     var dx=p.x-dragStart.x, dy=p.y-dragStart.y;
-    if(dragging==='A'){vA.x=vecStart.x+dx;vA.y=vecStart.y+dy;_voClamp(vA);}
-    else{vB.x=vecStart.x+dx;vB.y=vecStart.y+dy;_voClamp(vB);}
+    var v=dragging==='A'?vA:vB, o=dragging==='A'?vB:vA;
+    v.x=vecStart.x+dx;v.y=vecStart.y+dy;_voClamp(v);
+    // A = B is one point of the canvas, and A ⊥ B one line: a finger lands
+    // near them, not on them. A tip brought within 9 px of the other tip is
+    // put on it (A − B is then 0, not "nearly 0"), and in the A·B mode a tip
+    // within 9 px of the perpendicular to the other vector is put on that
+    // line (θ = 90.0°, A·B = 0.00). "Perpendicular within 1°" was 1.4 px for
+    // a vector two units long.
+    if(op!=='scalar'){
+      var mo=Math.hypot(o.x,o.y);
+      if(Math.hypot(v.x-o.x,v.y-o.y)<=9){v.x=o.x;v.y=o.y;}
+      else if(op==='dot'&&mo>0){var al=(v.x*o.x+v.y*o.y)/mo;
+        if(Math.abs(al)<=9){v.x-=al*o.x/mo;v.y-=al*o.y/mo;_voClamp(v);}}
+    }
   }
   function onUp(){dragging=null;}
   canvas.addEventListener('mousedown',onDown); canvas.addEventListener('touchstart',onDown,{passive:false});
@@ -20564,14 +20705,31 @@ function simVecComponents(canvas){
     vx=p.x-CX; vy=p.y-CY;
     var mag=Math.sqrt(vx*vx+vy*vy);
     if(mag>RMAX){vx=vx/mag*RMAX; vy=vy/mag*RMAX;}
-    // keep the sliders in step so the two input routes never disagree
+    _vcSync();
+    if(mag<20){vx=vx/mag*20; vy=vy/mag*20;}
+  }
+  // keep the sliders in step so the two input routes never disagree
+  function _vcSync(){
     var _m=Math.hypot(vx,vy)/PPU_C, _a=(Math.atan2(-vy,vx)*180/Math.PI+360)%360;
     simSyncSlider('vc-mag',_m,1); simSyncSlider('vc-ang',_a,0);
     var me=document.getElementById('inp-vc-mag'), ae=document.getElementById('inp-vc-ang');
     if(me&&ae)_vcLast=me.value+'|'+ae.value;
-    if(mag<20){vx=vx/mag*20; vy=vy/mag*20;}
   }
-  function onUp(){dragging=false;}
+  // A finger lets go near a point, not on it. A tip let go within 10 px of a
+  // point whose components are whole numbers settles on it, and one within
+  // 9 px of the line Ax = Ay settles on that line: "A = (−3, 2)" and
+  // "Ax = Ay" are then exactly what the canvas shows. (They asked for the tip
+  // within 2 px, and within 1 px of the line -- on a phone, less than that of
+  // the screen.) While it is dragged the tip is free; the sliders set any
+  // vector in between.
+  function onUp(){
+    if(!dragging)return; dragging=false;
+    var gx=Math.round(vx/PPU_C)*PPU_C, gy=Math.round(vy/PPU_C)*PPU_C, gm=Math.hypot(gx,gy), d=(vx+vy)/2;
+    if(gm>=20&&gm<=RMAX+1e-6&&Math.hypot(vx-gx,vy-gy)<=10){vx=gx;vy=gy;}
+    else if(Math.abs(d)*Math.SQRT2<=9&&Math.hypot(vx-d,vy-d)>=20){vx-=d;vy-=d;}
+    else return;
+    _vcSync();
+  }
   canvas.addEventListener('mousedown',onDown); canvas.addEventListener('touchstart',onDown,{passive:false});
   canvas.addEventListener('mousemove',onMove); canvas.addEventListener('touchmove',onMove,{passive:false});
   canvas.addEventListener('mouseup',onUp); canvas.addEventListener('touchend',onUp);
@@ -20707,7 +20865,7 @@ function simVecComponents(canvas){
   }
   var kit=simKit(canvas,{missions:[
     {text:`Build the vector ${_skM('A = (−3, 2)')}.`,
-     hint:`A negative x-component and a positive y-component: which quadrant is that? Drag the tip there, and read the components.`,
+     hint:`A negative x-component and a positive y-component: which quadrant is that? Drag the tip there, and read the components. A tip released near a point with whole-number components snaps to it.`,
      why:`The components are the projections of the vector on the axes, with their signs: ${_skM('Ax = −3')} and ${_skM('Ay = +2')}. So the vector lies in the second quadrant, where ${_skM('cosθ < 0')} and ${_skM('sinθ > 0')}: ${_skM('|A| = √(3² + 2²) ≈ 3.61')} and ${_skM('θ ≈ 146°')}.`,
      done:function(s){return Math.abs(s.Ax+3)<0.06&&Math.abs(s.Ay-2)<0.06;}},
     {text:`Measure the angle from the y-axis (press “📐 Angle measured from the x-axis”). Which component gets the ${_skM('cos')} now?`,
@@ -20715,7 +20873,7 @@ function simVecComponents(canvas){
      why:`When the angle is measured from the y-axis, the side adjacent to it is the y-component: ${_skM('Ay = A·cosφ')} and ${_skM('Ax = A·sinφ')}. A quick check: at ${_skM('φ = 0')} the whole vector must lie along the y-axis.`,
      done:function(s){return s.refY;}},
     {text:`Make the two components equal, ${_skM('Ax = Ay')}, with ${_skM('|A| ≥ 2')}.`,
-     hint:`At what angle is ${_skM('cosθ = sinθ')}?`,
+     hint:`At which angle is ${_skM('cosθ = sinθ')}? A tip released very close to that angle snaps to it.`,
      why:`At ${_skM('θ = 45°')} (or ${_skM('225°')}) ${_skM('cosθ = sinθ')}, so ${_skM('Ax = Ay = A/√2')} (and at ${_skM('225°')} both are ${_skM('−A/√2')}).`,
      done:function(s){return s.A>=2&&Math.abs(s.Ax-s.Ay)<0.03;}}
   ]});
@@ -21027,14 +21185,17 @@ function simOptEmWave(canvas){
     simSyncSlider('emw-wl',getWl()+(e.key==='ArrowRight'?5:-5),0);});
   var seenRed=false;
   var kit=simKit(canvas,{missions:[
-    {text:`Tune to green light, λ = 550 nm, and read its frequency`,
+    {text:`Tune to green light, λ = 550 nm (within ${_skM('10 nm')}), and read its frequency`,
      hint:`Drag the wave sideways, or move the slider.`,
      why:`${_skM('f = c/λ = 3.00×10⁸ / 550×10⁻⁹ = 5.45×10¹⁴ Hz')}: the electric field reverses direction more than half a million billion times a second.`,
-     done:function(s){return Math.abs(s.lam-550)<3;}},
-    {text:`Find the wavelength of light whose frequency is ${_skM('7.5×10¹⁴ Hz')}`,
+     // 540…560 nm, five of the slider's 65 positions (one, 550 itself, was a
+     // pixel and a half of a finger dragging the wave)
+     done:function(s){return simNear(s.lam,550,10);}},
+    {text:`Find the wavelength of light whose frequency is ${_skM('7.5×10¹⁴ Hz')} (within ${_skM('0.2×10¹⁴ Hz')})`,
      hint:`Solve ${_skM('c = λf')} for the wavelength: ${_skM('λ = c/f')}.`,
      why:`${_skM('λ = 3.00×10⁸ / 7.5×10¹⁴ = 4.0×10⁻⁷ m = 400 nm')}: violet, at the edge of the visible range. Higher frequency — shorter wavelength.`,
-     done:function(s){return Math.abs(s.lam-400)<3;}},
+     // f within 0.2×10¹⁴ Hz of the target: 390…410 nm, five positions
+     done:function(s){return simNear(3e8/(s.lam*1e-9)/1e14,7.5,0.2);}},
     {text:`Follow the crest marker and go from red (${_skM('700 nm')}) to violet (${_skM('400 nm')}): is violet light faster?`,
      hint:`Start at ${_skM('700 nm')}, then go to ${_skM('400 nm')}. Compare the marker’s speed — not the rate of the oscillations.`,
      why:`The marker moves at the same speed in every color: in a vacuum every electromagnetic wave travels at ${_skM('c')}. Only the frequency changes, ${_skM('f = c/λ')} — violet oscillates faster, but does not travel faster.`,
@@ -21049,9 +21210,14 @@ function simOptEmWave(canvas){
     var cy=H/2+16,amp=62,bamp=52;
     // λ to scale: one px-per-nm factor for every colour (700 nm is drawn
     // 1.84 times 380 nm, as it is), at least 2.2 waves of red on the canvas
-    var lambdaScale=lam*Math.min(0.3,(W-64)/(2.2*700));
+    var pxNm=Math.min(0.3,(W-64)/(2.2*700)),lambdaScale=lam*pxNm;
     var kx=2*Math.PI/lambdaScale;
-    var omega=kx*55;
+    // c on the screen, the same for every colour: 55 px/s where λ is drawn
+    // 0.3 px/nm, and in step with the scale on a narrow canvas -- a crest takes
+    // λ/183 nm seconds to pass (2.7 s in green, 2.1 s at 380 nm) on every
+    // screen. At 55 px/s a phone, which draws λ two thirds as long, showed
+    // violet's crests 1.3 s apart
+    var omega=kx*55*pxNm/0.3;
     var N=200,X0=30,X1=W-34;
     function fld(x){return Math.sin(kx*(x-X0)-omega*t);}
     // ── B-field (horizontal, in the z-plane — drawn skewed, behind E) ────────
@@ -21152,7 +21318,7 @@ function simOptEmWave(canvas){
     optInfoBox(ctx,8,8,176,['λ = '+(lam|0)+' nm','f = '+freq+'×10¹⁴ Hz','c = λ·f',`E ⊥ B ⊥ c — in phase`,`E × B: direction of travel`]);
     var Tfs=lam*1e-9/3e8*1e15;
     kit.model(`${_skM('c = λf ⇒ f = c/λ = 3.00×10⁸ / '+(lam|0)+'×10⁻⁹ = '+freq+'×10¹⁴ Hz')}. The period: ${_skM('T = 1/f = '+Tfs.toFixed(2)+' fs')}.`);
-    if(lam>=695)seenRed=true;
+    if(lam>=680)seenRed=true;      // deep red: the slider's last five positions
     kit.check({lam:lam,red:seenRed});
     requestAnimationFrame(draw);
   }requestAnimationFrame(draw);
@@ -21165,14 +21331,21 @@ function simOptEmWave(canvas){
 // one inside it, flash on every crest together: the frequency, and with it
 // the colour, does not change at the boundary (the section's misconception).
 // The phase is continuous across the boundary: φ = ωt − kx₀ − nk(x − x₀).
-// Tapping a material chip sets n. Picture scale: λ₀ is drawn 0.12 px/nm,
-// and the wave runs at a visible pace -- the numbers are the real ones.
+// Tapping a material chip sets n. Picture scale: λ₀ is drawn 0.12 px/nm or
+// more (PXN), and the wave runs at a pace that can be followed (CPX) -- the
+// numbers are the real ones.
 function simOptRefrIndex(canvas){
   const H=380;const{ctx,W,dpr}=setupCanvas(canvas,H);
   const id=canvas.id;var t0=null,tNow=0,reduce=_reducedMotion(),predicted=false,touched=false,chips=[];
   var media=[{name:`Vacuum`,n:1.0,col:'#60a5fa'},{name:`Air`,n:1.0003,col:'#7dd3fc'},{name:`Water`,n:1.33,col:'#22d3ee'},{name:`Glass`,n:1.50,col:'#a78bfa'},{name:`Diamond`,n:2.42,col:'#f9a8d4'}];
   function gv(k,d){var e=document.getElementById('inp-'+k);return e?parseFloat(e.value):d;}
-  var x0=Math.round(W*0.40),xs=14,xe=W-14,yA=118,yB=246,CPX=110;   // CPX: c on screen, px/s
+  // The picture's scale and pace: λ₀ at PXN px/nm (0.12 on a phone, more on a
+  // wider canvas, so that as many waves cross it), and c at CPX px/s, set so
+  // that a crest takes λ₀/250 nm seconds to pass a point -- 2 s at 500 nm,
+  // 1.5 s in violet -- and a front crosses the canvas in about 11 s on every
+  // screen. (At 110 px/s and 0.12 px/nm the crests passed a counter 0.55 s
+  // apart, each flash 70 ms long, and a phone's race was over in 3 s.)
+  var x0=Math.round(W*0.40),xs=14,xe=W-14,yA=118,yB=246,PXN=0.12*Math.max(1,W/364),CPX=250*PXN;   // CPX: c on screen, px/s
   simDrag(canvas,dpr,{hit:function(p){return chips.some(function(c){return p.x>=c.x&&p.x<=c.x+c.w&&p.y>=c.y&&p.y<=c.y+c.h;});},down:function(p){
     for(var i=0;i<chips.length;i++){var c=chips[i];if(p.x>=c.x&&p.x<=c.x+c.w&&p.y>=c.y&&p.y<=c.y+c.h){simSyncSlider('ri-n',c.n,2);touched=true;t0=null;return;}}
     if(p.y>yA+40&&p.y<yB+50){touched=true;t0=null;}}});           // a tap on the lanes restarts the race
@@ -21192,14 +21365,18 @@ function simOptRefrIndex(canvas){
      hint:`Answer the question below the diagram, then watch the two counters: one before the block and one inside it.`,
      why:`Every crest that reaches the boundary carries on, so as many crests leave it each second as enter: ${_skM('f')} is kept, and with it the color. What changes is the speed, ${_skM('v = c/n')}, and the wavelength, ${_skM('λ = λ₀/n')}.`,
      done:function(s){return s.predicted;}},
-    {text:`Slow the light in the block to two-thirds of its speed in a vacuum`,
+    {text:`Slow the light in the block to two-thirds of its speed in a vacuum (within 3%)`,
      hint:`${_skM('v = c/n')}. Which n gives ${_skM('v = (2/3)c')}?`,
      why:`${_skM('n = c/v = 1.5')} — glass: ${_skM('v = 3.00×10⁸ / 1.5 = 2.00×10⁸ m/s')}.`,
-     done:function(s){return Math.abs(s.n-1.5)<0.006;}},
-    {text:`Light of wavelength ${_skM('600 nm')} in a vacuum: make its wavelength in the block ${_skM('400 nm')}`,
+     // v/c within 0.02 of 2/3: n from 1.46 to 1.54, nine of the slider's 151
+     // positions (1.50 alone was one), or a tap on the glass chip
+     done:function(s){return simNear(1/s.n,2/3,0.02);}},
+    {text:`Light of wavelength ${_skM('600 nm')} in a vacuum: make its wavelength in the block ${_skM('400 nm')} (both within 3%)`,
      hint:`The frequency is kept, so ${_skM('λ = λ₀/n')}. Set the wavelength in a vacuum too.`,
      why:`${_skM('λ = λ₀/n = 600/1.5 = 400 nm')} — as in the quiz. Red-orange light in a vacuum does not turn blue in glass: the eye responds to the frequency.`,
-     done:function(s){return Math.abs(s.l0-600)<3&&Math.abs(s.l0/s.n-400)<2;}},
+     // λ₀ = 585…615 nm (seven positions) and λ = 388…412 nm: with 600 nm,
+     // n from 1.46 to 1.54 (it was one position of each slider)
+     done:function(s){return simNear(s.l0,600,18)&&simNear(s.l0/s.n,400,12);}},
     {text:`Diamond: by how much is the light front delayed after one meter of diamond?`,
      hint:`Tap “Diamond” and watch the gap between the fronts.`,
      why:`${_skM('Δt = (n − 1)L/c = 1.42 · 1 / 3×10⁸ ≈ 4.7 ns')}: a tiny delay — and yet this slowing is the whole reason for refraction.`,
@@ -21211,9 +21388,10 @@ function simOptRefrIndex(canvas){
     function(){predicted=true;});
   function draw(ts){
     if(_simStop[id])return;
-    if(t0===null)t0=ts||0;var T=reduce?6:((ts||0)-t0)/1000;tNow=T;
+    // (reduced motion: one still picture, the vacuum front four fifths of the way)
+    if(t0===null)t0=ts||0;var T=reduce?0.8*(xe-xs)/CPX:((ts||0)-t0)/1000;tNow=T;
     var n=gv('ri-n',1.33),l0=gv('ri-wl',500),hex=wavelengthToHex(l0),rgb=wavelengthToRGB(l0).match(/\d+/g);
-    var lpx=l0*0.12,k=2*Math.PI/lpx,om=k*CPX;
+    var lpx=l0*PXN,k=2*Math.PI/lpx,om=k*CPX;
     ctx.fillStyle='#030a16';ctx.fillRect(0,0,W,H);
     // the material chips: tap one
     chips=[];var cw=Math.min(84,(W-28-4*6)/5),cx0=(W-(5*cw+4*6))/2,ci=0;
@@ -21291,18 +21469,19 @@ function simOptReflection(canvas){
     {text:`Hit the target with the reflected ray`,
      hint:`The target is ${_skM('52°')} from the normal, to its right. At what angle must the ray arrive from the left?`,
      why:`${_skM('θᵣ = θᵢ')}: the reflected ray leaves at the angle at which the incident ray arrived, on the other side of the normal — so ${_skM('θᵢ = 52°')}.`,
-     done:function(s){return Math.abs(s.th-TH_T)<1;}},
+     done:function(s){return Math.abs(s.th-TH_T)<=2.2;}},
     {text:`Aim the ray so that it makes 30° with the mirror’s surface`,
      hint:`The angle the simulation measures is from the normal, not from the mirror. How are they related?`,
      why:`Every angle in the law of reflection is measured from the normal: 30° from the mirror’s surface is ${_skM('θᵢ = 90° − 30° = 60°')} — and the ray is reflected at that angle too.`,
-     done:function(s){return Math.abs(s.th-60)<0.5;}},
+     done:function(s){return Math.abs(s.th-60)<=2;}},
     {text:`Send the light straight back to where it came from`,
      hint:`When does the reflected ray coincide with the incident one?`,
      why:`If ${_skM('θᵢ = 0')}, then ${_skM('θᵣ = 0')} too: a ray striking along the normal returns along itself. A bicycle reflector (a corner cube) does this at any angle, with three mutually perpendicular mirrors.`,
      done:function(s){return s.th<0.5;}}]});
-  function draw(){
+  var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
+  function draw(ts){
     if(_simStop[id])return;
-    animT+=0.025;
+    animT+=0.9*simTick(_fk,ts);
     var angle=getAngle(),th=angle*Math.PI/180;
     var wl=getWl(),wlHex=wavelengthToHex(wl);
     var _rgb=wavelengthToRGB(wl).match(/\d+/g);
@@ -21438,7 +21617,7 @@ function simOptPlaneMirror(canvas){
     {text:`Let the person see their whole body in the shortest possible mirror`,
      hint:`Drag the mirror’s edges. The ray from the feet to the eye meets the mirror halfway up — and so does the ray from the top of the head.`,
      why:`The top edge must be at ${_skM('(1.80 + 1.68)/2 = 1.74 m')} and the bottom at ${_skM('1.68/2 = 0.84 m')}: a mirror ${_skM('0.90 m')} tall — half the person’s height — at any distance.`,
-     done:function(s){return s.frac>0.995&&s.mh<=0.92;}},
+     done:function(s){return s.frac>0.99&&s.mh<=0.95;}},
     {text:`“To see more of yourself, step back from the mirror”? Check it: move the person away and back over at least ${_skM('1.5 m')}`,
      hint:`Leave the mirror as it is; drag the person away from it and back, and watch how much of the body is seen.`,
      why:`The part seen depends only on heights: the reflection points are halfway up between each point of the body and the eye. As you step back, the image steps back just as far, and the angle the mirror spans shrinks exactly as much as the angular size of the image.`,
@@ -21453,9 +21632,10 @@ function simOptPlaneMirror(canvas){
     seg(0,0.85,-10,0,3.5);seg(0,0.85,10,0,3.5);seg(0.85,1.58,0,0,4);seg(1.45,1.0,0,-14,3);seg(1.45,1.0,0,14,3);
     ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,Y(1.69),0.11*kv,0,Math.PI*2);ctx.stroke();ctx.restore();
   }
-  function draw(){
+  var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
+  function draw(ts){
     if(_simStop[id])return;
-    animT+=reduce?0:0.016;
+    animT+=(reduce?0:0.96)*simTick(_fk,ts);
     var d=gv('pm-dist',2),top=gv('pm-top',1.4),bot=gv('pm-bot',0.6),x=px(),xi=MX+d*kx;
     var lo=Math.max(0,2*bot-HE),hi=Math.min(HP,2*top-HE),frac=Math.max(0,hi-lo)/HP;
     var key=top.toFixed(2)+'|'+bot.toFixed(2);if(key!==mirKey){mirKey=key;dMin=d;dMax=d;}dMin=Math.min(dMin,d);dMax=Math.max(dMax,d);
@@ -21594,10 +21774,10 @@ function _optBench(canvas,P){
   // ── missions ──
   var M;
   if(lensC)M=[
-    {text:`Make an inverted image exactly the size of the object, ${_skM('m = −1')}`,
+    {text:`Make an inverted image the size of the object, ${_skM('m = −1')}`,
      hint:`Where must the object stand? Try twice the focal length.`,
      why:`At ${_skM('dₒ = 2f')}, ${_skM('1/dᵢ = 1/f − 1/2f = 1/2f')}, so ${_skM('dᵢ = 2f')} and ${_skM('m = −1')}: the image is exactly as far from the lens as the object, on the other side.`,
-     done:function(s){return s.real&&Math.abs(s.m+1)<0.035;}},
+     done:function(s){return s.real&&Math.abs(s.m+1)<=0.1;}},
     {text:`Turn the lens into a magnifying glass: an upright image magnified at least 2 times`,
      hint:`Bring the object closer to the lens, inside the focal length.`,
      why:`When ${_skM('dₒ < f')}, ${_skM('1/dᵢ = 1/f − 1/dₒ < 0')}: the rays leave diverging, and their extensions meet on the object’s side — a virtual, upright, enlarged image.`,
@@ -21605,7 +21785,7 @@ function _optBench(canvas,P){
     {text:`Project a sharp image 2 times the size of the object onto a screen`,
      hint:`Set up a screen. The object must stand between f and 2f; then drag the screen until the image is sharp.`,
      why:`${_skM('|m| = dᵢ/dₒ = 2')} requires ${_skM('dᵢ = 2dₒ')}, and the equation gives ${_skM('dₒ = 1.5f, dᵢ = 3f')}. Only a real image, where the rays themselves meet, can be caught on a screen.`,
-     done:function(s){return s.focus&&Math.abs(Math.abs(s.m)-2)<0.08;}},
+     done:function(s){return s.focus&&Math.abs(Math.abs(s.m)-2)<=0.25;}},
     {text:`Cover half the lens — what happens to the image?`,
      hint:`Press “✋ Cover half the lens”, and predict before you look.`,
      why:`The image stays whole and in the same place, only dimmer: every point of the image is built from all the rays that pass through the lens, and the three rays of the diagram are just the easiest to draw.`,
@@ -21618,16 +21798,16 @@ function _optBench(canvas,P){
     {text:`Make an image half as tall as the object`,
      hint:`When is ${_skM('|f|/(|f| + dₒ) = ½')}?`,
      why:`When ${_skM('dₒ = |f|')}: ${_skM('dᵢ = −|f|/2')} and ${_skM('m = +0.5')} — the image is halfway to the virtual focal point.`,
-     done:function(s){return Math.abs(s.m-0.5)<0.015;}},
+     done:function(s){return Math.abs(s.m-0.5)<=0.03;}},
     {text:`Show that a diverging lens has a focal point: move the object away until the image reaches F`,
      hint:`Shorten f (drag F) and move the object more than 4 times |f| away.`,
      why:`As ${_skM('dₒ → ∞')}, ${_skM('1/dᵢ → 1/f')}: parallel rays leave as if from one point — the virtual focal point, |f| away on the side the light comes from.`,
      done:function(s){return s.dO>=4*Math.abs(s.f)&&Math.abs(s.di)>=0.8*Math.abs(s.f);}}];
   else if(conv)M=[
-    {text:`Find where the image is inverted and exactly the size of the object`,
+    {text:`Find where the image is inverted and the size of the object`,
      hint:`A ray through the center of curvature C returns along itself. What happens when the object stands on C?`,
      why:`At ${_skM('dₒ = 2f = R')}: ${_skM('dᵢ = 2f')} and ${_skM('m = −1')} — the image forms on C itself, under the object.`,
-     done:function(s){return s.real&&Math.abs(s.m+1)<0.035;}},
+     done:function(s){return s.real&&Math.abs(s.m+1)<=0.1;}},
     {text:`Build a makeup mirror: an upright image magnified at least 3 times`,
      hint:`The face must be closer to the mirror than the focal point.`,
      why:`Inside the focal point, ${_skM('1/dᵢ = 1/f − 1/dₒ < 0')}: the image is virtual, behind the mirror, upright, and enlarged, and ${_skM('m = f/(f − dₒ)')} grows as the object approaches F.`,
@@ -21639,7 +21819,7 @@ function _optBench(canvas,P){
     {text:`Send the image to infinity`,
      hint:`What is special about an object standing exactly at the focal point?`,
      why:`At ${_skM('dₒ = f')}: ${_skM('1/dᵢ = 0')} — the reflected rays leave parallel. That is how a flashlight is built: the bulb sits at the mirror’s focal point.`,
-     done:function(s){return !isFinite(s.di);}}];
+     done:function(s){return !isFinite(s.di)||Math.abs(s.di)>=10*Math.abs(s.f);}}];
   else M=[
     {text:`Try to make a real image with a convex mirror: bring the object right up to the mirror`,
      hint:`Drag the object as close as you can, and watch dᵢ.`,
@@ -21648,7 +21828,7 @@ function _optBench(canvas,P){
     {text:`Make an image half as tall as the object`,
      hint:`When is ${_skM('m = |f|/(|f| + dₒ) = ½')}?`,
      why:`When ${_skM('dₒ = |f|')}: ${_skM('dᵢ = −|f|/2')} and ${_skM('m = +0.5')}.`,
-     done:function(s){return Math.abs(s.m-0.5)<0.015;}},
+     done:function(s){return Math.abs(s.m-0.5)<=0.03;}},
     {text:`Move the object away: where does the image go?`,
      hint:`Shorten |f| and move the object more than 4 times |f| away.`,
      why:`The image approaches the virtual focal point, ${_skM('|f|')} behind the mirror: a wide field of view is squeezed into a small image — hence “objects are closer than they appear.”`,
@@ -21689,9 +21869,10 @@ function _optBench(canvas,P){
     } else if(conv)optLensShape(ctx,X0,cy,16,2*AP,'#3b82f6','rgba(59,130,246,.08)');
     else optDivLensShape(ctx,X0,cy,14,2*AP,'#8b5cf6','rgba(139,92,246,.07)');
   }
-  function draw(){
+  var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
+  function draw(ts){
     if(_simStop[id])return;
-    animT+=0.016;
+    animT+=0.96*simTick(_fk,ts);
     if(sl('do',209)>DOMAX+0.5)simSyncSlider(ids.do,DOMAX,0);   // a phone has room for 300 mm
     var f=fNow(),dO=dNow(),r=solve(dO,f),di=r.di,m=r.m,wl=sl('wl',550),wlHex=wavelengthToHex(wl);
     var real=isFinite(di)&&di>0,virt=isFinite(di)&&di<0,inf=!isFinite(di);
@@ -21871,7 +22052,7 @@ function _optInterface(canvas,P){
     simSyncSlider(ids.th,sl('th',30)+(e.key==='ArrowRight'?1:-1)*(tir?0.1:1),tir?1:0);});
   // θc found: the first tenth of a degree at which the refracted ray is gone,
   // or the last one before it (the ray then carries a few per cent at most)
-  function atC(s){return s.thc<90&&(s.tir?s.th-s.thc<0.15:s.thc-s.th<0.06);}
+  function atC(s){return s.thc<90&&(s.tir?s.th-s.thc<3.5:s.thc-s.th<0.3);}
   var M=tir?[
     {text:`Find the critical angle of a glass–air boundary: the angle at which the refracted ray vanishes`,
      hint:`Set n₁ = 1.50 and n₂ = 1.00, and increase the angle slowly, a tenth of a degree at a time (the arrow keys work too).`,
@@ -21901,7 +22082,7 @@ function _optInterface(canvas,P){
     {text:`From air into glass (${_skM('n₂ = 1.50')}): aim so that the reflected and refracted rays are perpendicular to each other`,
      hint:`The angle between the two rays is ${_skM('180° − θ₁ − θ₂')}.`,
      why:`This is Brewster’s angle, ${_skM('tan θB = n₂/n₁ = 1.5')} ⇒ ${_skM('θB ≈ 56.3°')}. Light reflected at this angle has only one polarization — which is why a photographer’s polarizing filter can block reflections from glass and water.`,
-     done:function(s){return Math.abs(s.n1-1)<0.011&&Math.abs(s.n2-1.5)<0.011&&!s.tir&&Math.abs(180-s.th-s.th2-90)<1.2;}}];
+     done:function(s){return Math.abs(s.n1-1)<0.011&&Math.abs(s.n2-1.5)<=0.045&&!s.tir&&Math.abs(180-s.th-s.th2-90)<=3.5;}}];
   var kit=simKit(canvas,{missions:M});
   function beam(x1,y1,x2,y2,col,share,head){        // a beam as bright and as wide as its share of the light
     if(share<0.004)return;
@@ -21913,9 +22094,10 @@ function _optInterface(canvas,P){
     for(var k=k0;;k++){var d=(k+phase)*sp;if(d>len)break;if(d<0)continue;
       var x=x0+ux*d,y=y0+uy*d;ctx.beginPath();ctx.moveTo(x-nx*h,y-ny*h);ctx.lineTo(x+nx*h,y+ny*h);ctx.stroke();}
     ctx.restore();}
-  function draw(){
+  var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
+  function draw(ts){
     if(_simStop[id])return;
-    animT+=reduce?0:0.016;
+    animT+=(reduce?0:0.96)*simTick(_fk,ts);
     var wl=sl('wl',550),hex=wavelengthToHex(wl),n1=nD(sl('n1',tir?1.5:1),wl),n2=nD(sl('n2',tir?1:1.5),wl);
     var thD=sl('th',tir?30:35),th=thD*Math.PI/180,F=_optFresnel(n1,n2,th),th2=F.th2;
     var thc=n1>n2?Math.asin(n2/n1)*180/Math.PI:null;
@@ -22091,9 +22273,10 @@ function simOptPrism(canvas){
     opts:[`Red — it has the longest wavelength`,`Green — in the middle of the spectrum`,`Violet — it has the largest refractive index`,`All deviate equally`],correct:2,
     why:`In glass, ${_skM('n')} grows as ${_skM('λ')} shrinks (Cauchy’s formula), so violet bends most. Look at the fan of colors leaving the second face.`},
     function(){predicted=true;});
-  function draw(){
+  var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
+  function draw(ts){
     if(_simStop[id])return;
-    animT+=0.02;
+    animT+=1.2*simTick(_fk,ts);
     var th=getTh();
     ctx.fillStyle='#030b17';ctx.fillRect(0,0,W,H);
     // prism
@@ -22200,19 +22383,19 @@ function simOptEye(canvas){
     {text:`Nearsightedness: how far can the eye see sharply without eyeglasses?`,
      hint:`Choose “👓 Nearsighted”, remove the eyeglasses (P = 0), and move the object away slowly — how far is it still sharp?`,
      why:`A nearsighted eye is too strong even when relaxed: it focuses sharply only out to its far point, ${_skM('1/(2 D) = 0.50 m')}, and up close it sees very well. The name describes the short range, not poor vision up close.`,
-     done:function(s){return s.mode==='myopia'&&Math.abs(s.P)<0.01&&s.sharp&&s.d>=0.45;}},
+     done:function(s){return s.mode==='myopia'&&Math.abs(s.P)<=0.1&&s.sharp&&s.d>=0.45;}},
     {text:`Fit the nearsighted eye with the weakest eyeglasses that let it see a star at infinity sharply`,
      hint:`The eyeglasses must form an image of the star at the far point: ${_skM('P = 1/dₒ + 1/dᵢ = 0 + 1/(−0.5 m)')}.`,
      why:`${_skM('P = 1/∞ + 1/(−0.50) = −2.0 D')}: a diverging lens whose image of the star lies exactly at the far point, where the relaxed eye can focus it. A stronger lens would work only with needless accommodation.`,
-     done:function(s){return s.mode==='myopia'&&!isFinite(s.d)&&s.sharp&&Math.abs(s.P+2)<0.06;}},
+     done:function(s){return s.mode==='myopia'&&!isFinite(s.d)&&s.sharp&&s.P>=-2.35&&s.P<=-1.94;}},
     {text:`Reading glasses for the farsighted eye: bring its near point to ${_skM('25 cm')}`,
      hint:`Without eyeglasses its near point is at ${_skM('1.5 m')}. The lens must take a book at ${_skM('0.25 m')} and form its image at ${_skM('1.5 m')}, on the same side.`,
      why:`${_skM('P = 1/0.25 + 1/(−1.5) = 4 − 0.67 = +3.33 D')} — a converging lens, exactly as in the section’s problem.`,
-     done:function(s){return s.mode==='hyper'&&s.near>=0.235&&s.near<=0.265;}},
+     done:function(s){return s.mode==='hyper'&&s.near>=0.225&&s.near<=0.275;}},
     {text:`Normal eye: bring the object as close as you can while it is still sharp`,
      hint:`Choose “😊 Normal eye”, and without eyeglasses bring the object closer until it starts to blur.`,
      why:`The lens thickens and adds up to ${_skM('A = 4 D')}; the closest object it can focus is at ${_skM('1/(4 D) = 0.25 m')} — the near point. Any closer, and it blurs.`,
-     done:function(s){return s.mode==='normal'&&Math.abs(s.P)<0.01&&s.sharp&&s.d<=0.27;}}]});
+     done:function(s){return s.mode==='normal'&&Math.abs(s.P)<=0.1&&s.sharp&&s.d<=0.27;}}]});
   function eyeOptics(){
     var E=EYES[mode],d=dObj(),P=pG(),D=isFinite(d)?1/d:0,Dp=D-P;
     var acc=Math.max(0,Math.min(E.A,Dp-E.far)),miss=Dp<E.far?Dp-E.far:Dp>E.far+E.A?Dp-E.far-E.A:0;
@@ -22224,9 +22407,10 @@ function simOptEye(canvas){
     return {E:E,d:d,P:P,D:D,Dp:Dp,acc:acc,miss:miss,sharp:sharp,near:near,far:far,nearB:nearB,farB:farB,ok:hi>0};
   }
   function fmtD(x){return isFinite(x)?x.toFixed(2)+' m':'∞';}
-  function draw(){
+  var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
+  function draw(ts){
     if(_simStop[id])return;
-    animT+=0.016;
+    animT+=0.96*simTick(_fk,ts);
     var o=eyeOptics(),ox=vToX(lv());
     var bg=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,W*0.7);bg.addColorStop(0,'#040e1e');bg.addColorStop(1,'#020810');
     ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
@@ -22382,9 +22566,10 @@ function simOptInterference(canvas){
      why:`${_skM('|Δ| ≤ d')}, so only the orders with ${_skM('|m| ≤ d/λ')} exist. When ${_skM('λ ≤ d < 2λ')}, only ${_skM('m = 0, ±1')} remain.`,
      done:function(s){return s.r>=1&&s.r<2;}}]});
   var off=document.createElement('canvas');var offCtx=off.getContext('2d');
+  var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
   function draw(ts){
     if(_simStop[id])return;
-    animT+=0.06;
+    animT+=3.6*simTick(_fk,ts);
     var v=getVals();var lam_nm=v.lambda,d_mm=v.d;
     var lam=lam_nm*1e-3*PXUM;var d=d_mm*PXUM;// both to scale: µm → px
     var s1y=H/2-d/2,s2y=H/2+d/2,sx=W*0.22;
@@ -22519,9 +22704,10 @@ function simOptYoungs(canvas){
      hint:`Make ${_skM('d')} a whole multiple of the slit width ${_skM('a')} (for example ${_skM('d = 3a')}), and put a marker on the matching fringe.`,
      why:`There ${_skM('d sinθ = mλ')} — but also ${_skM('a sinθ = kλ, k = 1, 2, …')}: each slit on its own sends no light there (a diffraction minimum), so the interference has nothing to add up.`,
      done:function(s){return s.onA&&Math.round(s.mA)>=2&&s.IA<0.03;}}]});
-  function draw(){
+  var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
+  function draw(ts){
     if(_simStop[id])return;
-    animT+=reduce?0:0.016;
+    animT+=(reduce?0:0.96)*simTick(_fk,ts);
     var v=vals(),col=wavelengthToHex(g('ys-lambda',500)),rgb=wavelengthToRGB(g('ys-lambda',500)).match(/\d+/g),scrX=v.scr;
     if(yA===null){yA=0;yB=5*v.dy*1000*0.97;}
     var bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#020810');bg.addColorStop(1,'#030d1a');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
@@ -22562,7 +22748,7 @@ function simOptYoungs(canvas){
       optLabel(ctx,name,scrX+32,py,c,10,'left');return m;};
     var mA=mk(yA,'A','#34d399'),mB=mk(yB,'B','#fbbf24');
     ctx.save();ctx.strokeStyle='rgba(203,213,225,.7)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(scrX+44,yPx(yA));ctx.lineTo(scrX+44,yPx(yB));ctx.stroke();ctx.restore();
-    var IA=I(v,yA),onA=Math.abs(mA-Math.round(mA))<0.08,onB=Math.abs(mB-Math.round(mB))<0.08;
+    var IA=I(v,yA),onA=Math.abs(mA-Math.round(mA))<0.15,onB=Math.abs(mB-Math.round(mB))<0.15;
     if(!touched&&animT<10)optLabel(ctx,`✋ Drag markers A and B`,(slitX+scrX)/2,18+(reduce?0:Math.sin(animT*4)*3),'#fbbf24',10);
     // the reading
     var kind=function(m,Iv){var r=Math.round(m),fr=Math.abs(m-r);return fr<0.08?(Iv<0.03?`missing order`:`bright fringe, m = ${Math.abs(r)}`):Math.abs(fr-0.5)<0.08?`dark fringe`:`between fringes`;};
@@ -22615,9 +22801,10 @@ function simOptDiffraction(canvas){
      hint:`The minima lie at ${_skM('y ≈ mλL/a')} — equally spaced, except around the center. If the second minimum falls off the screen, widen the slit.`,
      why:`From ${_skM('m = 1')} to ${_skM('m = 2')} the distance is ${_skM('λL/a')}, but the central band stretches from ${_skM('−y₁')} to ${_skM('+y₁')}: ${_skM('2λL/a')} — twice as much.`,
      done:function(s){return s.minM===2;}}]});
-  function draw(){
+  var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
+  function draw(ts){
     if(_simStop[id])return;
-    animT+=0.04;
+    animT+=2.4*simTick(_fk,ts);
     var v=getVals();
     var a_m=v.a*1e-3,lam_m=v.lambda*1e-9;
     var col=wavelengthToHex(v.lambda);
@@ -22769,16 +22956,38 @@ function simOptEMSpectrum(canvas){
   var dragBar=false;
   function _barHit(p){return p.x>=8&&p.x<=R.W-8&&p.y>=16&&p.y<=84;}
   function _sSet(p){simSyncSlider('ems-pos',(p.x-20)/(R.W-40)*100,1);}
+  // ── The magnifier: one order of magnitude around the cursor, as wide as the
+  // whole bar, dragged for fine tuning. On the bar a phone gives a decade
+  // 17 px (a desktop 43): the oven's 2.45 GHz, FM's 100 MHz, the red laser's
+  // 650 nm and the step past 10 eV were each a third of a pixel there -- one
+  // position of the slider, whose step (0.1% of the bar) is 4.5% in f. Under
+  // the magnifier a decade is the bar's width, the marker follows the finger
+  // (the window stands still while it is held, and centres itself again when
+  // it is let go), and the value it sets is kept as it is (fine), between
+  // the slider's steps.
+  var RY=134,RH=30,fd=null,fine=null;
+  function _rHit(p){return p.x>=8&&p.x<=R.W-8&&p.y>=RY-8&&p.y<=RY+RH+8;}
+  // log10(f/Hz) now: the slider's 0…100 over 3…22 -- or the magnifier's value,
+  // while the slider still stands where that put it
+  function _logNow(){var e=document.getElementById('inp-ems-pos');
+    if(fine&&(!e||e.value!==fine.at))fine=null;
+    return fine?fine.log:3+getPos()*19;}
+  function _fSet(lg){
+    lg=Math.max(3,Math.min(22,lg));simSyncSlider('ems-pos',(lg-3)/19*100,1);
+    var e=document.getElementById('inp-ems-pos');fine=e?{at:e.value,log:lg}:null;}
   function _sDn(e){var p=simPointerXY(canvas,R.dpr,e);
-    if(_barHit(p)){dragBar=true;_sSet(p);canvas.style.cursor='ew-resize';e.preventDefault();}}
+    if(_barHit(p)){dragBar=true;_sSet(p);canvas.style.cursor='ew-resize';e.preventDefault();}
+    else if(_rHit(p)){var l0=_logNow();fd={x0:p.x,log0:l0,c:l0};canvas.style.cursor='ew-resize';e.preventDefault();}}
   function _sMv(e){var p=simPointerXY(canvas,R.dpr,e);
     if(dragBar){_sSet(p);e.preventDefault();}
-    else canvas.style.cursor=_barHit(p)?'ew-resize':'';}
-  function _sUp(){dragBar=false;canvas.style.cursor='';}
-  var lastPos=null,stillT=0;
+    else if(fd){_fSet(Math.max(fd.c-0.5,Math.min(fd.c+0.5,fd.log0+(p.x-fd.x0)/(R.W-40))));e.preventDefault();}
+    else canvas.style.cursor=_barHit(p)||_rHit(p)?'ew-resize':'';}
+  function _sUp(){dragBar=false;fd=null;canvas.style.cursor='';}
+  var lastLog=null,stillT=0;
   canvas.addEventListener('mousedown',_sDn);canvas.addEventListener('touchstart',_sDn,{passive:false});
   canvas.addEventListener('mousemove',_sMv);canvas.addEventListener('touchmove',_sMv,{passive:false});
-  canvas.addEventListener('mouseup',_sUp);canvas.addEventListener('touchend',_sUp);
+  canvas.addEventListener('mouseup',_sUp);canvas.addEventListener('mouseleave',_sUp);
+  canvas.addEventListener('touchend',_sUp);canvas.addEventListener('touchcancel',_sUp);
   canvas.tabIndex=0;
   canvas.addEventListener('keydown',function(e){if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();
     simSyncSlider('ems-pos',getPos()*100+(e.key==='ArrowRight'?1:-1)*(e.shiftKey?1:0.1),1);});
@@ -22788,27 +22997,31 @@ function simOptEMSpectrum(canvas){
   var full=(typeof state!=='undefined'&&state.section==='em-spectrum-full');
   var kit=simKit(canvas,{missions:full?[
     {text:`Find the lowest frequency at which a single photon ionizes (E ≥ 10 eV)`,
-     hint:`Move slowly to the right from the ultraviolet (keyboard: arrow keys) until the reading passes ${_skM('10 eV')}.`,
+     hint:`Move slowly to the right from the ultraviolet — on the magnified ruler under the bar, or with the arrow keys — until the reading passes ${_skM('10 eV')}.`,
      why:`${_skM('f = E/h = 10 × 1.602×10⁻¹⁹ / 6.626×10⁻³⁴ = 2.4×10¹⁵ Hz')}, ${_skM('λ ≈ 124 nm')}: far ultraviolet. Whether radiation ionizes is decided by the energy of a single photon — not by the intensity of the beam.`,
      done:function(s){return s.eV>=10&&s.eV<11.5;}},
     {text:`Find a photon that breaks a chemical bond but does not ionize`,
      hint:`A chemical bond breaks at about ${_skM('3 eV')}; ionization takes about ${_skM('10 eV')}.`,
      why:`Ultraviolet (and the violet edge of visible light): ${_skM('3 eV ≤ E < 10 eV')}. That is why UV radiation burns the skin and damages DNA, while most visible light (${_skM('1.8–3 eV')}) has no such effect.`,
      done:function(s){return s.eV>=3&&s.eV<10;}},
-    {text:`How many photons per second does a ${_skM('1 mW')} red laser pointer (λ = 650 nm) emit?`,
-     hint:`Tune to ${_skM('650 nm')} and read the number of photons per second.`,
+    {text:`How many photons per second does a ${_skM('1 mW')} red laser pointer (λ = 650 nm, within 5%) emit?`,
+     hint:`Tune to ${_skM('650 nm')} — on the bar, then on the magnified ruler under it — and read the number of photons per second.`,
      why:`${_skM('E = hc/λ = 3.06×10⁻¹⁹ J = 1.91 eV')}, so ${_skM('N = P/E = 10⁻³ / 3.06×10⁻¹⁹ = 3.3×10¹⁵')} photons per second. A “weak” photon is not weak light: at the same power there are simply more photons.`,
-     done:function(s){return Math.abs(s.lam-650e-9)<650e-9*0.015;}}]:[
-    {text:`Tune to the frequency of a microwave oven, ${_skM('2.45 GHz')}. What is its wavelength?`,
-     hint:`The oven is in the microwave band. Tune until the frequency is ${_skM('2.4–2.5 GHz')} (keyboard: arrow keys).`,
+     // 617…683 nm: 14 px of the magnifier on a phone (1.5% was the one
+     // position of the slider nearest 650 nm)
+     done:function(s){return simNear(s.lam,650e-9,650e-9*0.05);}}]:[
+    {text:`Tune to the frequency of a microwave oven, ${_skM('2.45 GHz')} (within 5%). What is its wavelength?`,
+     hint:`The oven is in the microwave band. Bring the cursor there on the bar, then drag the magnified ruler under it until the frequency is ${_skM('2.4–2.5 GHz')} (keyboard: arrow keys).`,
      why:`${_skM('λ = c/f = 3.00×10⁸ / 2.45×10⁹ = 12.2 cm')}: a wavelength about the width of a hand. The mesh in the oven door, whose holes are much smaller than 12 cm, blocks it — while visible light passes through.`,
-     done:function(s){return Math.abs(s.logF-Math.log10(2.45e9))<0.011;}},
-    {text:`Find an FM radio station at ${_skM('100 MHz')}. What is the wavelength?`,
-     hint:`Radio waves are at the left end of the bar.`,
+     // f within 5%: 2.33…2.57 GHz, 14 px of the magnifier on a phone (it was
+     // one position of the slider, a third of a pixel of the bar)
+     done:function(s){return simNear(Math.pow(10,s.logF),2.45e9,2.45e9*0.05);}},
+    {text:`Find an FM radio station at ${_skM('100 MHz')} (within 5%). What is the wavelength?`,
+     hint:`Radio waves are at the left end of the bar. To fine-tune, drag the magnified ruler under the bar.`,
      why:`${_skM('λ = 3.00×10⁸ / 1.00×10⁸ = 3.0 m')}: a wavelength the size of a room. It too is an electromagnetic wave traveling at ${_skM('c')}, like light — the eye just isn’t sensitive to it.`,
-     done:function(s){return Math.abs(s.logF-8)<0.011;}},
+     done:function(s){return simNear(Math.pow(10,s.logF),1e8,5e6);}},
     {text:`Find visible light. What fraction of the bar does it take up?`,
-     hint:`Look for the yellow bracket under the bar.`,
+     hint:`Look for the yellow bracket under the bar. On the magnified ruler it is seen at its full width.`,
      why:`Visible light, ${_skM('380–700 nm')}, takes up less than 1.5% of the bar: the frequency within it grows by less than a factor of 2 ${_skM('(700/380 = 1.84)')}, while the whole bar spans 19 orders of magnitude.`,
      done:function(s){return s.logF>=14.632&&s.logF<=14.897;}}]});
   function logToMeters(log10_f){
@@ -22849,12 +23062,11 @@ function simOptEMSpectrum(canvas){
     if(_simGen[id]!==_g)return;
     if(_simStop[id])return;
     var dt=last?Math.min((ts-last)/1000,0.05):0.016;last=ts;animT+=dt;
-    var pos=getPos(); // 0..1
-    // a mission counts where the learner STOPS, not where a sweep passes:
-    // the position must hold for 0.4 s with the finger off the bar
-    if(pos!==lastPos){lastPos=pos;stillT=0;}else stillT+=dt;
     // Map pos to log10(f): range 3Hz (radio AM) to 22Hz (ultra-gamma)
-    var logF=3+pos*19; // log10 of freq in Hz
+    var logF=_logNow(),pos=(logF-3)/19; // log10 of freq in Hz; 0..1 along the bar
+    // a mission counts where the learner STOPS, not where a sweep passes: the
+    // value must hold for 0.4 s with the finger off the bar and the magnifier
+    if(logF!==lastLog){lastLog=logF;stillT=0;}else stillT+=dt;
     var freq=Math.pow(10,logF);
     var lambda=3e8/freq;
     ctx.fillStyle='#0f172a';ctx.fillRect(0,0,W,H);
@@ -22954,8 +23166,36 @@ function simOptEMSpectrum(canvas){
     // right (centred, the line ran through the middle of the words)
     var visL=`Visible light`,visW=labelW(ctx,visL,9);
     ctx.restore();optLabel(ctx,visL,Math.min((visX1+visX2)/2,ionX-6-visW/2),barY+barH+38,'#fbbf24',9);
+    // ── the magnifier: log f from c0 − ½ to c0 + ½ across the bar's width, with
+    // the visible band and the 10 eV line as wide apart as they are there ──
+    var c0=fd?fd.c:logF,rx=function(lg){return barX+barW*(lg-c0+0.5);},tk=[];
+    ctx.save();
+    ctx.beginPath();ctx.roundRect(barX,RY,barW,RH,5);ctx.fillStyle='rgba(2,6,23,.92)';ctx.fill();ctx.clip();
+    var mv1=rx(14.632),mv2=rx(14.897);
+    if(mv2>barX&&mv1<barX+barW){var vg=ctx.createLinearGradient(mv1,0,mv2,0);
+      [[0,'#ff0000'],[0.3,'#ffaa00'],[0.56,'#00ee00'],[0.86,'#4444ff'],[1,'#8b5cf6']].forEach(function(q){vg.addColorStop(q[0],q[1]);});
+      ctx.globalAlpha=0.4;ctx.fillStyle=vg;ctx.fillRect(mv1,RY,mv2-mv1,RH);ctx.globalAlpha=1;}
+    for(var te=Math.floor(c0-0.5);te<=Math.ceil(c0+0.5);te++)for(var tm=1;tm<10;tm++){
+      var tl=te+Math.log10(tm),tx=rx(tl);if(tx<barX-1||tx>barX+barW+1||tl<3-1e-9||tl>22+1e-9)continue;
+      var big=tm===1,mid=tm===2||tm===5;
+      ctx.strokeStyle=big?'#e2e8f0':'rgba(148,163,184,.75)';ctx.lineWidth=big?1.6:1;
+      ctx.beginPath();ctx.moveTo(tx,RY);ctx.lineTo(tx,RY+(big?12:mid?9:5));ctx.stroke();
+      if(big||mid)tk.push([tx,tm,te,big]);}
+    var mIon=rx(Math.log10(10*1.602e-19/6.626e-34));
+    if(mIon>barX&&mIon<barX+barW){ctx.strokeStyle='#f87171';ctx.lineWidth=1.5;ctx.setLineDash([3,3]);
+      ctx.beginPath();ctx.moveTo(mIon,RY);ctx.lineTo(mIon,RY+RH);ctx.stroke();ctx.setLineDash([]);}
+    ctx.restore();
+    ctx.save();ctx.strokeStyle='rgba(148,163,184,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(barX,RY,barW,RH,5);ctx.stroke();ctx.restore();
+    tk.forEach(function(q){var g=Math.min(6,Math.floor(q[2]/3)),s=(q[1]*Math.pow(10,q[2]-3*g))+' '+['Hz','kHz','MHz','GHz','THz','PHz','EHz'][g],w=labelW(ctx,s,9);
+      if(q[0]-w/2<barX+3||q[0]+w/2>barX+barW-3)return;
+      optLabel(ctx,s,q[0],RY+RH-8,q[3]?'#e2e8f0':'#94a3b8',9);});
+    // its marker: the bar's cursor, here (it stops above the row of the ticks' names)
+    var mx=rx(logF);
+    ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(mx,RY-1);ctx.lineTo(mx,RY+14);ctx.stroke();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(mx,RY-1);ctx.lineTo(mx-6,RY-11);ctx.lineTo(mx+6,RY-11);ctx.closePath();ctx.fill();ctx.restore();
+    optLabel(ctx,`🔍 One order of magnitude, magnified — drag to fine-tune`,W/2,RY+RH+12,'#94a3b8',9.5);
     kit.model(`Band: ${curBand.name}. ${_skM('λ = c/f = 3.00×10⁸ / '+_sci(freq)+' Hz = '+formatLambda(lambda))}. Photon energy: ${_skM('E = hf = '+formatEnergy(freq))}.${full?` At 1 mW: ${_skM('N = P/E = '+_sci(nPh))} photons per second — ${act}.`:''}`);
-    if(stillT>0.4&&!dragBar)kit.check({logF:logF,eV:eVnow,lam:lambda});
+    if(stillT>0.4&&!dragBar&&!fd)kit.check({logF:logF,eV:eVnow,lam:lambda});
     requestAnimationFrame(draw);
   }
   function poll(){if(_simStop[id])return;requestAnimationFrame(draw);}poll();
@@ -23001,15 +23241,15 @@ function simOptPolarization(canvas){
     {text:`Cross the polarizers: make the light vanish completely`,
      hint:`Rotate the analyzer (drag the right-hand disc) until the axes are perpendicular.`,
      why:`${_skM('cos²90° = 0')}: an analyzer perpendicular to the polarization has no component of the electric field to pass.`,
-     done:function(s){return !s.mid&&s.Iout<1e-9&&s.I0>0;}},      // only exactly crossed: cos²89° is not zero
-    {text:`Let the analyzer pass exactly a quarter of the polarized light that reaches it`,
+     done:function(s){return !s.mid&&s.Iout<=0.004*s.I0&&s.I0>0;}},      // only exactly crossed: cos²89° is not zero
+    {text:`Let the analyzer pass a quarter of the polarized light that reaches it`,
      hint:`A quarter of the intensity is not a quarter of the angle. When is ${_skM('cos²θ = ¼')}?`,
      why:`${_skM('cos²60° = (½)² = ¼')}: Malus’s law squares the cosine — the amplitude is halved, the intensity quartered. At 45° half gets through, not a quarter.`,
-     done:function(s){return !s.mid&&Math.abs(s.frac-0.25)<0.012;}},
+     done:function(s){return !s.mid&&Math.abs(s.frac-0.25)<=0.06;}},
     {text:`Three polarizers: with the outer two crossed, get as much light through as you can`,
      hint:`Insert a middle polarizer and rotate it. At what angle is the product ${_skM('cos²θ·cos²(90° − θ)')} largest?`,
      why:`${_skM('I = (I₀/2)·cos²θ·sin²θ = (I₀/8)·sin²2θ')}, largest at ${_skM('θ = 45°')}: ${_skM('I₀/8')}. Without the middle polarizer — zero.`,
-     done:function(s){return s.mid&&Math.abs(s.th3-90)<1&&Math.abs(Math.abs(Math.sin(s.th2*Math.PI/90))-1)<0.002;}}]});
+     done:function(s){return s.mid&&Math.abs(s.th3-90)<=3&&Math.abs(Math.abs(Math.sin(s.th2*Math.PI/90))-1)<0.015;}}]});
   function disc(x,a,col,name,dragg){
     ctx.save();ctx.fillStyle='rgba(148,163,184,.10)';ctx.strokeStyle='#94a3b8';ctx.lineWidth=2.5;
     ctx.beginPath();ctx.arc(x,by,rD,0,Math.PI*2);ctx.fill();ctx.stroke();
@@ -23142,11 +23382,11 @@ function simOptDoppler(canvas){
     {text:`Make the right-hand observer see violet light (λ ≤ 420 nm) from a green source (λ₀ = 550 nm)`,
      hint:`The source must move toward the right-hand observer, fast. Throw the star to the right, or increase v.`,
      why:`${_skM('λ = λ₀√((1 − β)/(1 + β)) ≤ 420 nm')} when ${_skM('β ≥ 0.263')}: more than a quarter of the speed of light. Nearby stars and galaxies move far more slowly, so their shifts are tiny — and they are measured from spectral lines, not from the color.`,
-     done:function(s){return s.l0===550&&s.lR<=420;}},
-    {text:`A receding galaxy: find the speed at which the left-hand observer measures a redshift z = 0.010`,
+     done:function(s){return simNear(s.l0,550,10)&&s.lR<=420;}},
+    {text:`A receding galaxy: find the speed at which the left observer measures a redshift z between 0.01 and 0.03`,
      hint:`${_skM('z = (λ − λ₀)/λ₀')}. At low speeds ${_skM('z ≈ v/c')}.`,
      why:`When ${_skM('v ≪ c')}, ${_skM('z ≈ β')}: ${_skM('z = 0.010')} means ${_skM('v ≈ 0.01c = 3000 km/s')}. This is how Hubble measured how fast the galaxies are receding.`,
-     done:function(s){return Math.abs(s.zL-0.01)<0.0015;}},
+     done:function(s){return s.zL>=0.005&&s.zL<=0.0325;}},
     {text:`Increase the speed until the classical formula gets the shift wrong by more than 10%`,
      hint:`In the model line, compare the relativistic shift with the classical one, ${_skM('z = β')}, for the observer the source is moving away from.`,
      why:`The relativistic formula includes the time dilation of the source’s clock: ${_skM('λ = γλ₀(1 ± β)')}. At ${_skM('β ≈ 0.19')} the gap is already 10%, and at low speeds the two formulas are almost identical.`,
@@ -24057,7 +24297,7 @@ function simOptFiber(canvas){
     {text:`Find the largest angle of entry at which the light is still trapped in the fiber`,
      hint:`Increase the angle of entry step by step until the light starts to leak.`,
      why:`The acceptance angle: ${_skM('sin θmax = NA = √(n₁² − n₂²)')}. A steeper ray is refracted at a large angle on entry, strikes the wall at an angle smaller than ${_skM('θc')}, and leaks out.`,
-     done:function(s){return s.tir&&s.ang>=s.max-1;}},
+     done:function(s){return s.tir&&s.ang>=s.max-2;}},
     {text:`Make the fiber leak at every angle: make the core optically less dense than the cladding`,
      hint:`What happens when ${_skM('n₁ ≤ n₂')}?`,
      why:`Total internal reflection requires ${_skM('n₁ > n₂')}. A core optically less dense than the cladding traps no light at all — which is why the cladding is deliberately given a slightly lower refractive index.`,
@@ -24065,7 +24305,7 @@ function simOptFiber(canvas){
     {text:`Build the fiber from the problem (n₁ = 1.62, n₂ = 1.52) and find its largest angle of entry`,
      hint:_skM('NA = √(1.62² − 1.52²)')+'; '+_skM('θmax = arcsin(NA)')+'.',
      why:`${_skM('NA = 0.56')} ⇒ ${_skM('θmax ≈ 34.1°')}: a core and cladding whose refractive indices are farther apart accept a wider cone of light.`,
-     done:function(s){return Math.abs(s.n1-1.62)<0.006&&Math.abs(s.n2-1.52)<0.006&&s.tir&&s.ang>=33;}}]});
+     done:function(s){return Math.abs(s.n1-1.62)<=0.015&&Math.abs(s.n2-1.52)<=0.015&&s.tir&&s.ang>=s.max-2;}}]});
   function draw(ts){
     if(_simGen[id]!==_g)return;if(_simStop[id])return;
     var dt=last?Math.min((ts-last)/1000,0.05):0.016;last=ts;animT+=dt;
@@ -24193,11 +24433,11 @@ function simOptTelescope(canvas){
     {text:`Build a telescope that magnifies 10 times`,
      hint:`Drag the lenses. The magnification is the ratio of the two focal lengths.`,
      why:`${_skM('|M| = fₒ/fₑ = 10')}: for example ${_skM('fₒ = 150 mm, fₑ = 15 mm')}. The two lenses share a focal point, so the telescope’s length is ${_skM('fₒ + fₑ')}.`,
-     done:function(s){return Math.abs(s.M-10)<0.05;}},
+     done:function(s){return simNear(s.M,10,0.25);}},
     {text:`Build a telescope that magnifies 20 times and is at most ${_skM('30 cm')} long`,
      hint:`The length is ${_skM('fₒ + fₑ')}. To shorten it without changing the ratio, shorten both focal lengths together.`,
      why:`For example, ${_skM('fₒ = 200 mm, fₑ = 10 mm')}: ${_skM('|M| = 20')} with a length of 21 cm. A short-focus eyepiece gives a large magnification — but the detail you can see is set by the objective’s diameter, not by the magnification.`,
-     done:function(s){return Math.abs(s.M-20)<0.1&&s.L<=300;}},
+     done:function(s){return simNear(s.M,20,0.5)&&s.L<=300;}},
     {text:`Turn the telescope around: make it shrink the view instead of magnifying it`,
      hint:`What happens when ${_skM('fₒ < fₑ')}?`,
      why:`${_skM('|M| = fₒ/fₑ < 1')}: through the wrong end of a telescope (or of binoculars) the world looks small and far away — that is how a door peephole is built, to give a wide field of view.`,
@@ -24405,11 +24645,11 @@ function simOptThinFilm(canvas){
     {text:`Make the soap film reflect most strongly in green, ${_skM('530 nm')}, in the first order (${_skM('m = 0')})`,
      hint:`One reversal: reinforcement when ${_skM('2nt = (m + ½)λ')}. For ${_skM('m = 0')}: ${_skM('t = λ/4n')}.`,
      why:`${_skM('t = 530/(4 · 1.33) ≈ 100 nm')}. At twice the thickness this green is in fact cancelled (${_skM('2nt = λ')}), and at three times it is reinforced again, in the order ${_skM('m = 1')} (${_skM('2nt = 3λ/2')}); in between, the reinforcement passes through the other wavelengths — which is why the colors drift as the film drains.`,
-     done:function(s){return s.sub==='soap'&&Math.abs(s.lam0-530)<12;}},
+     done:function(s){return s.sub==='soap'&&Math.abs(s.lam0-530)<=30;}},
     {text:`Anti-reflection coating: choose MgF₂ on glass and find the thickness at which the reflection at ${_skM('550 nm')} is as small as possible`,
      hint:`Here there are two phase reversals, and they cancel: cancellation when ${_skM('2nt = λ/2')}.`,
      why:`${_skM('t = λ/4n = 550/(4 · 1.38) ≈ 100 nm')} — a quarter-wave layer: the reflection at 550 nm drops from about 4% to about 1.4% (cancelling it completely needs ${_skM('n = √1.5 ≈ 1.22')}). Red and blue are still reflected, which is why a coated lens looks purplish.`,
-     done:function(s){return s.sub==='ar'&&s.R550<=s.Rlo+0.0004;}}]});
+     done:function(s){return s.sub==='ar'&&s.R550<=s.Rlo+0.003;}}]});
   var cache={k:null,img:null};
   function wedge(nf,gain){
     var k=nf+'|'+ns+'|'+Math.round(fw)+'|'+Math.round(fB-fT);
@@ -24544,8 +24784,8 @@ function simPhotoelectric(canvas){
     var dt=Math.min((ts-pT)/1000,0.05);pT=ts;
     var M=METAL[mid], E=1240/lam, Ek=E-M.W, emit=Ek>0, Vs=emit?Ek:0;
     var cur=emit?(V>=Vs-0.005?0:inten*(1-V/Vs)):0;            // percent of the largest current
-    if(mid==='pe-na'&&emit&&lam>=538)flags.thr=true;
-    if(mid==='pe-na'&&Math.abs(lam-300)<=2&&emit&&cur===0&&V<=Vs+0.1)flags.stop=true;
+    if(mid==='pe-na'&&emit&&lam>=524)flags.thr=true;
+    if(mid==='pe-na'&&Math.abs(lam-300)<=14&&emit&&cur===0&&V<=Vs+0.25)flags.stop=true;
     if(mid==='pe-zn'&&lam>=400&&!emit&&seen.mx/seen.mn>=2-1e-9)flags.dim=true;
     simBg(ctx,W,H);
     var TX1=W*0.10, TX2=W*0.90, TY1=NAR?150:140, TY2=NAR?290:300, CXp=TX1+26, AXp=TX2-26, MY=(TY1+TY2)/2;
@@ -24821,7 +25061,7 @@ function simOptGrating(canvas){
     {text:`Find the largest grating spacing at which ${_skM('700 nm')} light has no second order`,
      hint:`An order m exists only when ${_skM('mλ/d ≤ 1')}. When is ${_skM('2 · 700 nm > d')}?`,
      why:`${_skM('d < 2λ = 1.40 μm')}: the second order would need ${_skM('sin θ > 1')} — an angle that does not exist. Only the orders with ${_skM('m ≤ d/λ')} are seen.`,
-     done:function(s){return !s.white&&Math.abs(s.lam-700)<3&&s.d<1400&&s.d>=1350;}},
+     done:function(s){return !s.white&&Math.abs(s.lam-700)<3&&s.d<1400&&s.d>=1250;}},
     {text:`From two slits to a grating: increase N to 30 and watch the width of the lines`,
      hint:`With N = 2 this is Young’s experiment. Do the maxima move as N grows?`,
      why:`The maxima stay at ${_skM('d sin θ = mλ')}, but their width shrinks as ${_skM('1/N')}: thousands of grooves give sharp lines, which is how close wavelengths are separated.`,
@@ -24829,7 +25069,7 @@ function simOptGrating(canvas){
     {text:`The hydrogen lines (the section’s problem): with a grating of 800 lines per mm, use the detector to measure the angle of the ${_skM('656 nm')} line in the first order`,
      hint:`${_skM('d = 1/800 mm = 1.25 μm')}. Set d and λ, and drag the detector along the arc onto the line.`,
      why:`${_skM('sin θ₁ = 656/1250 = 0.525')} ⇒ ${_skM('θ₁ ≈ 31.7°')}. The blue line, 486 nm, is at 22.9° — a difference of ${_skM('8.8°')}.`,
-     done:function(s){return !s.white&&Math.abs(s.d-1250)<6&&Math.abs(s.lam-656)<3&&Math.abs(s.mDet-1)<0.02;}}]});
+     done:function(s){return !s.white&&Math.abs(s.d-1250)<=55&&Math.abs(s.lam-656)<=8.5&&Math.abs(s.mDet-1)<=0.06;}}]});
   var cache={k:null,c:null},SPEC=null;
   // White light as the eye sees it: at each point of the screen, the spectrum
   // that arrives there (every wavelength's own pattern, every 2 nm under D65)
@@ -26187,7 +26427,7 @@ runAnim('anim-com-throw',(canvas,ctx,W,H,t)=>{
   // above the apex, not the canvas width. Long arm first, then the short arm
   // at a third of it (inverse mass ratio), then radii capped by the short arm.
   const apexY=H*0.86-g*T*T/8;
-  const d1=Math.max(22,Math.min(H*0.30,apexY-16)), d2=d1/3;
+  const d1=Math.max(22,Math.min(H*0.30,apexY-16,x0-12)), d2=d1/3;   // …and the room left of the launch point: the light end swung out of the canvas there
   const rS=Math.min(6.5,d2*0.34), rB=rS*Math.sqrt(3);
   const p1={x:cx-Math.cos(a)*d1,y:cy-Math.sin(a)*d1};
   const p2={x:cx+Math.cos(a)*d2,y:cy+Math.sin(a)*d2};
@@ -31741,7 +31981,7 @@ MAG_SIMS['mag-magnets']=function(canvas){
     {text:`Add Earth’s field and find a neutral point — a place where the needle does not align.`,
      hint:`Look about 17 cm from the magnet’s center, diagonally, where the magnet’s field points south — against Earth’s field. A weaker magnet brings the point closer.`,
      why:`The fields add as vectors: at this point the magnet’s field is equal in magnitude to the horizontal component of Earth’s field and opposite in direction — and the total field in the compass’s plane is zero.`,
-     done:function(s){return s.earth&&s.B<2e-6;}}]});
+     done:function(s){return s.earth&&s.B<4e-6;}}]});
   var model=magModeler(kit), gate=magPredictor(kit,canvas);
   var askCut=gate({q:`You are about to cut the magnet in the middle. What will you get?`,
     opts:[`A piece that is only N and a piece that is only S`,`Two whole magnets — each with an N and an S`,`Two pieces that are not magnetic`],correct:1,
@@ -31855,16 +32095,16 @@ MAG_SIMS['mag-wire']=function(canvas){
      hint:`Press “Right-hand-rule challenge”. Point your thumb along the current (⊙ — toward you): your curled fingers show the direction of the field.`,
      why:`The field circles the wire — it points neither toward it nor away from it. A current out of the page (⊙) is circled by a counterclockwise field; a current into the page (⊗), by a clockwise one.`,
      done:function(s){return s.streak>=3;}},
-    {text:`Find a point where the wire’s field is exactly 100 μT.`,
+    {text:`Find a point where the wire’s field is 100 μT.`,
      hint:`Drag the probe closer to the wire or farther from it. ${_skM('r = μ₀I/2πB')}`,
      why:`B = μ₀I/2πr: at 20 A the field is 100 μT at a distance of 4 cm — and at twice the distance, 8 cm, it is half as large. All around that circle about the wire, the field has the same magnitude.`,
-     done:function(s){return !s.two&&s.mode===0&&Math.abs(s.B-100e-6)<2e-6;}},
+     done:function(s){return !s.two&&s.mode===0&&Math.abs(s.B-100e-6)<=8e-6;}},
     {text:`Add a second wire and find a point where the fields of the two wires cancel each other.`,
      hint:`With equal currents in opposite directions there is no such point. Reverse the sign of I₂, and look between the wires.`,
      why:`The fields add as vectors: between two currents in the same direction, the two wires’ fields point in opposite directions — and where their magnitudes are equal, the total field is zero.`,
      // a real cancellation: each wire's own field there is at least 10 μT (two
      // currents of 0 A give B = 0 everywhere, and that is no null point)
-     done:function(s){return s.two&&s.mode===0&&s.B<2e-6&&s.B1>=10e-6&&s.B2>=10e-6;}}]});
+     done:function(s){return s.two&&s.mode===0&&s.B<5e-6&&s.B1>=10e-6&&s.B2>=10e-6;}}]});
   var model=magModeler(kit), gate=magPredictor(kit,canvas);
   var askFlip=gate({q:`You are about to reverse the current. What will happen to the compass needles around the wire?`,
     opts:[`They will not change — the field depends only on the magnitude of the current`,`They will all turn to point the opposite way`,`They will point at the wire`],correct:1,
@@ -31996,14 +32236,14 @@ MAG_SIMS['mag-loop']=function(canvas){
   var TOP=H*0.62, cy=TOP*0.5, s=Math.min(W*0.94/0.30,(cy-16)/0.105), dir=1, px0=0.03, drag=false, L=null, key='';
   var toS=function(u,v){return [W/2+u*s,cy-v*s];};
   var kit=simKit(canvas,{missions:[
-    {text:`Adjust the loop so that the field at its center is exactly 2.00 mT.`,
+    {text:`Adjust the loop so that the field at its center is 2 mT.`,
      hint:`${_skM('B = μ₀NI/2R')} — more turns, more current, or a smaller radius.`,
      why:`The field at the center is proportional to N and to I, and inversely proportional to R: each turn contributes μ₀I/2R, and every part of the loop contributes at the center in the same direction.`,
-     done:function(s){return Math.abs(s.B0-2e-3)<0.02e-3;}},
+     done:function(s){return Math.abs(s.B0-2e-3)<=0.06e-3;}},
     {text:`Find the point on the axis where the field is half the field at the center.`,
      hint:`Drag the probe along the axis (or move it with the arrow keys) and watch the point on the graph.`,
      why:`B(x) = μ₀NIR²/2(R²+x²)³ᐟ²: the field is half its center value at a distance of 0.77R. Farther out it falls off as 1/x³ — like the field of a magnet, because a loop is a magnet.`,
-     done:function(s){return Math.abs(s.ratio-0.5)<0.015;}}]});
+     done:function(s){return Math.abs(s.ratio-0.5)<=0.04;}}]});
   var model=magModeler(kit), gate=magPredictor(kit,canvas);
   var askDir=gate({q:`You are about to reverse the current in the loop. Its north (N) face…`,
     opts:[`Stays on the right`,`Moves to the left`,`Disappears — the fields cancel`],correct:1,
@@ -32172,7 +32412,7 @@ MAG_SIMS['mag-lorentz']=function(canvas){
     {text:`In “field in the plane of the page” mode: find a direction of motion in which there is no force on the charge — even though it moves.`,
      hint:`Switch to “field in the plane of the page” mode and drag the velocity arrow. When does the force vanish?`,
      why:`F = qvB·sinθ: a charge moving along the field lines feels no force. The magnetic force never acts along the field — it is perpendicular to both the field and the velocity.`,
-     done:function(s){return s.mode===1&&s.sin<0.03;}},
+     done:function(s){return s.mode===1&&s.sin<0.087;}},
     {text:`Solve 3 right-hand-rule challenges in a row.`,
      hint:`Press “Right-hand-rule challenge”. Point your fingers along v, curl them toward B — and your thumb shows F on a positive charge.`,
      why:`F = qv×B: the force is perpendicular to the plane of v and B, and the right-hand rule picks which side. On a negative charge the force is reversed.`,
@@ -32378,7 +32618,7 @@ MAG_SIMS['mag-circle']=function(canvas){
   var SPAN=0.42, sc=(H-(PH?96:64))/SPAN, D=0.24, last=null, hits={}, pairDone=false;   // px per metre: 42 cm of the edge in view
   var up=function(){return bz<0;}, yE=function(){return up()?H-30:30;};   // positive charges turn up when B is into the page
   var kit=simKit(canvas,{missions:[
-    {text:`Aim the proton at the detector: choose a field B at which it lands exactly on the target.`,
+    {text:`Aim the proton at the detector: choose a field B at which it lands on the target.`,
      hint:`It lands at a distance of ${_skM('2r = 2mv/qB')} from where it entered. A farther detector needs a weaker field.`,
      why:`r = mv/qB: a stronger field bends the path more tightly, so the circle is smaller. With m, v, and q fixed, each B gives one landing point; conversely, with v and B known, the landing point gives m/q. That is how a mass spectrometer works.`,
      done:function(s){return !!s.hits[0];}},
@@ -32439,7 +32679,7 @@ MAG_SIMS['mag-circle']=function(canvas){
       else if(tin<s.T/2){var ph=tin/(s.T/2)*Math.PI;x=cxs+rp*Math.sin(ph);y=cys-dir*rp*Math.cos(ph);}
       else{landed++;var out=(tin-s.T/2)*vis;x=X0-out*(rp*Math.PI/Tvis);y=yE0+dir*2*rp;
         if(!marks.some(function(m){return m.s===s;})){marks.push({s:s,y:y});
-          if(shots.length===1&&Math.abs(2*s.r-D)<=0.006)hits[s.pi]={v:s.v,D:D};}}
+          if(shots.length===1&&Math.abs(2*s.r-D)<=0.025)hits[s.pi]={v:s.v,D:D};}}
       var path=[];for(var k=0;k<=60;k++){var ph2=Math.min(Math.PI,(te<tPre?0:Math.min(1,tin/(s.T/2)))*Math.PI)*k/60;
         path.push([cxs+rp*Math.sin(ph2),cys-dir*rp*Math.cos(ph2)]);}
       if(te>=tPre)magPoly(ctx,path,s.col,2.2);
@@ -32489,7 +32729,7 @@ MAG_SIMS['mag-spectro']=function(canvas){
     {text:`Tune the selector so that only ions with a speed of ${_skM('5.0×10⁵ m/s')} get through.`,
      hint:`In the selector ${_skM('v = E/B')} — change E or B.`,
      why:`In the selector the electric force qE and the magnetic force qvB are opposite. Only at the speed at which they are equal, v = E/B, does an ion carry straight on to the slit — and the condition depends on neither the mass nor the charge: every ion at that speed gets through.`,
-     done:function(s){return Math.abs(s.vs-5e5)<0.05e5;}},
+     done:function(s){return Math.abs(s.vs-5e5)<=0.15e5;}},
     {text:`Separate ¹²C from ¹⁴C: at least 10 cm between them on the detector.`,
      hint:`The separation is ${_skM('Δ(2r) = 2Δm·v/qB′')} — a higher speed, or a weaker B′.`,
      why:`r = mv/qB′: at the same speed and in the same field, the radius is proportional to the mass. The separation between the isotopes grows with v and shrinks with B′ — that is how a spectrometer is tuned for good separation.`,
@@ -32590,7 +32830,7 @@ MAG_SIMS['mag-wireforce']=function(canvas){
     {text:`Tune the swing so that it settles at an angle of 30°.`,
      hint:`${_skM('tanφ = BIL·sinθ/mg')}, and ${_skM('tan 30° ≈ 0.58')}.`,
      why:`In equilibrium three forces balance: the tension in the thread balances the horizontal magnetic force and the weight, so tanφ = F/mg.`,
-     done:function(s){return s.on&&Math.abs(s.phEq-30)<1;}}]});
+     done:function(s){return s.on&&Math.abs(s.phEq-30)<=2;}}]});
   var model=magModeler(kit), gate=magPredictor(kit,canvas);
   var askOn=gate({q:`The circuit is closed: the current in the wire flows out of the page, and the N pole is above it. Which way will the wire be pushed?`,
     opts:[`Up — toward the N pole`,`Down — toward the S pole`,`To the right`,`To the left`],correct:2,
@@ -32674,14 +32914,14 @@ MAG_SIMS['mag-parallel']=function(canvas){
      hint:`Change the sign of one of the currents.`,
      why:`Currents in the same direction attract, and currents in opposite directions repel — the opposite of “like charges repel”: the direction of the force is set by each wire’s field at the other wire and by the right-hand rule.`,
      done:function(s){return s.I1*s.I2<0;}},
-    {text:`Adjust the wires so that the force per unit length is exactly ${_skM('1.20×10⁻³ N/m')}.`,
+    {text:`Adjust the wires so that the force per unit length is ${_skM('1.2×10⁻³ N/m')}.`,
      hint:_skM('F/L = μ₀I₁I₂/2πd = 2×10⁻⁷·I₁I₂/d'),
      why:`The force is proportional to the product of the currents and inversely proportional to the distance: twice the current — twice the force; twice the distance — half the force.`,
-     done:function(s){return Math.abs(Math.abs(s.FL)-1.2e-3)<0.02e-3;}},
+     done:function(s){return Math.abs(Math.abs(s.FL)-1.2e-3)<=0.06e-3;}},
     {text:`Send a current three times as large through one wire as through the other. Which wire feels the larger force?`,
      hint:`Compare the two red arrows.`,
      why:`The forces are equal in magnitude — Newton’s third law: F/L = μ₀I₁I₂/2πd is symmetric in I₁ and I₂. The field of the stronger wire at the weaker one is 3 times as large, but the current it acts on is smaller by a factor of 3.`,
-     done:function(s){var a=Math.abs(s.I1),b=Math.abs(s.I2);return a>0&&b>0&&(a===3*b||b===3*a);}}]});
+     done:function(s){var a=Math.abs(s.I1),b=Math.abs(s.I2);return a>0&&b>0&&(Math.abs(a/b-3)<=0.3||Math.abs(b/a-3)<=0.3);}}]});
   var model=magModeler(kit);
   kit.predict({q:`One wire carries 10 A and the other 30 A, in the same direction. Which wire feels the larger force?`,
     opts:[`The 30 A wire`,`The 10 A wire`,`The forces are equal in magnitude`],correct:2,
@@ -32761,7 +33001,7 @@ MAG_SIMS['mag-motor']=function(canvas){
     {text:`Drag the coil to the position where the torque on it is greatest.`,
      hint:`Drag the coil and watch the value of τ and the point on the graph.`,
      why:`τ = NBIA·sinθ is greatest at θ = 90°: the plane of the coil is parallel to the field lines, and the vertical forces on the sides act with the longest lever arm.`,
-     done:function(s){return s.drag&&s.tq>0.98;}},
+     done:function(s){return s.drag&&s.tq>0.95;}},
     {text:`Disconnect the commutator and wait for the coil to stop. Which way does n̂ point when it is at rest?`,
      hint:`Press “Commutator: on” to disconnect it, and wait a few seconds.`,
      why:`Without a commutator the current in the coil is steady, and the torque turns n̂ toward B: the coil rocks about θ = 0 and comes to rest there — where the torque is zero. Only the commutator, reversing the current every half turn, keeps the torque in one direction.`,
@@ -32867,15 +33107,15 @@ MAG_SIMS['mag-flux']=function(canvas){
     {text:`Make the flux zero without changing B or A.`,
      hint:`Tilt the loop. When does no field line pass through it?`,
      why:`Φ = BA·cosθ: when the loop is parallel to the field lines (θ = 90°) the lines only “slide” along it, and none of them passes through — the flux is zero, even though there is a field there.`,
-     done:function(s){return Math.abs(s.c)<0.02;}},
+     done:function(s){return Math.abs(s.c)<0.09;}},
     {text:`Make the flux negative.`,
      hint:`Keep tilting the loop past 90°.`,
      why:`Flux is measured relative to the loop’s normal n̂. When the loop turns over, the lines enter through its other face, cosθ is negative — and so is the flux.`,
      done:function(s){return s.c<-0.5;}},
-    {text:`Set the flux to exactly 5.00 mWb.`,
+    {text:`Set the flux to 5 mWb.`,
      hint:`${_skM('Φ = BA·cosθ')} — for example half of BA, at θ = 60°.`,
      why:`The flux depends on three things: the strength of the field, the area, and the angle — only the component of the field perpendicular to the loop passes through it.`,
-     done:function(s){return Math.abs(s.Phi-5e-3)<0.03e-3;}}]});
+     done:function(s){return Math.abs(s.Phi-5e-3)<=0.15e-3;}}]});
   var model=magModeler(kit);
   function draw(){
     if(!magAlive(id,_g))return;
@@ -33220,10 +33460,10 @@ MAG_SIMS['mag-motional']=function(canvas){
   var L=0.5, M=0.1, x=0.4, v=0, on=false, drag=false, lastX=null, pT=null, tt=0, hist=[];   // a 100 g rod: terminal speed in a few seconds
   var XL=46, YT=H*0.10, YB=H*0.42, s=(YB-YT)/L;
   var kit=simKit(canvas,{missions:[
-    {text:`Bring the rod to a terminal speed of exactly 2.00 m/s.`,
+    {text:`Bring the rod to a terminal speed of 2 m/s.`,
      hint:`${_skM('vₜ = FR/B²L²')} — change F, R, or B, and switch the force on.`,
      why:`At terminal speed the braking force B²L²v/R equals the pulling force: the net force is zero, and the rod moves at constant speed. A stronger field brakes harder — and gives a lower terminal speed.`,
-     done:function(s){return s.on&&Math.abs(s.v-2)<0.03&&Math.abs(s.vt-2)<0.03;}},
+     done:function(s){return s.on&&Math.abs(s.v-2)<=0.1&&Math.abs(s.vt-2)<=0.1;}},
     {text:`Show that at terminal speed all the power you put in becomes heat: Fv = I²R.`,
      hint:`Switch on a constant force and wait for the rod to reach terminal speed; compare the bars.`,
      why:`The field supplies no energy, it only converts it: once the kinetic energy stops growing, every joule of work done by the force becomes heat in the resistor.`,
@@ -33318,7 +33558,7 @@ MAG_SIMS['mag-generator']=function(canvas){
     {text:`Pause (⏸) at the moment the emf is greatest. What is the coil’s position, and what is the flux at that moment?`,
      hint:`Run it at a low frequency and press “Pause” when the ε graph is at its peak.`,
      why:`The emf is the rate of change of the flux: it is greatest as the flux passes through zero — the plane of the coil is parallel to the field lines, and the sides cut them fastest.`,
-     done:function(s){return s.paused&&s.ran&&Math.abs(Math.sin(s.th))>0.97;}},
+     done:function(s){return s.paused&&s.ran&&Math.abs(Math.sin(s.th))>0.9;}},
     {text:`Turn the coil by hand — drag it — fast enough for the emf to exceed 5 V.`,
      hint:`Drag the coil around in a circle about the axis. ${_skM('ε = NBAω·sinθ')}`,
      why:`ε ∝ ω: turning twice as fast gives twice the emf (and twice the frequency). The generator converts the work you do turning it into electrical energy.`,
@@ -33427,14 +33667,14 @@ MAG_SIMS['mag-transformer']=function(canvas){
   const H=ph?600:520; const {ctx,W,dpr}=setupCanvas(canvas,H);
   var ac=true, t=0, tsw=0, pT=null, hist=[], drag=null;
   var kit=simKit(canvas,{missions:[
-    {text:`Build a phone charger: a transformer that steps the 230 V household supply down to exactly 5 V.`,
+    {text:`Build a phone charger: a transformer that steps the 230 V household supply down to 5 V.`,
      hint:`${_skM('V₂/V₁ = N₂/N₁')} — change the numbers of turns (drag a coil up or down) so that N₂/N₁ = 5/230.`,
      why:`The voltage per turn is the same ΔΦ/Δt, because the same flux runs through the core and both coils — so the voltage across each coil is proportional to its number of turns.`,
-     done:function(s){return s.ac&&Math.abs(s.V1-230)<0.5&&Math.abs(s.V2-5)<0.1;}},
+     done:function(s){return s.ac&&Math.abs(s.V1-230)<=6&&Math.abs(s.V2-5)<=0.5;}},
     {text:`Build a step-up transformer that doubles the voltage — and check what happened to the current in the primary compared with the current in the secondary.`,
      hint:`Choose ${_skM('N₂ = 2N₁')} and compare I₁ with I₂.`,
      why:`In an ideal transformer power is conserved: V₁I₁ = V₂I₂. Twice the voltage across the secondary — and twice the secondary’s current flows in the primary. A transformer does not “amplify electricity”.`,
-     done:function(s){return s.ac&&Math.abs(s.r-2)<0.02;}},
+     done:function(s){return s.ac&&Math.abs(s.r-2)<=0.1;}},
     {text:`Connect direct current and wait: what is the voltage across the secondary after the moment of switching on?`,
      hint:`Press the “Alternating current” button to switch to the battery, and watch the lamp and the graph.`,
      why:`A steady current makes a steady flux: ΔΦ/Δt = 0, so there is no voltage across the secondary — only the flash at the moment of switching on, while the flux rises. A transformer works only on alternating current.`,
@@ -33994,8 +34234,9 @@ function simElcScope(canvas){
   canvas.addEventListener('mousedown',_dn);canvas.addEventListener('touchstart',_dn,{passive:false});
   canvas.addEventListener('mousemove',_mv);canvas.addEventListener('touchmove',_mv,{passive:false});
   canvas.addEventListener('mouseup',_up);canvas.addEventListener('touchend',_up);
-  function draw(){
-    if(_simStop[id])return;animT+=0.03;
+  var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
+  function draw(ts){
+    if(_simStop[id])return;animT+=1.8*simTick(_fk,ts);
     syncRod();
     var q=rodQ;
     var r=Math.hypot(rodX-KX,rodY-KY);
@@ -34220,7 +34461,7 @@ function simElcCoulomb(canvas){
     {text:`Add ${_skM('q₃')} and place it so that the net force on ${_skM('q₂')} is zero`,
      hint:`${_skM('q₁')} and ${_skM('q₃')} must push ${_skM('q₂')} in opposite directions: give ${_skM('q₁')} the sign of ${_skM('q₃')} (positive), and drag ${_skM('q₃')} until the green arrow disappears.`,
      why:`Forces add as vectors: here ${_skM('k|q₁q₂|/r₁² = k|q₃q₂|/r₃²')} and the two forces are opposite, so they cancel — whatever the sign of ${_skM('q₂')}.`,
-     done:function(s){return s.on3&&s.F1>0&&Math.abs(s.Fn)<0.02*s.F1;}}
+     done:function(s){return s.on3&&s.F1>0&&Math.abs(s.Fn)<=0.05*s.F1;}}
   ]});
   kit.predict({q:`Set ${_skM('q₁ = +5 μC')} and ${_skM('q₂ = +1 μC')}. Which of them feels the larger force?`,
     opts:[`${_skM('q₁')} — the larger charge`,`${_skM('q₂')} — the smaller charge`,`Both feel the same force`],correct:2,
@@ -34228,9 +34469,10 @@ function simElcCoulomb(canvas){
   // what the model holds, for the tests
   var last={};
   canvas.__clb=function(){return {x1:x1,x2:x2,x3:x3,cy:cy,PXC:PXC,W:W,H:H,on3:on3,r:(x2-x1)/PXC,F:last.F,L1:last.L1,L2:last.L2,Fn:last.Fn,tab:tab.slice()};};
-  function draw(){
+  var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
+  function draw(ts){
     if(_simGen[id]!==_g||_simStop[id])return;
-    t+=1/60;
+    t+=simTick(_fk,ts);
     var Q1=q1(),Q2=q2(),k2=Q1+'|'+Q2;if(k2!==tabKey&&tab.length){tabKey=k2;tab=[];}
     place(1,x1);place(2,x2);if(on3)place(3,x3);
     var dx=x2-x1,r=dx/PXC/100,Fs=Fpair(Q1,Q2,dx),F=Math.abs(Fs);   // Fs: on q₂, + to the right
@@ -34647,7 +34889,7 @@ function elcExplorer(canvas,mode){
     {text:`Find a point where ${_skM('V = 0')} — and yet the field there is not zero`,
      hint:`Add a second charge of the opposite sign. The white line is ${_skM('V = 0')}: drag the probe onto it and read ${_skM('E')}.`,
      why:`Potentials add as signed numbers and cancel each other, but fields add as vectors — and on this line they do not cancel. ${_skM('V = 0')} does not mean ${_skM('E = 0')}.`,
-     done:function(s){return s.mixed&&Math.abs(s.V)<0.01*s.Vs&&s.E>1e3;}},
+     done:function(s){return s.mixed&&Math.abs(s.V)<=0.03*s.Vs&&s.E>1e3;}},
     {text:`And now the reverse: find a point where ${_skM('E = 0')} but ${_skM('V ≠ 0')}`,
      hint:`Two charges of the same sign. Where between them do the fields cancel each other? There the potentials actually add up.`,
      why:`Between two like charges the fields are equal and opposite and cancel, but the two potentials have the same sign and add. The field is the slope of the potential: ${_skM('E = 0')} means that ${_skM('V')} stops changing here, not that it is zero.`,
@@ -34655,7 +34897,7 @@ function elcExplorer(canvas,mode){
     {text:`Mark a point A, and bring the probe to another point on the same equipotential. How much work did the field do?`,
      hint:`After you press “📌 Mark point A”, a dashed gold line appears, labeled ${_skM('V = V(A)')}. Release the probe near the line and it snaps onto it.`,
      why:`${_skM('W = q₀(V_A − V) = 0')}: the work depends only on the potential difference between the two points, not on the path. And along the line itself the field is perpendicular to the motion at every moment.`,
-     done:function(s){return s.mark&&s.far&&Math.abs(s.V-s.VA)<=Math.max(10,0.005*Math.abs(s.VA));}}
+     done:function(s){return s.mark&&s.far&&Math.abs(s.V-s.VA)<=Math.max(10,0.02*Math.abs(s.VA));}}
   ]:[
     {text:`Two positive charges: use the test charge to find the point where the field is zero`,
      hint:`Add a second charge and make it positive. Between two like charges the fields point in opposite directions — look for where the arrow on the test charge shrinks to zero. Is the point closer to the larger charge or to the smaller one?`,
@@ -34690,10 +34932,11 @@ function elcExplorer(canvas,mode){
   canvas.__elc=function(){var A=act();return {A:A,W:W,H:H,PXM:PXM,probe:{x:pr.x,y:pr.y},E:Eat(pr.x,pr.y,A).m,V:Vat(pr.x,pr.y,A),
     nul:nullPt(A),lines:lines(A).map(function(L){var n=L.p.length;return {dir:L.dir,from:L.from,end:L.end,x1:L.p[n-2],y1:L.p[n-1]};}),
     fly:fly?{done:fly.done,dev:fly.dev,t:fly.t}:null,dV:cDV,levels:cCont.map(function(c){return c.L;})};};
-  function draw(){
+  var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
+  function draw(ts){
     if(_simGen[id]!==_g||_simStop[id])return;
-    t+=1/60;
-    if(fly&&!fly.done){step(1/60);if(fly.done){pr.x=fly.x0;pr.y=fly.y0;}}
+    var fdt=simTick(_fk,ts);t+=fdt;
+    if(fly&&!fly.done){step(fdt);if(fly.done){pr.x=fly.x0;pr.y=fly.y0;}}
     var A=act(),key=A.map(function(c){return c.x.toFixed(1)+','+c.y.toFixed(1)+','+c.q;}).join(';');
     if(key!==cKey){cKey=key;rebuild(A);cMarkKey='';}
     if(POT&&markA){var mk=key+'|'+markA.V;if(mk!==cMarkKey){cMarkKey=mk;
@@ -34724,7 +34967,7 @@ function elcExplorer(canvas,mode){
       for(var i2=0;i2+1<fly.tr.length;i2+=2)i2?ctx.lineTo(fly.tr[i2],fly.tr[i2+1]):ctx.moveTo(fly.tr[i2],fly.tr[i2+1]);
       ctx.stroke();optNoGlow(ctx);ctx.restore();
     }
-    var np=nullPt(A),atNull=!!np&&Math.hypot(pr.x-np.x,pr.y-np.y)<3&&!fly;
+    var np=nullPt(A),atNull=!!np&&Math.hypot(pr.x-np.x,pr.y-np.y)<10&&!fly;
     var solvedNull=state.missions&&state.missions[state.chapter+'.'+state.section]&&
       (state.missions[state.chapter+'.'+state.section][POT?1:0]||(!POT&&state.missions[state.chapter+'.'+state.section][1]));
     if(np&&(solvedNull||atNull)&&np.x>6&&np.x<W-6&&np.y>6&&np.y<H-6){
@@ -34872,7 +35115,7 @@ function simElcCompare(canvas){
     {text:`Up close, the sheet is an “infinite plane”: find the distance at which its field has dropped to 90% of ${_skM('σ/2ε₀')}`,
      hint:`In the field view, drag the yellow line away from the sheet, and watch the percentage under the sheet’s column.`,
      why:`About 6 cm — less than a tenth of the sheet’s side. At distances much smaller than the size of the sheet ${_skM('E ≈ σ/2ε₀')} hardly depends on the distance; farther away the edges of the sheet are seen at an angle, and the field falls.`,
-     done:function(s){return !s.V&&Math.abs(s.inf-0.9)<0.012;}},
+     done:function(s){return !s.V&&Math.abs(s.inf-0.9)<=0.03;}},
     {text:`From far away the sheet looks like a point charge: find a distance at which its field is more than half the field of the point charge`,
      hint:`In the field view, drag the yellow line far from the sheet, and watch the green curve approach the red one.`,
      why:`From far away the details of the shape blur, and the field approaches ${_skM('kQ/r²')} — but always from below: every piece of charge on the sheet is farther from the point of measurement than the point charge is, and it acts at a slant. On the axis of the sheet the point charge is stronger at every distance.`,
@@ -35858,17 +36101,18 @@ function simDcJunction(canvas){
      hint:`Raise the outgoing current I₃ above the sum of the incoming ones.`,
      why:`I₄ is set by the rule: ${dcM('I₄ = I₁ + I₂ − I₃')}. A negative value is not a mistake — it says that the current in the fourth branch flows against the arrow we chose: it flows into the junction.`,
      done:function(s){return s.i4<-0.05;}},
-    {text:`Set the currents so that no current at all flows in the fourth branch.`,
+    {text:`Set the currents so that almost no current flows in the fourth branch (within 0.15 A).`,
      hint:`How must the incoming currents compare with I₃?`,
      why:`When ${dcM('I₁ + I₂ = I₃')}, everything that comes in leaves through the third branch, and the fourth branch is not needed: ${dcM('I₄ = 0')}.`,
-     done:function(s){return Math.abs(s.i4)<0.05;}},
+     done:function(s){return Math.abs(s.i4)<0.16;}},
     {text:`Set I₁ = I₂ = 3 A, and find the I₃ for which I₄ = 2 A.`,
      hint:`In = out.`,
      why:`In = out: ${dcM('3 + 3 = I₃ + 2')}, so ${dcM('I₃ = 4 A')}. The rule is conservation of charge: charge neither piles up in a junction nor is created there.`,
-     done:function(s){return Math.abs(s.i1-3)<0.05&&Math.abs(s.i2-3)<0.05&&Math.abs(s.i4-2)<0.05;}}]});
-  function draw(){
+     done:function(s){return Math.abs(s.i1-3)<0.16&&Math.abs(s.i2-3)<0.16&&Math.abs(s.i4-2)<0.16;}}]});
+  var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
+  function draw(ts){
     if(_simGen[id]!==_g)return;if(_simStop[id])return;
-    t+=0.016;
+    t+=0.96*simTick(_fk,ts);
     var i1=I1(), i2=I2(), i3=I3(), i4=i1+i2-i3;
     var bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#020810');bg.addColorStop(1,'#04101e');
     ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
@@ -36101,10 +36345,10 @@ function simDcTwoLoop(canvas){
      hint:`Right now the second battery is being charged. What happens if you make it stronger, or turn it around?`,
      why:`When current leaves each battery at its own + terminal, ${dcM('ε₁·I₁ > 0')} and ${dcM('ε₂·I₂ > 0')} — both deliver energy to the resistors. (With the second battery turned around, ε₂ and I₂ are both negative, and their product is still positive.)`,
      done:function(s){return s.pw1>0.01&&s.pw2>0.01;}},
-    {text:`Make the current in the common branch R₃ zero.`,
+    {text:`Null the current in the shared branch R₃ (within 0.05 A).`,
      hint:`Turn the second battery around. When do the two batteries push an equal current around the outer loop?`,
      why:`${dcM('I₃ = I₁ + I₂')} becomes zero when the batteries push the same way around the outer loop and ${dcM('ε₁/R₁ = |ε₂|/R₂')}: then all the current circulates in the outer loop, and the junctions send nothing into the common branch.`,
-     done:function(s){return Math.abs(s.i3)<0.01&&Math.abs(s.i1)>0.05;}},
+     done:function(s){return Math.abs(s.i3)<0.06&&Math.abs(s.i1)>0.05;}},
     {text:`Make the first battery the one being charged.`,
      hint:`The second battery has to be strong enough to “win”.`,
      why:`When ε₂ is large enough, ${dcM('I₁ < 0')}: current enters battery 1 at its + terminal, and it absorbs power (${dcM('ε₁·I₁ < 0')}). The power balance still holds — what is supplied equals what is dissipated and absorbed.`,
@@ -36264,7 +36508,7 @@ function simDcBridge(canvas){
     // when the needle changes sign between two neighbouring settings, so the
     // null is the dial setting nearest R₃* -- and the residue is the dial's error.
     var r3s=rx*r1/r2, reach=r3s>=4.5&&r3s<=300.5;
-    var exact=Math.abs(r3-r3s)<1e-9, nulled=reach&&Math.abs(r3-r3s)<=0.5+1e-9;
+    var exact=Math.abs(r3-r3s)<1e-9, nulled=reach&&Math.abs(r3-r3s)<=Math.max(0.5,0.02*r3s)+1e-9;
     eG.zero=nulled?1:2e-6;               // the needle (and its ring) read "null" at the dial's best
     bd.bg();
     bd.drawCircuit(dt);
@@ -36893,11 +37137,11 @@ function simDcRealMeter(canvas){
     {text:`Find a voltmeter that shows only half of the true voltage.`,
      hint:`The error must be 50%. Is the meter’s resistance larger or smaller than the resistor’s?`,
      why:`When ${dcM('R_V = R/2')}, the combination is ${dcM('R∥R_V = R/3')}, and the voltage divider gives a quarter of the source voltage instead of half. Such a voltmeter changes the circuit more than it measures it.`,
-     done:function(s){return Math.abs(s.err-50)<1;}},
+     done:function(s){return Math.abs(s.err-50)<=4;}},
     {text:`Keep the voltmeter at ${dcM('10 kΩ')}, and change the resistors so that the error drops below 5%.`,
      hint:`What sets the error: the meter’s resistance alone, or its ratio to the resistors?`,
      why:`The error depends on the ratio ${dcM('R_V/R')}, not on either one alone: the same meter is accurate on small resistors and misleading on large ones.`,
-     done:function(s){return Math.abs(s.rvk-10)<0.3&&s.err<5;}}]});
+     done:function(s){return Math.abs(s.rvk-10)<=1.3&&s.err<5;}}]});
   function draw(){
     if(_simGen[id]!==_g)return;if(_simStop[id])return;
     var v=V(), R=Rk()*1000, RV=Math.pow(10,RvExp())*1000;
@@ -37011,7 +37255,7 @@ function simDcEmf(canvas){
     {text:`Find the load that gets the most power from the battery.`,
      hint:`Drag along the line and follow the power in the load, ${dcM('P = I²R')}, in the model line: it rises, then falls. (The width of the blue part of the bar is the share of the power, not the power itself.)`,
      why:`${dcM('P = ε²R/(R+r)²')} is greatest when ${dcM('R = r')}: the load then gets half of the energy, and the other half is wasted in the battery — the efficiency is only 50%.`,
-     done:function(s){return s.load&&Math.abs(s.R-s.r)<0.051;}},
+     done:function(s){return s.load&&Math.abs(s.R-s.r)<=0.25*s.r+1e-9;}},
     {text:`Short-circuit the battery, and read the terminal voltage and the current.`,
      hint:`Only one resistance is left in the loop.`,
      why:`Only ${dcM('r')} is left: ${dcM('I = ε/r')} — large, but finite — and ${dcM('V = ε − I·r = 0')}. All the power ${dcM('ε²/r')} heats the battery itself; that is why a short is dangerous.`,
@@ -37134,10 +37378,10 @@ function simDcCap(canvas){
      hint:`Wait about five time constants.`,
      why:`The capacitor is charged: ${dcM('I_C = 0')}, so R₁ carries only R₂’s current — a simple voltage divider — and the voltage across the capacitor equals the voltage across R₂: ${dcM('V_C = ε·R₂/(R₁+R₂)')}. In the steady state, remove the capacitor’s branch and solve what is left.`,
      done:function(s){return s.closed&&s.fill>=0.99&&Math.abs(s.Ic)<0.01*s.I0;}},
-    {text:`Set up the circuit so that the charging time constant is one second (within 5%).`,
+    {text:`Set up the circuit so that the charging time constant is one second (within 10%).`,
      hint:`While charging, the capacitor “sees” R₁ and R₂ in parallel.`,
      why:`${dcM('τ = RC')}, where R is the resistance the capacitor sees from its terminals — here ${dcM('(R₁∥R₂)C')}. After one ${dcM('τ')} the capacitor is 63% of the way there, and after ${dcM('5τ')} it is practically full.`,
-     done:function(s){return Math.abs(s.tauC-1)<0.05;}},
+     done:function(s){return Math.abs(s.tauC-1)<=0.1;}},
     {text:`Charge the capacitor almost fully, then open the switch. Which way does the current flow now?`,
      hint:`Look at the current curve — above zero or below it?`,
      why:`The capacitor discharges through R₂: the current in its branch reverses, ${dcM('V_C = V_0·e^(−t/R₂C)')}, and all the stored energy ${dcM('½CV²')} turns into heat in R₂.`,
@@ -37409,12 +37653,12 @@ function simDcOhm(canvas){
   // the span of voltages tried on one ohmic resistor, for "R does not depend on V"
   var span={R:null,lo:1e9,hi:-1};
   var kit=simKit(canvas,{missions:[
-    {text:`Find the voltage at which the resistor carries exactly ${dcM('0.25 A')}.`,
+    {text:`Find the voltage at which the resistor carries ${dcM('0.25 A')}.`,
      hint:`Drag on the graph, or compute: ${dcM('V = I·R')}.`,
      why:`${dcM('V = I·R')}: for example, a ${dcM('12 Ω')} resistor needs ${dcM('3 V')}. On the graph this is a point on a straight line through the origin, with slope ${dcM('1/R')}.`,
      // the voltage is set in tenths of a volt: for an odd R the nearest setting
      // to V = 0.25·R is the answer (12 Ω: exactly 3.0 V)
-     done:function(s){return !s.lamp&&Math.abs(s.V-0.25*s.R0)<=0.05+1e-6;}},
+     done:function(s){return !s.lamp&&Math.abs(s.V/s.R0-0.25)<=0.02+1e-9;}},
     {text:`Show that for the ohmic resistor ${dcM('R = V/I')} does not depend on the voltage: change the voltage over a range of at least ${dcM('6 V')}.`,
      hint:`Keep R fixed, and drag the point along the graph.`,
      why:`For an ohmic resistor the I–V graph is a straight line through the origin: ${dcM('R = V/I')} is the same at every voltage. That is what “ohmic” means.`,
@@ -37513,10 +37757,10 @@ function simDcPower(canvas){
      hint:`Keep R as it is, and bring V to twice its starting value.`,
      why:`${dcM('P = V²/R')}: twice the voltage also doubles the current — so the power grows by a factor of four, not two.`,
      done:function(s){return Math.abs(s.R-R0)<1e-9&&Math.abs(s.V-2*V0)<0.01;}},
-    {text:`Make the resistor dissipate exactly ${dcM('36 W')}.`,
+    {text:`Make the resistor dissipate ${dcM('36 W')}.`,
      hint:`Choose a resistance for which ${dcM('V = √(P·R)')} comes out as a voltage you can set — ${dcM('9 Ω')}, for example — then set the voltage.`,
      why:`All three forms give the same number: ${dcM('P = V·I = I²R = V²/R')}. For example, ${dcM('12 V')} across ${dcM('4 Ω')}: ${dcM('3 A · 12 V = 36 W')}.`,
-     done:function(s){return Math.abs(s.P-36)<0.05;}},
+     done:function(s){return simNear(s.P,36,1.5);}},
     {text:`Accumulate one watt-hour of energy.`,
      hint:`The bar fills once per watt-hour. More power fills it faster.`,
      why:`${dcM('1 Wh = 1 W · 3600 s = 3600 J')}, and a kilowatt-hour is ${dcM('3.6 MJ')} — the unit on the electricity bill: power times time.`,
@@ -37804,8 +38048,9 @@ function simElcConductor(canvas){
   kit.predict({q:`What is the potential inside a charged metal sphere?`,
     opts:[`Zero, because the field inside is zero`,`The same as on the surface, ${_skM('kQ/R')}`,`Largest at the center`],correct:1,
     why:`The field inside is zero, so the potential does not change from the surface inward: ${_skM('V = kQ/R')} throughout the inside. Drag the probe inside and read ${_skM('V')}.`});elcKitFix(kit);
-  function draw(){
-    if(_simStop[id])return;animT+=0.03;
+  var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
+  function draw(ts){
+    if(_simStop[id])return;animT+=1.8*simTick(_fk,ts);
     var Q=Qv()*1e-6, Rp=Rpx(), R=Rp/PXM;
     var bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#020810');bg.addColorStop(1,'#04101e');
     ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
@@ -38099,8 +38344,9 @@ function simElcUpair(canvas){
     opts:[`Stay put — with ${_skM('U < 0')} there is no energy to release`,`Move toward each other and gain kinetic energy`,`Move apart`],correct:1,
     why:`They attract, so they move toward each other. ${_skM('U')} falls — it becomes more negative — and the difference turns into kinetic energy. ${_skM('U < 0')} means you must do work to separate them, not that they cannot move.`});elcKitFix(kit);
   canvas.__up=function(){return {x1:x1,x2:x2,cy:cy,PXC:PXC,r:rOf(),U:Uof(rOf()),U0:U0,released:released,K:released||U0?Math.max(0,U0-Uof(rOf())):0};};
-  function draw(){
-    if(_simGen[id]!==_g||_simStop[id])return;t+=1/60;
+  var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
+  function draw(ts){
+    if(_simGen[id]!==_g||_simStop[id])return;var fdt=simTick(_fk,ts);t+=fdt;
     var q1=Q1(),q2=Q2();
     if(U0!==0&&q1*q2!==qRel){released=false;U0=0;}   // new charges: the old bars mean nothing
     place(1,x1);place(2,x2);
@@ -38108,7 +38354,7 @@ function simElcUpair(canvas){
     // is then exact by construction rather than accumulated by an integrator.
     if(released){
       for(var sub=0;sub<8;sub++){
-        var r=rOf(), dt=0.016/SLOW/8;
+        var r=rOf(), dt=fdt/SLOW/8;
         var K=Math.max(0,U0-Uof(r)), sg=qRel>0?1:-1;
         var v=sg*Math.sqrt(2*K/MU), acc=ELC_K*q1*q2*1e-12/(MU*r*r);
         // the ½a·dt² term gets the pair off the mark from rest
@@ -38223,8 +38469,9 @@ function simElcNetwork(canvas){
   kit.predict({q:`Two capacitors in series: ${_skM('C₁ = 2 μF')} and ${_skM('C₂ = 3 μF')}. Which of them carries more charge?`,
     opts:[`${_skM('C₂')} — the larger capacitor`,`${_skM('C₁')} — the smaller capacitor`,`Both carry the same charge`],correct:2,
     why:`In series the inner plates are an isolated pair: every electron that leaves one of them arrives at the other — so the charge is the same. It is the voltage that divides between them, ${_skM('V = Q/C')}. Switch to series and see.`});elcKitFix(kit);
-  function draw(){
-    if(_simStop[id])return;animT+=0.03;
+  var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
+  function draw(ts){
+    if(_simStop[id])return;animT+=1.8*simTick(_fk,ts);
     var c1=C1(),c2=C2(),V=Vb();
     var Ceq=series?(c1*c2/(c1+c2)):(c1+c2);
     var Q1,Q2,V1,V2;
@@ -38370,8 +38617,9 @@ function simElcPlates(canvas){
     opts:[`It is greater`,`It is smaller`,`Exactly equal`],correct:2,
     why:`Between large plates the field is uniform: ${_skM('E = V/d')} at every point, so ${_skM('F = qE')} is the same everywhere too — which is exactly why the path is a perfect parabola. Look at the arrows: the same length across the whole gap.`});elcKitFix(kit);
   var hitE=false,protonOut=false;
-  function draw(){
-    if(_simStop[id])return;animT+=0.03;
+  var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
+  function draw(ts){
+    if(_simStop[id])return;var fdt=simTick(_fk,ts);animT+=1.8*fdt;
     var Vv=V(),d_m=dcm()/100,E=Vv/d_m;         // V/m
     // One scale for both axes: the plates are 12 cm long, and the gap and the
     // deflection are drawn in the same px per metre, so the parabola on screen
@@ -38422,7 +38670,7 @@ function simElcPlates(canvas){
     }
     // Electron physics: real numbers, display-scaled
     if(elec&&!elec.hit&&!elec.done){
-      var dt=(LP_m/elec.vx)/560;                  // time-warped: crossing ≈ 2.3s real time
+      var dt=(LP_m/elec.vx)*(fdt*60)/560;                  // time-warped: crossing ≈ 2.3s real time
       for(var s2=0;s2<4;s2++){
         elec.t+=dt;elec.x+=elec.vx*dt;
         var _vy0=elec.vy;
@@ -38538,8 +38786,9 @@ function simElcCap(canvas){
   kit.predict({q:`The capacitor stays connected to the battery, and the voltage is doubled. The capacitance ${_skM('C')}:`,
     opts:[`Increases by a factor of 2`,`Decreases by a factor of 2`,`Does not change`],correct:2,
     why:`Doubling the voltage doubles the charge, and the ratio ${_skM('Q/V')} — set by the area, the gap, and the material — stays the same. Try it yourself with the voltage slider.`});elcKitFix(kit);
-  function draw(){
-    if(_simStop[id])return;animT+=0.03;
+  var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
+  function draw(ts){
+    if(_simStop[id])return;animT+=1.8*simTick(_fk,ts);
     var Vx=Vv(),A=Acm()*1e-4,d=dmm()*1e-3;
     var C=kappa*ELC_EPS0*A/d, Qc, Vdisp;
     if(disc){Qc=Qfroz;Vdisp=Qc/C;}else{Qc=C*Vx;Vdisp=Vx;}
@@ -41239,7 +41488,7 @@ function buildSim(sim){
   else if(sim.type==='momentum-cons')extra=C(rng('mc-m1',1,8,3,0.5,'m₁',' kg','_fmtKg1')+rng('mc-m2',1,8,1.5,0.5,'m₂',' kg','_fmtKg1')+rng('mc-v1',-8,8,6,1,'v₁',' m/s','_fmtMs1')+rng('mc-v2',-8,8,-2,1,'v₂',' m/s','_fmtMs1')+rng('mc-E',2,40,12,1,`Spring energy`,' J')+btn('mc-run',`💥 Release the spring`,'btn-primary')+btn('mc-mode',`🧲 Sticking`,'btn-secondary')+btn('mc-air',`💨 Air: on`,'btn-secondary'));
   else if(sim.type==='collision')extra=C(rng('col-e',0,1,1,0.05,`Coefficient of restitution e — from 0 (stick) to 1 (elastic)`)+rng('col-m1',1,8,3,0.5,'m₁',' kg')+rng('col-m2',1,8,2,0.5,'m₂',' kg')+rng('col-v1',-8,8,4,0.5,`Initial v₁`,' m/s')+rng('col-v2',-8,8,-2,0.5,`Initial v₂`,' m/s')+btn('col-run',`▶ Start`,'btn-primary')+btn('col-reset',`↺ Reset`,'btn-secondary'));
   else if(sim.type==='energy-kinetic')extra=C(rng('ek-F',2,50,10,1,`Force F`,' N')+rng('ek-m',0.5,10,2,0.5,`Mass m`,' kg')+rng('ek-v0',0,5,0,0.5,`Initial speed v₀`,' m/s')+rng('ek-d',1,5,4,0.5,`Push distance d`,' m')+btn('ek-launch',`▶ Start!`,'btn-primary')+btn('ek-reset',`↺ Reset`,'btn-secondary'));
-  else if(sim.type==='grav-field')extra=C(rng('gf-r',1,10,1,0.05,`Distance from the center r`,' R')+rng('gf-m',1,100,10,1,`Mass of the object m`,' kg'));
+  else if(sim.type==='grav-field')extra=C(rng('gf-r',1,10,1,0.25,`Distance from the center r`,' R')+rng('gf-m',1,100,10,1,`Mass of the object m`,' kg'));
   else if(sim.type==='orbit')extra=C(rng('ob-r',6.6,46,6.8,0.2,`Orbit radius r`,' ×10³ km')+rng('ob-m',100,5000,500,100,`Satellite mass m`,' kg'));
   else if(sim.type==='kepler')extra=C(rng('kp-a',0.4,5,1,0.1,`Semi-major axis a`,' AU')+rng('kp-e',0,0.8,0.3,0.05,`Eccentricity e`));
   else if(sim.type==='grav-escape')extra=C(rng('ge-v',0.5,13,6,0.1,`Launch speed v₀`,' km/s')+btn('ge-go',`🚀 Launch`)+btn('ge-reset',`↺ Reset`,'btn-secondary'));
@@ -41247,7 +41496,7 @@ function buildSim(sim){
   else if(sim.type==='energy-potential')extra=C(rng('ep-m',0.5,8,2,0.5,`Mass m`,' kg')+rng('ep-g',1.6,25,9.8,0.2,'g',' m/s²')+btn('ep-elastic',`🟢 Show elastic energy`,'btn-secondary')+btn('ep-reset',`↺ Reset`,'btn-secondary'));
   else if(sim.type==='energy')extra=C(rng('energy-m',0.5,4,1,0.5,`Mass m`,' kg')+rng('energy-mu',0,0.1,0,0.005,`Coefficient of friction μ`,'')+btn('energy-reset',`↺ Reset`,'btn-secondary')+btn('energy-shape',`〰 Original track`,'btn-secondary'));
   else if(sim.type==='shm-def')extra=C(rng('shm-A',2,13,8,0.5,`Amplitude A`,' cm')+rng('shm-T',0.5,5,2,0.1,`Period T`,' s')+btn('shm-pause',`⏸ Pause`,'btn-primary')+btn('shm-reset',`↺ Reset`,'btn-secondary'));
-  else if(sim.type==='vec-ops')extra=C(rng('vo-scalar',-3,3,2,0.1,`Scalar c`)+btn('vo-add','A+B')+btn('vo-sub','A−B','btn-secondary')+btn('vo-scalar','c·A','btn-secondary')+btn('vo-dot','A·B','btn-secondary')+btn('vo-reset',`↺ Reset`,'btn-secondary'));
+  else if(sim.type==='vec-ops')extra=C(rng('vo-scalar',-3,3,2,0.5,`Scalar c`)+btn('vo-add','A+B')+btn('vo-sub','A−B','btn-secondary')+btn('vo-scalar','c·A','btn-secondary')+btn('vo-dot','A·B','btn-secondary')+btn('vo-reset',`↺ Reset`,'btn-secondary'));
   else if(sim.type==='vec-components')extra=C(rng('vc-mag',0.5,4,2.8,0.1,`Magnitude |A|`)+rng('vc-ang',0,360,32,1,`Angle θ`,'°')+btn('vc-ref',`📐 Angle measured from the x-axis`,'btn-secondary')+btn('vc-reset',`↺ Reset`,'btn-secondary'));
   else if(sim.type==='spring')extra=C(rng('spring-k',10,400,50,1,`Spring constant k`,' N/m')+rng('spring-m',0.5,8,1,0.1,`Mass m`,' kg')+btn('spring-slow',`🐢 Slow motion ×¼`,'btn-secondary')+btn('spring-reset',`↺ Reset`,'btn-secondary'));
   else if(sim.type==='gravity-force')extra=C(rng('gf-m',1,200,70,1,`Mass m`,' kg'));

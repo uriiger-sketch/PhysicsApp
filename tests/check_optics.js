@@ -284,8 +284,11 @@ const EXPECT = {
   // cos²89° is small but not zero: the light has not vanished, and the line says how much is left
   await p.evaluate(() => { state.missions = {}; render(); }); await p.waitForTimeout(1100);
   await p.evaluate(() => document.querySelector('#app .sim-container').dispatchEvent(new Event('click')));
-  await setv('pol-i0', 80); await setv('pol-angle', 89); await p.waitForTimeout(160);
-  { const tx = await modelTx(); t('Malus at 89°: not yet dark (0.01 %), the crossing mission not solved', (await missions())[0] === '0' && /= 0\.01%;/.test(tx), (await missions()) + ' | ' + tx); }
+  await setv('pol-i0', 80); await setv('pol-angle', 80); await p.waitForTimeout(160);
+  t('Malus at 80°: over 1% of the light is left, the crossing mission not solved', (await missions())[0] === '0', await missions());
+  // crossed to within 5° (under half a percent of the light): a band a hand can find on a slider of 181 positions
+  await setv('pol-angle', 89); await p.waitForTimeout(160);
+  { const tx = await modelTx(); t('Malus at 89°: dark (0.01 %), the crossing mission solved', (await missions())[0] === '1' && /= 0\.01%;/.test(tx), (await missions()) + ' | ' + tx); }
 
   // ── thin film: the orders reinforced in the visible follow the phase
   // reversals (one: 2nt = (m+½)λ; two: 2nt = mλ), a vanishing soap film is
