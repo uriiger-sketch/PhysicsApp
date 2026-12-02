@@ -67,4 +67,14 @@ module.exports = [
       band: { slider: 'col-e', values: [0, 0.3] } },
     // equal masses, elastic: 4 and −2 m/s become −2 and 4 m/s
     { steps: [['set', 'col-m1', 2], ['click', 'col-run'], ['until', P + '.hit', 20], ['wait', 0.2]], band: { slider: 'col-m1', values: [2, 2] } }] },
+  { sim: 'energy.kinetic', missions: [
+    // the same F·d = 40 J for 2 kg and for any mass from twice that up
+    { steps: [['click', 'ek-launch'], ['until', P + '.runs>=1', 20], ['set', 'ek-m', 4], ['click', 'ek-launch'], ['until', P + '.runs>=2', 20]],
+      band: { slider: 'ek-m', values: [4, 10] } },
+    // v ∝ √F over the same distance: 1.975 times at 39 N, 2.025 times at 41 N
+    { steps: [['click', 'ek-launch'], ['until', P + '.runs>=1', 20], ['set', 'ek-F', 40], ['click', 'ek-launch'], ['until', P + '.runs>=2', 20]],
+      band: { slider: 'ek-F', values: [39, 41] } },
+    // the section's problem; the mass (2 kg) opens there
+    { steps: [['set', 'ek-v0', 3], ['set', 'ek-d', 5], ['set', 'ek-F', 10], ['click', 'ek-launch'], ['until', P + '.runs>=1', 20]],
+      band: { slider: 'ek-F', values: [9, 11] } }] },
 ];
