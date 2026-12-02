@@ -20343,7 +20343,7 @@ function simSHMDef(canvas){
   // Drag P to set the phase and the amplitude; pause to read a moment.
   var cv0=setupCanvas(canvas,470), W=cv0.W, dpr=cv0.dpr, PH=W<560, H=PH?600:440, ctx=setupCanvas(canvas,H).ctx;
   const id=canvas.id;
-  var t=0, phi=0, run=true, pT=null, drag=false;
+  var t=0, phi=0, run=true, pT=null, drag=false, vHeld=0;
   // layout: the circle and the track on the left (or on top), the graphs beside (or under)
   var LW=PH?W:Math.round(W*0.46);
   var RM=PH?Math.min(78,W*0.22):Math.min(122,LW*0.3);      // px for 13 cm
@@ -20356,18 +20356,27 @@ function simSHMDef(canvas){
   var rb=document.getElementById('btn-shm-reset');
   if(rb)rb.addEventListener('click',function(){t=0;phi=0;setRun(true);});
   var kit=simKit(canvas,{missions:[
-    {text:'עצרו את התנועה ברגע שבו המהירות היא הגדולה ביותר',
+    // A moment the hand can catch: "greatest" is at least 85% of the greatest.
+    // With T = 2 s that is 0.35 s of each pass through the centre (and of each
+    // end, for the acceleration) -- 0.7 s on the screen at the ½× the sim
+    // opens at. (|x| < 0.06A was 40 ms.) Paused beside the moment, P or the
+    // mass can still be dragged to it.
+    {text:'עצרו את התנועה ברגע שבו המהירות היא הגדולה ביותר (לפחות 85% מהמרבית)',
      hint:'עקבו אחרי הגרף של v, או אחרי חץ המהירות של המסה. היכן הוא הארוך ביותר?',
      why:'ב־'+_skM('x = 0')+' הצל נע במלוא מהירותה של הנקודה על המעגל, '+_skM('Aω')+': שם הנקודה נעה במקביל לציר. בקצוות היא נעה בניצב לציר, והצל עוצר לרגע.',
-     done:function(s){return s.paused&&Math.abs(s.x)<0.4*s.A;}},
-    {text:'עצרו את התנועה ברגע שבו התאוצה היא הגדולה ביותר — ושימו לב לאן היא מכוונת',
+     done:function(s){return s.paused&&Math.abs(s.v)>=0.85*s.vmax;}},
+    {text:'עצרו את התנועה ברגע שבו התאוצה היא הגדולה ביותר (לפחות 85% מהמרבית) — ושימו לב לאן היא מכוונת',
      hint:'התאוצה יחסית להסטה: '+_skM('a = −ω²x')+'. היכן ההסטה הגדולה ביותר?',
      why:_skM('a = −ω²x')+': היא מרבית בקצוות, '+_skM('Aω²')+', ומכוונת אל המרכז — דווקא שם, היכן שהמהירות אפס. שם התאוצה הצנטריפטלית של הנקודה על המעגל מקבילה לציר כולה.',
-     done:function(s){return s.paused&&Math.abs(s.x)>0.9*s.A;}},
-    {text:'כוונו את A ואת T כך שהמהירות המרבית תהיה '+_skM('0.50 m/s'),
-     hint:_skM('vₘₐₓ = Aω = 2πA/T')+'. למשל, ב־'+_skM('A = 8 cm')+' צריך '+_skM('T ≈ 1.0 s')+'.',
+     done:function(s){return s.paused&&Math.abs(s.x)>=0.85*s.A;}},     // a = −ω²x: 85% of Aω²
+    // 0.50 m/s within 0.04: the amplitude is the slider to end on -- with
+    // T = 1.0 s, A = 7.5, 8 and 8.5 cm (of its twenty-three positions), and some
+    // A for every T from 0.5 to 1.6 s; T alone, at A = 8 cm, has one position of
+    // forty-six. And stopped at for half a second: a slider swept past is not it.
+    {text:'כוונו את A ואת T כך שהמהירות המרבית תהיה '+_skM('0.50 m/s')+' (עד '+_skM('0.04 m/s')+')',
+     hint:_skM('vₘₐₓ = Aω = 2πA/T')+'. בחרו T, ואז כוונו את A: למשל, ב־'+_skM('T = 1.0 s')+' צריך '+_skM('A ≈ 8 cm')+'.',
      why:'הנקודה על המעגל עוברת את ההיקף '+_skM('2πA')+' בזמן מחזור אחד, ולכן מהירותה '+_skM('2πA/T = Aω')+' — וזו המהירות של הצל כשהוא עובר במרכז.',
-     done:function(s){return simNear(s.vmax,0.5,0.04);}}]});
+     done:function(s){return s.vHeld>=0.5;}}]});
   var model=_mbModel(kit);
   kit.predict({q:'המסה מתנודדת בין '+_skM('x = −A')+' ל־'+_skM('x = +A')+'. היכן מהירותה הגדולה ביותר?',
     opts:['בקצוות, '+_skM('x = ±A'),'במרכז, '+_skM('x = 0'),'בכל מקום אותה מהירות'],correct:1,
@@ -20462,7 +20471,8 @@ function simSHMDef(canvas){
     model(kit.m('x = A·cos(ωt + φ) = '+(a*100).toFixed(1)+' cm × cos('+thm.toFixed(2)+') = '+_mbS(x*100,2)+' cm')+'<br>'+
       kit.m('v = −Aω·sin(ωt + φ) = '+_mbS(v,3)+' m/s,   vₘₐₓ = Aω = '+vmax.toFixed(3)+' m/s')+'<br>'+
       kit.m('a = −ω²x = −'+(w*w).toFixed(2)+' × '+_mbP(x,4)+' = '+_mbS(ac,3)+' m/s²'));
-    kit.check({paused:!run,x:x,A:a,vmax:vmax});
+    vHeld=simNear(vmax,0.5,0.04)?vHeld+dt:0;
+    kit.check({paused:!run,x:x,v:v,A:a,vmax:vmax,vHeld:vHeld});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);

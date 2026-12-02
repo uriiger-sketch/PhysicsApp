@@ -101,4 +101,12 @@ module.exports = [
       band: { drag: 2, r: 6 } },
     // at rest 9 s after the release with μ = 0.1, 18 s with 0.05
     { steps: [['set', 'energy-mu', 0.1], ['click', 'energy-reset'], ['until', P + '.restQ', 45]], band: { slider: 'energy-mu', values: [0.05, 0.1] } }] },
+  // x = A·cos(2πt/T) from ↺, T = 2 s; the pause lands 0.065 s after the wait ends (the runner's own steps)
+  { sim: 'shm.shm-def', missions: [
+    // |v| ≥ 85% of Aω from 0.32 to 0.68 s
+    { steps: [['click', 'shm-reset'], ['wait', 0.435], ['click', 'shm-pause']], band: { time: 1, window: [0.31, 0.56] } },
+    // |a| ≥ 85% of Aω² from 0.82 to 1.18 s
+    { steps: [['click', 'shm-reset'], ['wait', 0.935], ['click', 'shm-pause']], band: { time: 1, window: [0.81, 1.06] } },
+    // v_max = 2πA/T: 0.47 m/s at 7.5 cm, 0.53 m/s at 8.5 cm, with T = 1 s
+    { steps: [['set', 'shm-T', 1], ['set', 'shm-A', 8], ['wait', 0.8]], band: { slider: 'shm-A', values: [7.5, 8.5] } }] },
 ];
