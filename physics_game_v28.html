@@ -15786,7 +15786,7 @@ function simEnergy(canvas){
      why:'בלי חיכוך העגלה מגיעה בדיוק לגובה שממנו שוחררה: '+_skM('mgh₀ = ½mv² + mgh')+'. כדי לעבור גבעה צריך לשחרר אותה מגובה רב יותר — לעגלה אין ״תנופה״ נוספת מעבר לאנרגיה שלה. ובפסגה חדה ומהירה המסילה צריכה גם למשוך את העגלה כלפי מטה — לכן לרכבות הרים יש גלגלים גם מתחת למסילה.',
      done:function(s){return s.crossed;}},
     {text:'שנו את צורת המסלול, שחררו מאותו גובה — ובדקו שהמהירות בתחתית לא השתנתה',
-     hint:'בלי חיכוך: שחררו את העגלה מקצה המסלול, בגובה '+_skM('4 m')+', וקראו את המהירות המרבית. שנו גבעה (לא את העמקים) ושחררו שוב מהקצה.',
+     hint:'בלי חיכוך: שחררו את העגלה מקצה המסלול, בגובה '+_skM('4 m')+', וקראו את המהירות המרבית. שנו גבעה (לא את העמקים) ושחררו שוב מהקצה. אפשר גם מגובה אחר: אחרי שינוי המסלול, העגלה נתפסת בגובה שממנו שוחררה קודם.',
      why:_skM('v = √(2gΔh)')+': רק הפרש הגבהים קובע את המהירות, לא צורת המסלול ולא אורכו. מה שהצורה משנה הוא הזמן.',
      done:function(s){return s.sameBottom;}},
     {text:'הוסיפו חיכוך ותנו לעגלה לעצור — לאן נעלמה האנרגיה?',
@@ -15804,16 +15804,43 @@ function simEnergy(canvas){
     for(var j=0;j<N;j+=2){var d=Math.hypot(TX(j/(N-1))-px,TY(Hm[j])-py);if(d<bd){bd=d;best=S[j];}}
     return {s:best,d:bd};
   }
+  // "From the same height" again is a place a finger can find (mission 2):
+  // once the track has been reshaped, the height the cart was last released
+  // from on the earlier shape catches it within 10 px along the rail -- 7 of
+  // a phone's screen. (The two releases had to agree to 5 cm, 1.3 px there:
+  // only the end of the track, where the cart stops, could be found twice.)
+  // On a track that has not changed since, the cart is free everywhere.
+  function catchH(){
+    var all=run?runs.concat([run]):runs;
+    for(var i=all.length-1;i>=0;i--){var o=all[i];if(o.mu!==0||o.vmax<0.5)continue;
+      var dif=0;for(var q=0;q<NK;q++)dif=Math.max(dif,Math.abs(o.shape[q]-KN[q]));
+      if(dif>0.3)return o.h0;}
+    return null;
+  }
+  function caught(sv){
+    var hc=catchH();if(hc===null)return sv;
+    var best=sv,bd=10/PXY;
+    for(var j=0;j<N-1;j++){var a=Hm[j]-hc,b=Hm[j+1]-hc;if(a*b>0||a===b)continue;
+      var sc=S[j]+a/(a-b)*(S[j+1]-S[j]),d=Math.abs(sc-sv);if(d<bd){bd=d;best=sc;}}
+    return best;
+  }
+  // a label over a level line, where the track under it leaves it room (away from the cart at xf)
+  function lvlSpot(hL,txt,xf){
+    var lc=0.5,lb=-1e9;[0.25,0.375,0.5,0.625,0.75].forEach(function(c){var sc=Math.abs(c-xf)<0.2?-1e9:hL-hOf(c);if(sc>lb){lb=sc;lc=c;}});
+    var half=labelW(ctx,txt,9)/2/(LX*PXY),ok=lb>0.35;
+    for(var lq=-1;lq<=1&&ok;lq+=0.25){var lx=lc+lq*half;if(lx<0||lx>1||(hL-hOf(lx))*PXY<15)ok=false;}
+    return ok?lc:null;
+  }
   var cartX=-99, cartY=-99;            // where the cart was last drawn
   function knotAt(p){var kb=-1,db=18;for(var k=1;k<NK-1;k++){var d=Math.hypot(p.x-TX(k/(NK-1)),p.y-TY(KN[k]));if(d<db){db=d;kb=k;}}return {k:kb,d:db};}
   function onDown(ev){var p=simPointerXY(canvas,dpr,ev); if(p.y>FLOOR_Y+6)return; touched=true;
     var kn=knotAt(p), k=kn.k, dc=Math.hypot(p.x-cartX,p.y-cartY);
     if(k>=0&&dc<16&&dc<kn.d)k=-1;      // the cart sits on a handle: the nearer one wins
     if(k>=0){dragK=k;var xf0=xfAt(s);v=0;Emech=null;atRest=false;dragK=k;s=sAtXf(xf0);ev.preventDefault();return;}
-    var c=closestS(p.x,p.y); if(c.d<40){dragging=true; s=c.s; v=0; Emech=null; Q=0; ev.preventDefault();}}
+    var c=closestS(p.x,p.y); if(c.d<40){dragging=true; s=caught(c.s); v=0; Emech=null; Q=0; ev.preventDefault();}}
   function onMove(ev){var p=simPointerXY(canvas,dpr,ev);
     if(dragK>=0){ev.preventDefault();var xf=xfAt(s);KN[dragK]=Math.max(0.2,Math.min(3.8,(FLOOR_Y-p.y)/PXY));build();s=sAtXf(xf);return;}
-    if(!dragging)return; ev.preventDefault(); s=closestS(p.x,p.y).s;}
+    if(!dragging)return; ev.preventDefault(); s=caught(closestS(p.x,p.y).s);}
   function onUp(){if(dragK>=0){dragK=-1;release();return;} if(!dragging)return; dragging=false; release();}
   canvas.addEventListener('mousedown',onDown);canvas.addEventListener('touchstart',onDown,{passive:false});
   canvas.addEventListener('mousemove',onMove);canvas.addEventListener('touchmove',onMove,{passive:false});
@@ -15929,6 +15956,12 @@ function simEnergy(canvas){
       for(var lq=-1;lq<=1&&lOk;lq+=0.25){var lx2=lc+lq*lHalf;if(lx2<0||lx2>1||(hTop-hOf(lx2))*PXY<15)lOk=false;}
       if(lOk)simText(ctx,lTxt,TX(lc),TY(hTop)-5,'#34d399',8,'center');
     }
+    // while the cart is held over a reshaped track: the height it was last released from, where it is caught
+    var hcD=dragging?catchH():null;
+    if(hcD!==null){ctx.save();ctx.strokeStyle='rgba(251,191,36,.6)';ctx.setLineDash([3,5]);ctx.lineWidth=1.3;
+      ctx.beginPath();ctx.moveTo(TX(0),TY(hcD));ctx.lineTo(TX(1),TY(hcD));ctx.stroke();ctx.restore();
+      var hcX=lvlSpot(hcD,'הגובה הקודם',bxf);
+      if(hcX!==null)simText(ctx,'הגובה הקודם',TX(hcX),TY(hcD)-5,'#fbbf24',8,'center');}
     // height line under the cart
     ctx.save();ctx.strokeStyle='rgba(251,191,36,.4)';ctx.setLineDash([2,4]);ctx.beginPath();ctx.moveTo(tx0,ty0);ctx.lineTo(tx0,FLOOR_Y);ctx.stroke();ctx.restore();
     // the height label: beside its dashed line, or beside the cart when the line is too short

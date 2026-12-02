@@ -2,6 +2,7 @@
 // oscillations, gravitation.
 // Canvas points are in the sim's own drawing, W × H, as a phone lays it out.
 const P = "document.getElementById('sim-canvas')._probe()";   // what the sim tells of itself
+const TRK = '(W,H,p)=>{const g=p.geo,X=f=>g.x0+f*g.xw,Y=h=>g.fy-h*g.ppm;';   // the energy track: a fraction of its length, a height in metres
 module.exports = [
   { sim: 'momentum.momentum-def', missions: [
     // p = mv = 12 kg·m/s twice: 2 kg × 6 m/s, then 4 kg × 3 m/s
@@ -88,4 +89,16 @@ module.exports = [
     // v = √(2gΔh) = 7 m/s after a fall of 2.5 m
     { steps: [['until', P + '.drops>=1', 10], ['drag', '(W,H,p)=>[[p.ballX,p.FLOOR_POS-1.5*p.PX],[p.ballX,p.FLOOR_POS-2.5*p.PX]]'], ['until', P + '.drops>=2', 10]],
       band: { drag: 1, r: 6, axis: 'y' } }] },
+  // the track: handle k stands at x = k/8 of its length; the cart is taken through the rail at a point far from every handle
+  { sim: 'energy.energy-cons', missions: [
+    // the middle hill raised to 3.6 m (it stops at 3.8 m), the cart let go beyond the 4 m end
+    { steps: [['drag', TRK + 'return [[X(0.5),Y(p.KN[4])],[X(0.5),Y(3.6)]];}'], ['drag', TRK + 'return [[X(0.19),Y(1.2)],[X(0.1),Y(3.2)],[X(0)-8,Y(4)-6]];}'],
+        ['until', P + '.crossed', 20]],
+      band: { open: 'a threshold: the hill anywhere from 3.4 m up, the cart from the end of the track above it' } },
+    // the run it opens with (from 2.88 m); a hill moved by 0.6 m; the cart put back at that height, by eye
+    { steps: [['until', P + '.run.vmax>7', 12], ['drag', TRK + 'return [[X(0.625),Y(p.KN[5])],[X(0.625),Y(2.0)]];}'],
+        ['drag', TRK + 'return [[X(0.19),Y(1.2)],[X(0.14),Y(2.0)],[X(p.prev.xf0),Y(p.prev.h0)]];}'], ['until', P + '.sameBottom', 20]],
+      band: { drag: 2, r: 6 } },
+    // at rest 9 s after the release with μ = 0.1, 18 s with 0.05
+    { steps: [['set', 'energy-mu', 0.1], ['click', 'energy-reset'], ['until', P + '.restQ', 45]], band: { slider: 'energy-mu', values: [0.05, 0.1] } }] },
 ];
