@@ -11449,7 +11449,7 @@ var SIM_PACE={
   // mechanics -- forces, Newton's laws
   'inertia':1,'newton2':1,'newton3':1,'incline':1,'tension':1,'atwood':1,
   // mechanics -- gravity, friction, the spring force, statics, motion in a plane
-  'gravity-force':1,'static-friction':1,'kinetic-friction':1,'friction-combined':1,'spring-force':1,'projectile':1,'circular':1,
+  'gravity-force':0.25,'static-friction':1,'kinetic-friction':0.5,'friction-combined':0.25,'spring-force':0.25,'projectile':1,'circular':1,
   // mechanics -- momentum, energy, oscillations, gravitation
   'momentum':1,'momentum-cons':1,'collision':1,'energy-kinetic':1,'energy-potential':1,'energy':1,'power':1,'shm-def':1,'spring':1,'pendulum':1,'orbit':1,'kepler':1,'grav-escape':1,
   // optics -- light, reflection, refraction, lenses
@@ -16232,7 +16232,12 @@ function simSpringForce(canvas){
     if(!dragging)return; e.preventDefault();
     var mx=getMouseX(e);
     x=dragStartX+(mx-dragStartMouseX)/PX_PER_M;
-    x=Math.max(-0.22,Math.min(0.22,Math.round(x*200)/200));   // to the half centimetre, as the ruler reads
+    // The ±10 cm marks, which the missions ask for, catch a mass brought within
+    // 9 px of them (6 px of a phone's screen): the half centimetre on either
+    // side of the mark was 3 px of the canvas there, 2 of the screen -- and at
+    // 9.5 or 10.5 cm the two forces compared would not be equal.
+    if(Math.abs(Math.abs(x)-0.10)<=9/PX_PER_M)x=x>0?0.10:-0.10;
+    else x=Math.max(-0.22,Math.min(0.22,Math.round(x*200)/200));   // to the half centimetre, as the ruler reads
     vel=0;
   }
   function onUp(){dragging=false;}
@@ -16244,10 +16249,10 @@ function simSpringForce(canvas){
   var heldPos=false, heldNeg=false, k150=false;
   var kit=simKit(canvas,{missions:[
     {text:'מתחו את הקפיץ ב־'+_skM('10 cm')+', ואחר כך דחסו אותו ב־'+_skM('10 cm')+' — והשוו את הכוח',
-     hint:'גררו את המסה ימינה עד '+_skM('+10 cm')+' על הסרגל, ואחר כך שמאלה עד '+_skM('−10 cm')+'.',
+     hint:'גררו את המסה ימינה עד '+_skM('+10 cm')+' על הסרגל, ואחר כך שמאלה עד '+_skM('−10 cm')+'. כשהמסה קרובה לסימן היא נצמדת אליו.',
      why:'אותו גודל, '+_skM('|F| = k|x|')+', וכיוון הפוך: הקפיץ תמיד מושך או דוחף אל '+_skM('x = 0')+'. זה מה שאומר הסימן מינוס ב־'+_skM('F = −kx')+'.',
      done:function(q){return q.heldPos&&q.heldNeg;}},
-    {text:'כוונו את הקפיץ כך שמתיחה של '+_skM('10 cm')+' תדרוש כוח של '+_skM('15 N')+' בדיוק',
+    {text:'כוונו את הקפיץ כך שמתיחה של '+_skM('10 cm')+' תדרוש כוח של '+_skM('15 N')+' (עד '+_skM('0.5 N')+')',
      hint:_skM('k = F/x')+'. בחרו k, ואז גררו את המסה ל־'+_skM('10 cm')+' ובדקו.',
      why:_skM('k = F/x = 15 N / 0.10 m = 150 N/m')+'. קבוע הקפיץ הוא הכוח לכל מטר של התארכות — לא האורך של הקפיץ.',
      done:function(q){return q.k150;}}]});
@@ -16271,7 +16276,8 @@ function simSpringForce(canvas){
     }
     var F=-k*x;
     if(dragging){if(Math.abs(x-0.10)<0.0026)heldPos=true;if(Math.abs(x+0.10)<0.0026)heldNeg=true;
-      if(k===150&&Math.abs(Math.abs(x)-0.10)<0.0026)k150=true;}
+      // 15 N within 0.5 N: k = 145, 150 or 155 N/m, three positions of the slider's forty
+      if(simNear(k*0.10,15,0.5)&&Math.abs(Math.abs(x)-0.10)<0.0026)k150=true;}
     // What k, m and b actually determine — true even while the mass sits still,
     // so the panel is informative before anything is dragged.
     var _w0=Math.sqrt(k/m), _Tsp=2*Math.PI/_w0, _bc=2*Math.sqrt(k*m);
@@ -16911,7 +16917,7 @@ function simGravityForce(canvas){
      hint:'הקישו על הפס העליון: כל הכדורים נופלים מגובה '+_skM('2 m')+' באותו רגע. השוו את הזמנים.',
      why:_skM('h = ½gt²')+', ולכן '+_skM('t = √(2h/g)')+'. על הירח g קטן פי 6 בערך, והזמן ארוך פי '+_skM('√6 ≈ 2.5')+' — לא פי 6.',
      done:function(q){return q.race;}},
-    {text:'מצאו מסה שהמשקל שלה על הירח שווה למשקל של תיק של '+_skM('10 kg')+' על כדור הארץ',
+    {text:'מצאו מסה שהמשקל שלה על הירח שווה למשקל של תיק של '+_skM('10 kg')+' על כדור הארץ (עד '+_skM('8 N')+')',
      hint:'משקל התיק על כדור הארץ: '+_skM('W = 10 × 9.8 = 98 N')+'. איזו מסה נותנת את אותו W כש־'+_skM('g = 1.62 m/s²')+'?',
      why:_skM('m = 98 / 1.62 ≈ 60 kg')+': על הירח אפשר להרים גוש של '+_skM('60 kg')+' באותו מאמץ שבו מרימים '+_skM('10 kg')+' על כדור הארץ — אבל כדי להאיץ אותו הצידה באותה תאוצה צריך כוח פי 6, כי ההתמדה שלו, המסה, היא עדיין '+_skM('60 kg')+'.',
      done:function(q){return q.moonBag;}}]});
@@ -16946,7 +16952,9 @@ function simGravityForce(canvas){
     if(!pT)pT=ts; var dt=Math.min((ts-pT)/1000,.04); pT=ts;
     t+=dt;
     var m=getMass();
-    if(Math.abs(m*1.62-10*9.8)<=1.0)moonBag=true;
+    // within 8 N of the bag's 98 N: 56 to 65 kg, ten positions of the slider's
+    // two hundred (within 1 N it was two of them, a pixel of a phone's track)
+    if(simNear(m*1.62,10*9.8,8))moonBag=true;
     if(raceOn&&PLANETS.every(function(pl,i){return drops[i]&&drops[i].land;}))race=true;
     canvas._probe=function(){var o={};for(var k in drops)o[k]={y:drops[k].y,land:drops[k].land};return {drops:o,race:race,moonBag:moonBag,m:m};};
 
@@ -16963,10 +16971,14 @@ function simGravityForce(canvas){
       var cx=colW*i+colW/2;
       var PY=50;
 
-      // Animate scale reading
-      var target=W_force;
+      // The scale's needle settles on the weight: a time constant of a third
+      // of a second, the same on every screen (it was a fixed share of the
+      // gap each frame), and never slower than a tenth of the scale a second,
+      // so it arrives instead of creeping for ever
+      var target=W_force, full=m*24.8;
       if(!scaleReadings[pl.name]) scaleReadings[pl.name]=0;
-      scaleReadings[pl.name]+=(target-scaleReadings[pl.name])*Math.min(1,dt*3);
+      var gap=target-scaleReadings[pl.name], stp=Math.max(Math.abs(gap)*(1-Math.exp(-3*dt)),full*0.1*dt);
+      scaleReadings[pl.name]=Math.abs(gap)<=stp?target:scaleReadings[pl.name]+(gap>0?stp:-stp);
       var reading=scaleReadings[pl.name];
 
       // Planet background strip
@@ -17110,18 +17122,21 @@ function simStaticFriction(canvas){
   function resetTruck(){vt=0;xt=0;vc=0;srel=0;stick=true;wall=0;slipT=0;slipFwdT=0;pts={};}
   var N0=M()*g, fsmax0=mu()*N0;
   var kit=simKit(canvas,{missions:[
-    {text:'מצאו את הדחיפה החזקה ביותר שעדיין אינה מזיזה את הארגז',
+    {text:'מצאו את הדחיפה החזקה ביותר שעדיין אינה מזיזה את הארגז (עד '+km('2.5 N')+')',
      hint:'הגדילו את F לאט ועקבו אחרי הגרף: החיכוך עולה יחד עם הדחיפה — עד תקרה.',
      why:'החיכוך הסטטי שווה לדחיפה בדיוק, ולכן הוא גדל איתה עד התקרה '+km('μₛN')+'. רק ברגע השבירה הוא '+km('μₛN')+'; בכל דחיפה חלשה יותר הוא חלש יותר — ובלי דחיפה אין חיכוך בכלל.',
-     done:function(s){return s.scene==='push'&&!s.sliding&&s.F>=s.fsmax-1&&s.F<=s.fsmax;}},
+     // the ceiling is found from either side (stepPush): a push that still
+     // holds, or the one that has just broken the crate loose, within 2.5 N of it
+     done:function(s){return s.scene==='push'&&s.top;}},
     {text:'הזיזו את הארגז, ואז הקטינו את הדחיפה כך שימשיך להחליק במהירות קבועה',
-     hint:'כשהארגז מחליק החיכוך קטן ל־'+km('μₖN')+'. דחיפה שווה לו בדיוק נותנת שקול אפס.',
+     hint:'כשהארגז מחליק החיכוך קטן ל־'+km('μₖN')+'. דחיפה שווה לו בדיוק נותנת שקול אפס. כשמשחררים את המחוון או את היד קרוב לערך הזה (עד '+km('2 N')+'), הדחיפה נצמדת אליו.',
      why:'בהחלקה החיכוך הוא '+km('μₖN')+' — קטן מ־'+km('μₛN')+' שנדרש כדי להתחיל. דחיפה שווה ל־'+km('μₖN')+' נותנת '+km('ΣF = 0')+', ולכן מהירות קבועה: לא צריך כוח ״כדי לנוע״, רק כדי לאזן את החיכוך.',
      done:function(s){return s.scene==='push'&&s.steady;}},
-    {text:'במשאית: מצאו את התאוצה הגדולה ביותר שבה הארגז עוד נוסע איתה בלי להחליק',
+    {text:'במשאית: מצאו את התאוצה הגדולה ביותר שבה הארגז עוד נוסע איתה בלי להחליק (עד '+km('0.4 m/s²')+')',
      hint:'הכוח היחיד שמאיץ את הארגז הוא החיכוך: '+km('ma ≤ μₛmg')+'. איזו תאוצה זו?',
      why:'החיכוך הסטטי מושך את הארגז קדימה — בכיוון התנועה! — ונותן לו את תאוצת המשאית: '+km('f = ma ≤ μₛmg')+', ולכן '+km('a ≤ μₛg')+'. המסה מצטמצמת: ארגז כבד וקל מחליקים באותה תאוצה.',
-     done:function(s){return s.scene==='truck'&&s.stick&&!s.wall&&s.vt>0.2&&s.A>0&&s.A>=s.mug-0.25&&s.A<=s.mug;}},
+     // from either side again (stepTruck): within 0.4 m/s² of μₛg
+     done:function(s){return s.scene==='truck'&&s.edge;}},
     {text:'בלמו בחוזקה, עד שהארגז מחליק קדימה על המשטח',
      hint:'הזיזו את המחוון של תאוצת המשאית לערך שלילי גדול, בזמן שהמשאית נוסעת.',
      why:'עכשיו הארגז מחליק קדימה ביחס למשטח, ולכן החיכוך הקינטי מכוון אחורה. כיוון החיכוך נקבע לפי ההחלקה בין המשטחים — לא לפי כיוון התנועה: בהאצה הוא היה קדימה.',
@@ -17163,26 +17178,49 @@ function simStaticFriction(canvas){
 
   // drag: in the push scene the hand (right = harder), in the truck scene the pedal
   var drag=null, dragged=false;
+  // A push let go of near the kinetic friction settles on it. The crate keeps
+  // its speed only when F = μₖN to within 0.3 N -- one position of the
+  // slider's 161, which no finger lands on. So a slider or a hand released
+  // within 2 N of it (nine positions) while the crate slides is put on the
+  // nearest position to μₖN, and the slider shows it. Not above μₛN (the push
+  // that has just started the slide stays where it was put), and not under the
+  // arrow keys, which step half a newton at a time and need no help.
+  var byKey=false, eF=document.getElementById('inp-sft-F');
+  function settle(){
+    if(scene!=='push'||!sliding||byKey)return;
+    var cs=mu()*M()*g, bal=Math.round(KMU*cs*2)/2, F=Fp();
+    if(F!==bal&&F<=cs&&Math.abs(F-bal)<=Math.min(2,bal/2))simSyncSlider('sft-F',bal,1);
+  }
+  if(eF){eF.addEventListener('change',settle);
+    eF.addEventListener('keydown',function(){byKey=true;});
+    ['pointerdown','touchstart','mousedown'].forEach(function(k){eF.addEventListener(k,function(){byKey=false;},{passive:true});});}
   simDrag(canvas,dpr,{hit:function(){return false;},pad:function(p){return p.x<=SW&&p.y<=SH;},
-    down:function(p){if(p.x>SW||p.y>SH)return;dragged=true;drag={x:p.x,v0:scene==='push'?Fp():At()};},
+    down:function(p){if(p.x>SW||p.y>SH)return;dragged=true;byKey=false;drag={x:p.x,v0:scene==='push'?Fp():At()};},
     move:function(p){if(!drag)return;
       if(scene==='push')simSyncSlider('sft-F',Math.max(0,Math.min(80,drag.v0+(p.x-drag.x)*0.4)),1);
       else simSyncSlider('sft-a',Math.max(-6,Math.min(6,drag.v0+(p.x-drag.x)*0.03)),1);},
-    up:function(){drag=null;}
+    up:function(){if(drag)settle();drag=null;}
   });
   _mbKeys(canvas,{
     'ArrowRight':function(){if(scene==='push')simSyncSlider('sft-F',Fp()+0.5,1);else simSyncSlider('sft-a',At()+0.1,1);},
     'ArrowLeft':function(){if(scene==='push')simSyncSlider('sft-F',Fp()-0.5,1);else simSyncSlider('sft-a',At()-0.1,1);},
     'Enter':function(){if(sb)sb.click();}});
   canvas._probe=function(){var n=M()*g;return {clock:t,scene:scene,x:x,v:v,sliding:sliding,a:aNow,F:Fp(),N:n,fsmax:mu()*n,fk:KMU*mu()*n,
-    vt:vt,vc:vc,srel:srel,stick:stick,wall:wall,A:Ae,ac:ac,f:fNow};};
+    vt:vt,vc:vc,srel:srel,stick:stick,wall:wall,A:Ae,ac:ac,f:fNow,top:topHit,edge:edgeHit,steady:zeroSince>=0?t-zeroSince:0,slipFwd:slipFwdT};};
   var fNow=0;
 
+  // The two ceilings the missions ask for are found the way a ceiling is found
+  // at a bench: from either side. A push that still holds within 2.5 N under
+  // μₛN counts, and so does the push that has just broken the crate loose,
+  // within 2.5 N over it -- ten positions of the slider's 161, where "at rest,
+  // within 1 N under it" was two (a pixel or two of a phone's track, and a
+  // hair further the crate was off). On the truck: within 0.4 m/s² of μₛg.
+  var TOPX=2.5, EDGEX=0.4, topHit=false, edgeHit=false;
   function stepPush(dt){
     var n=M()*g, cs=mu()*n, ck=KMU*mu()*n, F=Fp();
     if(!sliding){
-      if(F>cs){sliding=true;slid=true;}
-      else{v=0;aNow=0;fNow=F;return;}
+      if(F>cs){sliding=true;slid=true;if(F<=cs+TOPX)topHit=true;}
+      else{v=0;aNow=0;fNow=F;if(F>=Math.max(cs-TOPX,cs/2))topHit=true;return;}
     }
     var a=(F-ck)/M();
     var v1=v+a*dt;
@@ -17200,8 +17238,9 @@ function simStaticFriction(canvas){
     xt+=(vt+vt1)/2*dt; vt=vt1;
     var lim=(BED-CR)/2;
     if(stick){
-      if(Math.abs(Ae)<=cs+1e-12){ac=Ae;vc=vt;fNow=M()*Ae;wall=0;slipT=0;slipFwdT=0;return;}
-      stick=false;
+      if(Math.abs(Ae)<=cs+1e-12){ac=Ae;vc=vt;fNow=M()*Ae;wall=0;slipT=0;slipFwdT=0;
+        if(Ae>0&&vt>0.2&&Ae>=cs-EDGEX)edgeHit=true;return;}
+      stick=false;if(Ae>0&&Ae<=cs+EDGEX)edgeHit=true;
     }
     var u=vc-vt;                           // the crate's speed relative to the bed
     if(wall){                             // against the tailgate (−1) or the cab (+1), at rest on the bed
@@ -17305,7 +17344,7 @@ function simStaticFriction(canvas){
       graph(F,fv,80,cs,ck,'F (N)',sliding);
       if(sliding)model('הארגז מחליק: החיכוך קינטי וקבוע, '+kit.m('fₖ = μₖN = '+(KMU*mu()).toFixed(2)+' × '+n.toFixed(1)+' = '+ck.toFixed(1)+' N')+', ולכן '+kit.m('a = (F − fₖ)/m = ('+F.toFixed(1)+' − '+ck.toFixed(1)+')/'+m.toFixed(1)+' = '+aNow.toFixed(2)+' m/s²'));
       else model('הארגז במנוחה, ולכן החיכוך הסטטי שווה לדחיפה: '+kit.m('fₛ = F = '+F.toFixed(1)+' N ≤ μₛN = '+mu().toFixed(2)+' × '+n.toFixed(1)+' = '+cs.toFixed(1)+' N'));
-      kit.check({scene:'push',sliding:sliding,F:F,fsmax:cs,steady:zeroSince>=0&&t-zeroSince>1});
+      kit.check({scene:'push',sliding:sliding,F:F,fsmax:cs,top:topHit,steady:zeroSince>=0&&t-zeroSince>1});
     } else {
       var PPM=Math.min(WIDE?80:64,(SW*0.62)/BED), tx=SW*0.48, ry=FY+26;
       // road, scrolling: the camera rides with the truck
@@ -17350,7 +17389,7 @@ function simStaticFriction(canvas){
       else if(Ae>0.02)model('החיכוך הסטטי הוא הכוח היחיד שמאיץ את הארגז — והוא מכוון קדימה, בכיוון התנועה: '+kit.m('fₛ = ma = '+m.toFixed(1)+' × '+_mbS(Ae,1)+' = '+(m*Ae).toFixed(1)+' N ≤ μₛmg = '+fsT.toFixed(1)+' N'));
       else if(Ae<-0.02)model('המשאית בולמת: החיכוך הסטטי מכוון אחורה, בכיוון התאוצה — והמשאית עדיין נוסעת קדימה: '+kit.m('fₛ = m|a| = '+(m*-Ae).toFixed(1)+' N ≤ μₛmg = '+fsT.toFixed(1)+' N'));
       else model('מהירות קבועה: הארגז אינו צריך כוח כדי לנוע איתה, ולכן '+kit.m('f = 0')+'. הארגז יחליק רק אם '+kit.m('|a| > μₛg = '+mg.toFixed(2)+' m/s²'));
-      kit.check({scene:'truck',stick:stick,wall:wall,vt:vt,A:Ae,mug:mg,slipFwd:slipFwdT});
+      kit.check({scene:'truck',stick:stick,wall:wall,vt:vt,A:Ae,mug:mg,edge:edgeHit,slipFwd:slipFwdT});
     }
     requestAnimationFrame(draw);
   }
@@ -17490,11 +17529,15 @@ function simKineticFriction(canvas){
       simText(ctx,'d = '+dTheory.toFixed(1)+' m',stopX,FLOOR_Y-78,'#22d3ee',10,undefined,true);
     }
 
-    // Heat sparks while moving
+    // Heat sparks while moving: a new handful fifteen times a second of the
+    // slide's own clock. Thrown afresh every frame they flickered twice as
+    // fast on a 120 Hz screen, and did not slow down with the slide.
     if(running&&vel>0.1){
+      var sk=Math.floor(tClock*15)*4, rnd=function(k){var z=Math.sin(k*12.9898)*43758.5453;return z-Math.floor(z);};
       for(var pi=0;pi<4;pi++){
-        ctx.save(); ctx.fillStyle='rgba(251,191,36,'+( 0.3+Math.random()*0.5)+')';
-        ctx.beginPath(); ctx.arc(pos+(-25+Math.random()*50),FLOOR_Y-1+Math.random()*4,1+Math.random()*2,0,Math.PI*2); ctx.fill(); ctx.restore();
+        var r1=rnd(sk+pi+0.11), r2=rnd(sk+pi+0.37), r3=rnd(sk+pi+0.73);
+        ctx.save(); ctx.fillStyle='rgba(251,191,36,'+(0.3+r1*0.5)+')';
+        ctx.beginPath(); ctx.arc(pos+(-25+r2*50),FLOOR_Y-1+r3*4,1+r1*2,0,Math.PI*2); ctx.fill(); ctx.restore();
       }
     }
 
@@ -17636,13 +17679,13 @@ function simFrictionCombined(canvas){
   var resetBtn=document.getElementById('btn-fc-reset');
   if(resetBtn)resetBtn.addEventListener('click',reset);
 
-  var mMax=false, mZero=false, mDown=false;
+  var mMax=false, mZero=false, mDown=false, wasStatic=false;
   var kit=simKit(canvas,{missions:[
-    {text:'מצאו את הדחיפה F הגדולה ביותר שבה הגוש עדיין נשאר במנוחה',
+    {text:'מצאו את הדחיפה F הגדולה ביותר שבה הגוש עדיין נשאר במנוחה (עד '+_skM('3 N')+')',
      hint:'הגדילו את F בהדרגה. מתי החיכוך הסטטי כבר לא מספיק?',
      why:'הגוש נשאר במנוחה כל עוד '+_skM('F − mg·sinθ ≤ μₛN')+'. בגבול הזה, ורק בו, החיכוך הסטטי שווה ל־'+_skM('μₛN')+'; לפניו הוא קטן יותר — בדיוק כמה שצריך.',
      done:function(q){return q.mMax;}},
-    {text:'מצאו דחיפה שבה כוח החיכוך מתאפס — והגוש עדיין במנוחה',
+    {text:'מצאו דחיפה שבה כוח החיכוך מתאפס (עד '+_skM('1 N')+') — והגוש עדיין במנוחה',
      hint:'מה צריך להיות F כדי שהדחיפה לבדה תאזן את רכיב המשקל לאורך המדרון?',
      why:'כש־'+_skM('F = mg·sinθ')+' הכוחות לאורך המדרון מתאזנים בלי חיכוך, ולכן '+_skM('fₛ = 0')+'. מתחת לזה החיכוך מכוון במעלה, ומעל זה — במורד: החיכוך הסטטי מתאים את עצמו.',
      done:function(q){return q.mZero;}},
@@ -17692,7 +17735,13 @@ function simFrictionCombined(canvas){
     var sx=BASE_X+sPos*PPM*dux, sy=BASE_Y+sPos*PPM*duy;
     var bCX=sx+nux*bS/2, bCY=sy+nuy*bS/2;
 
-    if(state==='static'&&!edge){if(F0>0&&F0+2>fsMax)mMax=true;if(F>0.5&&Math.abs(f)<=1)mZero=true;}
+    // The largest push that holds is found from either side: one that still
+    // holds within 3 N under W∥ + μₛN, or the one that has just broken the block
+    // loose, within 3 N over it -- three positions of the slider's 41 (at rest,
+    // 2 N under, was one)
+    if(state==='static'&&!edge){if(F0>0&&F0+3>fsMax)mMax=true;if(F>0.5&&Math.abs(f)<=1)mZero=true;}
+    else if(wasStatic&&!edge&&state==='up'&&F0-fsMax<=3)mMax=true;
+    wasStatic=state==='static'&&!edge;
     if(state==='down'&&sVel<-0.05&&F>=1.5)mDown=true;
     canvas._probe=function(){return {state:state,f:f,a:a,F:F,F0:F0,fsMax:fsMax,fk:fk,sVel:sVel,mMax:mMax,mZero:mZero,mDown:mDown};};
     var stateCol=state==='static'?'#34d399':state==='up'?'#60a5fa':'#f87171';
