@@ -11457,7 +11457,7 @@ var SIM_PACE={
   // mechanics -- forces, Newton's laws
   'inertia':1,'newton2':0.5,'newton3':1,'incline':0.5,'tension':0.5,'atwood':0.5,
   // mechanics -- gravity, friction, the spring force, statics, motion in a plane
-  'gravity-force':0.25,'static-friction':1,'kinetic-friction':0.5,'friction-combined':0.25,'spring-force':0.25,'projectile':0.5,'circular':0.5,
+  'gravity-force':0.25,'static-friction':1,'kinetic-friction':0.5,'friction-combined':0.25,'spring-force':0.25,'statics-com':1,'projectile':0.5,'circular':0.5,
   // mechanics -- momentum, energy, oscillations, gravitation
   'momentum':0.5,'momentum-cons':0.5,'collision':0.5,'energy-kinetic':0.25,'energy-potential':0.5,'energy':0.5,'power':1,'shm-def':0.5,'spring':0.25,'pendulum':0.5,'orbit':1,'kepler':0.5,'grav-escape':0.5,
   // optics -- light, reflection, refraction, lenses
@@ -18327,7 +18327,7 @@ function simProjectile(canvas){
      why:'מהקרקע '+km('R = v₀²sin2θ/g')+', ו־'+km('sin2θ = sin(180° − 2θ)')+': הזוויות θ ו־'+km('90° − θ')+' נותנות אותו טווח. הזווית הגבוהה עולה גבוה יותר ושוהה באוויר זמן רב יותר — אבל מתקדמת לאט יותר. מראש מגדל עדיין יש שתי זוויות שפוגעות באותה מטרה, אבל סכומן קטן מ־'+km('90°')+'.',
      done:function(s){return s.twoAng;}},
     {text:'מראש המגדל, ירו אופקית לצד כדור שמשמיטים באותו רגע — ובדקו מי נוחת ראשון',
-     hint:'קבעו '+km('θ = 0°')+' וגובה מגדל של '+km('10 m')+' או יותר, והפעילו את ״👥 כדור מושמט״.',
+     hint:'קבעו '+km('θ = 0°')+' וגובה מגדל של '+km('10 m')+' או יותר, והפעילו את ״👥 כדור מושמט״. לצד הכדור המושמט, ירייה בזווית של עד '+km('3°')+' מהאופק נורית אופקית.',
      why:'שניהם נוחתים יחד: לשניהם אין מהירות אנכית התחלתית, ו־g מאיצה את שניהם כלפי מטה באותה מידה. המהירות האופקית אינה משנה את הנפילה — שתי התנועות בלתי תלויות.',
      done:function(s){return s.sameT;}}]});
   var model=_mbModel(kit);
@@ -18335,8 +18335,12 @@ function simProjectile(canvas){
     opts:['הכדור המושמט','הכדור שנורה אופקית','שניהם יחד'],correct:2,
     why:'הנפילה של כל אחד מהם נקבעת רק מהתנועה האנכית: שניהם מתחילים בלי מהירות אנכית ונופלים באותה תאוצה g. התנועה האופקית של הכדור שנורה מתרחשת ״לצד״ הנפילה ואינה משנה אותה.'},
     function(){ if(HH()<10)simSyncSlider('proj-h',20,0); simSyncSlider('proj-angle',0,0);
-      var b=document.getElementById('btn-proj-twin'); if(b&&b.dataset.on!=='1')b.click(); setTimeout(fire,350);});
+      // the answer's own demonstration: it is not the learner's shot, and the
+      // third mission waits for theirs (answering the question -- rightly or
+      // not -- used to finish it)
+      var b=document.getElementById('btn-proj-twin'); if(b&&b.dataset.on!=='1')b.click(); setTimeout(function(){demo=true;fire();demo=false;},350);});
 
+  var demo=false;
   function fire(){
     if(fly)return;
     var v0=V0(), thd=TH(), h=HH();
@@ -18344,7 +18348,7 @@ function simProjectile(canvas){
     // slider follows: the angle has 111 positions, and one of them is 0°
     if(twinOn()&&h>0&&thd!==0&&Math.abs(thd)<=3){thd=0;simSyncSlider('proj-angle',0,0);}
     var f=flightOf(v0,thd,h);
-    shot={v0:v0,th:thd,h:h,vx:f.vx,vy0:f.vy,tf:f.tf,R:f.R,Hm:f.Hm,t:0};
+    shot={v0:v0,th:thd,h:h,vx:f.vx,vy0:f.vy,tf:f.tf,R:f.R,Hm:f.Hm,t:0,demo:demo};
     fly=true;trail=[];ghosts=[];landT=-1;aimed=true;
     twin=twinOn()&&h>0?{t:0,land:Math.sqrt(2*h/g),done:false}:null;
     if(f.tf<=1e-6){fly=false;landT=t;shot.t=0;}
@@ -18372,7 +18376,7 @@ function simProjectile(canvas){
     'ArrowRight':function(){simSyncSlider('proj-v0',V0()+1,0);},'ArrowLeft':function(){simSyncSlider('proj-v0',V0()-1,0);},
     'Enter':fire,' ':fire});
   canvas._probe=function(){var c=cannon();return {fly:fly,shot:shot,landT:landT,target:target,hits:hits,cx:c.x,cy:c.y,S:S,
-    twin:twin,trail:trail.length?trail[trail.length-1]:null};};
+    twin:twin,trail:trail.length?trail[trail.length-1]:null,twoAng:twoAng,sameT:sameT};};
 
   function draw(ts){
     if(_simStop[id])return;
@@ -18395,7 +18399,7 @@ function simProjectile(canvas){
           else msg='🎯 פגיעה! נסו לפגוע בה שוב — בזווית אחרת';}
         else{msgOk=false;msgGood=false;msg=miss<0?'הכדור נחת '+(-miss).toFixed(1)+' m לפני המטרה':'הכדור נחת '+miss.toFixed(1)+' m אחרי המטרה';}
         msgT=t;
-        if(twin&&shot.th===0&&shot.h>=10&&Math.abs(twin.land-shot.tf)<1e-9)sameT=true;
+        if(twin&&!shot.demo&&shot.th===0&&shot.h>=10&&Math.abs(twin.land-shot.tf)<1e-9)sameT=true;
       }
     }
     // the twin falls on its own clock, started with the shot
@@ -19109,6 +19113,10 @@ function simStaticsTorque(canvas){
     if(drag==='app'){simSyncSlider('tq-r',Math.max(0.05,Math.min(0.5,(p.x-PX)/PPM)),2);e.preventDefault();}
     else if(drag==='tip'){var a=appPt();
       var d=(Math.atan2(-(p.y-a.y),p.x-a.x))*180/Math.PI; if(d<0)d+=360; if(d>180)d=(d>270?0:180);
+      // a finger within 10 px of the bar's line has laid the force along the
+      // bar: 0° or 180°, the one direction that does not turn it (2.5° above
+      // the line -- 4 px at this arrow's length -- already read as 5°)
+      if(Math.abs(p.y-a.y)<10)d=p.x>=a.x?0:180;
       simSyncSlider('tq-th',d,0);e.preventDefault();}
     else{var a2=appPt(),t2=tipPt();
       canvas.style.cursor=(Math.hypot(p.x-t2.x,p.y-t2.y)<26||Math.hypot(p.x-a2.x,p.y-a2.y)<26)?'grab':'';}}
@@ -19123,7 +19131,7 @@ function simStaticsTorque(canvas){
      hint:'גררו את ראש החץ. מתי הקו המקווקו — קו הפעולה — עובר דרך הציר?',
      why:'כשקו הפעולה עובר דרך הציר, הזרוע '+_skM('d = r·sinθ')+' מתאפסת, ולכן '+_skM('τ = F·d = 0')+'. דוחפים דלת לכיוון הצירים — והיא לא זזה.',
      done:function(q){return q.zeroT;}},
-    {text:'צרו מומנט של '+_skM('9.0 N·m')+' פעמיים: פעם בכוח '+_skM('F = 30 N')+' ופעם בכוח '+_skM('F = 20 N'),
+    {text:'צרו מומנט של '+_skM('9.0 N·m')+' פעמיים: פעם בכוח '+_skM('F = 30 N')+' ופעם בכוח '+_skM('F = 20 N')+' (בדיוק של 5%)',
      hint:_skM('τ = F·d')+': איזו זרוע d צריך לכל כוח? שנו את r או את הזווית.',
      why:_skM('d = τ/F')+': בכוח של '+_skM('30 N')+' צריך זרוע של '+_skM('0.30 m')+', ובכוח של '+_skM('20 N')+' — '+_skM('0.45 m')+'. כוח קטן יותר מסובב באותה מידה אם הוא פועל רחוק יותר מהציר — זה כל העניין של מנוף.',
      done:function(q){return q.t30&&q.t20;}}]});
@@ -19235,7 +19243,7 @@ function simStaticsBeam(canvas){
 
   var mEq=false, mLift=false;
   var kit=simKit(canvas,{missions:[
-    {text:'הזיזו את העומס עד ששני המשענים נושאים אותו כוח',
+    {text:'הזיזו את העומס עד ששני המשענים נושאים אותו כוח (בהפרש של עד '+_skM('15 N')+')',
      hint:'גררו את הארגז הכחול. מתי '+_skM('N(A) = N(B)')+'?',
      why:'כששני המשענים בקצוות, המשקל מתחלק שווה בשווה רק כשהעומס באמצע — אז המומנטים סביב כל אחד מהמשענים סימטריים. בכל מקום אחר המשען הקרוב לעומס נושא יותר.',
      done:function(q){return q.mEq;}},
@@ -19253,7 +19261,9 @@ function simStaticsBeam(canvas){
     var P=gP(),xp=gxp(),Wb=gW(),xb=gxb();
     // moments about A (x=0): N_B * xb = Wb * L/2 + P * xp
     var NB=xb>0?(Wb*(L/2)+P*xp)/xb:0, NA=Wb+P-NB;
-    if(P>0&&Math.abs(NA-NB)<=16)mEq=true;
+    // within 15 N of each other: the middle and the position on either side
+    // of it (0.1 m is 15 N here, and 5 px of a phone's screen under the finger)
+    if(P>0&&simNear(NA-NB,0,15))mEq=true;
     if(NA<-0.5)mLift=true;
     ctx.clearRect(0,0,W,H);
     ctx.fillStyle='#0f1c2e';ctx.fillRect(0,0,W,H);
@@ -19358,14 +19368,18 @@ function simStaticsCom(canvas){
     opts:['הגבוהה והצרה','הנמוכה והרחבה','שתיהן באותה זווית — יש להן אותה מסה'],correct:0,
     why:'ההיפוך תלוי רק בגאומטריה: '+_skM('tanθ = w/h')+'. לתיבה הצרה והגבוהה היחס '+_skM('w/h')+' קטן — האנך ממרכז המסה שלה יוצא מהבסיס בזווית קטנה יותר. המסה לא משנה.'},function(){});
   canvas._probe=function(){return {mode:null,slide:slide,tipA:tipA,didTop:didTop,didSl:didSl};};
-  function draw(){
+  var clk={t:0};
+  function draw(ts){
     if(_simStop[id])return;
+    var dt=simTick(clk,ts);
     var w=gw(),h=gh(),mu=gmu(),thd=gth(),th=thd*Math.PI/180;
     var thTop=Math.atan(w/h)*180/Math.PI, thSl=Math.atan(mu)*180/Math.PI;
     var willTop=thd>=thTop, willSl=thd>=thSl;
     var mode = (willTop&&willSl) ? (thTop<=thSl?'top':'sl') : (willTop?'top':(willSl?'sl':'ok'));
-    if(mode==='sl'){slide=Math.min(1,slide+0.006);tipA=0;}
-    else if(mode==='top'){tipA=Math.min(1,tipA+0.008);slide=0;}
+    // the slide is shown over 2.8 s and the fall over 2.1 s, on every screen
+    // (a fixed step each frame showed them in half the time at 120 Hz)
+    if(mode==='sl'){slide=Math.min(1,slide+0.36*dt);tipA=0;}
+    else if(mode==='top'){tipA=Math.min(1,tipA+0.48*dt);slide=0;}
     else {slide=0;tipA=0;}
     if(tipA>=0.99)didTop=true; if(slide>=0.99)didSl=true;
     ctx.clearRect(0,0,W,H);
@@ -19461,9 +19475,18 @@ function simCircular(canvas){
   function sx(x){return CX+x*S;} function sy(y){return CY-y*S;}
   function rd(){R=_mbV('circ-r',R);v=_mbV('circ-v',v);m=_mbV('circ-m',m);}
   rd();
+  // The target is as near and as large as a hand needs. The puck hits it when
+  // the string is cut while the tangent ahead passes within HITR of its centre:
+  // with a 16 px target anywhere up to 2.3 m outside the circle that was 13°
+  // to 28° of the lap -- 0.11 to 0.25 s at the default speed, half a second at
+  // best in slow motion. A target 0.75 to 0.95 m outside the circle that the
+  // puck touches at 0.65 m gives 37° to 45°: 0.32 s or more, 0.64 s at the ½
+  // pace the sim opens at.
+  var HITR=Math.max(0.65,28/S), TR=HITR*S-PR;   // metres between the centres at a hit; the target's radius, px
+  function nearRing(){if(target){var d=Math.hypot(target.x,target.y);if(d<R+0.6||d>R+1.3)newTarget();}}
   function newTarget(){
     for(var k=0;k<60;k++){
-      var a=Math.random()*Math.PI*2, d=R+0.7+Math.random()*1.6;
+      var a=Math.random()*Math.PI*2, d=R+0.75+Math.random()*0.2;
       var x=d*Math.cos(a), y=d*Math.sin(a);
       // clear of the edges and of the captions in the top corners
       if(x<XL+0.35||x>XR-0.35||y<YB+0.35||y>YT-0.35)continue;
@@ -19482,7 +19505,7 @@ function simCircular(canvas){
      hint:'קבעו מהירות כלשהי, למשל '+km('2 m/s')+', ואז הזיזו רק את המחוון של v ל־'+km('4 m/s')+'.',
      why:km('F = mv²/R')+': המהירות מופיעה בריבוע, ולכן מהירות כפולה דורשת כוח פי 4. לכן פנייה במהירות כפולה דורשת מהצמיגים חיכוך פי 4.',
      done:function(s){return s.twoV;}},
-    {text:'כוונו את המעגל כך שהקפה אחת תימשך 2 שניות',
+    {text:'כוונו את המעגל כך שהקפה אחת תימשך 2 שניות (עד '+km('0.1 s')+')',
      hint:'בהקפה אחת הדיסקית עוברת את היקף המעגל: '+km('T = 2πR/v')+'. למשל, ב־'+km('R = 1.6 m')+' צריך '+km('v ≈ 5.0 m/s')+'.',
      why:km('T = 2πR/v')+': באותו זמן מחזור, מעגל כפול ברדיוסו דורש מהירות כפולה — ואז גם התאוצה '+km('v²/R')+' כפולה.',
      done:function(s){return !s.cut&&simNear(s.T,2,0.1);}}]});
@@ -19515,7 +19538,7 @@ function simCircular(canvas){
   var cb=document.getElementById('btn-circ-cut');
   if(cb)cb.addEventListener('click',wantCut);
   ['circ-r','circ-v','circ-m'].forEach(function(k){var e=document.getElementById('inp-'+k);
-    if(e)e.addEventListener('input',function(){rd();if(target&&Math.hypot(target.x,target.y)<R+0.5)newTarget();});});
+    if(e)e.addEventListener('input',function(){rd();nearRing();});});
 
   function puckXY(){return cut?{x:sx(fx),y:sy(fy)}:{x:sx(R*Math.cos(th)),y:sy(R*Math.sin(th))};}
   function segDist(px,py,ax,ay,bx,by){var dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy||1,u=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/L));
@@ -19534,7 +19557,7 @@ function simCircular(canvas){
       th=Math.atan2(CY-p.y,p.x-CX);
       var r=Math.max(0.5,Math.min(3,Math.hypot(p.x-CX,p.y-CY)/S));
       simSyncSlider('circ-r',r,1);rd();
-      if(target&&Math.hypot(target.x,target.y)<R+0.5)newTarget();
+      nearRing();
     },
     up:function(){dragging=false;}
   });
@@ -19545,7 +19568,7 @@ function simCircular(canvas){
     'ArrowLeft':function(){simSyncSlider('circ-v',v-0.5,1);rd();},
     'Enter':wantCut,' ':wantCut});
   canvas._probe=function(){var q=puckXY();return {clock:t,px:q.x,py:q.y,cx:CX,cy:CY,cut:cut,x:cut?fx:R*Math.cos(th),y:cut?fy:R*Math.sin(th),
-    vx:cut?fvx:-v*Math.sin(th),vy:cut?fvy:v*Math.cos(th),R:R,v:v,m:m,F:F(),th:th,thCut:thCut,hits:hits,target:target};};
+    vx:cut?fvx:-v*Math.sin(th),vy:cut?fvy:v*Math.cos(th),R:R,v:v,m:m,F:F(),th:th,thCut:thCut,hits:hits,target:target,hitR:HITR,twoV:twoV};};
 
   function draw(ts){
     if(_simStop[id])return;
@@ -19556,8 +19579,8 @@ function simCircular(canvas){
     if(cut&&flying){
       fx+=fvx*dt;fy+=fvy*dt;
       if(!strobe.length||t-strobe[strobe.length-1].t>=0.12)strobe.push({x:fx,y:fy,t:t});
-      if(target){var dh=Math.hypot(fx-target.x,fy-target.y)*S;
-        if(dh<PR+15){hits++;hitFx=t;var old=target;target=null;
+      if(target){var dh=Math.hypot(fx-target.x,fy-target.y);
+        if(dh<HITR){hits++;hitFx=t;var old=target;target=null;
           setTimeout(function(){if(!target)newTarget();},900);hitAt={x:old.x,y:old.y};}}
       if(fx<XL||fx>XR||fy<YB||fy>YT){
         fx=Math.max(XL,Math.min(XR,fx));fy=Math.max(YB,Math.min(YT,fy));flying=false;tStop=t;}
@@ -19580,12 +19603,12 @@ function simCircular(canvas){
     ctx.beginPath();ctx.arc(CX,CY,R*S,0,Math.PI*2);ctx.stroke();ctx.restore();
     // target
     if(target){var tx=sx(target.x),ty=sy(target.y);
-      [[16,'rgba(239,68,68,.85)'],[11,'rgba(248,250,252,.9)'],[6,'rgba(239,68,68,.95)']].forEach(function(c){
+      [[TR,'rgba(239,68,68,.85)'],[TR*0.69,'rgba(248,250,252,.9)'],[TR*0.375,'rgba(239,68,68,.95)']].forEach(function(c){
         ctx.fillStyle=c[1];ctx.beginPath();ctx.arc(tx,ty,c[0],0,6.2832);ctx.fill();});}
     if(hitFx>0&&t-hitFx<1&&hitAt){var f2=(t-hitFx);
       ctx.save();ctx.globalAlpha=1-f2;ctx.strokeStyle='#fbbf24';ctx.lineWidth=3;
-      ctx.beginPath();ctx.arc(sx(hitAt.x),sy(hitAt.y),16+f2*40,0,6.2832);ctx.stroke();ctx.restore();
-      simText(ctx,'פגיעה! 🎯',sx(hitAt.x),sy(hitAt.y)-26-f2*14,'#fbbf24',12,'center',true);}
+      ctx.beginPath();ctx.arc(sx(hitAt.x),sy(hitAt.y),TR+f2*40,0,6.2832);ctx.stroke();ctx.restore();
+      simText(ctx,'פגיעה! 🎯',sx(hitAt.x),sy(hitAt.y)-TR-10-f2*14,'#fbbf24',12,'center',true);}
     simText(ctx,'🎯 '+hits,W-18,24,'#fbbf24',11,'right',true);
 
     var q=puckXY();

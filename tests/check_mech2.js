@@ -327,6 +327,11 @@ const EXPECT = {
   // so the readout must not call this number H
   const rdL = await last('tₜₒₜ = '), mY = rdL && rdL.match(/yₘₐₓ = ([\d.]+) m/);
   t('... the readout gives the top of the path above the ground, yₘₐₓ = h + (v₀sinθ)²/2g (not "H", which the theory measures from the launch point)', !!mY && Math.abs(+mY[1] - (20 + vy * vy / 19.6)) < 0.051 && !/ H = /.test(rdL), rdL && rdL.slice(-24));
+  // the prediction's answer fires the experiment itself -- a demonstration, not the learner's own shot
+  await p.evaluate(() => document.querySelectorAll('#app .sk-opt')[0].click());
+  await p.waitForTimeout(600); lq = await landed();
+  const pjDemo = await missionsDone();
+  t('answering the prediction shows the level shot beside the dropped ball, and does not finish the third mission for the learner', !!lq.twin && lq.shot.th === 0 && lq.shot.demo === true && pjDemo.length === 3 && !pjDemo[2], JSON.stringify(pjDemo));
   // missions: the target at two angles from the ground, then the horizontal shot beside the dropped ball
   await set('proj-h', 0); await p.waitForTimeout(150);
   const T0 = (await pjProbe()).target, v0m = Math.ceil(Math.sqrt(9.8 * T0 / 0.8)), th1 = Math.asin(9.8 * T0 / v0m ** 2) / 2 / D;
