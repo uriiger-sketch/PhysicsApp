@@ -57,4 +57,11 @@ module.exports = [
       band: { drag: 0, r: 6 } },
     // τ = r·F·sinθ: 0.30 × 30 × sin 90° = 9.0, then 20 N at 0.43 … 0.47 m (8.6 … 9.4 N·m)
     { steps: [['set', 'tq-th', 90], ['set', 'tq-F', 20], ['set', 'tq-r', 0.45]], band: { slider: 'tq-r', values: [0.43, 0.47] } }] },
+
+  { sim: 'statics.equilibrium', missions: [
+    // the load, dragged from 3 m to the middle: N(A) − N(B) = 300 − 150·x(P), within 15 N from 1.9 to 2.1 m
+    { steps: [['drag', '(W,H,q)=>[[q.X0+q.xp*q.PPM,q.BY-30],[q.X0+2.5*q.PPM,q.BY-30],[q.X0+2*q.PPM,q.BY-30]]']],
+      band: { drag: 0, r: 6, axis: 'x' } },
+    // support B to 2.5 m, the load to the far end: N(A) = −140 N; it lifts with B anywhere up to 3.1 m
+    { steps: [['set', 'bm-xp', 4], ['set', 'bm-xb', 2.5]], band: { slider: 'bm-xb', values: [1.5, 3.1] } }] },
 ];

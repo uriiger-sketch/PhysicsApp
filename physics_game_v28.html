@@ -19239,7 +19239,7 @@ function simStaticsBeam(canvas){
 
   var mEq=false, mLift=false;
   var kit=simKit(canvas,{missions:[
-    {text:'הזיזו את העומס עד ששני המשענים נושאים אותו כוח',
+    {text:'הזיזו את העומס עד ששני המשענים נושאים אותו כוח (בהפרש של עד '+_skM('15 N')+')',
      hint:'גררו את הארגז הכחול. מתי '+_skM('N(A) = N(B)')+'?',
      why:'כששני המשענים בקצוות, המשקל מתחלק שווה בשווה רק כשהעומס באמצע — אז המומנטים סביב כל אחד מהמשענים סימטריים. בכל מקום אחר המשען הקרוב לעומס נושא יותר.',
      done:function(q){return q.mEq;}},
@@ -19257,7 +19257,9 @@ function simStaticsBeam(canvas){
     var P=gP(),xp=gxp(),Wb=gW(),xb=gxb();
     // moments about A (x=0): N_B * xb = Wb * L/2 + P * xp
     var NB=xb>0?(Wb*(L/2)+P*xp)/xb:0, NA=Wb+P-NB;
-    if(P>0&&Math.abs(NA-NB)<=16)mEq=true;
+    // within 15 N of each other: the middle and the position on either side
+    // of it (0.1 m is 15 N here, and 5 px of a phone's screen under the finger)
+    if(P>0&&simNear(NA-NB,0,15))mEq=true;
     if(NA<-0.5)mLift=true;
     ctx.clearRect(0,0,W,H);
     ctx.fillStyle='#0f1c2e';ctx.fillRect(0,0,W,H);
