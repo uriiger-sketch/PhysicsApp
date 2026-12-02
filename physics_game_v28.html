@@ -13438,6 +13438,10 @@ function simVectors(canvas){
     ctx.beginPath(); ctx.moveTo(CX+vB.x,CY+vB.y); ctx.lineTo(CX+R.x,CY+R.y); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
     // Resultant
     simArrow(ctx,CX,CY,CX+R.x,CY+R.y,COLORS.R,3.5,14);
+    // while a tip is dragged: the circle of the length it was taken at, so a
+    // turn that keeps the length has something to follow
+    if(dragging&&grab){ctx.save();ctx.strokeStyle=COLORS[dragging];ctx.globalAlpha=.3;ctx.lineWidth=1;ctx.setLineDash([3,6]);
+      ctx.beginPath();ctx.arc(CX,CY,grab.L*U,0,6.2832);ctx.stroke();ctx.restore();}
     simHandle(ctx,CX+vA.x,CY+vA.y,COLORS.A);
     simHandle(ctx,CX+vB.x,CY+vB.y,COLORS.B);
 
@@ -13472,10 +13476,17 @@ function simVectors(canvas){
     const p=simPointerXY(canvas,dpr,e);
     // keep the tip on the canvas, and snap to tenths of a unit
     const x=Math.max(8,Math.min(W-8,p.x)), y=Math.max(52,Math.min(H-22,p.y));
-    const v={x:Math.round((x-CX)/U*10)/10*U,y:Math.round((y-CY)/U*10)/10*U};
+    let v={x:Math.round((x-CX)/U*10)/10*U,y:Math.round((y-CY)/U*10)/10*U};
+    // A + B = 0 is one point of the canvas, and a finger lands near it, not on
+    // it: a tip brought within 9 px of the other vector's opposite is put
+    // exactly there (the sum then is 0, not "nearly 0")
+    const o=dragging==='A'?vB:vA, ox=CX-o.x, oy=CY-o.y;
+    if(ox>=8&&ox<=W-8&&oy>=52&&oy<=H-22&&Math.hypot(p.x-ox,p.y-oy)<=9)v={x:-o.x,y:-o.y};
     if(dragging==='A')vA=v; else vB=v;
-    // turned through 30° or more with its length kept (within 0.15 of a unit)
-    if(grab&&Math.abs(Math.hypot(v.x,v.y)/U-grab.L)<=0.15){var dg=Math.abs(Math.atan2(v.y,v.x)-grab.ang);if(dg>Math.PI)dg=2*Math.PI-dg;if(dg>=Math.PI/6)rotated=true;}
+    // turned through 30° or more with its length kept: within 0.3 of a unit,
+    // 12 px (at 0.15 a finger 6 px off the circle, on the tenths the tip
+    // snaps to, was already outside)
+    if(grab&&Math.abs(Math.hypot(v.x,v.y)/U-grab.L)<=0.3){var dg=Math.abs(Math.atan2(v.y,v.x)-grab.ang);if(dg>Math.PI)dg=2*Math.PI-dg;if(dg>=Math.PI/6)rotated=true;}
     e.preventDefault();
   }
   function _vUp(){dragging=null;grab=null;}
@@ -13485,8 +13496,8 @@ function simVectors(canvas){
   canvas.addEventListener('mouseup',_vUp);canvas.addEventListener('touchend',_vUp);canvas.addEventListener('mouseleave',_vUp);
   canvas.style.touchAction='manipulation';
   var kit=simKit(canvas,{missions:[
-    {text:'סובבו את A בלי לשנות את אורכו, בזווית של '+_skM('30°')+' לפחות. האם זה אותו וקטור?',
-     hint:'גררו את ראש החץ האדום לאורך מעגל סביב הראשית; '+_skM('|A|')+' שבראש התרשים צריך להישאר כמעט קבוע.',
+    {text:'סובבו את A בזווית של '+_skM('30°')+' לפחות בלי לשנות את אורכו (עד '+_skM('0.3')+' יחידות). האם זה אותו וקטור?',
+     hint:'גררו את ראש החץ האדום לאורך המעגל המקווקו שמופיע סביב הראשית; '+_skM('|A|')+' שבראש התרשים צריך להישאר כמעט קבוע.',
      why:'לא. וקטור הוא גודל וגם כיוון: אותו אורך בכיוון אחר הוא וקטור אחר. כך גם מכונית שנכנסת לסיבוב כשמד המהירות מראה ערך קבוע — הגודל קבוע, אבל וקטור המהירות משתנה.',
      done:function(s){return s.rot;}},
     {text:'גרמו לסכום להיות קצר יותר משני הווקטורים, '+_skM('|A+B| < |A|')+' וגם '+_skM('|A+B| < |B|')+'.',
@@ -14452,6 +14463,9 @@ function simFBD(canvas){
   if(resetBtn)resetBtn.addEventListener('click',()=>{
     OBJ.forEach(o=>{o.x=o.ox;o.y=o.oy;o.onScale=false;});
     activeObj=null; scaleTarget=0; scaleReading=0;
+    // "clear everything" clears the extra force too: its slider has 351
+    // positions, and nobody puts it back on 0.0 by hand
+    simSyncSlider('fbd-F',0,1);
   });
 
   function drawSpring(x1,y1,x2,y2,coils,cw,col,lw){
@@ -14483,9 +14497,9 @@ function simFBD(canvas){
     // a = (F − W)/m. (It used to be drawn at rest with ΣF = F − W > 0.) The
     // rise is shown over 70 px and then starts again.
     var liftedOff=!!activeObj&&Fextra>activeObj.m*g+1e-9;
-    if(liftedOff){var aUp=(Fextra-activeObj.m*g)/activeObj.m;liftV+=aUp*dt;lift+=liftV*dt;if(lift*40>70){lift=0;liftV=0;}}
+    if(liftedOff){var aUp=(Fextra-activeObj.m*g)/activeObj.m;lift+=liftV*dt+0.5*aUp*dt*dt;liftV+=aUp*dt;if(lift*40>70){lift=0;liftV=0;}}
     else{lift=0;liftV=0;}
-    scaleReading+=(scaleTarget-scaleReading)*Math.min(1,dt*5);
+    scaleReading+=(scaleTarget-scaleReading)*(1-Math.exp(-dt*5));
 
     simBg(ctx,W,H);
 
@@ -14630,17 +14644,22 @@ function simFBD(canvas){
   var lift=0, liftV=0;
   var kit=simKit(canvas,{missions:[
     {text:'תלו גוף על מד־הכוח, בלי כוח נוסף. מה המד מראה, ולמה?',
-     hint:'גררו את אחד הגופים אל הוו שמתחת למד.',
+     hint:'גררו את אחד הגופים אל הוו שמתחת למד. אם כבר שיניתם את הכוח הנוסף, ״↺ נקו הכול״ מאפס גם אותו.',
      why:'הגוף במנוחה, ולכן '+_skM('ΣF = 0')+': החוט מושך מעלה בדיוק כמו שכוח הכובד מושך מטה, '+_skM('T = W = mg')+'. המד מודד את T — הוא שווה למשקל רק כשאין על הגוף כוח נוסף והגוף אינו מאיץ.',
      done:function(s){return s.obj>0&&Math.abs(s.F)<0.01&&Math.abs(s.rd-s.T)<0.02;}},
-    {text:'גרמו למד להראות אפס בזמן שהגוף עדיין תלוי עליו, במנוחה.',
+    // The balance itself, F = W with the body at rest, is one position of the
+    // slider's 351 (a third of a pixel of a phone's track). The mission is
+    // the push that brings the scale to zero -- F = W or more -- and what
+    // the body does then.
+    {text:'דחפו את הגוף התלוי מעלה עד שהמד יראה אפס. האם הגוף עדיין במנוחה?',
      hint:'הכוח הנוסף F פועל מעלה. כמה צריך F כדי ש־'+_skM('T = W − F')+' יתאפס?',
-     why:'כש־'+_skM('F = W')+' היד נושאת את כל המשקל, והחוט אינו צריך למשוך: '+_skM('T = 0')+'. עוד קצת — '+_skM('F > W')+' — והגוף כבר מאיץ מעלה.',
-     done:function(s){return s.obj>0&&!s.lifted&&s.T<0.05&&s.F>0;}},
-    {text:'דחפו את הגוף מטה כך שהמד יראה פי '+_skM('1.5')+' ממשקלו.',
+     why:'כש־'+_skM('F = W')+' היד נושאת את כל המשקל, והחוט אינו צריך למשוך: '+_skM('T = 0')+', והגוף עדיין במנוחה. עוד קצת — '+_skM('F > W')+' — החוט רפוי, המד ממשיך להראות אפס, והגוף כבר מאיץ מעלה.',
+     done:function(s){return s.obj>0&&s.T<0.05&&s.F>0;}},
+    {text:'דחפו את הגוף מטה כך שהמד יראה פי '+_skM('1.5')+' ממשקלו (עד '+_skM('1 N')+').',
      hint:'דחיפה מטה היא F שלילי. מ־'+_skM('T = W − F')+', איזה F נותן '+_skM('T = 1.5W')+'?',
      why:_skM('T = W − F = 1.5W')+' כש־'+_skM('F = −0.5W')+': החוט צריך לאזן גם את המשקל וגם את הדחיפה. לכן קריאת מד־כוח אינה תמיד ״המשקל״.',
-     done:function(s){return s.obj>0&&s.F<0&&Math.abs(s.T-1.5*s.obj*9.8)<=0.02*s.obj*9.8;}}
+     // within 1 N of 1.5 W: 21 positions of the slider (it was 2 or 3 of the 351)
+     done:function(s){return s.obj>0&&s.F<0&&simNear(s.T,1.5*s.obj*9.8,1);}}
   ]});
   var model=_mkModel(kit);
   kit.predict({q:'ספר של '+_skM('1 kg')+' תלוי על מד־כוח. דוחפים אותו מלמטה בעדינות בכוח של '+_skM('4 N')+', והוא נשאר במנוחה. מה מראה המד?',
@@ -20362,8 +20381,20 @@ function simVecOps(canvas){
     if(!dragging)return; e.preventDefault();
     var p=getXY(e);
     var dx=p.x-dragStart.x, dy=p.y-dragStart.y;
-    if(dragging==='A'){vA.x=vecStart.x+dx;vA.y=vecStart.y+dy;_voClamp(vA);}
-    else{vB.x=vecStart.x+dx;vB.y=vecStart.y+dy;_voClamp(vB);}
+    var v=dragging==='A'?vA:vB, o=dragging==='A'?vB:vA;
+    v.x=vecStart.x+dx;v.y=vecStart.y+dy;_voClamp(v);
+    // A = B is one point of the canvas, and A ⊥ B one line: a finger lands
+    // near them, not on them. A tip brought within 9 px of the other tip is
+    // put on it (A − B is then 0, not "nearly 0"), and in the A·B mode a tip
+    // within 9 px of the perpendicular to the other vector is put on that
+    // line (θ = 90.0°, A·B = 0.00). "Perpendicular within 1°" was 1.4 px for
+    // a vector two units long.
+    if(op!=='scalar'){
+      var mo=Math.hypot(o.x,o.y);
+      if(Math.hypot(v.x-o.x,v.y-o.y)<=9){v.x=o.x;v.y=o.y;}
+      else if(op==='dot'&&mo>0){var al=(v.x*o.x+v.y*o.y)/mo;
+        if(Math.abs(al)<=9){v.x-=al*o.x/mo;v.y-=al*o.y/mo;_voClamp(v);}}
+    }
   }
   function onUp(){dragging=null;}
   canvas.addEventListener('mousedown',onDown); canvas.addEventListener('touchstart',onDown,{passive:false});
@@ -20585,14 +20616,31 @@ function simVecComponents(canvas){
     vx=p.x-CX; vy=p.y-CY;
     var mag=Math.sqrt(vx*vx+vy*vy);
     if(mag>RMAX){vx=vx/mag*RMAX; vy=vy/mag*RMAX;}
-    // keep the sliders in step so the two input routes never disagree
+    _vcSync();
+    if(mag<20){vx=vx/mag*20; vy=vy/mag*20;}
+  }
+  // keep the sliders in step so the two input routes never disagree
+  function _vcSync(){
     var _m=Math.hypot(vx,vy)/PPU_C, _a=(Math.atan2(-vy,vx)*180/Math.PI+360)%360;
     simSyncSlider('vc-mag',_m,1); simSyncSlider('vc-ang',_a,0);
     var me=document.getElementById('inp-vc-mag'), ae=document.getElementById('inp-vc-ang');
     if(me&&ae)_vcLast=me.value+'|'+ae.value;
-    if(mag<20){vx=vx/mag*20; vy=vy/mag*20;}
   }
-  function onUp(){dragging=false;}
+  // A finger lets go near a point, not on it. A tip let go within 10 px of a
+  // point whose components are whole numbers settles on it, and one within
+  // 9 px of the line Ax = Ay settles on that line: "A = (−3, 2)" and
+  // "Ax = Ay" are then exactly what the canvas shows. (They asked for the tip
+  // within 2 px, and within 1 px of the line -- on a phone, less than that of
+  // the screen.) While it is dragged the tip is free; the sliders set any
+  // vector in between.
+  function onUp(){
+    if(!dragging)return; dragging=false;
+    var gx=Math.round(vx/PPU_C)*PPU_C, gy=Math.round(vy/PPU_C)*PPU_C, gm=Math.hypot(gx,gy), d=(vx+vy)/2;
+    if(gm>=20&&gm<=RMAX+1e-6&&Math.hypot(vx-gx,vy-gy)<=10){vx=gx;vy=gy;}
+    else if(Math.abs(d)*Math.SQRT2<=9&&Math.hypot(vx-d,vy-d)>=20){vx-=d;vy-=d;}
+    else return;
+    _vcSync();
+  }
   canvas.addEventListener('mousedown',onDown); canvas.addEventListener('touchstart',onDown,{passive:false});
   canvas.addEventListener('mousemove',onMove); canvas.addEventListener('touchmove',onMove,{passive:false});
   canvas.addEventListener('mouseup',onUp); canvas.addEventListener('touchend',onUp);
@@ -20728,7 +20776,7 @@ function simVecComponents(canvas){
   }
   var kit=simKit(canvas,{missions:[
     {text:'בנו את הווקטור '+_skM('A = (−3, 2)')+'.',
-     hint:'רכיב x שלילי ורכיב y חיובי: לאיזה רביע זה שייך? גררו את הקצה לשם, וקראו את הרכיבים.',
+     hint:'רכיב x שלילי ורכיב y חיובי: לאיזה רביע זה שייך? גררו את הקצה לשם, וקראו את הרכיבים. קצה שמשחררים קרוב לנקודה שרכיביה מספרים שלמים נצמד אליה.',
      why:'הרכיבים הם ההיטלים של הווקטור על הצירים, עם סימן: '+_skM('Ax = −3')+' ו־'+_skM('Ay = +2')+'. לכן הווקטור ברביע השני, שבו '+_skM('cosθ < 0')+' ו־'+_skM('sinθ > 0')+': '+_skM('|A| = √(3² + 2²) ≈ 3.61')+' ו־'+_skM('θ ≈ 146°')+'.',
      done:function(s){return Math.abs(s.Ax+3)<0.06&&Math.abs(s.Ay-2)<0.06;}},
     {text:'מדדו את הזווית מציר y (לחצו ״📐 הזווית נמדדת מציר x״). איזה רכיב מקבל עכשיו את ה־'+_skM('cos')+'?',
@@ -20736,7 +20784,7 @@ function simVecComponents(canvas){
      why:'כשהזווית נמדדת מציר y, הצלע הצמודה לה היא רכיב y: '+_skM('Ay = A·cosφ')+' ו־'+_skM('Ax = A·sinφ')+'. בדיקה מהירה: ב־'+_skM('φ = 0')+' כל הווקטור צריך לשכב על ציר y.',
      done:function(s){return s.refY;}},
     {text:'גרמו לשני הרכיבים להיות שווים, '+_skM('Ax = Ay')+', כש־'+_skM('|A| ≥ 2')+'.',
-     hint:'באיזו זווית '+_skM('cosθ = sinθ')+'?',
+     hint:'באיזו זווית '+_skM('cosθ = sinθ')+'? קצה שמשחררים קרוב מאוד לזווית הזאת נצמד אליה.',
      why:'ב־'+_skM('θ = 45°')+' (או '+_skM('225°')+') '+_skM('cosθ = sinθ')+', ולכן '+_skM('Ax = Ay = A/√2')+' (וב־'+_skM('225°')+' שניהם '+_skM('−A/√2')+').',
      done:function(s){return s.A>=2&&Math.abs(s.Ax-s.Ay)<0.03;}}
   ]});
@@ -41300,7 +41348,7 @@ function buildSim(sim){
   else if(sim.type==='energy-potential')extra=C(rng('ep-m',0.5,8,2,0.5,'מסה m',' kg')+rng('ep-g',1.6,25,9.8,0.2,'g',' m/s²')+btn('ep-elastic','🟢 הציגו אנרגיה אלסטית','btn-secondary')+btn('ep-reset','↺ איפוס','btn-secondary'));
   else if(sim.type==='energy')extra=C(rng('energy-m',0.5,4,1,0.5,'מסה m',' kg')+rng('energy-mu',0,0.1,0,0.005,'מקדם חיכוך μ','')+btn('energy-reset','↺ איפוס','btn-secondary')+btn('energy-shape','〰 המסלול המקורי','btn-secondary'));
   else if(sim.type==='shm-def')extra=C(rng('shm-A',2,13,8,0.5,'אמפליטודה A',' cm')+rng('shm-T',0.5,5,2,0.1,'מחזור T',' s')+btn('shm-pause','⏸ עצרו','btn-primary')+btn('shm-reset','↺ איפוס','btn-secondary'));
-  else if(sim.type==='vec-ops')extra=C(rng('vo-scalar',-3,3,2,0.1,'מכפיל c')+btn('vo-add','A+B')+btn('vo-sub','A−B','btn-secondary')+btn('vo-scalar','c·A','btn-secondary')+btn('vo-dot','A·B','btn-secondary')+btn('vo-reset','↺ איפוס','btn-secondary'));
+  else if(sim.type==='vec-ops')extra=C(rng('vo-scalar',-3,3,2,0.5,'מכפיל c')+btn('vo-add','A+B')+btn('vo-sub','A−B','btn-secondary')+btn('vo-scalar','c·A','btn-secondary')+btn('vo-dot','A·B','btn-secondary')+btn('vo-reset','↺ איפוס','btn-secondary'));
   else if(sim.type==='vec-components')extra=C(rng('vc-mag',0.5,4,2.8,0.1,'גודל |A|')+rng('vc-ang',0,360,32,1,'זווית θ','°')+btn('vc-ref','📐 הזווית נמדדת מציר x','btn-secondary')+btn('vc-reset','↺ איפוס','btn-secondary'));
   else if(sim.type==='spring')extra=C(rng('spring-k',10,400,50,1,'קבוע הקפיץ k',' N/m')+rng('spring-m',0.5,8,1,0.1,'מסה m',' kg')+btn('spring-slow','🐢 הילוך איטי ×¼','btn-secondary')+btn('spring-reset','↺ איפוס','btn-secondary'));
   else if(sim.type==='gravity-force')extra=C(rng('gf-m',1,200,70,1,'מסה m',' kg'));
