@@ -85,4 +85,12 @@ module.exports = [
     // 3 kg and 5 kg released: the run lasts 1.0 s, the mission asks for 0.3 s of it
     { steps: [['click', 'ten-launch'], DONE('forces.tension', 2, 6)],
       band: { open: 'a procedure: any two different masses, released' } }] },
+
+  { sim: 'forces.normal-force', missions: [
+    // the hand's slider in whole newtons: 18 … 22 N on the flat surface
+    { steps: [['set', 'nf-F', 20], ['wait', 0.2]], band: { slider: 'nf-F', values: [18, 22] } },
+    // any pull up, from 1 N to the whole weight (the slider stops at −20 N for the 4 kg block)
+    { steps: [['set', 'nf-F', -8], ['wait', 0.2]], band: { slider: 'nf-F', values: [-20, -1] } },
+    // N = mg·cosθ within 3% of mg of mg/2: cosθ from 0.47 to 0.53, θ = 58° … 61°
+    { steps: [['set', 'nf-theta', 60], ['wait', 0.2]], band: { slider: 'nf-theta', values: [58, 61] } }] },
 ];

@@ -11468,7 +11468,7 @@ var SIM_PACE={
   // mechanics -- kinematics
   'const-velocity':1,'avg-instant':1,'acceleration':0.5,'freefall':0.5,
   // mechanics -- forces, Newton's laws
-  'inertia':1,'newton2':0.5,'newton3':1,'incline':0.5,'tension':0.25,'atwood':0.5,
+  'inertia':1,'newton2':0.5,'newton3':1,'incline':0.5,'tension':0.25,'atwood':0.5,'normal-force':0.25,
   // mechanics -- gravity, friction, the spring force, statics, motion in a plane
   'gravity-force':0.25,'static-friction':1,'kinetic-friction':0.5,'friction-combined':0.25,'spring-force':0.25,'statics-com':1,'projectile':0.5,'circular':0.5,
   // mechanics -- momentum, energy, oscillations, gravitation
@@ -16810,17 +16810,19 @@ function simNormalForce(canvas){
   }
   _mkKeys(canvas,{'ArrowUp':function(){simSyncSlider('nf-theta',getTheta()+1,0);},'ArrowDown':function(){simSyncSlider('nf-theta',getTheta()-1,0);}});
   var kit=simKit(canvas,{missions:[
-    {text:'על משטח אופקי, לחצו על הגוש מלמעלה בכוח של '+_skM('20 N')+' (עד '+_skM('1 N')+'). בכמה גדל N?',
+    {text:'על משטח אופקי, לחצו על הגוש מלמעלה בכוח של '+_skM('20 N')+' (עד '+_skM('2 N')+'). בכמה גדל N?',
      hint:'השאירו '+_skM('θ = 0°')+' והזיזו את מחוון כוח היד ל־'+_skM('20 N')+'.',
-     why:'N הוא כוח אילוץ: הוא גדל ככל שצריך כדי שהגוש לא ישקע במשטח. עם היד '+_skM('N = mg + F')+' — הוא גדל ב־'+_skM('20 N')+' בדיוק, והמשקל לא השתנה.',
-     done:function(s){return s.theta<0.5&&simNear(s.F,20,1);}},
+     why:'N הוא כוח אילוץ: הוא גדל ככל שצריך כדי שהגוש לא ישקע במשטח. עם היד '+_skM('N = mg + F')+' — הוא גדל בדיוק בגודל כוח היד, והמשקל לא השתנה.',
+     // the hand's slider goes by whole newtons over 61 positions: 18 … 22 N are five of them
+     done:function(s){return s.theta<0.5&&simNear(s.F,20,2);}},
     {text:'בלי להטות את המשטח, גרמו לכך ש־'+_skM('N')+' יהיה קטן מהמשקל.',
      hint:'מה יקרה אם היד תמשוך את הגוש מעלה, במקום ללחוץ?',
      why:'כשהיד מושכת מעלה, היא נושאת חלק מהמשקל, והמשטח צריך לדחוף פחות: '+_skM('N = mg − |F|')+'. כש־|F| מגיע ל־mg, היד נושאת הכול ו־'+_skM('N = 0')+'.',
      done:function(s){return s.theta<0.5&&s.N<s.W-0.5;}},
-    {text:'בלי היד, מצאו את הזווית שבה '+_skM('N')+' שווה למחצית המשקל.',
+    {text:'בלי היד, מצאו את הזווית שבה '+_skM('N')+' שווה למחצית המשקל (בדיוק של 6%).',
      hint:'על מדרון '+_skM('N = mg·cosθ')+'. מתי '+_skM('cosθ = ½')+'?',
      why:_skM('cos60° = ½')+', ולכן ב־'+_skM('60°')+' המשטח דוחף רק חצי מהמשקל. הרכיב השני של המשקל, '+_skM('mg·sin60° ≈ 0.87 mg')+', מכוון לאורך המדרון — הוא אינו לוחץ על המשטח כלל.',
+     // N within 6% of W/2 (3% of W): θ = 58° … 61°, four of the slider's 71 positions
      done:function(s){return Math.abs(s.F)<0.01&&Math.abs(s.N-s.W/2)<=0.03*s.W;}}
   ]});
   var model=_mkModel(kit);
