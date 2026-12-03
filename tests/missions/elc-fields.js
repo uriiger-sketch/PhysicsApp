@@ -56,4 +56,12 @@ module.exports = [
     // A marked where the probe opens, then the probe taken round Q₁'s circle by 30°, 90 px away
     { steps: [['click', 'pot-mark'], ['drag', PROBE('(()=>{const c=e.A[0],r=Math.hypot(e.probe.x-c.x,e.probe.y-c.y),a=Math.atan2(e.probe.y-c.y,e.probe.x-c.x)-Math.PI/6;return [c.x+r*Math.cos(a),c.y+r*Math.sin(a)];})()')]],
       band: { drag: 1, r: 6 } }] },
+
+  { sim: 'elc-charge.elc-plane', missions: [
+    // one plate (at 0.3 W); the charge, 0.2 W from it, brought to 12 px of it: 4 × 12 px is well inside 0.2 W
+    { steps: [['click', 'pln-two'], ['drag', '(W,H)=>[[W/2,H*0.30],[W*0.30+12,H*0.30]]']],
+      band: { open: 'a procedure: near the plate and four times as far, anywhere on one side or the other' } },
+    // σ₁ = +4 opens; σ₂ (opens at −2) on −4: one position of a slider of 25, the statement itself (E = 0 only for equal densities)
+    { steps: [['set', 'pln-s2', -4]], band: { slider: 'pln-s2', values: [-4, -4] } },
+    { steps: [['set', 'pln-s2', 4]], band: { slider: 'pln-s2', values: [4, 4] } }] },
 ];
