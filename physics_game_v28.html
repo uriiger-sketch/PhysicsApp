@@ -11468,7 +11468,7 @@ var SIM_PACE={
   // mechanics -- kinematics
   'const-velocity':1,'avg-instant':1,'acceleration':0.5,'freefall':0.5,
   // mechanics -- forces, Newton's laws
-  'inertia':1,'newton2':0.5,'newton3':1,'incline':0.5,'tension':0.5,'atwood':0.5,
+  'inertia':1,'newton2':0.5,'newton3':1,'incline':0.5,'tension':0.25,'atwood':0.5,
   // mechanics -- gravity, friction, the spring force, statics, motion in a plane
   'gravity-force':0.25,'static-friction':1,'kinetic-friction':0.5,'friction-combined':0.25,'spring-force':0.25,'statics-com':1,'projectile':0.5,'circular':0.5,
   // mechanics -- momentum, energy, oscillations, gravitation
@@ -14217,10 +14217,12 @@ function simTension(canvas){
 
   var launchBtn=document.getElementById('btn-ten-launch');
   var resetBtn=document.getElementById('btn-ten-reset');
-  if(launchBtn)launchBtn.addEventListener('click',function(){running=!running;if(!running)resetAtwood();});
+  // a release always starts from the masses side by side; pressed during a run it stops it
+  if(launchBtn)launchBtn.addEventListener('click',function(){var go=!running;resetAtwood();running=go;});
   if(resetBtn)resetBtn.addEventListener('click',function(){resetAtwood();boxY=252;boxVel=0;});
 
-  function resetAtwood(){pos1=110;pos2=110;vel=0;running=false;if(launchBtn)launchBtn.textContent='▶ שחררו!';}
+  // side by side, halfway between the stops: each may go 69 px = 1.25 m up or down
+  function resetAtwood(){pos1=149;pos2=149;vel=0;running=false;if(launchBtn)launchBtn.textContent='▶ שחררו!';}
 
   resetAtwood();
 
@@ -14245,11 +14247,13 @@ function simTension(canvas){
       var _v0t=vel;
       vel+=a*dt;
       var _vm=0.5*(_v0t+vel);                     // trapezoid: exact for constant a
-      pos2+=_vm*dt*55; pos1-=_vm*dt*55;
-      var maxPos=H-PUL_Y-100, minPos=80;
-      if(pos2>maxPos||pos1>maxPos){running=false;}
-      pos2=Math.min(pos2,maxPos); pos1=Math.min(pos1,maxPos);
-      pos2=Math.max(pos2,minPos); pos1=Math.max(pos1,minPos);
+      // one string: what one side gains the other loses, and the run ends
+      // when either mass reaches its stop (the rising one used to wait at the
+      // top while the other went on falling, the string growing)
+      var maxPos=H-PUL_Y-100, minPos=80, d=_vm*dt*55;
+      d=Math.max(Math.min(d,maxPos-pos2,pos1-minPos),minPos-pos2,pos1-maxPos);
+      pos2+=d; pos1-=d;
+      if(pos2>=maxPos-1e-9||pos1>=maxPos-1e-9||pos2<=minPos+1e-9||pos1<=minPos+1e-9)running=false;
     }
     // Elevator physics
     // It used to accelerate into a position clamp and then sit there with a

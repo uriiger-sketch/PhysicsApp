@@ -75,4 +75,14 @@ module.exports = [
       band: { open: 'a choice: the rope switched on, its T·sin30° = 10 N carries part of the weight' } },
     // μₛN = 0.5 × 39.2 = 19.6 N: any push from 20 N up
     { steps: [['set', 'ft-F', 25], ['wait', 0.2]], band: { slider: 'ft-F', values: [20, 40] } }] },
+
+  { sim: 'forces.tension', missions: [
+    // up at 2 m/s² for 0.8 s (1.6 m/s, 0.64 m of the 2.7 m to the top), then braking on the way up
+    { steps: [['set', 'ten-ea', 2], ['wait', 0.8], ['set', 'ten-ea', -2], ['wait', 0.2]],
+      band: { open: 'a procedure: any acceleration up, then any braking while the car still rises' } },
+    { steps: [['set', 'ten-ea', -9.8], ['wait', 0.2]],
+      band: { open: 'the slider\'s end: a = −g is its end stop, and only there is T = 0 (at −9.6 m/s² the string still holds 0.6 N)' } },
+    // 3 kg and 5 kg released: the run lasts 1.0 s, the mission asks for 0.3 s of it
+    { steps: [['click', 'ten-launch'], DONE('forces.tension', 2, 6)],
+      band: { open: 'a procedure: any two different masses, released' } }] },
 ];
