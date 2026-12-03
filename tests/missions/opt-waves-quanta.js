@@ -23,6 +23,7 @@ const FILM = t => `(W,H)=>{const x=Math.max(10,W*0.04)+Math.min(110,W*0.24)/2,y=
 // 20°, where it opens, to `deg` degrees
 const ARC = deg => `(W,H)=>{const nw=W<520;let gX=Math.round(W*(nw?0.10:0.16));const RA=Math.min(W-gX-(nw?34:70),H*0.43);` +
   `if(!nw)gX=Math.round(Math.max(gX,W/2-RA*0.45));const cy=Math.round(H*0.47),P=a=>[gX+RA*Math.cos(a*Math.PI/180),cy+RA*Math.sin(a*Math.PI/180)];return [P(20),P(26),P(${deg})];}`;
+const ANSWER = n => ['click', `.sk-predict .sk-opt:nth-of-type(${n})`];   // an option of the question under the canvas
 const yOf = (m, lam, d, L) => { const s = m * lam / d; return L * s / Math.sqrt(1 - s * s) * 1e3; };
 
 module.exports = [
@@ -67,4 +68,13 @@ module.exports = [
     // d = 1.25 μm (within 55 nm) and λ = 656 nm (within 8.5 nm); the detector let go
     // within 10 px of the line (θ₁ = 31.7°) settles on it
     { steps: [['set', 'gr-d', 1.25], ['set', 'gr-lambda', 656], ['drag', ARC(Math.asin(656 / 1250) * 180 / Math.PI)]], band: { drag: 2, r: 6 } }] },
+
+  { sim: 'opt-modern.polarization', missions: [
+    // the analyzer turns in steps of 5° (37 positions)
+    { steps: [['set', 'pol-angle', 90]],
+      band: { slider: 'pol-angle', values: [90, 90], exact: 'the light vanishes only crossed: at 85° and 95°, 0.38% of I₀ is left' } },
+    { steps: [['set', 'pol-angle', 60]],
+      band: { slider: 'pol-angle', values: [60, 60], exact: 'a quarter is cos²60°: at 55° a third passes, at 65° under a fifth' } },
+    // the middle polarizer goes in at 45° once the question is answered: turned away, then back within 5°
+    { steps: [['click', 'pol-mid'], ANSWER(2), ['set', 'pol-mid', 20], ['wait', 0.2], ['set', 'pol-mid', 45]], band: { slider: 'pol-mid', values: [40, 50] } }] },
 ];
