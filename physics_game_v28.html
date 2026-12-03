@@ -33240,14 +33240,18 @@ MAG_SIMS['mag-parallel']=function(canvas){
     {text:'הזרימו בתיל אחד זרם גדול פי 3 מבשני (פי 2.7 עד 3.3). על איזה תיל פועל כוח גדול יותר?',
      hint:'השוו את שני החצים האדומים.',
      why:'הכוחות שווים בגודלם — החוק השלישי של ניוטון: F/L = μ₀I₁I₂/2πd סימטרית ב־I₁ וב־I₂. השדה של התיל החזק במקום החלש גדול פי 3, אבל הזרם שעליו הוא פועל קטן פי 3.',
-     done:function(s){var a=Math.abs(s.I1),b=Math.abs(s.I2);return a>0&&b>0&&(simNear(a/b,3,0.3)||simNear(b/a,3,0.3));}}]});
+     // a choice, not a pass: the currents open at 20 A and 20 A (at 10 A, a
+     // slider pulled to its ±30 A stop was 3:1, and with −30 A repelled too),
+     // and the ratio is kept a moment -- a slider swept past 7 A is not
+     done:function(s){return s.r3>=0.4;}}]});
+  var r3=null;   // since when (the sim's clock, s) the currents stand at 3:1
   var model=magModeler(kit);
   kit.predict({q:'בתיל אחד 10 A ובשני 30 A, באותו כיוון. על איזה תיל פועל כוח גדול יותר?',
     opts:['על התיל של 30 A','על התיל של 10 A','הכוחות שווים בגודלם'],correct:2,
     why:'זה זוג כוחות של פעולה ותגובה: F/L = μ₀I₁I₂/2πd זהה לשני התילים, וכיווניהם מנוגדים.'});
   function draw(){
     if(!magAlive(id,_g))return;
-    var I1=magV('mgq-I1',10),I2=magV('mgq-I2',10),d=magV('mgq-d',5)/100,x1=-d/2,x2=d/2;
+    var I1=magV('mgq-I1',20),I2=magV('mgq-I2',20),d=magV('mgq-d',5)/100,x1=-d/2,x2=d/2;
     var k=I1+'|'+I2+'|'+d;
     if(k!==key){key=k;var xr=W/2/s,yr=cy/s,lv=[],lo=1e9,hi=-1e9,st=4;
       var psi=function(x,y){return I1*Math.log(Math.max(1e-4,Math.hypot(x-x1,y)))+I2*Math.log(Math.max(1e-4,Math.hypot(x-x2,y)));};
@@ -33294,12 +33298,14 @@ MAG_SIMS['mag-parallel']=function(canvas){
       if(W<600){simText(ctx,t12,W/2,y0+62,'#64748b',9,'center');simText(ctx,t21,W/2,y0+77,'#64748b',9,'center');}
       else simText(ctx,t12+'   ·   '+t21,W/2,y0+64,'#64748b',9,'center');}
     model(kit.m('F/L = μ₀I₁I₂/2πd = 2×10⁻⁷ × '+Math.abs(I1).toFixed(0)+' × '+Math.abs(I2).toFixed(0)+'/'+d.toFixed(3)+' = '+sciTxt(Math.abs(FL))+' N/m')+(!I1||!I2?'':att?' — משיכה, על כל אחד מהתילים':' — דחייה, על כל אחד מהתילים'));
-    kit.check({I1:I1,I2:I2,FL:FL});
+    var ra=Math.abs(I1),rb=Math.abs(I2),now=simNow()/1000;
+    if(ra>0&&rb>0&&(simNear(ra/rb,3,0.3)||simNear(rb/ra,3,0.3))){if(r3===null)r3=now;}else r3=null;
+    kit.check({I1:I1,I2:I2,FL:FL,r3:r3===null?0:now-r3});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
 };
-MAG_CTRL['mag-parallel']=function(){return rng('mgq-I1',-30,30,10,1,'זרם I₁ (+ יוצא מהדף)',' A')+rng('mgq-I2',-30,30,10,1,'זרם I₂ (+ יוצא מהדף)',' A')+rng('mgq-d',2,20,5,0.5,'מרחק d',' cm');};
+MAG_CTRL['mag-parallel']=function(){return rng('mgq-I1',-30,30,20,1,'זרם I₁ (+ יוצא מהדף)',' A')+rng('mgq-I2',-30,30,20,1,'זרם I₂ (+ יוצא מהדף)',' A')+rng('mgq-d',2,20,5,0.5,'מרחק d',' cm');};
 
 // ── mag-force.mag-motor ───────────────────────────────────────────────────
 // End-on view of the coil. Side at +(w/2)(cosφ,sinφ) carries s·I out of the

@@ -89,10 +89,10 @@ module.exports = [
 
   { sim: 'mag-force.mag-parallel', missions: [
     { steps: [['set', 'mgq-I2', -10]], band: { open: 'a threshold: the currents of opposite signs' } },
-    // F/L = 2×10⁻⁷·I₁I₂/d = 1.2×10⁻³ ± 5 %: 20 A and 20 A at d = 6.5 or 7 cm (1.23 and 1.14 ×10⁻³ N/m)
+    // F/L = 2×10⁻⁷·I₁I₂/d = 1.2×10⁻³ ± 5 %: 20 A and 20 A (as it opens) at d = 6.5 or 7 cm (1.23 and 1.14 ×10⁻³ N/m)
     { steps: [['set', 'mgq-I1', 20], ['set', 'mgq-I2', 20], ['set', 'mgq-d', 6.5]], band: { slider: 'mgq-d', values: [6.5, 7] } },
-    // 10 A and 27 … 30 A: 2.7 to 3 times
-    { steps: [['set', 'mgq-I2', 30]], band: { slider: 'mgq-I2', values: [27, 30] } }] },
+    // 10 A and 27 … 30 A: 2.7 to 3 times, kept 0.4 s (it opens at 20 A and 20 A: a stop of ±30 A is 1.5 times)
+    { steps: [['set', 'mgq-I1', 10], ['set', 'mgq-I2', 30], ['wait', 0.5]], band: { slider: 'mgq-I2', values: [27, 30] } }] },
 
   { sim: 'mag-force.mag-motor', missions: [
     // the spinning coil caught 20 px beyond its end at 30° and turned to 0° (θ = 90°), held there 0.6 s;
