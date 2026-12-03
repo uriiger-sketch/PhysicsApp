@@ -6,6 +6,13 @@ const ANSWER = n => ['click', `.sk-predict .sk-opt:nth-of-type(${n})`];   // an 
 // the bar magnet: s = W/0.6 px per metre about (W/2, 206.8); the compass opens at (0, 7.5 cm)
 const MG = (x, y) => `W*0.5+(${x})*W/0.6,206.8-(${y})*W/0.6`;
 const COMPASS = MG(0, 0.075);
+// the wire(s): s = W/0.30 px per metre about (W/2, 144); the probe opens at (11 cm, 0)
+const WR = (x, y) => `W*0.5+(${x})*W/0.3,144-(${y})*W/0.3`;
+const PROBE = WR(0.11, 0);
+// a right-hand-rule challenge (the sim tells what it dealt): the chip of the right
+// answer; then a tap on the diagram deals the next
+const RIGHT = `(W,H,q)=>q.chips[q.CHD.findIndex(c=>c+''===q.ch.B+'')]`;
+const NEXT = ['tap', 'W=>[W*0.5,60]'];
 
 module.exports = [
   { sim: 'mag-field.mag-magnets', missions: [
@@ -16,4 +23,14 @@ module.exports = [
     // m = 1 A·m² and Earth's 30 μT north: a neutral point at (−10.09, 13.35) cm; let go
     // within 12 px of it, the compass settles there (|B| < 2 μT is only 2 px around it)
     { steps: [['click', 'mgm-earth'], ['drag', `W=>[[${COMPASS}],[${MG(-0.10087, 0.13352)}]]`]], band: { drag: 1, r: 6 } }] },
+
+  { sim: 'mag-field.mag-wire', missions: [
+    { steps: [['click', 'mgw-rhr'], ['tap', RIGHT], NEXT, ['tap', RIGHT], NEXT, ['tap', RIGHT]],
+      band: { open: 'a procedure: three challenges answered right in a row (one tap of four each)' } },
+    // 20 A: 100 μT at r = 4 cm; let go within 12 px (1 cm on a phone) of that circle, the
+    // probe settles on it (100 ± 2 μT is a ring 1.6 mm wide)
+    { steps: [['drag', `W=>[[${PROBE}],[${WR(0.04, 0)}]]`]], band: { drag: 0, r: 6 } },
+    // I₁ = I₂ = 20 A the same way, at −4 and +7 cm: B = 0 half-way, at 1.5 cm; let go
+    // within 12 px of it, the probe settles there (under 2 μT is 0.8 mm around it)
+    { steps: [['click', 'mgw-two'], ['set', 'mgw-I2', 20], ['drag', `W=>[[${PROBE}],[${WR(0.015, 0)}]]`]], band: { drag: 2, r: 6 } }] },
 ];

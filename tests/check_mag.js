@@ -168,10 +168,10 @@ const EXPECT = {
   await mgPut(-0.27, 0.13); mr = await mgRead();
   t('  one weak magnet, no Earth, far away: |B| = ' + wkB.toFixed(1) + ' μT < 2 μT, yet no "neutral point" warning (no fields cancel)', wkB < 2 && near(mr.B, wkB, 0.15) && !mr.T.some(x => x.includes(L('⚠ נקודה ניטרלית — השדות מבטלים זה את זה, והמחט אינה מתכוונת'))), mr.B + ' μT');
   await open('mag-field', 'mag-wire'); let T = await read();
-  t('wire: B at the probe = μ₀I/2πr (20 A, 4.5 cm)', near(num(T, /B = ([\d.]+) μT/), 2e-7 * 20 / 0.045 * 1e6, 0.2), num(T, /B = ([\d.]+) μT/));
+  t('wire: B at the probe = μ₀I/2πr (20 A, 11 cm)', near(num(T, /B = ([\d.]+) μT/), 2e-7 * 20 / 0.11 * 1e6, 0.2), num(T, /B = ([\d.]+) μT/));
   const wmodel = () => p.evaluate(() => { const e = document.querySelector('.sk-model-tx'); return e ? e.textContent : ''; });
   let WM = await wmodel();
-  t('  the model line: B = μ₀I/2πr = (4π×10⁻⁷ × 20)/(2π × 0.045) = 88.9 μT', WM.includes('B = μ₀I/2πr = (4π×10⁻⁷ × 20)/(2π × 0.045) = 88.9 μT'), WM);
+  t('  the model line: B = μ₀I/2πr = (4π×10⁻⁷ × 20)/(2π × 0.110) = 36.4 μT', WM.includes('B = μ₀I/2πr = (4π×10⁻⁷ × 20)/(2π × 0.110) = 36.4 μT'), WM);
   // reversing the current (a prediction first) turns the probe's field arrow round
   const wArrow = () => p.evaluate(async () => { const cv = document.getElementById('sim-canvas'), o = window.simArrow; let a = null;
     window.simArrow = function (c, x1, y1, x2, y2, col) { if (c.canvas === cv && col === '#34d399') a = [x2 - x1, y2 - y1]; return o.apply(this, arguments); };
@@ -744,7 +744,7 @@ const EXPECT = {
   // where each sim's handle starts, from its own layout (W = canvas width)
   const TOUCH = [
     ['mag-field', 'mag-magnets', W => [[W / 2, 206.8 - 0.125 * W], [W / 2 + 40, 266.8 - 0.125 * W]], '^' + LR('|B| במצפן = ')],
-    ['mag-field', 'mag-wire', W => [[W * 0.65, 144], [W * 0.65 + 30, 154], [W * 0.65 + 50, 124]], '^' + LR('בגשש: B = ')],
+    ['mag-field', 'mag-wire', W => [[W * (0.5 + 0.11 / 0.3), 144], [W * (0.5 + 0.11 / 0.3) - 30, 154], [W * (0.5 + 0.11 / 0.3) - 50, 124]], '^' + LR('בגשש: B = ')],
     ['mag-field', 'mag-loop', W => [[W / 2 + 20, 155], [W / 2 + 50, 155], [W / 2 + 80, 155]], '^' + LR('בגשש (x = ')],
     ['mag-field', 'mag-solenoid', W => [[W * 0.6, 140], [W * 0.7, 150]], '^' + LR('בגשש: ')],
     ['mag-force', 'mag-lorentz', W => [[W * 0.8, 120], [W * 0.85, 100]], '^r = mv/qB'],

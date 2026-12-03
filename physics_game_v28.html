@@ -32324,7 +32324,9 @@ MAG_SIMS['mag-wire']=function(canvas){
   var id=canvas.id,_g=_simGen[id];
   const H=480; const {ctx,W,dpr}=setupCanvas(canvas,H);
   var PH=W<600, TOP=H*0.60, s=W/0.30, cy=TOP*0.5;
-  var dir=1, two=false, w2=[0.07,0], probe=[0.045,0], drag=null, segs=null, key='', mode=0, ch=null, streak=0;
+  // the probe opens 11 cm east of the wire: nowhere near 100 μT (B = 36 μT;
+  // no current up to 30 A reaches 98 μT there), clear of the second wire
+  var dir=1, two=false, w2=[0.07,0], probe=[0.11,0], drag=null, segs=null, key='', mode=0, ch=null, streak=0;
   var X1=function(){return two?-0.04:0;};
   var toS=function(x,y){return [W/2+x*s,cy-y*s];}, toW=function(px,py){return [(px-W/2)/s,(cy-py)/s];};
   function wires(){var L=[[X1(),0,dir*magV('mgw-I',20)]];if(two)L.push([w2[0],w2[1],magV('mgw-I2',-20)]);return L;}
@@ -32335,16 +32337,17 @@ MAG_SIMS['mag-wire']=function(canvas){
      hint:'לחצו ״אתגר כלל יד ימין״. כוונו את האגודל לכיוון הזרם (⊙ — אליכם): האצבעות המתכופפות מראות את כיוון השדה.',
      why:'השדה מקיף את התיל — אינו מצביע אליו ולא ממנו. זרם שיוצא מהדף (⊙) מוקף בשדה נגד כיוון השעון; זרם שנכנס (⊗) — עם כיוון השעון.',
      done:function(s){return s.streak>=3;}},
-    {text:'מצאו נקודה שבה השדה של התיל הוא 100 μT.',
-     hint:'גררו את הגשש קרוב יותר או רחוק יותר מהתיל. '+_skM('r = μ₀I/2πB'),
+    {text:'מצאו נקודה שבה השדה של התיל הוא 100 μT (בסטייה של עד 2 μT).',
+     hint:'גררו את הגשש קרוב יותר או רחוק יותר מהתיל: '+_skM('r = μ₀I/2πB')+'. גשש שמשחררים קרוב למעגל שבו B = 100 μT נצמד אליו.',
      why:'B = μ₀I/2πr: ב־20 A השדה הוא 100 μT במרחק 4 cm — ובמרחק כפול, 8 cm, הוא קטן פי 2. על כל המעגל הזה סביב התיל לשדה אותו גודל.',
-     done:function(s){return !s.two&&s.mode===0&&Math.abs(s.B-100e-6)<=8e-6;}},
+     done:function(s){return !s.two&&s.mode===0&&!s.drag&&Math.abs(s.B-100e-6)<=2e-6;}},
     {text:'הוסיפו תיל שני ומצאו נקודה שבה השדות של שני התילים מבטלים זה את זה.',
-     hint:'כשהזרמים בכיוונים הפוכים ושווים, אין נקודה כזאת. הפכו את סימן I₂, וחפשו בין התילים.',
+     hint:'כשהזרמים בכיוונים הפוכים ושווים, אין נקודה כזאת. הפכו את סימן I₂, וחפשו בין התילים. גשש שמשחררים קרוב לנקודה כזאת נצמד אליה.',
      why:'השדות מתחברים כווקטורים: בין שני זרמים באותו כיוון, השדות של שני התילים מצביעים לצדדים מנוגדים — ובנקודה שבה גודליהם שווים, השדה הכולל אפס.',
      // a real cancellation: each wire's own field there is at least 10 μT (two
-     // currents of 0 A give B = 0 everywhere, and that is no null point)
-     done:function(s){return s.two&&s.mode===0&&s.B<5e-6&&s.B1>=10e-6&&s.B2>=10e-6;}}]});
+     // currents of 0 A give B = 0 everywhere, and that is no null point), and
+     // what is left of their sum under 2 μT -- the probe let go there
+     done:function(s){return s.two&&s.mode===0&&!s.drag&&s.B<2e-6&&s.B1>=10e-6&&s.B2>=10e-6;}}]});
   var model=magModeler(kit), gate=magPredictor(kit,canvas);
   var askFlip=gate({q:'אתם עומדים להפוך את כיוון הזרם. מה יקרה למחטי המצפנים סביב התיל?',
     opts:['לא ישתנו — השדה תלוי רק בגודל הזרם','כולן יסתובבו לכיוון ההפוך','יצביעו אל התיל'],correct:1,
@@ -32358,8 +32361,23 @@ MAG_SIMS['mag-wire']=function(canvas){
   magBtn('mgw-dir',function(b){askFlip(function(){dir=-dir;b.textContent=dir>0?'⊙ הזרם יוצא מהדף':'⊗ הזרם נכנס לדף';});});
   magBtn('mgw-two',function(b){two=!two;b.textContent=two?'➖ הסירו את התיל השני':'➕ תיל שני';});
   magBtn('mgw-rhr',function(){if(mode){setMode(0);}else{setMode(1);deal();}});
+  // B falls as 1/r: at 4 cm, 100 ± 2 μT is a ring 1.6 mm wide (2 px of a
+  // phone), and two fields cancel to under 2 μT less than a millimetre from
+  // their null point. A probe let go within 12 px (8.5 px of a phone's
+  // screen) of the 100 μT circle -- one wire, until that mission is done --
+  // or of the null point of two wires settles on it: r = μ₀I/2π·(100 μT), or
+  // z₀ = (I₁z₂ + I₂z₁)/(I₁ + I₂), where Σ I/(z − zₖ) = 0 and B = 0 exactly;
+  // one moved by the arrow keys, within ¾ of a step.
+  function snapProbe(rpx){var Ls=wires(),R=rpx/s;
+    if(!two){var I=Math.abs(Ls[0][2]),r0=2e-7*I/100e-6,dx=probe[0]-Ls[0][0],dy=probe[1]-Ls[0][1],r=Math.hypot(dx,dy);
+      if(I>0&&r>0&&!kit.solved(1)&&Math.abs(r-r0)<=R)probe=[Ls[0][0]+dx*r0/r,Ls[0][1]+dy*r0/r];return;}
+    var a=Ls[0][2],b=Ls[1][2];if(!a||!b||a+b===0)return;
+    var z=[(a*Ls[1][0]+b*Ls[0][0])/(a+b),(a*Ls[1][1]+b*Ls[0][1])/(a+b)];
+    if(Math.hypot(probe[0]-z[0],probe[1]-z[1])<=R)probe=z;}
+  canvas._probe=function(){return {mode:mode,ch:ch,streak:streak,CHD:CHD,chips:[0,1,2,3].map(chipXY),probe:probe.slice(),s:s,cy:cy};};
   simDrag(canvas,dpr,{
-    hit:function(p){if(mode){for(var i=0;i<4;i++){var c=chipXY(i);if(Math.hypot(p.x-c[0],p.y-c[1])<c[2]+4)return true;}return false;}
+    // in the challenge the chips answer, and once answered a tap anywhere deals the next
+    hit:function(p){if(mode){if(ch&&ch.pick>=0)return true;for(var i=0;i<4;i++){var c=chipXY(i);if(Math.hypot(p.x-c[0],p.y-c[1])<c[2]+4)return true;}return false;}
     var q2=toS(w2[0],w2[1]),q=toS(probe[0],probe[1]);return two&&Math.hypot(p.x-q2[0],p.y-q2[1])<20||Math.hypot(p.x-q[0],p.y-q[1])<26;},
     down:function(p){
       if(mode){for(var i=0;i<4;i++){var c=chipXY(i);if(Math.hypot(p.x-c[0],p.y-c[1])<c[2]+4){pick(i);return;}}
@@ -32369,12 +32387,12 @@ MAG_SIMS['mag-wire']=function(canvas){
     move:function(p){if(mode||p.y>TOP-6)return;var w=toW(p.x,p.y);
       if(drag==='w')w2=[Math.max(-0.12,Math.min(0.14,w[0])),Math.max(-0.08,Math.min(0.08,w[1]))];
       else if(drag==='p')probe=w;},
-    up:function(){drag=null;}});
+    up:function(){if(drag==='p')snapProbe(12);drag=null;}});
   // arrows move the probe 2 mm; in the challenge they answer
   magKeys(canvas,{key:function(k,d){if(!d)return;
     if(mode){var m={up:0,down:1,left:2,right:3}[k];if(m!==undefined)pick(m);else if(k==='enter')deal();return;}
     var st=0.002,dd={left:[-st,0],right:[st,0],up:[0,st],down:[0,-st]}[k];
-    if(dd)probe=[Math.max(-W/2/s,Math.min(W/2/s,probe[0]+dd[0])),Math.max(-cy/s,Math.min(cy/s,probe[1]+dd[1]))];}});
+    if(dd){probe=[Math.max(-W/2/s,Math.min(W/2/s,probe[0]+dd[0])),Math.max(-cy/s,Math.min(cy/s,probe[1]+dd[1]))];snapProbe(0.75*st*s);}}});
   function chips(){
     for(var i=0;i<4;i++){var c=chipXY(i),sel=ch.pick===i,right=ch.pick>=0&&CHD[i]+''===ch.B+'';
       ctx.save();ctx.fillStyle=right?'rgba(16,185,129,.28)':sel?'rgba(239,68,68,.25)':'rgba(30,41,59,.95)';ctx.strokeStyle=right?'#10b981':sel?'#ef4444':'#475569';ctx.lineWidth=2;
@@ -32459,7 +32477,7 @@ MAG_SIMS['mag-wire']=function(canvas){
     if(r1<=rmax){var Br=2e-7*I1/r1;if(Br<=Bmax)simCircle(ctx,X(r1),Y(Br),5,'#34d399','#fff',1.5);}
     if(two)model('חיבור וקטורי, '+kit.m('B = B₁ + B₂')+': '+kit.m('B₁ = '+(B1*1e6).toFixed(1)+' μT')+', '+kit.m('B₂ = '+(Math.hypot(Bi[1][0],Bi[1][1])*1e6).toFixed(1)+' μT')+' — ובסכום הווקטורי '+kit.m('|B| = '+(pn*1e6).toFixed(1)+' μT'));
     else model(kit.m('B = μ₀I/2πr = (4π×10⁻⁷ × '+I1.toFixed(0)+')/(2π × '+r1.toFixed(3)+') = '+(B1*1e6).toFixed(1)+' μT'));
-    kit.check({streak:streak,mode:mode,two:two,B:pn,B1:B1,B2:two?Math.hypot(Bi[1][0],Bi[1][1]):0});
+    kit.check({streak:streak,mode:mode,two:two,B:pn,B1:B1,B2:two?Math.hypot(Bi[1][0],Bi[1][1]):0,drag:!!drag});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
