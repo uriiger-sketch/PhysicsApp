@@ -9,6 +9,12 @@ const ANSWER = n => ['click', `.sk-predict .sk-opt:nth-of-type(${n})`];   // an 
 // of magnitude, 0.3 px of a phone's bar a step: it is the coarse control.
 const ZOOM = (pos, to) => [['set', 'ems-pos', pos], ['drag', `W=>[[W/2,149],[W/2+(${to}-(3+${pos}*0.19))*(W-40),149]]`]];
 const LOG = Math.log10, EV = 1.602e-19 / 6.626e-34;   // Hz per eV
+// Colour mixing on a phone: the stage is the canvas less 8 px all round and the
+// panel's 236 px. Lamps (radius cr) and filters (fr) stand in a triangle; the
+// probe is put by a tap. RG: where the red and the green lamp overlap and the
+// blue one does not; CM: under the cyan and the magenta filter, clear of the yellow.
+const CM_RG = '(W,H)=>{const sw=W-16,sh=H-248,cr=Math.min(sw*0.24,sh*0.27);return [W/2,8+sh*0.53+0.67*cr];}';
+const CM_CM = '(W,H)=>{const bw=W-40,bh=H-290,fr=Math.min(bw*0.25,bh*0.28),t=0.765*fr;return [W/2-0.866*t,38+bh*0.52-0.5*t];}';
 module.exports = [
   { sim: 'opt-light.light-nature', missions: [
     { steps: [['set', 'emw-wl', 550]], band: { slider: 'emw-wl', values: [540, 560] } },
@@ -24,6 +30,15 @@ module.exports = [
     // λ = λ₀/n within 3% of 400 nm: 600/1.46 = 411 nm, 600/1.54 = 390 nm
     { steps: [['set', 'ri-wl', 600], ['set', 'ri-n', 1.5]], band: { slider: 'ri-n', values: [1.46, 1.54] } },
     { steps: [['set', 'ri-n', 2.42]], band: { slider: 'ri-n', values: [2.4, 2.5] } }] },
+
+  { sim: 'opt-light.color-mixing', missions: [
+    // the region is some 60 px across (43 of the screen)
+    { steps: [['tap', CM_RG]], band: { drag: 0, r: 6 } },
+    // ΔE₀₀ < 5 against the 580 nm lamp: with red at 46%, green from 24% to 30%
+    { steps: [['click', 'cm-yel'], ['tap', CM_RG], ['set', 'cm-red', 46], ['set', 'cm-green', 27]], band: { slider: 'cm-green', values: [24, 30] } },
+    { steps: [['click', '#btn-sk-cm-sub'], ['tap', CM_CM]], band: { drag: 1, r: 6 } },
+    // the lamp turns red in 0.9 s
+    { steps: [['click', '#btn-sk-cm-obj'], ['click', 'cm-lr'], ['wait', 1.2]], band: { open: 'a choice between buttons: red light, or blue' } }] },
 
   { sim: 'opt-light.em-spectrum', missions: [
     // 2.45 GHz within 5%: 6 px of the magnifier are 4.4% in f on a phone
