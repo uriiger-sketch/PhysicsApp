@@ -34404,7 +34404,7 @@ function simElcScope(canvas){
   canvas.addEventListener('mouseup',_up);canvas.addEventListener('touchend',_up);
   var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
   function draw(ts){
-    if(_simStop[id])return;animT+=1.8*simTick(_fk,ts);
+    if(_simStop[id])return;var dt=simTick(_fk,ts);animT+=1.8*dt;
     syncRod();
     var q=rodQ;
     var r=Math.hypot(rodX-KX,rodY-KY);
@@ -34421,7 +34421,8 @@ function simElcScope(canvas){
     // flows is booked to earth, so the ledger holds.
     if(grounded){
       var qEq=-sgnRod*induced/7;
-      var dQ=(qEq-scopeQ)*0.12;
+      // (it relaxes with a time constant of 0.13 s -- 12% of the gap a frame at 60 Hz)
+      var dQ=(qEq-scopeQ)*(1-Math.exp(-dt/0.13));
       scopeQ+=dQ; earthQ-=dQ;
     }
     // Recipe tracker: 1 rod near → 2 ground on → 3 ground off → 4 rod away
