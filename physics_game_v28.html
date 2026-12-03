@@ -34627,8 +34627,8 @@ function simElcCoulomb(canvas){
      hint:'בכל פעם שאתם משחררים מטען, נרשמת מדידה בטבלה. גררו את '+_skM('q₂')+' למרחק 10 cm, אחר כך ל־20 cm ואחר כך רחוק יותר.',
      why:'העמודה '+_skM('F·r²')+' יוצאת זהה בכל מרחק — היא '+_skM('k|q₁q₂|')+'. הכפלת המרחק מקטינה את הכוח פי '+_skM('2² = 4')+': זהו חוק ההופכי לריבוע.',
      done:function(s){return s.n>=3&&s.span>=2;}},
-    {text:'הוסיפו את '+_skM('q₃')+' והציבו אותו כך שהכוח השקול על '+_skM('q₂')+' יתאפס',
-     hint:'צריך ש־'+_skM('q₁')+' ו־'+_skM('q₃')+' ידחפו את '+_skM('q₂')+' לכיוונים מנוגדים: תנו ל־'+_skM('q₁')+' את סימנו של '+_skM('q₃')+' (חיובי), וגררו את '+_skM('q₃')+' עד שהחץ הירוק ייעלם.',
+    {text:'הוסיפו את '+_skM('q₃')+' והציבו אותו כך שהכוח השקול על '+_skM('q₂')+' יתאפס (עד 5% מ־'+_skM('F₁')+')',
+     hint:'צריך ש־'+_skM('q₁')+' ו־'+_skM('q₃')+' ידחפו את '+_skM('q₂')+' לכיוונים מנוגדים: תנו ל־'+_skM('q₁')+' את סימנו של '+_skM('q₃')+' (חיובי), וגררו את '+_skM('q₃')+' עד שהחץ הירוק ייעלם. נגמרה המסילה? קרבו את '+_skM('q₁')+' אל '+_skM('q₂')+'.',
      why:'כוחות מתחברים כווקטורים: כאן '+_skM('k|q₁q₂|/r₁² = k|q₃q₂|/r₃²')+' והם מנוגדים, ולכן מתבטלים — יהיה הסימן של '+_skM('q₂')+' אשר יהיה.',
      done:function(s){return s.on3&&s.F1>0&&Math.abs(s.Fn)<=0.05*s.F1;}}
   ]});
@@ -34641,7 +34641,7 @@ function simElcCoulomb(canvas){
   var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
   function draw(ts){
     if(_simGen[id]!==_g||_simStop[id])return;
-    t+=simTick(_fk,ts);
+    var dt=simTick(_fk,ts);t+=dt;
     var Q1=q1(),Q2=q2(),k2=Q1+'|'+Q2;if(k2!==tabKey&&tab.length){tabKey=k2;tab=[];}
     place(1,x1);place(2,x2);if(on3)place(3,x3);
     var dx=x2-x1,r=dx/PXC/100,Fs=Fpair(Q1,Q2,dx),F=Math.abs(Fs);   // Fs: on q₂, + to the right
@@ -34714,7 +34714,7 @@ function simElcCoulomb(canvas){
     // ── F(r): the curve k|q₁q₂|/r², and every measurement on it ──
     var gx=NAR?46:58,gy=cy+108,gw=NAR?W-gx-14:W*0.60-gx,gh=NAR?170:H-gy-28;
     var F0=K*Math.abs(Q1*Q2)*1e-12,Fpk=Math.max(F,tab.reduce(function(a,m){return Math.max(a,m.F);},0))*1.25;
-    yTop=yTop?yTop+(Fpk-yTop)*0.15:Fpk;                     // the axis follows smoothly
+    yTop=yTop?yTop+(Fpk-yTop)*(1-Math.exp(-dt/0.1)):Fpk;   // the axis follows smoothly (τ = 0.1 s)
     var Ym=yTop||1,FX=function(rc){return gx+gw*rc/S;},FY=function(f){return gy+gh-gh*Math.min(1,f/Ym);};
     ctx.save();ctx.strokeStyle='rgba(100,116,139,.45)';ctx.lineWidth=1;ctx.beginPath();
     ctx.moveTo(gx,gy);ctx.lineTo(gx,gy+gh);ctx.lineTo(gx+gw,gy+gh);ctx.stroke();ctx.restore();
