@@ -24751,7 +24751,11 @@ function simOptThinFilm(canvas){
   paintB();
   function hit(p){return p.x>fx-14&&p.x<fx+fw+14&&p.y>fT-12&&p.y<fB+12;}
   simDrag(canvas,R.dpr,{hit:function(p){return !!hit(p);},down:function(p){drag=hit(p);if(drag){touched=true;simSyncSlider('tf-thick',yToT(p.y),0);}},
-    move:function(p){if(drag)simSyncSlider('tf-thick',yToT(p.y),0);},up:function(){drag=false;}});
+    move:function(p){if(drag)simSyncSlider('tf-thick',yToT(p.y),0);},up:function(){if(drag)tickSnap();drag=false;}});
+  // the marker let go within 10 px of a mark of the scale settles on it: near
+  // 100 nm a pixel is 1.6 nm of film, and a finger cannot land on one value
+  var TICKS=[0,25,100,200,400,600,800,1000];
+  function tickSnap(){var y=tToY(gt());TICKS.forEach(function(v){if(Math.abs(tToY(v)-y)<10)simSyncSlider('tf-thick',v,0);});}
   canvas.addEventListener('mousemove',function(e){if(!drag)canvas.style.cursor=hit(simPointerXY(canvas,R.dpr,e))?'ns-resize':'default';});
   canvas.tabIndex=0;
   canvas.addEventListener('keydown',function(e){if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;e.preventDefault();touched=true;
@@ -24761,14 +24765,15 @@ function simOptThinFilm(canvas){
      hint:'בחרו ״קרום סבון״ וגררו את הסמן אל ראש הקרום, שם הוא הדק ביותר.',
      why:'כש־'+_skM('t → 0')+' הפרש הדרכים מתאפס — אבל אחת משתי ההחזרות הפוכה ב־π, ולכן הן מבטלות זו את זו בכל הצבעים: שחור. שבירה, כמו בפריזמה, לא הייתה מסבירה זאת.',
      done:function(s){return s.sub==='soap'&&s.t<=10;}},      // 22 nm still reflects 11 % of the brightest film: dark grey, not black
-    {text:'גרמו לקרום הסבון להחזיר הכי חזק בירוק, '+_skM('530 nm')+', בסדר הראשון ('+_skM('m = 0')+')',
-     hint:'היפוך אחד: בנייה כש־'+_skM('2nt = (m + ½)λ')+'. ל־'+_skM('m = 0')+': '+_skM('t = λ/4n')+'.',
+    {text:'גרמו לקרום הסבון להחזיר הכי חזק בירוק, '+_skM('530 nm')+' (עד 30 nm), בסדר הראשון ('+_skM('m = 0')+')',
+     hint:'היפוך אחד: בנייה כש־'+_skM('2nt = (m + ½)λ')+'. ל־'+_skM('m = 0')+': '+_skM('t = λ/4n')+'. גררו את הסמן אל הסימון הקרוב בסקאלה — הוא ננעל עליו.',
      why:_skM('t = 530/(4 · 1.33) ≈ 100 nm')+'. בעובי כפול הירוק הזה דווקא מתבטל ('+_skM('2nt = λ')+'), ובעובי משולש הוא שוב מתחזק, בסדר '+_skM('m = 1')+' ('+_skM('2nt = 3λ/2')+'); בין לבין החיזוק עובר דרך אורכי הגל האחרים — ולכן הצבעים נודדים כשהקרום מתנקז.',
      done:function(s){return s.sub==='soap'&&Math.abs(s.lam0-530)<=30;}},
-    {text:'ציפוי אנטי־החזרה: בחרו MgF₂ על זכוכית ומצאו את העובי שבו ההחזרה של '+_skM('550 nm')+' קטנה ככל האפשר',
+    {text:'ציפוי אנטי־החזרה: בחרו MgF₂ על זכוכית ומצאו את העובי הדק ביותר שבו ההחזרה של '+_skM('550 nm')+' קטנה ככל האפשר (עד 0.5% מעל המינימום)',
      hint:'כאן יש שני היפוכי פאזה, והם מתקזזים: הרס כש־'+_skM('2nt = λ/2')+'.',
      why:_skM('t = λ/4n = 550/(4 · 1.38) ≈ 100 nm')+' — שכבת רבע גל: ההחזרה של 550 nm יורדת מכ־4% לכ־1.4% (ביטול מלא דורש '+_skM('n = √1.5 ≈ 1.22')+'). האדום והכחול עדיין מוחזרים, ולכן עדשה מצופה נראית סגלגלה.',
-     done:function(s){return s.sub==='ar'&&s.R550<=s.Rlo+0.003;}}]});
+     // the thinnest: at the 300 nm the film opens with, 3λ/4n = 299 nm cancels 550 nm too
+     done:function(s){return s.sub==='ar'&&s.t<200&&s.R550<=s.Rlo+0.005;}}]});
   var cache={k:null,img:null};
   function wedge(nf,gain){
     var k=nf+'|'+ns+'|'+Math.round(fw)+'|'+Math.round(fB-fT);
@@ -24788,7 +24793,7 @@ function simOptThinFilm(canvas){
     // ── the film, thin at the top: every thickness in its own colour ──
     ctx.imageSmoothingEnabled=true;ctx.drawImage(wedge(nf,gain),fx,fT,fw,fB-fT);
     ctx.save();ctx.strokeStyle='rgba(148,163,184,.5)';ctx.lineWidth=1;ctx.strokeRect(fx,fT,fw,fB-fT);ctx.restore();
-    [0,25,100,200,400,600,800,1000].forEach(function(v){var y=tToY(v);ctx.save();ctx.strokeStyle='rgba(148,163,184,.6)';ctx.beginPath();ctx.moveTo(fx+fw,y);ctx.lineTo(fx+fw+5,y);ctx.stroke();ctx.restore();
+    TICKS.forEach(function(v){var y=tToY(v);ctx.save();ctx.strokeStyle='rgba(148,163,184,.6)';ctx.beginPath();ctx.moveTo(fx+fw,y);ctx.lineTo(fx+fw+5,y);ctx.stroke();ctx.restore();
       optLabel(ctx,String(v),fx+fw+8,y,'#7d8da6',8.5,'left');});
     optLabel(ctx,'t (nm)',fx+fw+8,fT-14,'#94a3b8',9,'left');
     var names={soap:'קרום סבון באוויר',oil:'שמן על מים',ar:'MgF₂ על זכוכית'};

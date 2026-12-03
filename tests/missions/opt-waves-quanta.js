@@ -16,6 +16,9 @@ const MARK = (L, from, to) => `(W,H)=>{const nw=W<520,a=(nw?50:84)+(nw?70:140),x
 // below the centre) to the m-th minimum of a slit a mm wide at 500 nm: a
 // screen 1 m away, 5 mm are 0.28 H
 const DET = (a, m) => `(W,H)=>{const Le=1000*H*0.28/5;return [[W-52,H/2+0.15*H],[W-52,H/2+Math.tan(Math.asin(${m}*500e-6/${a}))*Le]];}`;
+// the thin film's marker, dragged along the strip from t = 300 nm (where it
+// opens) to t nm: the strip is a √t scale from 34 px to H − 30
+const FILM = t => `(W,H)=>{const x=Math.max(10,W*0.04)+Math.min(110,W*0.24)/2,y=t=>34+(H-64)*Math.sqrt(t/1000);return [[x,y(300)],[x,y(${t})]];}`;
 const yOf = (m, lam, d, L) => { const s = m * lam / d; return L * s / Math.sqrt(1 - s * s) * 1e3; };
 
 module.exports = [
@@ -42,4 +45,13 @@ module.exports = [
     // let go within 10 px of a minimum and the detector settles on it
     { steps: [['drag', DET(0.1, 1)]], band: { drag: 0, r: 6, axis: 'y' } },
     { steps: [['set', 'diff-a', 0.2], ['drag', DET(0.2, 2)]], band: { drag: 1, r: 6, axis: 'y' } }] },
+
+  { sim: 'opt-waves.thin-film', missions: [
+    // t ≤ 10 nm is the top 40 px of the strip, which ends there
+    { steps: [['drag', FILM(4)]], band: { drag: 0, r: 6, axis: 'y' } },
+    // λ₀ = 4nt within 30 nm of 530: t from 94 to 105 nm, 7 px of the strip --
+    // let go within 10 px of the 100 nm mark and the marker settles on it (λ₀ = 532 nm)
+    { steps: [['drag', FILM(100)]], band: { drag: 0, r: 6, axis: 'y' } },
+    // R₅₅₀ within 0.5% of the quarter-wave minimum (1.41%): t from 72 to 128 nm
+    { steps: [['click', 'tf-ar'], ['set', 'tf-thick', 100]], band: { slider: 'tf-thick', values: [72, 128] } }] },
 ];
