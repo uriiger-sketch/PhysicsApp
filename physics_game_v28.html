@@ -11472,7 +11472,7 @@ var SIM_PACE={
   // mechanics -- kinematics
   'const-velocity':1,'avg-instant':1,'acceleration':0.5,'freefall':0.5,
   // mechanics -- forces, Newton's laws
-  'inertia':1,'newton2':0.5,'newton3':1,'incline':0.5,'tension':0.5,'atwood':0.5,
+  'inertia':1,'newton2':0.5,'newton3':1,'incline':0.5,'tension':0.25,'atwood':0.25,'normal-force':0.25,
   // mechanics -- gravity, friction, the spring force, statics, motion in a plane
   'gravity-force':0.25,'static-friction':1,'kinetic-friction':0.5,'friction-combined':0.25,'spring-force':0.25,'statics-com':1,'projectile':0.5,'circular':0.5,
   // mechanics -- momentum, energy, oscillations, gravitation
@@ -13610,7 +13610,7 @@ function simInertia(canvas){
      hint:'הורידו את החיכוך לאפס, החזיקו את הלחיצה שנייה אחת ושחררו, וצפו בגרף המהירות.',
      why:'אחרי שעזבתם '+_skM('ΣF = 0')+', ולכן המהירות קבועה — היא לא הייתה קטנה גם אחרי שעה. כוח אינו דרוש כדי להמשיך לנוע; הוא דרוש כדי לשנות את התנועה.',
      done:function(s){return s.mu<1e-6&&s.coast>=2.5&&Math.abs(s.v)>0.3;}},
-    {text:'על משטח מחוספס, דחפו כך שהגוש ינוע במהירות קבועה במשך '+_skM('2 s')+'.',
+    {text:'על משטח מחוספס, דחפו כך שהגוש ינוע במהירות קבועה במשך '+_skM('2 s')+' (בסטייה של עד '+_skM('0.5 m/s')+').',
      hint:'הפעילו ״✋ דחיפה רציפה״ כדי שהגוש יתחיל לנוע, ואז כוונו את F במחוון. מהירות קבועה פירושה '+_skM('ΣF = 0')+': מה צריך להיות F לעומת החיכוך '+_skM('μmg')+'?',
      why:'בתנועה במהירות קבועה הדחיפה רק מאזנת את החיכוך: '+_skM('F = μmg')+' ו־'+_skM('ΣF = 0')+'. זה מה שרואים כל יום — ולכן נדמה ש״צריך כוח כדי לנוע״.',
      done:function(s){return s.mu>=0.1&&s.steady>=2;}},
@@ -13630,10 +13630,14 @@ function simInertia(canvas){
     step(dt); t+=dt;
     var q=forces(), m=q.m, mu=getMu(), a=q.S/m, moving=Math.abs(v)>1e-9;
     coast=dir()===0&&moving?coast+dt:0;
-    // "constant velocity": |ΣF| ≤ 0.5 N was a = 0.5 m/s² on a 1 kg block -- a
-    // velocity that visibly changes by 1 m/s in the 2 s; |a| ≤ 0.1 m/s² as well
-    steady=dir()!==0&&mu>=0.1&&Math.abs(v)>0.3&&Math.abs(q.S)<=0.8&&Math.abs(q.S)/m<=0.16?steady+dt:0;
-    cam+=(x-cam)*Math.min(1,dt*3.5);
+    // "constant velocity", as the mission states it: the velocity changes by
+    // 0.5 m/s at most in the 2 s, |a| ≤ 0.25 m/s². On the default 5 kg block
+    // that is F from 9 to 11 N around μmg = 9.8 N, five positions of the
+    // slider's 81 (|ΣF| ≤ 0.5 N was two of them, |ΣF| ≤ 0.8 N four -- a hair
+    // under a twentieth of its travel); the bound is on a, not on ΣF, so that
+    // a light block's velocity cannot visibly change either.
+    steady=dir()!==0&&mu>=0.1&&Math.abs(v)>0.3&&Math.abs(q.S)/m<=0.25?steady+dt:0;
+    cam+=(x-cam)*(1-Math.exp(-dt*3.5));
     hist.push([t,v]);while(hist.length&&hist[0][0]<t-8)hist.shift();
     maxV=Math.max(maxV,Math.abs(v)*1.1);
     simBg(ctx,W,H);
@@ -13725,10 +13729,12 @@ function simNewton2(canvas){
   function _n2Mv(e){
     if(!drag)return;
     const p=simPointerXY(canvas,dpr,e);
-    dragF=Math.max(-60,Math.min(60,(p.x-W/2)/1.4));
+    // in the slider's own steps of 5 N (7 px each): what the finger shows is
+    // what the slider keeps
+    dragF=Math.max(-60,Math.min(60,Math.round((p.x-W/2)/1.4/5)*5));
     // Sync the slider, so releasing keeps the force the learner just set. It
     // used to snap back to the slider's stale value the moment they let go.
-    simSyncSlider('n2-F',dragF,1);
+    simSyncSlider('n2-F',dragF,0);
     e.preventDefault();
   }
   function _n2Up(){ drag=false; dragF=null; }
@@ -13901,12 +13907,12 @@ function simNewton2(canvas){
     trace(pa,'a',aMax,'#22d3ee');
 
     var fr=atWall?0:f_fric;
-    if(atWall)model('הגוש לחוץ אל הדופן, והדופן מאזנת את שאר הכוחות: '+_skM('ΣF = 0')+', ולכן '+_skM('a = 0'));
+    if(atWall)model('הגוש לחוץ אל הדופן, והדופן מאזנת את שאר הכוחות: '+_skM('ΣF = 0')+', ולכן '+_skM('a = 0')+'. ״↺ איפוס״ מחזיר אותו לאמצע.');
     else model(_skM('ΣF = F + f = '+_mkS(F,1)+' '+(fr<0?'− ':'+ ')+Math.abs(fr).toFixed(1)+' = '+_mkS(netF,1)+' N')+' · '+_skM('a = ΣF/m = '+_mkS(netF,1)+'/'+mass.toFixed(1)+' = '+_mkS(a,2)+' m/s²'));
     kit.check({v:vel,S:netF,a:a,m:mass,mu:mu,moving:Math.abs(vel)>0.05});
     requestAnimationFrame(draw);
   }
-  _mkKeys(canvas,{'ArrowRight':function(){simSyncSlider('n2-F',getF()+1,1);},'ArrowLeft':function(){simSyncSlider('n2-F',getF()-1,1);}});
+  _mkKeys(canvas,{'ArrowRight':function(){simSyncSlider('n2-F',getF()+5,0);},'ArrowLeft':function(){simSyncSlider('n2-F',getF()-5,0);}});
   var kit=simKit(canvas,{missions:[
     {text:'גרמו לגוש לנוע ימינה בזמן שהכוח השקול עליו פונה שמאלה.',
      hint:'הוסיפו חיכוך, תנו לגוש לצבור מהירות ימינה — ואז הקטינו את F מתחת לחיכוך.',
@@ -13915,10 +13921,13 @@ function simNewton2(canvas){
     {text:'על משטח חלק, תנו לגוש של '+_skM('10 kg')+' תאוצה של '+_skM('2 m/s²')+' (המסה עד '+_skM('0.5 kg')+', התאוצה עד '+_skM('0.1 m/s²')+').',
      hint:'בלי חיכוך '+_skM('a = F/m')+'. איזה F נותן '+_skM('2 m/s²')+' ל־'+_skM('10 kg')+'?',
      why:_skM('F = ma = 10×2 = 20 N')+'. אותם '+_skM('20 N')+' על '+_skM('5 kg')+' נותנים '+_skM('4 m/s²')+': פי 2 במסה — חצי בתאוצה.',
-     done:function(s){return simNear(s.m,10,0.5)&&s.mu<1e-6&&simNear(s.a,2,0.11);}},
+     // at the default 20 N: 10 or 10.5 kg (1.905 m/s²); 9.5 kg gives 2.105, more than 0.1 off
+     done:function(s){return simNear(s.m,10,0.5)&&s.mu<1e-6&&simNear(s.a,2,0.1);}},
     {text:'על משטח עם '+_skM('μ = 0.2')+', תנו לגוש של '+_skM('5 kg')+' תאוצה של '+_skM('3 m/s²')+' (עד '+_skM('0.25 m/s²')+').',
      hint:'החיכוך הקינטי הוא '+_skM('μmg = 9.8 N')+'. מ־'+_skM('F − μmg = ma')+', כמה צריך F?',
      why:_skM('F = m(a + μg) = 5×(3 + 1.96) ≈ 25 N')+': חלק מהכוח רק מאזן את החיכוך ('+_skM('9.8 N')+'), ורק השאר ('+_skM('15 N')+') מאיץ.',
+     // F goes by 5 N: 25 N gives (25 − 9.8)/5 = 3.04 m/s² (by 1 N, the 24 … 26 N it took were
+     // three of 121 positions, a few pixels of a phone's track); 20 and 30 N are 1 m/s² off
      done:function(s){return simNear(s.mu,0.2,1e-6)&&simNear(s.m,5,0.5)&&s.moving&&simNear(s.a,3,0.25);}}
   ]});
   var model=_mkModel(kit);
@@ -14058,14 +14067,17 @@ function simIncline(canvas){
      hint:'בחרו '+_skM('μ')+' של '+_skM('0.1')+' לפחות וזווית שבה הגוש מחליק בחזרה, למשל '+_skM('θ = 30°, μ = 0.3')+'.',
      why:'החיכוך מתנגד להחלקה, לא לכיוון ״מטה״: בעלייה הוא פונה במורד, יחד עם '+_skM('mg sinθ')+', ובירידה — במעלה. לכן בעלייה '+_skM('|a| = g(sinθ + μcosθ)')+' ובירידה '+_skM('|a| = g(sinθ − μcosθ)')+': הגוש מאט מהר יותר משהוא מאיץ.',
      done:function(s){return s.run&&s.run.up&&s.run.down&&s.run.mu>=0.1-1e-9;}},
-    {text:'שחזרו את בעיית הסעיף: '+_skM('θ = 37°, μ = 0.2')+', ודחיפה ב־'+_skM('v₀ = 7.6 m/s')+'. כמה מטרים יעלה הגוש לאורך המדרון?',
+    {text:'שחזרו את בעיית הסעיף: '+_skM('θ = 37°, μ = 0.2')+', ודחיפה ב־'+_skM('v₀ = 7.6 m/s')+' (הזווית עד '+_skM('1°')+', המהירות עד '+_skM('0.25 m/s')+'). כמה מטרים יעלה הגוש לאורך המדרון?',
      hint:'קבעו את הזווית, את החיכוך ואת '+_skM('v₀')+' במחוונים, ולחצו ״⬆ דחפו במעלה״.',
      why:'בעלייה '+_skM('|a| = g(sinθ + μcosθ) = 9.8×(0.6018 + 0.2×0.7986) ≈ 7.46 m/s²')+', ולכן '+_skM('d = v₀²/2|a| ≈ 3.9 m')+'. בבעיה, עם '+_skM('g = 10 m/s²')+', יוצא '+_skM('3.8 m')+'.',
+     // θ = 36° … 38° (three of 56 positions), v₀ = 7.4 … 7.8 m/s (five of 96); μ = 0.2 on its 17
      done:function(s){return s.run&&s.run.kind==='push'&&simNear(s.run.theta,37,1)&&simNear(s.run.mu,0.2,1e-6)&&simNear(s.run.v0,7.6,0.25)&&s.run.stopUp!==null&&!s.run.bump;}},
-    {text:'מצאו את הזווית התלולה ביותר שבה הגוש, אחרי שנדחף ונעצר, נשאר במקומו ואינו חוזר למטה (בדיוק של '+_skM('2°')+').',
+    {text:'מצאו את הזווית התלולה ביותר שבה הגוש, אחרי שנדחף ונעצר, נשאר במקומו ואינו חוזר למטה (בדיוק של '+_skM('3°')+').',
      hint:'הגוש נשאר כש־'+_skM('mg sinθ ≤ μₛ·mg cosθ')+'. מה זה אומר על '+_skM('tanθ')+'?',
      why:'הגוש נשאר כל עוד '+_skM('tanθ ≤ μₛ')+': רכיב המשקל לאורך המדרון אינו גדול מהחיכוך הסטטי המרבי. הזווית הגבולית, '+_skM('θ = arctan μₛ')+', אינה תלויה במסה. את ההישארות במקום קובע המקדם הסטטי — בסימולציה '+_skM('μₛ = μₖ = μ')+'.',
-     done:function(s){return s.run&&s.run.held&&s.run.mu>=0.15&&s.run.theta>=Math.atan(s.run.mu)*180/Math.PI-2;}}
+     // held, so never steeper than arctan μ; within 3° of it there are always three whole
+     // degrees (within 2°, at the default μ = 0.3 -- 16.7° -- only 15° and 16°, 3.6% of the slider)
+     done:function(s){return s.run&&s.run.held&&s.run.mu>=0.15&&s.run.theta>=Math.atan(s.run.mu)*180/Math.PI-3;}}
   ]});
   var model=_mkModel(kit);
   kit.predict({q:'דוחפים גוש במעלה מדרון מחוספס. בזמן שהוא מחליק כלפי מעלה, לאן פונה כוח החיכוך עליו?',
@@ -14217,10 +14229,12 @@ function simTension(canvas){
 
   var launchBtn=document.getElementById('btn-ten-launch');
   var resetBtn=document.getElementById('btn-ten-reset');
-  if(launchBtn)launchBtn.addEventListener('click',function(){running=!running;if(!running)resetAtwood();});
+  // a release always starts from the masses side by side; pressed during a run it stops it
+  if(launchBtn)launchBtn.addEventListener('click',function(){var go=!running;resetAtwood();running=go;});
   if(resetBtn)resetBtn.addEventListener('click',function(){resetAtwood();boxY=252;boxVel=0;});
 
-  function resetAtwood(){pos1=110;pos2=110;vel=0;running=false;if(launchBtn)launchBtn.textContent='▶ שחררו!';}
+  // side by side, halfway between the stops: each may go 69 px = 1.25 m up or down
+  function resetAtwood(){pos1=149;pos2=149;vel=0;running=false;if(launchBtn)launchBtn.textContent='▶ שחררו!';}
 
   resetAtwood();
 
@@ -14245,11 +14259,13 @@ function simTension(canvas){
       var _v0t=vel;
       vel+=a*dt;
       var _vm=0.5*(_v0t+vel);                     // trapezoid: exact for constant a
-      pos2+=_vm*dt*55; pos1-=_vm*dt*55;
-      var maxPos=H-PUL_Y-100, minPos=80;
-      if(pos2>maxPos||pos1>maxPos){running=false;}
-      pos2=Math.min(pos2,maxPos); pos1=Math.min(pos1,maxPos);
-      pos2=Math.max(pos2,minPos); pos1=Math.max(pos1,minPos);
+      // one string: what one side gains the other loses, and the run ends
+      // when either mass reaches its stop (the rising one used to wait at the
+      // top while the other went on falling, the string growing)
+      var maxPos=H-PUL_Y-100, minPos=80, d=_vm*dt*55;
+      d=Math.max(Math.min(d,maxPos-pos2,pos1-minPos),minPos-pos2,pos1-maxPos);
+      pos2+=d; pos1-=d;
+      if(pos2>=maxPos-1e-9||pos1>=maxPos-1e-9||pos2<=minPos+1e-9||pos1<=minPos+1e-9)running=false;
     }
     // Elevator physics
     // It used to accelerate into a position clamp and then sit there with a
@@ -16806,17 +16822,19 @@ function simNormalForce(canvas){
   }
   _mkKeys(canvas,{'ArrowUp':function(){simSyncSlider('nf-theta',getTheta()+1,0);},'ArrowDown':function(){simSyncSlider('nf-theta',getTheta()-1,0);}});
   var kit=simKit(canvas,{missions:[
-    {text:'על משטח אופקי, לחצו על הגוש מלמעלה בכוח של '+_skM('20 N')+' (עד '+_skM('1 N')+'). בכמה גדל N?',
+    {text:'על משטח אופקי, לחצו על הגוש מלמעלה בכוח של '+_skM('20 N')+' (עד '+_skM('2 N')+'). בכמה גדל N?',
      hint:'השאירו '+_skM('θ = 0°')+' והזיזו את מחוון כוח היד ל־'+_skM('20 N')+'.',
-     why:'N הוא כוח אילוץ: הוא גדל ככל שצריך כדי שהגוש לא ישקע במשטח. עם היד '+_skM('N = mg + F')+' — הוא גדל ב־'+_skM('20 N')+' בדיוק, והמשקל לא השתנה.',
-     done:function(s){return s.theta<0.5&&simNear(s.F,20,1);}},
+     why:'N הוא כוח אילוץ: הוא גדל ככל שצריך כדי שהגוש לא ישקע במשטח. עם היד '+_skM('N = mg + F')+' — הוא גדל בדיוק בגודל כוח היד, והמשקל לא השתנה.',
+     // the hand's slider goes by whole newtons over 61 positions: 18 … 22 N are five of them
+     done:function(s){return s.theta<0.5&&simNear(s.F,20,2);}},
     {text:'בלי להטות את המשטח, גרמו לכך ש־'+_skM('N')+' יהיה קטן מהמשקל.',
      hint:'מה יקרה אם היד תמשוך את הגוש מעלה, במקום ללחוץ?',
      why:'כשהיד מושכת מעלה, היא נושאת חלק מהמשקל, והמשטח צריך לדחוף פחות: '+_skM('N = mg − |F|')+'. כש־|F| מגיע ל־mg, היד נושאת הכול ו־'+_skM('N = 0')+'.',
      done:function(s){return s.theta<0.5&&s.N<s.W-0.5;}},
-    {text:'בלי היד, מצאו את הזווית שבה '+_skM('N')+' שווה למחצית המשקל.',
+    {text:'בלי היד, מצאו את הזווית שבה '+_skM('N')+' שווה למחצית המשקל (בדיוק של 6%).',
      hint:'על מדרון '+_skM('N = mg·cosθ')+'. מתי '+_skM('cosθ = ½')+'?',
      why:_skM('cos60° = ½')+', ולכן ב־'+_skM('60°')+' המשטח דוחף רק חצי מהמשקל. הרכיב השני של המשקל, '+_skM('mg·sin60° ≈ 0.87 mg')+', מכוון לאורך המדרון — הוא אינו לוחץ על המשטח כלל.',
+     // N within 6% of W/2 (3% of W): θ = 58° … 61°, four of the slider's 71 positions
      done:function(s){return Math.abs(s.F)<0.01&&Math.abs(s.N-s.W/2)<=0.03*s.W;}}
   ]});
   var model=_mkModel(kit);
@@ -16868,16 +16886,24 @@ function simForceTypes(canvas){
     var totalW=perRow*(btnW+6)-6;
     return {x:(W-totalW)/2+col*(btnW+6), y:btnStartY+row*(btnH+5), w:btnW, h:btnH};
   }
-  function onClick(e){
+  // the button under a click or a touch, or -1
+  function btnAt(e){
     var pt=(e.changedTouches&&e.changedTouches[0])||(e.touches&&e.touches[0])||e;   // touchend: changedTouches only
     var p=simPointerXY(canvas,dpr,{clientX:pt.clientX,clientY:pt.clientY});
-    forceKeys.forEach(function(k2,i){
-      var b=getBtnRect(i);
-      if(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h){ forces[k2].on=!forces[k2].on; if(e.cancelable)e.preventDefault(); }
-    });
+    for(var i=0;i<forceKeys.length;i++){var b=getBtnRect(i);if(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h)return i;}
+    return -1;
+  }
+  function onClick(e){
+    var i=btnAt(e); if(i<0)return;
+    forces[forceKeys[i]].on=!forces[forceKeys[i]].on; if(e.cancelable)e.preventDefault();
   }
   canvas.addEventListener('click',onClick);
   canvas.addEventListener('touchend',onClick,{passive:false});
+  // a finger that comes down on a button is the sim's: taken from the page
+  // here, the missions count it as the learner's hand (a phone's tap made no
+  // click -- touchend took it -- and switched the rope on with no mission
+  // seeing it)
+  canvas.addEventListener('touchstart',function(e){if(btnAt(e)>=0&&e.cancelable)e.preventDefault();},{passive:false});
 
   function draw(){
     if(_simStop[id])return;
@@ -16985,10 +17011,13 @@ function simForceTypes(canvas){
      hint:'איזה כוח יכול לשאת חלק מהמשקל?',
      why:'החבל מושך בזווית, ורכיבו האנכי, '+_skM('T·sin30° = 10 N')+', נושא חלק מהמשקל: '+_skM('N = mg − T·sin30°')+'. N אינו תמיד mg — הוא מה שהרצפה צריכה להשלים.',
      done:function(s){return s.grav&&s.N<s.W-0.5;}},
-    {text:'גרמו לגוש להתחיל להחליק — להתגבר על החיכוך הסטטי.',
+    {text:'בלי החבל, גרמו לגוש להתחיל להחליק — להתגבר על החיכוך הסטטי.',
      hint:'החיכוך הסטטי גדל רק עד '+_skM('μₛN')+'. כמה דחיפה צריך כש־'+_skM('N = 39.2 N')+'?',
      why:'החיכוך הסטטי גדל רק עד '+_skM('μₛN = 0.5×39.2 = 19.6 N')+'. מעבר לזה הגוש מחליק, ובמקומו פועל החיכוך הקינטי, '+_skM('μₖN = 15.7 N')+' — קטן יותר.',
-     done:function(s){return s.kin;}}
+     // with the floor bearing the whole weight, N = 39.2 N, as the hint and the why
+     // count it: the rope alone (T·cos30° = 17.3 N > μₛ(mg − T·sin30°) = 14.6 N) also
+     // slides it, and finished this mission by the way of the one before
+     done:function(s){return s.kin&&s.N>s.W-0.5;}}
   ]});
   var model=_mkModel(kit);
   kit.predict({q:'גוש נח על רצפה מחוספסת. קפיץ מתוח מושך אותו שמאלה, והוא אינו זז. לאן פונה כוח החיכוך עליו?',
@@ -18010,7 +18039,7 @@ function simNewton3(canvas){
      hint:'הכוח וזמן הדחיפה שווים לשניהם. איזה יחס מסות נותן יחס מהירויות של 3?',
      why:'על שניהם פעל אותו כוח באותו זמן, ולכן קיבלו מתקף שווה והפוך: '+M('m_Av_A=-m_Bv_B')+'. המהירויות ביחס הפוך למסות: '+M('|v_B|/|v_A|=m_A/m_B')+'.',
      done:function(s){if(!s.p||!s.p.done)return false;var r=Math.abs(s.p.vB/(s.p.vA||1e-9));return Math.abs(r-3)<0.12||Math.abs(1/r-3)<0.12;}},
-    {text:'בזמן הדחיפה, תנו לגולש A תאוצה של '+_skM('4 m/s²')+'. ומה תאוצתו של B באותו זמן?',
+    {text:'בזמן הדחיפה, תנו לגולש A תאוצה של '+_skM('4 m/s²')+' (עד '+_skM('0.2 m/s²')+'). ומה תאוצתו של B באותו זמן?',
      hint:'על A פועל הכוח F, ולכן '+M('a_A=F/m_A')+'. בחרו את F ואת מסת A בהתאם.',
      why:'אותו כוח F פועל על שניהם, ולכן '+M('a_A=F/m_A')+' ו־'+M('a_B=F/m_B')+': התאוצות ביחס הפוך למסות — והכוחות שווים.',
      done:function(s){return s.p&&simNear(s.p.aA,4,0.2);}}
@@ -41728,7 +41757,7 @@ function buildSim(sim){
   else if(sim.type==='freefall')extra=C(rng('v0',0,30,18,1,'v₀ ראשונית',' m/s')+rng('ff-g',1.6,25,9.8,0.2,'g כבידה',' m/s²')+rng('ff-m',0.1,10,0.5,0.1,'מסת הכדור m',' kg')+btn('throw','🎯 זרקו!','btn-primary')+btn('ff-pause','⏸ עצרו','btn-secondary'));
   else if(sim.type==='force-types')extra=C(rng('ft-F',0,40,12,1,'דחיפה F',' N')+rng('ft-x',0.01,0.15,0.05,0.01,'מתיחת הקפיץ x',' m'));
   else if(sim.type==='inertia')extra=C(rng('friction',0,0.5,0.2,0.05,'חיכוך μ (μₛ = μₖ)')+rng('in-F',0,40,15,0.5,'כוח הדחיפה F',' N')+rng('mass-in',1,15,5,0.5,'מסה m',' kg')+btn('in-hold','✋ דחיפה רציפה: כבויה','btn-secondary')+btn('in-reset','↺ איפוס','btn-secondary'));
-  else if(sim.type==='newton2')extra=C(rng('mass',1,20,5,0.5,'מסה m',' kg')+rng('n2-F',-60,60,20,1,'כוח F',' N')+rng('n2-mu',0,0.8,0,0.05,'חיכוך μ (μₛ = μₖ)')+btn('n2-reset','↺ איפוס','btn-secondary'));
+  else if(sim.type==='newton2')extra=C(rng('mass',1,20,5,0.5,'מסה m',' kg')+rng('n2-F',-60,60,20,5,'כוח F',' N')+rng('n2-mu',0,0.8,0,0.05,'חיכוך μ (μₛ = μₖ)')+btn('n2-reset','↺ איפוס','btn-secondary'));
   else if(sim.type==='newton3')extra=C(rng('n3-mA',20,90,60,5,'מסת A',' kg')+rng('n3-mB',20,90,30,5,'מסת B',' kg')+rng('n3-F',50,600,300,10,'כוח דחיפה',' N')+btn('n3-push','💥 דחפו!')+btn('n3-who','🔁 הדוחף: A','btn-secondary')+btn('n3-reset','↺ איפוס','btn-secondary'));
   else if(sim.type==='normal-force')extra=C(rng('nf-theta',0,70,0,1,'זווית θ','°')+rng('nf-mass',1,12,4,0.5,'מסה m',' kg')+rng('nf-F',-20,40,0,1,'כוח היד F (+ לוחץ מטה)',' N')+rng('nf-mu',0,0.7,0,0.05,'חיכוך μ (μₛ = μₖ)')+btn('nf-reset','↺ איפוס','btn-secondary'));
   else if(sim.type==='incline')extra=C(rng('inc-theta',5,60,30,1,'זווית θ','°')+rng('inc-mu',0,0.8,0.3,0.05,'חיכוך μ (μₛ = μₖ)')+rng('inc-m',0.5,10,3,0.5,'מסה m',' kg')+rng('inc-v0',0.5,10,5,0.1,'מהירות הדחיפה v₀',' m/s')+btn('inc-push','⬆ דחפו במעלה','btn-primary')+btn('inc-drop','⬇ שחררו מלמעלה','btn-secondary')+btn('inc-reset','↺ איפוס','btn-secondary'));
