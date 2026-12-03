@@ -99,7 +99,8 @@ module.exports = [
     // within 12° of it the coil settles there while it is held
     { steps: [['drag', '(W,H,q)=>{const r=q.RP+20;return [[q.CX+r*Math.cos(Math.PI/6),q.CY-r*Math.sin(Math.PI/6)],[q.CX+r,q.CY]];}', { hold: 0.6 }]],
       band: { drag: 0, r: 6 } },
-    // the commutator off: the coil rocks to rest with n̂ along B (3–4 s of the sim's time)
-    { steps: [['click', 'mgo-comm'], ['until', P + '.rest>0.35', 20]], band: { open: 'a button, then a wait' } },
+    // the commutator off: the coil's swing about n̂ along B dies down to 20° either side, 1.0–1.3 s of the sim's
+    // time (4–5 s on the screen at ¼; to a standstill it was 3.7 s, 15 s on the screen)
+    { steps: [['click', 'mgo-comm'], ['until', P + '.amp<20', 4]], band: { open: 'a button, then a wait' } },
     { steps: [['set', 'mgo-I', 2], ['until', P + '.rpm>=300', 10]], band: { open: 'a threshold: τmax = NBIA large enough (I from 1.2 A at the other defaults, 9 of its 21 positions)' } }] },
 ];

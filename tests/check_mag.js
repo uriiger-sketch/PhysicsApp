@@ -403,6 +403,14 @@ const EXPECT = {
   const MM = await kmod();
   t('  spinning, the model line gives τₘₐₓ = NBIA = 100 × 0.30 × 0.5 × 0.0020 = 0.0300 N·m', MM.includes('τₘₐₓ = NBIA = 100 × 0.30 × 0.5 × 0.0020 = 0.0300 N·m'), MM);
   t('motor: τmax = NBIA = 0.0300 N·m', has(T, '0.0300 N·m'));
+  // from the keyboard: an arrow key held down turns the coil 5° a press and holds it, like a finger -- it locks
+  // at the peak torque (θ = 90°) and holds there: the first mission. Let go, and the coil is free again
+  await p.focus('#sim-canvas'); for (let i = 0; i < 40; i++) { await p.keyboard.down('ArrowRight'); await p.waitForTimeout(25); }
+  await p.waitForTimeout(700);
+  const kq = await p.evaluate(() => { const q = document.getElementById('sim-canvas')._probe(); return Math.abs(Math.sin(q.phi)); });
+  const kDone = await mdone(0); await p.keyboard.up('ArrowRight'); await p.waitForTimeout(400);
+  const kFree = await p.evaluate(() => document.getElementById('sim-canvas')._probe().rpm);
+  t('motor: an arrow key held turns the coil to the peak torque and holds it there (the first mission, from the keyboard); let go, it turns again', kq < 1e-9 && kDone && kFree > 1, `|sin φ| ${kq} ${kDone} ${kFree.toFixed(0)} rpm`);
   // a 90 ms window with no frame in it (a loaded machine) reads nothing: such
   // windows are left out, and at least 3/4 of them must have read a torque
   // (τ is printed with the typeset minus, U+2212)
