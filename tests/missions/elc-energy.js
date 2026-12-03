@@ -47,4 +47,15 @@ module.exports = [
       band: { drag: 1, r: 6, axis: 'x' } },
     // a threshold, d ≤ 0.51 × the widest gap while connected: from 4 mm to 2 mm or less
     { steps: [['set', 'elc-cd', 2]], band: { slider: 'elc-cd', values: [1, 2] } }] },
+
+  { sim: 'elc-energy.elc-network', missions: [
+    // V₁/V₂ = C₂/C₁ = 3 in series: on the 0.5 μF grid only the exact pairs (2 and 6 μF …) come within 1%;
+    // 23 positions, 9.7 px each on a phone's 213 px track
+    { steps: [['click', 'net-mode'], ['set', 'net-c2', 6]],
+      band: { slider: 'net-c2', values: [6, 6], exact: 'three times: the next positions, 5.5 and 6.5 μF, give 2.75 and 3.25' } },
+    // 1/C₁ + 1/C₂ = 1/2: the pairs (2.5, 10), (3, 6), (4, 4), (6, 3), (10, 2.5) -- and nothing else within 0.02 μF
+    { steps: [['click', 'net-mode'], ['set', 'net-c1', 3], ['set', 'net-c2', 6]],
+      band: { slider: 'net-c2', values: [6, 6], exact: '2 μF: the next positions give 1.94 and 2.05 μF' } },
+    // there and back between the modes, at one set of capacitors and battery
+    { steps: [['click', 'net-mode'], ['wait', 0.3], ['click', 'net-mode']], band: { open: 'a procedure: two presses of one button' } }] },
 ];

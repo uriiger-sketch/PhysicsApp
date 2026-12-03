@@ -38641,7 +38641,9 @@ function simElcNetwork(canvas){
   canvas.addEventListener('click',function(e){var p=simPointerXY(canvas,dpr,e);if(p.y<H0*0.76&&tb)tb.click();});
   canvas.tabIndex=0;
   canvas.addEventListener('keydown',function(e){if((e.key===' '||e.key==='Enter')&&tb){tb.click();e.preventDefault();}});
-  var seen={};
+  // the comparison: there and back between the two modes, nothing else
+  // changed (one press, made on the way to the other missions, compared nothing)
+  var nKey=null,nMode=false,nSw=0;
   var kit=simKit(canvas,{missions:[
     {text:'בחיבור טור, הביאו את המתח על '+_skM('C₁')+' לפי 3 מהמתח על '+_skM('C₂'),
      hint:'בטור המטען על שני הקבלים זהה, ו־'+_skM('V = Q/C')+'. איזה מהם צריך להיות הקטן?',
@@ -38652,7 +38654,7 @@ function simElcNetwork(canvas){
      why:_skM('1/C = 1/C₁ + 1/C₂')+': למשל 4 ו־4, או 3 ו־6 μF. הקיבול השקול בטור קטן מכל אחד מהשניים.',
      done:function(s){return s.ser&&Math.abs(s.C-2)<0.005;}},
     {text:'עם אותם קבלים ואותה סוללה, השוו את האנרגיה האגורה במקביל ובטור',
-     hint:'קראו את '+_skM('U')+' במצב אחד, ועברו למצב השני בלי לשנות דבר אחר.',
+     hint:'קראו את '+_skM('U')+' במצב אחד, עברו למצב השני וחזרו — בלי לשנות דבר אחר.',
      why:'במקביל '+_skM('C = C₁ + C₂')+' גדול יותר, ובאותו מתח '+_skM('U = ½CV²')+' גדולה יותר. בשני קבלים שווים — פי 4 בדיוק.',
      done:function(s){return s.both;}}
   ]});
@@ -38749,9 +38751,9 @@ function simElcNetwork(canvas){
     // ── the lesson's numbers ──
     kit.model(series?'בטור, אותו מטען על שניהם: '+_skM('1/C = 1/C₁ + 1/C₂ ⇒ C = '+Ceq.toFixed(2)+' μF, Q = CV = '+Q1.toFixed(1)+' μC, V₁ = Q/C₁ = '+V1.toFixed(2)+' V, V₂ = Q/C₂ = '+V2.toFixed(2)+' V, U = ½CV² = '+U.toFixed(1)+' μJ')
       :'במקביל, אותו מתח על שניהם: '+_skM('C = C₁ + C₂ = '+Ceq.toFixed(1)+' μF, Q₁ = C₁V = '+Q1.toFixed(1)+' μC, Q₂ = C₂V = '+Q2.toFixed(1)+' μC, U = ½CV² = '+U.toFixed(1)+' μJ'));
-    var key=c1+'|'+c2+'|'+V;if(!seen[key])seen={};seen[key]=seen[key]||{};seen[key][series?'s':'p']=true;
+    var key=c1+'|'+c2+'|'+V;if(key!==nKey){nKey=key;nMode=series;nSw=0;}else if(series!==nMode){nMode=series;nSw++;}
     canvas.__net={C:Ceq,Q1:Q1,Q2:Q2,V1:V1,V2:V2,U:U,series:series};   // for the tests
-    kit.check({ser:series,V1:V1,V2:V2,C:Ceq,both:!!(seen[key].s&&seen[key].p)});
+    kit.check({ser:series,V1:V1,V2:V2,C:Ceq,both:nSw>=2});
     requestAnimationFrame(draw);
   }requestAnimationFrame(draw);
 }

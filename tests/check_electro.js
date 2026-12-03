@@ -492,7 +492,9 @@ const sig2 = x => x === 0 ? 0 : Number(x.toPrecision(2));
   await setR('inp-net-c1', 4); await setR('inp-net-c2', 4); nw = await net();
   t('series 4 and 4 μF: C = 2 μF -- mission', Math.abs(nw.C - 2) < 1e-12 && (await solved(1)));
   const Us = nw.U; await click('btn-net-mode'); nw = await net();
-  t('equal capacitors: parallel stores 4 times the series energy -- mission', Math.abs(nw.U / Us - 4) < 1e-9 && (await solved(2)));
+  t('equal capacitors: parallel stores 4 times the series energy', Math.abs(nw.U / Us - 4) < 1e-9 && !(await done())[2]);
+  await click('btn-net-mode'); await net();
+  t('there and back between the modes: the comparison -- mission', await solved(2));
 
   // ── dielectric: what is held fixed. Bars read C, Q, V, E, U against the empty capacitor ──
   await open('elc-dielectric'); await p.waitForTimeout(400);
