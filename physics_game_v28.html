@@ -32893,10 +32893,15 @@ MAG_SIMS['mag-circle']=function(canvas){
   const H=PH?520:480; const {ctx,W,dpr}=setupCanvas(canvas,H);
   var PARTS=[{n:'פרוטון',m:MAG_MP,q:1,c:'#fbbf24'},{n:'דאוטרון ²H⁺',m:2*MAG_MP,q:1,c:'#f472b6'},{n:'חלקיק α',m:6.64e-27,q:2,c:'#34d399'},{n:'יון ¹²C⁺',m:12*MAG_U,q:1,c:'#60a5fa'}];
   var pi=0, bz=-1, shots=[], marks=[], X0=PH?W*0.22:W*0.2, tv=0, pT=null, Tvis=2.6;
-  var SPAN=0.42, sc=(H-(PH?96:64))/SPAN, D=0.24, last=null, hits={}, pairDone=false;   // px per metre: 42 cm of the edge in view
+  var SPAN=0.42, sc=(H-(PH?96:64))/SPAN, D=0.24, last=null, hits={}, pairDone=false, nLanded=0;   // px per metre: 42 cm of the edge in view
+  // The detector is 5 cm wide (±2.5 cm about its centre, as drawn): a landing
+  // inside it is a hit, the readout says so, and so do the missions. At 1 cm
+  // it took B within 2.5 % (3 of the slider's 191 positions); at 5 cm the
+  // proton hits from 0.240 to 0.290 T (11 positions), the α from 0.475 to 0.575 T.
+  var DW=0.025;
   var up=function(){return bz<0;}, yE=function(){return up()?H-30:30;};   // positive charges turn up when B is into the page
   var kit=simKit(canvas,{missions:[
-    {text:'כוונו את הפרוטון אל הגלאי: בחרו שדה B שבו הוא נוחת במטרה.',
+    {text:'כוונו את הפרוטון אל הגלאי: בחרו שדה B שבו הוא נוחת בתוכו (הגלאי רחב 5 cm — עד 2.5 cm ממרכזו).',
      hint:'נקודת הנחיתה במרחק '+_skM('2r = 2mv/qB')+' מהכניסה. גלאי רחוק — דרוש שדה חלש יותר.',
      why:'r = mv/qB: שדה חזק יותר מכופף את המסלול יותר, והמעגל קטן יותר. כש־m, v ו־q קבועים, לכל B יש נקודת נחיתה אחת; ולהפך — כש־v ו־B ידועים, נקודת הנחיתה נותנת את m/q. כך פועל ספקטרומטר מסות.',
      done:function(s){return !!s.hits[0];}},
@@ -32922,6 +32927,7 @@ MAG_SIMS['mag-circle']=function(canvas){
     if(vs.length===1)last={v:vs[0],pi:pi};
   }
   magBtn('mgr-fire',function(){fire([magV('mgr-v',3)*1e6]);});
+  canvas._probe=function(){return {D:D,hits:hits,pair:pairDone,shots:shots.length,landed:nLanded};};
   magBtn('mgr-pair',function(){askPair(function(){pi=0;var b=document.getElementById('btn-mgr-p');if(b)b.textContent='⚛ '+PARTS[0].n;var v=magV('mgr-v',3)*1e6;fire([v,2*v]);});});
   // the gun is tapped to fire; ↑ ↓ trim B by 0.005 T, Enter fires
   simDrag(canvas,dpr,{hit:function(p){return p.x<X0&&Math.abs(p.y-yE())<34;},down:function(p){if(p.x<X0&&Math.abs(p.y-yE())<34)magBtnPress('mgr-fire');}});
@@ -32942,9 +32948,10 @@ MAG_SIMS['mag-circle']=function(canvas){
     simText(ctx,'cm',X0-13,yAt(0.05)+3,'#64748b',8.5,'right');
     // the detector, D from the entry
     var yD=yAt(D);
-    ctx.save();ctx.fillStyle='rgba(251,191,36,.18)';ctx.fillRect(X0-4,yD-0.006*sc,22,0.012*sc);ctx.strokeStyle='#fbbf24';ctx.lineWidth=2;
-    ctx.beginPath();ctx.moveTo(X0+18,yD-0.006*sc);ctx.lineTo(X0-4,yD-0.006*sc);ctx.moveTo(X0+18,yD+0.006*sc);ctx.lineTo(X0-4,yD+0.006*sc);ctx.stroke();ctx.restore();
-    simText(ctx,'🎯 '+(D*100).toFixed(0)+' cm',X0+24,yD+(U?-0.006*sc-6:0.006*sc+14),'#fbbf24',10.5,'left',true);
+    ctx.save();ctx.fillStyle='rgba(251,191,36,.18)';ctx.fillRect(X0-4,yD-DW*sc,22,2*DW*sc);ctx.strokeStyle='#fbbf24';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(X0+18,yD-DW*sc);ctx.lineTo(X0-4,yD-DW*sc);ctx.moveTo(X0+18,yD+DW*sc);ctx.lineTo(X0-4,yD+DW*sc);ctx.stroke();
+    ctx.lineWidth=1;ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(X0-4,yD);ctx.lineTo(X0+18,yD);ctx.stroke();ctx.restore();
+    simText(ctx,'🎯 '+(D*100).toFixed(0)+' cm',X0+24,yD+(U?-DW*sc-6:DW*sc+14),'#fbbf24',10.5,'left',true);
     // the gun
     ctx.save();ctx.fillStyle='#334155';ctx.fillRect(8,yE0-9,X0*0.55,18);ctx.restore();
     simHandle(ctx,8+X0*0.3,yE0,'#94a3b8',15);
@@ -32957,13 +32964,14 @@ MAG_SIMS['mag-circle']=function(canvas){
       else if(tin<s.T/2){var ph=tin/(s.T/2)*Math.PI;x=cxs+rp*Math.sin(ph);y=cys-dir*rp*Math.cos(ph);}
       else{landed++;var out=(tin-s.T/2)*vis;x=X0-out*(rp*Math.PI/Tvis);y=yE0+dir*2*rp;
         if(!marks.some(function(m){return m.s===s;})){marks.push({s:s,y:y});
-          if(shots.length===1&&Math.abs(2*s.r-D)<=0.025)hits[s.pi]={v:s.v,D:D};}}
+          if(shots.length===1&&Math.abs(2*s.r-D)<=DW)hits[s.pi]={v:s.v,D:D};}}
       var path=[];for(var k=0;k<=60;k++){var ph2=Math.min(Math.PI,(te<tPre?0:Math.min(1,tin/(s.T/2)))*Math.PI)*k/60;
         path.push([cxs+rp*Math.sin(ph2),cys-dir*rp*Math.cos(ph2)]);}
       if(te>=tPre)magPoly(ctx,path,s.col,2.2);
       if(x>-10)simCircle(ctx,x,y,6,s.col,'#fff',1.2);
       q0=s;});
     if(shots.length>1&&landed===shots.length)pairDone=true;
+    nLanded=landed;
     marks.forEach(function(m){var inView=2*m.s.r<=SPAN+0.005;
       if(!inView)return;
       ctx.save();ctx.strokeStyle=m.s.col;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(X0-14,m.y);ctx.lineTo(X0+6,m.y);ctx.stroke();ctx.restore();
@@ -32971,7 +32979,7 @@ MAG_SIMS['mag-circle']=function(canvas){
     // the outcome of the last single shot, and the clock
     var pw=PH?W-X0-12:Math.min(W-X0-24,330),px=W-pw-8,py=U?8:H-62;
     ctx.save();ctx.fillStyle='rgba(2,8,16,.85)';ctx.beginPath();ctx.roundRect(px,py,pw,54,6);ctx.fill();ctx.restore();
-    if(q0){var tin2=Math.max(0,(tv-q0.t0-0.35)/(Tvis/(q0.T/2))),hit=Math.abs(2*q0.r-D)<=0.006,far=2*q0.r>SPAN+0.005;
+    if(q0){var tin2=Math.max(0,(tv-q0.t0-0.35)/(Tvis/(q0.T/2))),hit=Math.abs(2*q0.r-D)<=DW,far=2*q0.r>SPAN+0.005;
       var res=shots.length>1?'המהיר עובר מעגל כפול — ויוצא באותו רגע בדיוק':
         landed?(hit?'🎯 פגיעה! 2r = '+(2*q0.r*100).toFixed(1)+' cm':far?'הנחיתה מחוץ לתמונה: 2r = '+(2*q0.r*100).toFixed(0)+' cm':'החטאה: 2r = '+(2*q0.r*100).toFixed(1)+' cm, והגלאי ב־'+(D*100).toFixed(0)+' cm'):'בדרך…';
       magFitText(ctx,res,px+pw/2,py+20,landed&&shots.length===1?(hit?'#34d399':'#f87171'):'#e2e8f0',PH?10:11,'center',true,pw-12);

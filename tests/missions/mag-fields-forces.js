@@ -63,4 +63,13 @@ module.exports = [
       band: { open: 'a procedure: three challenges answered right in a row (one tap of seven each)' } },
     // an antiproton in the same field turns the other way
     { steps: [['click', 'mgz-q'], ['click', 'mgz-go'], ANSWER(3), ['until', P + '.turned>3.2', 15]], band: { open: 'a button, then half a turn' } }] },
+
+  { sim: 'mag-force.mag-circle', missions: [
+    // 2r = 2mv/qB on the 5 cm detector at 24 cm (21.5 … 26.5 cm): B from 0.240 to 0.290 T at 3×10⁶ m/s
+    { steps: [['set', 'mgr-B', 0.26], ['click', 'mgr-fire'], ['until', P + '.landed>0', 15]], band: { slider: 'mgr-B', values: [0.24, 0.29] } },
+    { steps: [['click', 'mgr-pair'], ANSWER(3), ['until', P + '.pair', 15]], band: { open: 'a button (its question answered), then the flight' } },
+    // the proton on it, then the α (m/q twice the proton's) at the same speed: B from 0.475 to 0.575 T
+    { steps: [['set', 'mgr-B', 0.26], ['click', 'mgr-fire'], ['until', P + '.landed>0', 15], ['click', 'mgr-p'], ['click', 'mgr-p'],
+      ['set', 'mgr-B', 0.52], ['click', 'mgr-fire'], ['wait', 0.3], ['until', P + '.landed>0', 15]],
+      band: { slider: 'mgr-B', values: [0.475, 0.575] } }] },
 ];
