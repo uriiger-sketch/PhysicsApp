@@ -36453,10 +36453,10 @@ function simDcLoop(canvas){
     ctx.beginPath();ctx.rect(L,T,Rt-L,B-T);ctx.stroke();ctx.restore();
     dcRes(ctx,W*0.36,T,56,24,r1.toFixed(0)+' Ω','#38bdf8',0);
     dcRes(ctx,W*0.64,T,56,24,r2.toFixed(0)+' Ω','#a78bfa',0);
-    // speed ∝ I (20 px/s per ampere, up to 0.18 of the canvas a second: 36 V
-    // over 2 Ω drove them at 240 px/s, half a phone's canvas), conventional
-    // current: clockwise when I > 0
-    if(Math.abs(I)>1e-3)dcFlowI(ctx,[[L,B],[L,T],[Rt,T],[Rt,B],[L,B]],tf,I,'#fbbf24',Math.min(20,0.18*W/Math.abs(I)));
+    // speed ∝ I (20 px/s per ampere, up to the circuits' ceiling of 150 px/s:
+    // 36 V over 2 Ω drove them at 240 px/s), conventional current: clockwise
+    // when I > 0
+    if(Math.abs(I)>1e-3)dcFlowI(ctx,[[L,B],[L,T],[Rt,T],[Rt,B],[L,B]],tf,I,'#fbbf24',Math.min(20,150/Math.abs(I)));
     dcBatt(ctx,L,(T+B)/2,'');
     simText(ctx,e1.toFixed(1)+' V',L+20,(T+B)/2+4,'#f87171',10.5,'left',true);
     // the second source sits on the right rail and can be turned round. Aiding
@@ -36625,7 +36625,7 @@ function simDcTwoLoop(canvas){
     bd.bg();
     ctx.save();ctx.strokeStyle='rgba(251,191,36,.45)';ctx.lineWidth=1.3;ctx.setLineDash([3,4]);
     ctx.beginPath();ctx.arc(Rt,my,30,0,6.2832);ctx.stroke();ctx.restore();     // the second cell can be tapped
-    bd.drawCircuit(dcFollowDt(bd,W,dt));
+    bd.drawCircuit(dcFollowDt(bd,dt));
     bd.text('ε₁ = '+e1.toFixed(1)+' V',L+30,my+30,'#f87171',10.5,'left',true);
     // a short arrow on the rail: the way this source pushes charge round its loop
     simArrow(ctx,Rt-34,my+(flip>0?11:-11),Rt-34,my+(flip>0?-11:11),flip>0?'#34d399':'#ef4444',2.2,8);
@@ -36782,7 +36782,7 @@ function simDcBridge(canvas){
     var exact=Math.abs(r3-r3s)<1e-9, nulled=reach&&Math.abs(r3-r3s)<=0.5+1e-9;
     eG.zero=nulled?1:2e-6;               // the needle (and its ring) read "null" at the dial's best
     bd.bg();
-    bd.drawCircuit(dcFollowDt(bd,W,dt));
+    bd.drawCircuit(dcFollowDt(bd,dt));
     bd.text('R₁ '+r1.toFixed(0)+' Ω',xl-18,yu+4,'#fbbf24',10,'right',true);
     bd.text('R₃ '+r3.toFixed(0)+' Ω',xl-18,yd+4,'#38bdf8',10,'right',true);
     bd.text('R₂ '+r2.toFixed(0)+' Ω',Rr+18,yu+4,'#a78bfa',10,'left',true);
@@ -37264,15 +37264,15 @@ function simDcSwitch(canvas){
 }
 
 // The time handed to a board's charges (dcBoard's drawCircuit) in the sims of
-// real components and of Kirchhoff's laws, so that they can be followed on
-// every screen. The board runs its fastest charge at k·I, up to 200 px/s:
-// on a phone (W ≈ 364) over half the canvas a second, which no eye follows.
-// Scaled, the fastest charge stays under 0.18 of the canvas width a second,
-// and every branch keeps its speed in proportion to its current.
-function dcFollowDt(bd,W,dt){
+// real components and of Kirchhoff's laws, so that they can be followed. The
+// board runs its fastest charge at k·I, up to 200 px/s: on a phone (W ≈ 364)
+// over half the canvas a second. Scaled, the fastest charge stays under
+// 150 px/s -- the ceiling of every circuit sim, 0.18 of a desktop's canvas a
+// second -- and every branch keeps its speed in proportion to its current.
+function dcFollowDt(bd,dt){
   var mx=0;bd.I.forEach(function(x){if(Math.abs(x)<1e3)mx=Math.max(mx,Math.abs(x));});
   var v=Math.min(bd.k,200/Math.max(1e-9,mx))*mx;
-  return dt*Math.min(1,0.18*W/Math.max(1e-9,v));
+  return dt*Math.min(1,150/Math.max(1e-9,v));
 }
 
 // SECTION: dc-real.dc-meters
@@ -37372,7 +37372,7 @@ function simDcMeters(canvas){
       ctx.setLineDash([]);ctx.fillStyle='#050d1a';ctx.beginPath();ctx.arc(x2,Tb,14,0,6.2832);ctx.fill();
       ctx.setLineDash([4,4]);ctx.beginPath();ctx.arc(x2,Tb,14,0,6.2832);ctx.stroke();}
     ctx.restore();
-    bd.drawCircuit(dcFollowDt(bd,W,dt));
+    bd.drawCircuit(dcFollowDt(bd,dt));
     if(pos!=='s')simText(ctx,'?',xs,T+4,'rgba(251,191,36,.85)',11,'center',true);
     if(pos!=='p')simText(ctx,'?',x2,Tb+4,'rgba(251,191,36,.85)',11,'center',true);
     simText(ctx,'R₁ = '+r1.toFixed(0)+' Ω',x1,T-20,'#e2e8f0',10.5,'center',true);
@@ -37587,7 +37587,7 @@ function simDcEmf(canvas){
     // everything inside the dashed box is sealed inside the real battery
     ctx.save();ctx.strokeStyle='rgba(248,113,113,.5)';ctx.setLineDash([5,4]);ctx.lineWidth=1.3;
     ctx.strokeRect(L-24,my-58,48,96);ctx.restore();
-    bd.drawCircuit(dcFollowDt(bd,W,dt));
+    bd.drawCircuit(dcFollowDt(bd,dt));
     simText(ctx,'הסוללה האמיתית',L,Bt+16,'#f87171',9.5,'center',true);
     simText(ctx,'ε = '+E.toFixed(1)+' V',L-28,my+22,'#f87171',10.5,'right',true);
     simText(ctx,'r = '+r.toFixed(1)+' Ω',L-28,my-20,'#fca5a5',10.5,'right',true);
@@ -37720,7 +37720,7 @@ function simDcCap(canvas){
     bat.emf=v;eR1.R=r1;eR2.R=r2;eC.vc=Vc;eS.on=closed;
     bd.solve();
     bd.bg();
-    bd.drawCircuit(dcFollowDt(bd,W,dt));
+    bd.drawCircuit(dcFollowDt(bd,dt));
     var cyT=my-7, cyB=my+7;
     simText(ctx,v.toFixed(1)+' V',L+22,my+30,'#f87171',10.5,'left',true);
     simText(ctx,(r1/1000).toFixed(0)+' kΩ',x1,T-20,'#e2e8f0',10.5,'center',true);
