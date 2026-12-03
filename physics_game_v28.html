@@ -33289,16 +33289,18 @@ MAG_SIMS['mag-motor']=function(canvas){
   // the coil visibly rocks about equilibrium; with it, it settles near 3 rev/s
   var phi=0, om=0, pT=null, comm=true, drag=false, AW=0.04, AL=0.05, J=2e-4, BF=3e-4, CQ=4e-5;
   var CX=W*0.36, CY=H*0.34, RP=Math.min(84,W*0.13), PE=W<600?40:70;   // pole extension
-  var restT=0, predicted=false;
+  var restT=0, holdT=0, predicted=false;
   var kit=simKit(canvas,{missions:[
-    {text:'גררו את הכריכה למצב שבו המומנט עליה מרבי.',
-     hint:'גררו את הכריכה וצפו בערך של τ ובנקודה על הגרף.',
+    {text:'גררו את הכריכה למצב שבו המומנט עליה מרבי, והחזיקו אותה שם.',
+     hint:'גררו את הכריכה וצפו בערך של τ ובנקודה על הגרף. כריכה שגוררים קרוב למצב הזה ננעלת עליו.',
      why:'τ = NBIA·sinθ מרבי ב־θ = 90°: מישור הכריכה מקביל לקווי השדה, והכוחות האנכיים על הצלעות פועלים בזרוע הארוכה ביותר.',
-     done:function(s){return s.drag&&s.tq>0.95;}},
+     // τ = τmax as the readout shows it (θ = 90°), held there a quarter of a
+     // second -- a turn of the finger that only sweeps past it does not count
+     done:function(s){return s.drag&&s.tq>0.9999&&s.hold>=0.25;}},
     {text:'נתקו את מחליף הכיוון וחכו שהכריכה תיעצר. לאן מצביע n̂ כשהיא נחה?',
      hint:'לחצו על ״מחליף כיוון: מחובר״ כדי לנתק אותו, וחכו כמה שניות.',
      why:'כשאין מחליף כיוון, הזרם בכריכה קבוע והמומנט מסובב את n̂ אל כיוון B: הכריכה מתנדנדת סביב θ = 0 ונעצרת שם — במקום שבו המומנט אפס. רק המחליף, שהופך את הזרם בכל חצי סיבוב, שומר על המומנט באותו כיוון.',
-     done:function(s){return !s.comm&&s.rest>1.2&&s.th<8;}},
+     done:function(s){return !s.comm&&s.rest>=0.3&&s.th<8;}},
     {text:'האיצו את המנוע ל־300 סל״ד לפחות.',
      hint:'הגדילו את הזרם, את השדה או את מספר הליפופים: '+_skM('τ = NBIA·sinθ'),
      why:'מומנט גדול יותר מאיץ את הכריכה עד שהחיכוך, שגדל עם המהירות, משתווה לו בממוצע: '+_skM('τ ∝ NBIA')+', ולכן כל אחד מהגורמים מעלה את המהירות הסופית. (בסימולציה הזרם נשמר קבוע. במנוע אמיתי, המחובר לסוללה, המהירות מוגבלת בעיקר בכא״מ הנגדי: הכריכה המסתובבת היא גם גנרטור, והמתח המושרה בה מקטין את הזרם.)',
@@ -33308,7 +33310,13 @@ MAG_SIMS['mag-motor']=function(canvas){
     opts:['כשמישור הכריכה ניצב לשדה — היא ״פונה״ אליו','כשמישור הכריכה מקביל לשדה','המומנט שווה בכל המצבים'],correct:1,
     why:'כשמישור הכריכה ניצב לשדה, הכוחות על הצלעות רק מותחים אותה — המומנט אפס. הוא מרבי כשהמישור מקביל לשדה (θ = 90° בין n̂ ל־B): τ = NBIA·sinθ.'},function(){predicted=true;});
   magBtn('mgo-comm',function(b){comm=!comm;b.textContent=comm?'🔁 מחליף כיוון: מחובר':'🔁 מחליף כיוון: מנותק';});
-  simDrag(canvas,dpr,{hit:function(p){return Math.hypot(p.x-CX,p.y-CY)<RP+30;},down:function(p){drag=Math.hypot(p.x-CX,p.y-CY)<RP+30;},move:function(p){if(drag){phi=Math.atan2(CY-p.y,p.x-CX);om=0;}},up:function(){drag=false;}});
+  // τ ∝ |cos φ| is within 2 % of its peak for 23° of the finger's turn, and
+  // exactly τmax only at φ = 0 or 180°: a coil dragged within 12° of either
+  // (10 px at its ends on a phone) settles there while it is held -- until
+  // that mission is done.
+  simDrag(canvas,dpr,{hit:function(p){return Math.hypot(p.x-CX,p.y-CY)<RP+30;},down:function(p){drag=Math.hypot(p.x-CX,p.y-CY)<RP+30;},move:function(p){if(drag){phi=Math.atan2(CY-p.y,p.x-CX);om=0;
+    if(!kit.solved(0)&&Math.abs(Math.sin(phi))<Math.sin(12*Math.PI/180))phi=Math.cos(phi)>0?0:Math.PI;}},up:function(){drag=false;}});
+  canvas._probe=function(){return {CX:CX,CY:CY,RP:RP,phi:phi,rpm:Math.abs(om*60/6.2832),comm:comm,rest:restT};};
   // ← → turn the coil by 5° (and stop it)
   magKeys(canvas,{key:function(k,d){if(!d)return;if(k==='left'||k==='right'){phi+=(k==='left'?5:-5)*Math.PI/180;om=0;}else if(k==='enter')magBtnPress('mgo-comm');}});
   function draw(ts){
@@ -33372,8 +33380,11 @@ MAG_SIMS['mag-motor']=function(canvas){
     // while it spins, θ changes too fast to read: then the peak torque
     if(drag||Math.abs(om)<0.5)model(kit.m('τ = NBIA·sinθ = '+N.toFixed(0)+' × '+B.toFixed(2)+' × '+I.toFixed(1)+' × 0.0020 × sin '+th.toFixed(0)+'° = '+magNum(Math.abs(tau),4)+' N·m'));
     else model(kit.m('τ = NBIA·sinθ')+', ובשיאו '+kit.m('τₘₐₓ = NBIA = '+N.toFixed(0)+' × '+B.toFixed(2)+' × '+I.toFixed(1)+' × 0.0020 = '+tmax.toFixed(4)+' N·m'));
-    restT=Math.abs(om)<0.05&&!drag?restT+dt:0;
-    kit.check({drag:drag,tq:tmax?Math.abs(tau)/tmax:0,comm:comm,rest:restT,th:th,rpm:Math.abs(om*60/6.2832)});
+    // at rest: under 0.5 rad/s (5 rpm, a sway of 2° at most) for 0.3 s; at
+    // 0.05 rad/s for 1.2 s it took 7.4 s of the sim's time, half a minute at ¼
+    restT=Math.abs(om)<0.5&&!drag?restT+dt:0;
+    holdT=drag&&tmax&&Math.abs(tau)/tmax>0.9999?holdT+dt:0;
+    kit.check({drag:drag,tq:tmax?Math.abs(tau)/tmax:0,hold:holdT,comm:comm,rest:restT,th:th,rpm:Math.abs(om*60/6.2832)});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
