@@ -14,7 +14,7 @@ const FD = cm => `(W,H)=>{const s=W/0.42,X0=W*0.58,x0=X0+Math.max(Math.max(-0.33
 // finger round it (a phone: the axis at (max(0.26 W, RP + 70), 0.22 H), the coil RP across)
 const GTH = "((document.getElementById('sim-canvas')._probe().th%(2*Math.PI))+2*Math.PI)%(2*Math.PI)";
 const CRANK = '(W,H)=>{const RP=Math.min(70,W*0.11),CX=Math.max(W*0.26,RP+70),CY=H*0.22,r=RP+10,P=[];' +
-  'for(let i=0;i<=48;i++){const a=i/24*2*Math.PI;P.push([CX+r*Math.cos(a),CY-r*Math.sin(a)]);}return P;}';
+  'for(let i=0;i<=72;i++){const a=i/24*2*Math.PI;P.push([CX+r*Math.cos(a),CY-r*Math.sin(a)]);}return P;}';
 
 module.exports = [
   { sim: 'mag-induction.mag-flux', missions: [
@@ -58,8 +58,9 @@ module.exports = [
     // sim's clock twice a turn, 0.57 s each at its opening pace of ¼. Here at 0.2 Hz, as the hint
     // says (0.72 s, 0.89 … 1.61 s after θ = 0): paused 1 … 1.4 s after θ = 0
     { steps: [['set', 'mgg-f', 0.2], ['until', GTH + '<0.1', 15], ['wait', 1.2], ['click', 'mgg-go']], band: { time: 2, window: [1, 1.4] } },
-    // two turns of a finger in about a second: ω ≈ 12 rad/s, and ε = NBAω·sinθ peaks at 12 V
-    { steps: [['drag', CRANK]], band: { open: 'a threshold: |ε| > 5 V -- ω above 5 rad/s at the defaults (0.8 turns a second), turned by hand' } },
+    // three turns of a finger, a step every 6 ms: ω ≈ 10–15 rad/s, and ε = NBAω·sinθ peaks well
+    // above 5 V. (Two turns at 16 ms a step ran at only 4–5 rad/s on a loaded machine, just short.)
+    { steps: [['drag', CRANK, { ms: 6 }]], band: { open: 'a threshold: |ε| > 5 V -- ω above 5 rad/s at the defaults (0.8 turns a second), turned by hand' } },
     // ε_max = NBA·2πf = 10.05 V at N = 160 (a slider of 20 positions; 150 and 170 give 9.42 and 10.68 V)
     { steps: [['set', 'mgg-N', 160]], band: { slider: 'mgg-N', values: [160, 160] } }] },
 

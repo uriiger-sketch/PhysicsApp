@@ -290,7 +290,9 @@ const t=(name,cond,detail)=>(cond?ok:bad).push(name+(detail?' — '+detail:''));
 
   // power + ohm: a horizontal drag sets the voltage slider
   for (const [ch,se,id] of [['dc-basics','dc-power','inp-pw-V'],['dc-basics','dc-resistance','inp-ohm-V']]) {
-    await go(ch,se); bx=await box();
+    // in view first: the page keeps its scroll from the section before, and a
+    // longer English page left the canvas above the screen, where the drag missed it
+    await go(ch,se); await inView(); await p.waitForTimeout(150); bx=await box();
     const v0=await val(id);
     await p.mouse.move(bx.x+bx.w*0.25, bx.y+bx.h*0.5); await p.mouse.down();
     await p.mouse.move(bx.x+bx.w*0.80, bx.y+bx.h*0.5); await p.mouse.up();
