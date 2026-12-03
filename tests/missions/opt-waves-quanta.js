@@ -113,10 +113,11 @@ module.exports = [
   { sim: 'opt-quantum.radioactivity', missions: [
     // stop with 200 ± 12 left: from N = 212 the sample (T½ = 3 s) takes 0.52 s to reach 188
     // (1 s of real time at its pace of ½); the decay is random and a loaded machine
-    // presses late, so 0.3 s of it (0.6 s at ½) is replayed, starting from N = 210
-    { steps: [['click', 'rd-go'], ['until', P + '.N<=210', 15], ['wait', 0.15], ['click', 'rd-pause']], band: { time: 2, window: [0, 0.3] } },
+    // presses late, so 0.3 s of it (0.6 s at ½) is replayed, starting from N = 210,
+    // on a clock of ¼ (k): the machine's lateness then eats a quarter as much of it
+    { steps: [['click', 'rd-go'], ['until', P + '.N<=210', 15], ['wait', 0.15], ['click', 'rd-pause']], band: { time: 2, window: [0, 0.3], k: 0.25 } },
     { steps: [['set', 'rd-T', 2], ['click', 'rd-go'], ['until', P + '.t>=6.1', 15]], band: { open: 'an event: the run passes t = 6 s, with T½ = 2 s' } },
     // two samples, each stopped at the half
     { steps: [['click', 'rd-go'], ['until', P + '.N<=210', 15], ['wait', 0.15], ['click', 'rd-pause'], ['click', 'rd-reset'],
-      ['click', 'rd-go'], ['until', P + '.N<=210', 15], ['wait', 0.15], ['click', 'rd-pause']], band: { time: 7, window: [0, 0.3] } }] },
+      ['click', 'rd-go'], ['until', P + '.N<=210', 15], ['wait', 0.15], ['click', 'rd-pause']], band: { time: 7, window: [0, 0.3], k: 0.25 } }] },
 ];

@@ -406,7 +406,9 @@ const EXPECT = {
   t('motor: τmax = NBIA = 0.0300 N·m', has(T, '0.0300 N·m'));
   // from the keyboard: an arrow key held down turns the coil 5° a press and holds it, like a finger -- it locks
   // at the peak torque (θ = 90°) and holds there: the first mission. Let go, and the coil is free again
-  await p.focus('#sim-canvas'); for (let i = 0; i < 40; i++) { await p.keyboard.down('ArrowRight'); await p.waitForTimeout(25); }
+  // (presses stop once the mission is in: after it the lock lets go, and a loaded machine,
+  // whose frames come late, would go on pressing the coil away from the peak)
+  await p.focus('#sim-canvas'); for (let i = 0; i < 80 && !(await mdone(0)); i++) { await p.keyboard.down('ArrowRight'); await p.waitForTimeout(25); }
   await p.waitForTimeout(700);
   const kq = await p.evaluate(() => { const q = document.getElementById('sim-canvas')._probe(); return Math.abs(Math.sin(q.phi)); });
   const kDone = await mdone(0); await p.keyboard.up('ArrowRight'); await p.waitForTimeout(400);

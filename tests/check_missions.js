@@ -128,11 +128,11 @@ const t = (name, ok, info) => { n++; if (!ok) fail++; if (!ok || process.env.VER
       if (!ok) throw new Error('nothing to click: ' + a);
       await p.waitForTimeout(60);
     } else if (op === 'wait') {
-      await p.waitForTimeout(1000 * (alt && alt.wait !== undefined ? alt.wait : a));
+      await p.waitForTimeout(1000 * (alt && alt.wait !== undefined ? alt.wait : a) / clockK);
     } else if (op === 'until') {
       // (polled from here: the page's CSP has no 'unsafe-eval', and waitForFunction of a string needs it)
       for (const t0 = Date.now(); !(await p.evaluate(e => !!(0, eval)(e), a)); await p.waitForTimeout(40))
-        if (Date.now() - t0 > 1000 * (b2 || 20)) throw new Error('until: never true: ' + a);
+        if (Date.now() - t0 > 1000 * (b2 || 20) / clockK) throw new Error('until: never true: ' + a);
     } else if (op === 'eval') {
       await p.evaluate(a);
       await p.waitForTimeout(60);
@@ -161,12 +161,18 @@ const t = (name, ok, info) => { n++; if (!ok) fail++; if (!ok || process.env.VER
       await touch('touchEnd', []); await p.waitForTimeout(80);
     } else throw new Error('unknown step ' + op);
   };
-  // the whole recipe on a simulation opened afresh; true when the mission is finished
-  const attempt = async (key, id, steps, alt) => {
+  // the whole recipe on a simulation opened afresh; true when the mission is finished.
+  // `k`: the sim's clock for this attempt (a band's {k}: a moment replayed on a slower
+  // clock, its waits stretched to match, so that a loaded machine's late press costs the
+  // sim k times less of its own time -- the band is the sim's tolerance, not the machine's)
+  let clockK = 1;
+  const attempt = async (key, id, steps, alt, k) => {
     const geo = await open(key);
+    clockK = k || 1;
+    if (clockK !== 1) await p.evaluate(k => simSpeed(k), clockK);
     for (let i = 0; i < steps.length; i++) await run(steps[i], geo, alt && alt.step === i ? alt : null);
-    for (let i = 0; i < 15; i++) { if (await solved(key, id)) return true; await p.waitForTimeout(80); }
-    return false;
+    try { for (let i = 0; i < 15; i++) { if (await solved(key, id)) return true; await p.waitForTimeout(80); }
+      return false; } finally { clockK = 1; }
   };
 
   const bare = [];      // simulations whose missions have no recipe yet: listed, not failed
@@ -210,7 +216,7 @@ const t = (name, ok, info) => { n++; if (!ok) fail++; if (!ok || process.env.VER
           const [a, c] = band.window, real = (c - a) / geo.pace;
           t(name + `: the moment may be anywhere in ${(c - a).toFixed(2)} s of the sim's clock = ${real.toFixed(2)} s at its pace of ${geo.pace}× (at least ${RULES.realSec} s)`, real >= RULES.realSec - 1e-9);
           for (const w of [a, c]) {
-            const ok = await attempt(key, id, M.steps, { step: band.time, wait: w });
+            const ok = await attempt(key, id, M.steps, { step: band.time, wait: w }, band.k);
             t(name + `: finished after waiting ${w} s`, ok);
           }
         } else t(name + ': its band is described', typeof band.open === 'string' && band.open.length > 3, 'band: {open:"why there is no value to hit"}');
