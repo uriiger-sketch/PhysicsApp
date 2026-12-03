@@ -42,4 +42,10 @@ module.exports = [
     // half the centre's field at x = 0.766 R = 3.83 cm; let go within 12 px of it, the
     // probe settles there (50 ± 2 % is 1.6 px either side)
     { steps: [['drag', `W=>[[${AX(0.02)}],[${AX(0.05 * Math.sqrt(Math.pow(2, 2 / 3) - 1))}]]`]], band: { drag: 0, r: 6 } }] },
+
+  { sim: 'mag-field.mag-solenoid', missions: [
+    // the exact sum of N loops (a = 3 cm) over 16 cm at 4 A: 0.971, 1.000 and 1.030 mT for N = 33, 34, 35
+    { steps: [['set', 'mgs-N', 34]], band: { slider: 'mgs-N', values: [33, 35] } },
+    // a threshold: L ≥ 29 cm with N ≥ 12 (L ≥ 24 cm with N ≥ 11)
+    { steps: [['set', 'mgs-L', 30], ['set', 'mgs-N', 40]], band: { open: 'a threshold: at least 97 % of μ₀nI and under 1 % ripple, from L = 24 cm and N = 11 up' } }] },
 ];
