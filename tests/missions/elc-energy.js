@@ -18,4 +18,12 @@ module.exports = [
       band: { open: 'a procedure: a like pair released, anywhere on the ruler' } },
     { steps: [['set', 'up-q2', -3], ['click', 'up-release'], ['until', '!' + UP + '.released', 10]],
       band: { open: 'a procedure: an unlike pair released' } }] },
+
+  { sim: 'elc-energy.elc-sphere', missions: [
+    // the probe (at 40 cm) dragged into the metal (R = 20 cm, 81 px of a phone's axis): to 10 cm
+    { steps: [['drag', `W=>{const X=r=>46+(W-60)*r/0.75;return [[X(0.40),150],[X(0.25),150],[X(0.10),150]];}`]], band: { drag: 0, r: 6 } },
+    // a threshold, R ≥ 2·(the smallest R at this Q), on a slider of 29 positions: 10 cm, then 20 cm or more
+    { steps: [['set', 'sph-R', 10], ['wait', 0.2], ['set', 'sph-R', 20]], band: { slider: 'sph-R', values: [20, 30] } },
+    // a threshold: kQ/R² > 3 MV/m with Q = 3 μC below R = 9.5 cm
+    { steps: [['set', 'sph-R', 9]], band: { slider: 'sph-R', values: [2, 9] } }] },
 ];
