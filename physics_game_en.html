@@ -1497,6 +1497,10 @@ var APP_CHANGELOG=[
   {v:'28.52',d:'2026-12-03',notes:[
     `Electrostatics — energy, capacitors and a pair of charges: every mission was replayed on a phone screen. “Bring the charges to half the distance” snaps to the half when released near it, and releasing a like pair now starts from the middle of the ruler, so it has room to fly. The line in the comparison of a plane and a point charge snaps to the distance at which the field has fallen to 90%, and missions that were solved by the first press of a button (comparing the energy in series and in parallel) or by a drag that only passed through the target now ask for the step they teach`,
     `The pair of charges opens at a quarter of the speed, and the electron between the plates crosses them more slowly (about three and a half seconds), leaving a trail of the same length on every screen`,
+    `Electrostatics — charges, fields and motion in a field: here too every mission was replayed. The probe snaps to the null point, to V = 0 and to the equipotential line when released near them, so the numbers on the screen show exactly what the mission asks for; q₃ settles at the balance point, and the target in the electron deflection was moved to a place that cannot be reached in one step from the default`,
+    `Millikan’s experiment: a drag on the chamber tunes the voltage by 0.2 V per pixel, so a drop can be balanced without hitting it to the pixel, and the comb snaps to the spacing that fits every point. The drops fall at a quarter of the speed, and the field of charges opens at half`,
+    `Mechanics — forces and Newton’s laws: every mission was replayed. The string of the Atwood machine is now one string — the run stops when one of the masses reaches the end; tapping the force buttons on the diagram counts as a touch on a phone too; the “start it sliding” mission now asks to overcome friction without the rope; and the force slider in F = ma moves in steps of 5 N, so the requested acceleration is a point you can stop on`,
+    `Tension, the Atwood machine and the normal force (on a tilted surface the block slides again and again) open at a quarter of the speed`,
   ]},
   {v:'28.51',d:'2026-12-03',notes:[
     `Optics — light, reflection, refraction and lenses: every mission was replayed on a phone screen, at the ends of its range, and the wording states the allowed deviation. The image screen of the converging lens snaps to a sharp image from a finger’s width away and no longer opens on it, a ray released near the normal snaps to it, and the missions of the eye, the plane mirror and the critical angle got ranges a hand can hit`,
@@ -11467,7 +11471,7 @@ var SIM_PACE={
   // mechanics -- kinematics
   'const-velocity':1,'avg-instant':1,'acceleration':0.5,'freefall':0.5,
   // mechanics -- forces, Newton's laws
-  'inertia':1,'newton2':0.5,'newton3':1,'incline':0.5,'tension':0.5,'atwood':0.5,
+  'inertia':1,'newton2':0.5,'newton3':1,'incline':0.5,'tension':0.25,'atwood':0.25,'normal-force':0.25,
   // mechanics -- gravity, friction, the spring force, statics, motion in a plane
   'gravity-force':0.25,'static-friction':1,'kinetic-friction':0.5,'friction-combined':0.25,'spring-force':0.25,'statics-com':1,'projectile':0.5,'circular':0.5,
   // mechanics -- momentum, energy, oscillations, gravitation
@@ -11477,7 +11481,7 @@ var SIM_PACE={
   // optics -- waves, modern physics, quanta
   'opt-interference':1,'opt-youngs':1,'opt-diffraction':1,'opt-thin-film':1,'opt-grating':1,'opt-polarization':1,'opt-doppler':1,'opt-laser':1,'photoelectric':1,'bohr':1,'radioactivity':0.5,
   // electrostatics -- charges and fields, motion in a field
-  'elc-scope':1,'elc-field':1,'elc-deflect':1,'elc-millikan':1,
+  'elc-scope':1,'elc-field':0.5,'elc-deflect':1,'elc-millikan':0.25,
   // electrostatics -- potential, energy, capacitors
   'elc-upair':0.25,'elc-plates':1,
   // circuits -- basics, networks
@@ -13602,7 +13606,7 @@ function simInertia(canvas){
      hint:`Turn the friction down to zero, press and hold for one second, let go, and watch the velocity graph.`,
      why:`Once you let go, ${_skM('ΣF = 0')}, so the velocity is constant — it would not be any smaller an hour later. No force is needed to keep moving; a force is needed to change the motion.`,
      done:function(s){return s.mu<1e-6&&s.coast>=2.5&&Math.abs(s.v)>0.3;}},
-    {text:`On a rough surface, push so that the block moves at a constant velocity for ${_skM('2 s')}.`,
+    {text:`On a rough surface, push so that the block moves at a constant velocity for ${_skM('2 s')} (within ${_skM('0.5 m/s')}).`,
      hint:`Turn on “✋ Steady push” to get the block moving, then tune F on its slider. A constant velocity means ${_skM('ΣF = 0')}: what must F be compared with the friction ${_skM('μmg')}?`,
      why:`At a constant velocity the push only balances friction: ${_skM('F = μmg')} and ${_skM('ΣF = 0')}. That is what we see every day — which is why it seems that “motion needs a force.”`,
      done:function(s){return s.mu>=0.1&&s.steady>=2;}},
@@ -13622,10 +13626,14 @@ function simInertia(canvas){
     step(dt); t+=dt;
     var q=forces(), m=q.m, mu=getMu(), a=q.S/m, moving=Math.abs(v)>1e-9;
     coast=dir()===0&&moving?coast+dt:0;
-    // "constant velocity": |ΣF| ≤ 0.5 N was a = 0.5 m/s² on a 1 kg block -- a
-    // velocity that visibly changes by 1 m/s in the 2 s; |a| ≤ 0.1 m/s² as well
-    steady=dir()!==0&&mu>=0.1&&Math.abs(v)>0.3&&Math.abs(q.S)<=0.8&&Math.abs(q.S)/m<=0.16?steady+dt:0;
-    cam+=(x-cam)*Math.min(1,dt*3.5);
+    // "constant velocity", as the mission states it: the velocity changes by
+    // 0.5 m/s at most in the 2 s, |a| ≤ 0.25 m/s². On the default 5 kg block
+    // that is F from 9 to 11 N around μmg = 9.8 N, five positions of the
+    // slider's 81 (|ΣF| ≤ 0.5 N was two of them, |ΣF| ≤ 0.8 N four -- a hair
+    // under a twentieth of its travel); the bound is on a, not on ΣF, so that
+    // a light block's velocity cannot visibly change either.
+    steady=dir()!==0&&mu>=0.1&&Math.abs(v)>0.3&&Math.abs(q.S)/m<=0.25?steady+dt:0;
+    cam+=(x-cam)*(1-Math.exp(-dt*3.5));
     hist.push([t,v]);while(hist.length&&hist[0][0]<t-8)hist.shift();
     maxV=Math.max(maxV,Math.abs(v)*1.1);
     simBg(ctx,W,H);
@@ -13717,10 +13725,12 @@ function simNewton2(canvas){
   function _n2Mv(e){
     if(!drag)return;
     const p=simPointerXY(canvas,dpr,e);
-    dragF=Math.max(-60,Math.min(60,(p.x-W/2)/1.4));
+    // in the slider's own steps of 5 N (7 px each): what the finger shows is
+    // what the slider keeps
+    dragF=Math.max(-60,Math.min(60,Math.round((p.x-W/2)/1.4/5)*5));
     // Sync the slider, so releasing keeps the force the learner just set. It
     // used to snap back to the slider's stale value the moment they let go.
-    simSyncSlider('n2-F',dragF,1);
+    simSyncSlider('n2-F',dragF,0);
     e.preventDefault();
   }
   function _n2Up(){ drag=false; dragF=null; }
@@ -13893,12 +13903,12 @@ function simNewton2(canvas){
     trace(pa,'a',aMax,'#22d3ee');
 
     var fr=atWall?0:f_fric;
-    if(atWall)model(`The block is pressed against the wall, and the wall balances the other forces: ${_skM('ΣF = 0')}, so ${_skM('a = 0')}`);
+    if(atWall)model(`The block is pressed against the wall, and the wall balances the other forces: ${_skM('ΣF = 0')}, so ${_skM('a = 0')}. “↺ Reset” brings it back to the middle.`);
     else model(_skM('ΣF = F + f = '+_mkS(F,1)+' '+(fr<0?'− ':'+ ')+Math.abs(fr).toFixed(1)+' = '+_mkS(netF,1)+' N')+' · '+_skM('a = ΣF/m = '+_mkS(netF,1)+'/'+mass.toFixed(1)+' = '+_mkS(a,2)+' m/s²'));
     kit.check({v:vel,S:netF,a:a,m:mass,mu:mu,moving:Math.abs(vel)>0.05});
     requestAnimationFrame(draw);
   }
-  _mkKeys(canvas,{'ArrowRight':function(){simSyncSlider('n2-F',getF()+1,1);},'ArrowLeft':function(){simSyncSlider('n2-F',getF()-1,1);}});
+  _mkKeys(canvas,{'ArrowRight':function(){simSyncSlider('n2-F',getF()+5,0);},'ArrowLeft':function(){simSyncSlider('n2-F',getF()-5,0);}});
   var kit=simKit(canvas,{missions:[
     {text:`Make the block move to the right while the net force on it points to the left.`,
      hint:`Add friction, let the block gain speed to the right — then turn F down below the friction.`,
@@ -13907,10 +13917,13 @@ function simNewton2(canvas){
     {text:`On a frictionless surface, give a ${_skM('10 kg')} block an acceleration of ${_skM('2 m/s²')} (the mass within ${_skM('0.5 kg')}, the acceleration within ${_skM('0.1 m/s²')}).`,
      hint:`Without friction, ${_skM('a = F/m')}. Which F gives a ${_skM('10 kg')} block ${_skM('2 m/s²')}?`,
      why:`${_skM('F = ma = 10×2 = 20 N')}. The same ${_skM('20 N')} on ${_skM('5 kg')} gives ${_skM('4 m/s²')}: 2 times the mass, half the acceleration.`,
-     done:function(s){return simNear(s.m,10,0.5)&&s.mu<1e-6&&simNear(s.a,2,0.11);}},
+     // at the default 20 N: 10 or 10.5 kg (1.905 m/s²); 9.5 kg gives 2.105, more than 0.1 off
+     done:function(s){return simNear(s.m,10,0.5)&&s.mu<1e-6&&simNear(s.a,2,0.1);}},
     {text:`On a surface with ${_skM('μ = 0.2')}, give a ${_skM('5 kg')} block an acceleration of ${_skM('3 m/s²')} (within ${_skM('0.25 m/s²')}).`,
      hint:`Kinetic friction is ${_skM('μmg = 9.8 N')}. From ${_skM('F − μmg = ma')}, how large must F be?`,
      why:`${_skM('F = m(a + μg) = 5×(3 + 1.96) ≈ 25 N')}: part of the force only balances friction (${_skM('9.8 N')}), and only the rest (${_skM('15 N')}) accelerates.`,
+     // F goes by 5 N: 25 N gives (25 − 9.8)/5 = 3.04 m/s² (by 1 N, the 24 … 26 N it took were
+     // three of 121 positions, a few pixels of a phone's track); 20 and 30 N are 1 m/s² off
      done:function(s){return simNear(s.mu,0.2,1e-6)&&simNear(s.m,5,0.5)&&s.moving&&simNear(s.a,3,0.25);}}
   ]});
   var model=_mkModel(kit);
@@ -14050,14 +14063,17 @@ function simIncline(canvas){
      hint:`Choose a ${_skM('μ')} of at least ${_skM('0.1')} and an angle at which the block slides back, for example ${_skM('θ = 30°, μ = 0.3')}.`,
      why:`Friction opposes the sliding, not the “downhill” direction: on the way up it points down the incline, together with ${_skM('mg sinθ')}, and on the way down it points up the incline. So going up ${_skM('|a| = g(sinθ + μcosθ)')} and coming down ${_skM('|a| = g(sinθ − μcosθ)')}: the block slows down faster than it speeds up.`,
      done:function(s){return s.run&&s.run.up&&s.run.down&&s.run.mu>=0.1-1e-9;}},
-    {text:`Reproduce the section’s problem: ${_skM('θ = 37°, μ = 0.2')}, and a push at ${_skM('v₀ = 7.6 m/s')}. How many meters up the incline does the block go?`,
+    {text:`Reproduce the section’s problem: ${_skM('θ = 37°, μ = 0.2')}, and a push at ${_skM('v₀ = 7.6 m/s')} (the angle within ${_skM('1°')}, the speed within ${_skM('0.25 m/s')}). How many meters up the incline does the block go?`,
      hint:`Set the angle, the friction, and ${_skM('v₀')} on the sliders, and press “⬆ Push up”.`,
      why:`Going up ${_skM('|a| = g(sinθ + μcosθ) = 9.8×(0.6018 + 0.2×0.7986) ≈ 7.46 m/s²')}, so ${_skM('d = v₀²/2|a| ≈ 3.9 m')}. In the problem, with ${_skM('g = 10 m/s²')}, the answer is ${_skM('3.8 m')}.`,
+     // θ = 36° … 38° (three of 56 positions), v₀ = 7.4 … 7.8 m/s (five of 96); μ = 0.2 on its 17
      done:function(s){return s.run&&s.run.kind==='push'&&simNear(s.run.theta,37,1)&&simNear(s.run.mu,0.2,1e-6)&&simNear(s.run.v0,7.6,0.25)&&s.run.stopUp!==null&&!s.run.bump;}},
-    {text:`Find the steepest angle at which the block, once pushed up and stopped, stays put and does not slide back (to within ${_skM('2°')}).`,
+    {text:`Find the steepest angle at which the block, once pushed up and stopped, stays put and does not slide back (to within ${_skM('3°')}).`,
      hint:`The block stays put when ${_skM('mg sinθ ≤ μₛ·mg cosθ')}. What does that say about ${_skM('tanθ')}?`,
      why:`The block stays put as long as ${_skM('tanθ ≤ μₛ')}: the component of the weight along the slope is no larger than the maximum static friction. The limiting angle, ${_skM('θ = arctan μₛ')}, does not depend on the mass. Whether it stays put is set by the static coefficient — in the simulation, ${_skM('μₛ = μₖ = μ')}.`,
-     done:function(s){return s.run&&s.run.held&&s.run.mu>=0.15&&s.run.theta>=Math.atan(s.run.mu)*180/Math.PI-2;}}
+     // held, so never steeper than arctan μ; within 3° of it there are always three whole
+     // degrees (within 2°, at the default μ = 0.3 -- 16.7° -- only 15° and 16°, 3.6% of the slider)
+     done:function(s){return s.run&&s.run.held&&s.run.mu>=0.15&&s.run.theta>=Math.atan(s.run.mu)*180/Math.PI-3;}}
   ]});
   var model=_mkModel(kit);
   kit.predict({q:`A block is pushed up a rough incline. While it slides upward, which way does the friction force on it point?`,
@@ -14209,10 +14225,12 @@ function simTension(canvas){
 
   var launchBtn=document.getElementById('btn-ten-launch');
   var resetBtn=document.getElementById('btn-ten-reset');
-  if(launchBtn)launchBtn.addEventListener('click',function(){running=!running;if(!running)resetAtwood();});
+  // a release always starts from the masses side by side; pressed during a run it stops it
+  if(launchBtn)launchBtn.addEventListener('click',function(){var go=!running;resetAtwood();running=go;});
   if(resetBtn)resetBtn.addEventListener('click',function(){resetAtwood();boxY=252;boxVel=0;});
 
-  function resetAtwood(){pos1=110;pos2=110;vel=0;running=false;if(launchBtn)launchBtn.textContent=`▶ Release!`;}
+  // side by side, halfway between the stops: each may go 69 px = 1.25 m up or down
+  function resetAtwood(){pos1=149;pos2=149;vel=0;running=false;if(launchBtn)launchBtn.textContent=`▶ Release!`;}
 
   resetAtwood();
 
@@ -14237,11 +14255,13 @@ function simTension(canvas){
       var _v0t=vel;
       vel+=a*dt;
       var _vm=0.5*(_v0t+vel);                     // trapezoid: exact for constant a
-      pos2+=_vm*dt*55; pos1-=_vm*dt*55;
-      var maxPos=H-PUL_Y-100, minPos=80;
-      if(pos2>maxPos||pos1>maxPos){running=false;}
-      pos2=Math.min(pos2,maxPos); pos1=Math.min(pos1,maxPos);
-      pos2=Math.max(pos2,minPos); pos1=Math.max(pos1,minPos);
+      // one string: what one side gains the other loses, and the run ends
+      // when either mass reaches its stop (the rising one used to wait at the
+      // top while the other went on falling, the string growing)
+      var maxPos=H-PUL_Y-100, minPos=80, d=_vm*dt*55;
+      d=Math.max(Math.min(d,maxPos-pos2,pos1-minPos),minPos-pos2,pos1-maxPos);
+      pos2+=d; pos1-=d;
+      if(pos2>=maxPos-1e-9||pos1>=maxPos-1e-9||pos2<=minPos+1e-9||pos1<=minPos+1e-9)running=false;
     }
     // Elevator physics
     // It used to accelerate into a position clamp and then sit there with a
@@ -16797,17 +16817,19 @@ function simNormalForce(canvas){
   }
   _mkKeys(canvas,{'ArrowUp':function(){simSyncSlider('nf-theta',getTheta()+1,0);},'ArrowDown':function(){simSyncSlider('nf-theta',getTheta()-1,0);}});
   var kit=simKit(canvas,{missions:[
-    {text:`On a horizontal surface, press down on the block with a force of ${_skM('20 N')} (within ${_skM('1 N')}). By how much does N grow?`,
+    {text:`On a horizontal surface, press down on the block with a force of ${_skM('20 N')} (within ${_skM('2 N')}). By how much does N grow?`,
      hint:`Keep ${_skM('θ = 0°')} and move the hand-force slider to ${_skM('20 N')}.`,
-     why:`N is a constraint force: it grows as much as needed to keep the block from sinking into the surface. With the hand, ${_skM('N = mg + F')} — it grows by exactly ${_skM('20 N')}, and the weight has not changed.`,
-     done:function(s){return s.theta<0.5&&simNear(s.F,20,1);}},
+     why:`N is a constraint force: it grows as much as needed to keep the block from sinking into the surface. With the hand, ${_skM('N = mg + F')} — it grows by exactly the hand’s force, and the weight has not changed.`,
+     // the hand's slider goes by whole newtons over 61 positions: 18 … 22 N are five of them
+     done:function(s){return s.theta<0.5&&simNear(s.F,20,2);}},
     {text:`Without tilting the surface, make ${_skM('N')} smaller than the weight.`,
      hint:`What happens if the hand pulls the block up instead of pressing?`,
      why:`When the hand pulls up, it carries part of the weight, and the surface needs to push less: ${_skM('N = mg − |F|')}. When |F| reaches mg, the hand carries it all and ${_skM('N = 0')}.`,
      done:function(s){return s.theta<0.5&&s.N<s.W-0.5;}},
-    {text:`Without the hand, find the angle at which ${_skM('N')} is half the weight.`,
+    {text:`Without the hand, find the angle at which ${_skM('N')} is half the weight (within 6%).`,
      hint:`On an incline, ${_skM('N = mg·cosθ')}. When is ${_skM('cosθ = ½')}?`,
      why:`${_skM('cos60° = ½')}, so at ${_skM('60°')} the surface pushes with only half the weight. The other component of the weight, ${_skM('mg·sin60° ≈ 0.87 mg')}, lies along the incline — it does not press on the surface at all.`,
+     // N within 6% of W/2 (3% of W): θ = 58° … 61°, four of the slider's 71 positions
      done:function(s){return Math.abs(s.F)<0.01&&Math.abs(s.N-s.W/2)<=0.03*s.W;}}
   ]});
   var model=_mkModel(kit);
@@ -16859,16 +16881,24 @@ function simForceTypes(canvas){
     var totalW=perRow*(btnW+6)-6;
     return {x:(W-totalW)/2+col*(btnW+6), y:btnStartY+row*(btnH+5), w:btnW, h:btnH};
   }
-  function onClick(e){
+  // the button under a click or a touch, or -1
+  function btnAt(e){
     var pt=(e.changedTouches&&e.changedTouches[0])||(e.touches&&e.touches[0])||e;   // touchend: changedTouches only
     var p=simPointerXY(canvas,dpr,{clientX:pt.clientX,clientY:pt.clientY});
-    forceKeys.forEach(function(k2,i){
-      var b=getBtnRect(i);
-      if(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h){ forces[k2].on=!forces[k2].on; if(e.cancelable)e.preventDefault(); }
-    });
+    for(var i=0;i<forceKeys.length;i++){var b=getBtnRect(i);if(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h)return i;}
+    return -1;
+  }
+  function onClick(e){
+    var i=btnAt(e); if(i<0)return;
+    forces[forceKeys[i]].on=!forces[forceKeys[i]].on; if(e.cancelable)e.preventDefault();
   }
   canvas.addEventListener('click',onClick);
   canvas.addEventListener('touchend',onClick,{passive:false});
+  // a finger that comes down on a button is the sim's: taken from the page
+  // here, the missions count it as the learner's hand (a phone's tap made no
+  // click -- touchend took it -- and switched the rope on with no mission
+  // seeing it)
+  canvas.addEventListener('touchstart',function(e){if(btnAt(e)>=0&&e.cancelable)e.preventDefault();},{passive:false});
 
   function draw(){
     if(_simStop[id])return;
@@ -16976,10 +17006,13 @@ function simForceTypes(canvas){
      hint:`Which force could carry part of the weight?`,
      why:`The rope pulls at an angle, and its vertical component, ${_skM('T·sin30° = 10 N')}, carries part of the weight: ${_skM('N = mg − T·sin30°')}. N is not always mg — it is whatever the floor must supply.`,
      done:function(s){return s.grav&&s.N<s.W-0.5;}},
-    {text:`Make the block start to slide — overcome static friction.`,
+    {text:`Without the rope, make the block start to slide — overcome static friction.`,
      hint:`Static friction grows only up to ${_skM('μₛN')}. How hard must you push when ${_skM('N = 39.2 N')}?`,
      why:`Static friction grows only up to ${_skM('μₛN = 0.5×39.2 = 19.6 N')}. Beyond that the block slides, and kinetic friction, ${_skM('μₖN = 15.7 N')}, takes over — it is smaller.`,
-     done:function(s){return s.kin;}}
+     // with the floor bearing the whole weight, N = 39.2 N, as the hint and the why
+     // count it: the rope alone (T·cos30° = 17.3 N > μₛ(mg − T·sin30°) = 14.6 N) also
+     // slides it, and finished this mission by the way of the one before
+     done:function(s){return s.kin&&s.N>s.W-0.5;}}
   ]});
   var model=_mkModel(kit);
   kit.predict({q:`A block rests on a rough floor. A stretched spring pulls it to the left, and it does not move. Which way does the friction force on it point?`,
@@ -18000,7 +18033,7 @@ function simNewton3(canvas){
      hint:`The force and the time of the push are the same for both. Which ratio of masses gives a speed ratio of 3?`,
      why:`The same force acted on both for the same time, so they received equal and opposite impulses: ${M('m_Av_A=-m_Bv_B')}. The speeds are in the inverse ratio of the masses: ${M('|v_B|/|v_A|=m_A/m_B')}.`,
      done:function(s){if(!s.p||!s.p.done)return false;var r=Math.abs(s.p.vB/(s.p.vA||1e-9));return Math.abs(r-3)<0.12||Math.abs(1/r-3)<0.12;}},
-    {text:`During the push, give skater A an acceleration of ${_skM('4 m/s²')}. And what is B’s acceleration at the same time?`,
+    {text:`During the push, give skater A an acceleration of ${_skM('4 m/s²')} (within ${_skM('0.2 m/s²')}). And what is B’s acceleration at the same time?`,
      hint:`The force F acts on A, so ${M('a_A=F/m_A')}. Choose F and A’s mass to match.`,
      why:`The same force F acts on both, so ${M('a_A=F/m_A')} and ${M('a_B=F/m_B')}: the accelerations are in the inverse ratio of the masses — and the forces are equal.`,
      done:function(s){return s.p&&simNear(s.p.aA,4,0.2);}}
@@ -18755,14 +18788,16 @@ function simElcDeflect(canvas){
   var id=canvas.id,_g=_simGen[id];
   const H=490; const {ctx,W,dpr}=setupCanvas(canvas,H);
   var LTR=document.documentElement.dir==='ltr';
-  var isElectron=true, t0=0, dragL=false, touched=false, hitAt=null, rescued=false;
+  var isElectron=true, t0=0, tR=0, dragL=false, touched=false, hitAt=null, rescued=false;
   var pb=document.getElementById('btn-df-part');
   if(pb)pb.addEventListener('click',function(){isElectron=!isElectron;t0=0;hitAt=null;
     pb.textContent=isElectron?`🔁 Switch to proton`:`🔁 Switch to electron`;});
   function gV(){var e=document.getElementById('inp-df-V');return e?parseFloat(e.value):100;}
   function gv0(){var e=document.getElementById('inp-df-v0');return e?parseFloat(e.value)*1e7:2e7;}
   function gL(){var e=document.getElementById('inp-df-L');return e?parseFloat(e.value)/100:0.10;}
-  const d_m=0.04, e_c=1.6e-19, m_e=9.1e-31, m_p=1.673e-27, YT=0.025;   // the target: 25 mm up the screen
+  // the target: 35 mm up the screen -- from the defaults (18.8 mm) no single
+  // notch of a slider reaches it, and it is not where the beam leaves at 10°
+  const d_m=0.04, e_c=1.6e-19, m_e=9.1e-31, m_p=1.673e-27, YT=0.035;
   var X0=W*0.08, PPMx=(W*0.52)/0.14, CY=H*0.40, PPMy=(H*0.30)/d_m, SX=W*0.90;
   function plateEnd(){return X0+gL()*PPMx;}
   simDrag(canvas,dpr,{
@@ -18776,15 +18811,15 @@ function simElcDeflect(canvas){
     {text:`Hit the target on the screen with the electron`,
      hint:`The point on the screen is the deflection at the exit plus ${_skM('tan α')} times the distance to the screen. Change the voltage or ${_skM('v₀')} — and notice which way each one moves it.`,
      why:`Two parts: a parabola between the plates, ${_skM('y = qVL²/(2mdv₀²)')}, and a straight line beyond them at an angle given by ${_skM('tan α = qVL/(mdv₀²)')}. Extended backward, the straight line crosses the axis exactly at ${_skM('L/2')}.`,
-     done:function(s){return s.el&&!s.hit&&Math.abs(s.Ys-YT)<=0.003;}},
+     done:function(s){return s.el&&!s.hit&&simNear(s.Ys,YT,0.003);}},
     {text:`Make the electron hit a plate — then rescue it by changing only its speed`,
-     hint:`Raise the voltage until the electron hits the plate. Now change only ${_skM('v₀')}: slower or faster?`,
+     hint:`Raise the voltage and lengthen the plates until the electron hits the plate. Now change only ${_skM('v₀')}: slower or faster?`,
      why:`A faster electron spends less time between the plates: ${_skM('y = ½a(L/v₀)² ∝ 1/v₀²')}. The force has not changed — only how long it acts.`,
      done:function(s){return s.rescued;}},
-    {text:`Set an exit angle of ${_skM('10°')}, and check it against ${_skM('tan α = qVL/(mdv₀²)')}`,
+    {text:`Set an exit angle of ${_skM('10°')} (within ${_skM('0.75°')}), and check it against ${_skM('tan α = qVL/(mdv₀²)')}`,
      hint:`The angle grows with ${_skM('V')} and with ${_skM('L')}, and shrinks as ${_skM('1/v₀²')}. Drag the end of the plates to change ${_skM('L')}.`,
      why:`${_skM('tan α = v_y/v₀')}: the vertical velocity gained, ${_skM('v_y = at = (qV/md)(L/v₀)')}, divided by the horizontal velocity — exactly as in a horizontal launch.`,
-     done:function(s){return s.el&&!s.hit&&Math.abs(s.ang-10)<=0.75;}}
+     done:function(s){return s.el&&!s.hit&&simNear(s.ang,10,0.75);}}
   ]});
   kit.predict({q:`You double the entry speed ${_skM('v₀')} (same voltage and plates). The deflection at the exit from the plates:`,
     opts:[`Increases by a factor of 2`,`Decreases by a factor of 2`,`Decreases by a factor of 4`],correct:2,
@@ -18792,7 +18827,10 @@ function simElcDeflect(canvas){
   var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
   function draw(ts){
     if(_simGen[id]!==_g||_simStop[id])return;
-    t0+=0.5*simTick(_fk,ts);
+    // the crossing takes nanoseconds, so the beam has no clock to keep: its
+    // phase runs at 0.4 a second and a pass is 1.6 of it -- 4 s from the gun
+    // to the screen, 0.2 W/s
+    var dt=simTick(_fk,ts);t0+=0.4*dt;tR+=dt;
     var V=gV(), v0=gv0(), L=gL();
     var m=isElectron?m_e:m_p, sgn=isElectron?1:-1;   // electron pulled to + plate (up)
     var E=V/d_m, a=e_c*E/m;
@@ -18815,7 +18853,7 @@ function simElcDeflect(canvas){
     ctx.save();ctx.strokeStyle='rgba(226,232,240,.35)';ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(pR,pTop);ctx.lineTo(pR,pBot);ctx.stroke();ctx.restore();
     elcFocus(ctx,kb,0,pR,pBot+4,19);
     slTxt(ctx,'L = '+(L*100).toFixed(0)+' cm',(pL+pR)/2,pBot+22,'#94a3b8',11,'center');
-    if(!touched&&t0<9)simText(ctx,`↔ Drag the end of the plates`,pR,pBot+44,'#fbbf24',10,'center');
+    if(!touched&&tR<9)simText(ctx,`↔ Drag the end of the plates`,pR,pBot+44,'#fbbf24',10,'center');
     // the honest note: the gap is drawn stretched
     var str=PPMy/PPMx;
     if(str>1.1)simText(ctx,`Vertical scale enlarged ${str.toFixed(1)} times`,LTR?W-8:8,16,'#7d8da6',9.5,LTR?'right':'left');
@@ -18823,7 +18861,7 @@ function simElcDeflect(canvas){
     ctx.strokeStyle='#475569';ctx.lineWidth=3;
     ctx.beginPath();ctx.moveTo(SX,CY-H*0.30);ctx.lineTo(SX,CY+H*0.30);ctx.stroke();
     simText(ctx,`Screen`,SX+2,CY+H*0.30+16,'#7d8da6',11,'center');
-    var tyY=CY-YT*PPMy, onT=isElectron&&!hit&&Math.abs(Ys-YT)<0.0015;
+    var tyY=CY-YT*PPMy, onT=isElectron&&!hit&&simNear(Ys,YT,0.003);   // green: the mission's own 3 mm
     ctx.save();ctx.strokeStyle=onT?'#34d399':'#f472b6';ctx.lineWidth=2;
     [9,5].forEach(function(r){ctx.beginPath();ctx.arc(SX,tyY,r,0,6.2832);ctx.stroke();});ctx.restore();
     simText(ctx,`Target`,SX-14,tyY-12,onT?'#34d399':'#f472b6',10,'right');
@@ -18929,9 +18967,11 @@ function simElcMillikan(canvas){
       if(G>1&&gcd(nEl,G)>1)continue;
       rD=(0.75+Math.random()*0.45)*1e-6;
       mD=RHO*4/3*Math.PI*rD*rD*rD;
-      var vb=mD*g*d_m/(nEl*e_c);           // its balance voltage: must be on the slider
-      if(vb>80&&vb<960)break;
-      nEl=G>1?1:2;rD=0.95e-6;mD=RHO*4/3*Math.PI*rD*rD*rD;
+      // its balance voltage: on the slider, and high enough that the ±1.5 %
+      // a hovering drop allows is ±3 V or more -- 30 px of the fine drag
+      var vb=mD*g*d_m/(nEl*e_c);
+      if(vb>200&&vb<960)break;
+      nEl=G>1?1:2;rD=(G>1?0.9:0.95)*1e-6;mD=RHO*4/3*Math.PI*rD*rD*rD;   // (859 V or 505 V)
     }
     bD=6*Math.PI*ETA*rD;
     y=0.5;revealed=false;Vbal=0;bestF=0;mMeas=null;vFall=0;cur=null;
@@ -18950,23 +18990,33 @@ function simElcMillikan(canvas){
   function xQ(x){return (x-NLx0)/(NLx1-NLx0)*QMAX;}
   function onTooth(q){var k=q/comb;return Math.round(k)>=1&&Math.abs(k-Math.round(k))<0.1;}
   // the comb settles on the spacing that fits the dots best (least squares
-  // over whole numbers) once it is close to one that fits them all
+  // over whole numbers) once its first tooth is let go within 10 px of one
+  // that fits them all -- 7 px of a phone's screen. Every such spacing is
+  // some dot's k-th part, refined; the one nearest the tooth is taken. (It
+  // used to refine the spacing in the hand only, and that found the fit only
+  // within 12 % of it, and within 1/(2n) for a drop of n electrons: 5 px of
+  // the line on a phone.)
   function snapComb(){
     var qs=log.map(function(m){return m.q;});if(!qs.length)return;
-    var ns=qs.map(function(q){return Math.max(1,Math.round(q/comb));}),sn=0,s2=0;
-    qs.forEach(function(q,i){sn+=ns[i]*q;s2+=ns[i]*ns[i];});
-    var best=sn/s2;
-    if(qs.every(function(q,i){return Math.abs(q/best-ns[i])<0.1;})&&Math.abs(best-comb)<0.12*comb){comb=best;snapT=t;}
+    var best=null,bd=10;
+    qs.forEach(function(q0){for(var k=1;k<=8;k++){
+      var ns=qs.map(function(q){return Math.max(1,Math.round(q*k/q0));}),sn=0,s2=0;
+      qs.forEach(function(q,i){sn+=ns[i]*q;s2+=ns[i]*ns[i];});
+      var f=sn/s2,dx=Math.abs(qX(f)-qX(comb));
+      if(f<0.4e-19||f>QMAX*0.6||dx>=bd||!qs.every(function(q,i){return Math.abs(q/f-ns[i])<0.1;}))continue;
+      bd=dx;best=f;}});
+    if(best!==null){comb=best;snapT=t;}
   }
   // drag on the number line moves the comb; anywhere else, up and down,
-  // fine-tunes the voltage (finer than the slider's 1 V steps)
+  // fine-tunes the voltage: 0.2 V a pixel (5 px a volt), where the slider
+  // of a phone moves 4 to 10 V a pixel
   var dragV0=0,dragY0=0;
   simDrag(canvas,dpr,{
     hit:function(p){return Math.abs(p.y-NLy)<34&&p.x>NLx0-10||p.x>PL-10&&p.x<PR+10&&p.y>PT-10&&p.y<PB+10;},
     down:function(p){touched=true;
       if(Math.abs(p.y-NLy)<34&&p.x>NLx0-10){combDrag=true;setComb(p.x);}
       else{combDrag=false;dragV0=gV();dragY0=p.y;}},
-    move:function(p){if(combDrag)setComb(p.x);else simSyncSlider('mk-V',dragV0+(dragY0-p.y)*1.1,0);},
+    move:function(p){if(combDrag)setComb(p.x);else simSyncSlider('mk-V',dragV0+(dragY0-p.y)*0.2,0);},
     up:function(){if(combDrag)snapComb();combDrag=false;}});
   function setComb(x){comb=Math.max(0.4e-19,Math.min(QMAX*0.6,xQ(x)));}
   var kb=elcKbd(canvas,{n:function(){return 1;},get:function(){return {x:qX(comb),y:NLy};},
@@ -34398,7 +34448,7 @@ function simElcScope(canvas){
   canvas.addEventListener('mouseup',_up);canvas.addEventListener('touchend',_up);
   var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
   function draw(ts){
-    if(_simStop[id])return;animT+=1.8*simTick(_fk,ts);
+    if(_simStop[id])return;var dt=simTick(_fk,ts);animT+=1.8*dt;
     syncRod();
     var q=rodQ;
     var r=Math.hypot(rodX-KX,rodY-KY);
@@ -34415,7 +34465,8 @@ function simElcScope(canvas){
     // flows is booked to earth, so the ledger holds.
     if(grounded){
       var qEq=-sgnRod*induced/7;
-      var dQ=(qEq-scopeQ)*0.12;
+      // (it relaxes with a time constant of 0.13 s -- 12% of the gap a frame at 60 Hz)
+      var dQ=(qEq-scopeQ)*(1-Math.exp(-dt/0.13));
       scopeQ+=dQ; earthQ-=dQ;
     }
     // Recipe tracker: 1 rod near → 2 ground on → 3 ground off → 4 rod away
@@ -34620,8 +34671,8 @@ function simElcCoulomb(canvas){
      hint:`Each time you let go of a charge, a measurement goes into the table. Drag ${_skM('q₂')} to a distance of 10 cm, then 20 cm, then farther.`,
      why:`The ${_skM('F·r²')} column comes out the same at every distance — it is ${_skM('k|q₁q₂|')}. Doubling the distance divides the force by ${_skM('2² = 4')}: this is the inverse-square law.`,
      done:function(s){return s.n>=3&&s.span>=2;}},
-    {text:`Add ${_skM('q₃')} and place it so that the net force on ${_skM('q₂')} is zero`,
-     hint:`${_skM('q₁')} and ${_skM('q₃')} must push ${_skM('q₂')} in opposite directions: give ${_skM('q₁')} the sign of ${_skM('q₃')} (positive), and drag ${_skM('q₃')} until the green arrow disappears.`,
+    {text:`Add ${_skM('q₃')} and place it so that the net force on ${_skM('q₂')} is zero (within 5% of ${_skM('F₁')})`,
+     hint:`${_skM('q₁')} and ${_skM('q₃')} must push ${_skM('q₂')} in opposite directions: give ${_skM('q₁')} the sign of ${_skM('q₃')} (positive), and drag ${_skM('q₃')} until the green arrow disappears. Run out of track? Bring ${_skM('q₁')} closer to ${_skM('q₂')}.`,
      why:`Forces add as vectors: here ${_skM('k|q₁q₂|/r₁² = k|q₃q₂|/r₃²')} and the two forces are opposite, so they cancel — whatever the sign of ${_skM('q₂')}.`,
      done:function(s){return s.on3&&s.F1>0&&Math.abs(s.Fn)<=0.05*s.F1;}}
   ]});
@@ -34634,7 +34685,7 @@ function simElcCoulomb(canvas){
   var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
   function draw(ts){
     if(_simGen[id]!==_g||_simStop[id])return;
-    t+=simTick(_fk,ts);
+    var dt=simTick(_fk,ts);t+=dt;
     var Q1=q1(),Q2=q2(),k2=Q1+'|'+Q2;if(k2!==tabKey&&tab.length){tabKey=k2;tab=[];}
     place(1,x1);place(2,x2);if(on3)place(3,x3);
     var dx=x2-x1,r=dx/PXC/100,Fs=Fpair(Q1,Q2,dx),F=Math.abs(Fs);   // Fs: on q₂, + to the right
@@ -34707,7 +34758,7 @@ function simElcCoulomb(canvas){
     // ── F(r): the curve k|q₁q₂|/r², and every measurement on it ──
     var gx=NAR?46:58,gy=cy+108,gw=NAR?W-gx-14:W*0.60-gx,gh=NAR?170:H-gy-28;
     var F0=K*Math.abs(Q1*Q2)*1e-12,Fpk=Math.max(F,tab.reduce(function(a,m){return Math.max(a,m.F);},0))*1.25;
-    yTop=yTop?yTop+(Fpk-yTop)*0.15:Fpk;                     // the axis follows smoothly
+    yTop=yTop?yTop+(Fpk-yTop)*(1-Math.exp(-dt/0.1)):Fpk;   // the axis follows smoothly (τ = 0.1 s)
     var Ym=yTop||1,FX=function(rc){return gx+gw*rc/S;},FY=function(f){return gy+gh-gh*Math.min(1,f/Ym);};
     ctx.save();ctx.strokeStyle='rgba(100,116,139,.45)';ctx.lineWidth=1;ctx.beginPath();
     ctx.moveTo(gx,gy);ctx.lineTo(gx,gy+gh);ctx.lineTo(gx+gw,gy+gh);ctx.stroke();ctx.restore();
@@ -35051,7 +35102,7 @@ function elcExplorer(canvas,mode){
     {text:`Find a point where ${_skM('V = 0')} — and yet the field there is not zero`,
      hint:`Add a second charge of the opposite sign. The white line is ${_skM('V = 0')}: drag the probe onto it and read ${_skM('E')}.`,
      why:`Potentials add as signed numbers and cancel each other, but fields add as vectors — and on this line they do not cancel. ${_skM('V = 0')} does not mean ${_skM('E = 0')}.`,
-     done:function(s){return s.mixed&&Math.abs(s.V)<=0.03*s.Vs&&s.E>1e3;}},
+     done:function(s){return s.mixed&&simNear(s.V,0,0.5)&&s.E>1e3;}},
     {text:`And now the reverse: find a point where ${_skM('E = 0')} but ${_skM('V ≠ 0')}`,
      hint:`Two charges of the same sign. Where between them do the fields cancel each other? There the potentials actually add up.`,
      why:`Between two like charges the fields are equal and opposite and cancel, but the two potentials have the same sign and add. The field is the slope of the potential: ${_skM('E = 0')} means that ${_skM('V')} stops changing here, not that it is zero.`,
@@ -35059,7 +35110,7 @@ function elcExplorer(canvas,mode){
     {text:`Mark a point A, and bring the probe to another point on the same equipotential. How much work did the field do?`,
      hint:`After you press “📌 Mark point A”, a dashed gold line appears, labeled ${_skM('V = V(A)')}. Release the probe near the line and it snaps onto it.`,
      why:`${_skM('W = q₀(V_A − V) = 0')}: the work depends only on the potential difference between the two points, not on the path. And along the line itself the field is perpendicular to the motion at every moment.`,
-     done:function(s){return s.mark&&s.far&&Math.abs(s.V-s.VA)<=Math.max(10,0.02*Math.abs(s.VA));}}
+     done:function(s){return s.mark&&s.far&&simNear(s.V,s.VA,0.5);}}
   ]:[
     {text:`Two positive charges: use the test charge to find the point where the field is zero`,
      hint:`Add a second charge and make it positive. Between two like charges the fields point in opposite directions — look for where the arrow on the test charge shrinks to zero. Is the point closer to the larger charge or to the smaller one?`,
@@ -35129,7 +35180,11 @@ function elcExplorer(canvas,mode){
       for(var i2=0;i2+1<fly.tr.length;i2+=2)i2?ctx.lineTo(fly.tr[i2],fly.tr[i2+1]):ctx.moveTo(fly.tr[i2],fly.tr[i2+1]);
       ctx.stroke();optNoGlow(ctx);ctx.restore();
     }
-    var np=nullPt(A),atNull=!!np&&Math.hypot(pr.x-np.x,pr.y-np.y)<10&&!fly;
+    // The hand's tolerance is the snap's (a probe let go within 12 px of the
+    // null point, of V = 0 or of A's equipotential settles on it: 8.5 px of a
+    // phone's screen); the missions then ask for what the probe reads there --
+    // E = 0, V = 0, W = 0 -- so that no reading contradicts them.
+    var np=nullPt(A),atNull=!!np&&Math.hypot(pr.x-np.x,pr.y-np.y)<1.5&&!fly;
     var solvedNull=state.missions&&state.missions[state.chapter+'.'+state.section]&&
       (state.missions[state.chapter+'.'+state.section][POT?1:0]||(!POT&&state.missions[state.chapter+'.'+state.section][1]));
     if(np&&(solvedNull||atNull)&&np.x>6&&np.x<W-6&&np.y>6&&np.y<H-6){
@@ -41664,7 +41719,7 @@ function buildSim(sim){
   else if(sim.type==='freefall')extra=C(rng('v0',0,30,18,1,`Initial v₀`,' m/s')+rng('ff-g',1.6,25,9.8,0.2,`Gravity g`,' m/s²')+rng('ff-m',0.1,10,0.5,0.1,`Ball mass m`,' kg')+btn('throw',`🎯 Throw!`,'btn-primary')+btn('ff-pause',`⏸ Pause`,'btn-secondary'));
   else if(sim.type==='force-types')extra=C(rng('ft-F',0,40,12,1,`Push F`,' N')+rng('ft-x',0.01,0.15,0.05,0.01,`Spring stretch x`,' m'));
   else if(sim.type==='inertia')extra=C(rng('friction',0,0.5,0.2,0.05,`Friction μ (μₛ = μₖ)`)+rng('in-F',0,40,15,0.5,`Push force F`,' N')+rng('mass-in',1,15,5,0.5,`Mass m`,' kg')+btn('in-hold',`✋ Steady push: off`,'btn-secondary')+btn('in-reset',`↺ Reset`,'btn-secondary'));
-  else if(sim.type==='newton2')extra=C(rng('mass',1,20,5,0.5,`Mass m`,' kg')+rng('n2-F',-60,60,20,1,`Force F`,' N')+rng('n2-mu',0,0.8,0,0.05,`Friction μ (μₛ = μₖ)`)+btn('n2-reset',`↺ Reset`,'btn-secondary'));
+  else if(sim.type==='newton2')extra=C(rng('mass',1,20,5,0.5,`Mass m`,' kg')+rng('n2-F',-60,60,20,5,`Force F`,' N')+rng('n2-mu',0,0.8,0,0.05,`Friction μ (μₛ = μₖ)`)+btn('n2-reset',`↺ Reset`,'btn-secondary'));
   else if(sim.type==='newton3')extra=C(rng('n3-mA',20,90,60,5,`Mass of A`,' kg')+rng('n3-mB',20,90,30,5,`Mass of B`,' kg')+rng('n3-F',50,600,300,10,`Pushing force`,' N')+btn('n3-push',`💥 Push!`)+btn('n3-who',`🔁 Pusher: A`,'btn-secondary')+btn('n3-reset',`↺ Reset`,'btn-secondary'));
   else if(sim.type==='normal-force')extra=C(rng('nf-theta',0,70,0,1,`Angle θ`,'°')+rng('nf-mass',1,12,4,0.5,`Mass m`,' kg')+rng('nf-F',-20,40,0,1,`Hand force F (+ presses down)`,' N')+rng('nf-mu',0,0.7,0,0.05,`Friction μ (μₛ = μₖ)`)+btn('nf-reset',`↺ Reset`,'btn-secondary'));
   else if(sim.type==='incline')extra=C(rng('inc-theta',5,60,30,1,`Angle θ`,'°')+rng('inc-mu',0,0.8,0.3,0.05,`Friction μ (μₛ = μₖ)`)+rng('inc-m',0.5,10,3,0.5,`Mass m`,' kg')+rng('inc-v0',0.5,10,5,0.1,`Push speed v₀`,' m/s')+btn('inc-push',`⬆ Push up`,'btn-primary')+btn('inc-drop',`⬇ Release from the top`,'btn-secondary')+btn('inc-reset',`↺ Reset`,'btn-secondary'));
