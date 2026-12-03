@@ -4,6 +4,16 @@
 
 // a mission of the open section, finished (the waits below are for it)
 const DONE = (key, i) => `!!((state.missions||{})['${key}']||{})['${i}']`;
+const ANSWER = n => ['click', `.sk-predict .sk-opt:nth-of-type(${n})`];   // an option of the question under the canvas
+// The circuit boards (cv._dc): a probe of the voltmeter (0 red, 1 black)
+// dragged from where it is to a point `f` of the way from the board's point
+// a to its point b -- the middle of a wire, where a finger 6 px off on any
+// side is still on that wire: a probe let go within 28 px of a wire takes it
+const PROBE = (i, a, b, f) => `(W,H,q,cv)=>{const B=cv._dc,P=B.probes[${i}],A=B.pts[B.idx['${a}']],C=B.pts[B.idx['${b}']],f=${f === undefined ? 0.5 : f};` +
+  `return [[P.x,P.y],[A[0]+(C[0]-A[0])*f,A[1]+(C[1]-A[1])*f]];}`;
+// a tap at a point `f` of the way from the board's point a to its point b
+const AT = (a, b, f) => `(W,H,q,cv)=>{const B=cv._dc,A=B.pts[B.idx['${a}']],C=B.pts[B.idx['${b}']],f=${f === undefined ? 0.5 : f};` +
+  `return [A[0]+(C[0]-A[0])*f,A[1]+(C[1]-A[1])*f];}`;
 
 module.exports = [
   { sim: 'dc-basics.dc-current', missions: [
@@ -30,4 +40,14 @@ module.exports = [
     // from the learner's reset: 3600 J at the opening 24 W is 150 s of the meter, 2.5 s of the sim's clock
     { steps: [['click', 'pw-reset'], ['until', DONE('dc-basics.dc-power', 2), 15]],
       band: { open: 'a procedure: the meter zeroed, then one watt-hour (2.5 s at the opening 24 W, its clock 60 times as fast, as the canvas says)' } }] },
+
+  { sim: 'dc-network.dc-series', missions: [
+    // a tap on the dashed place between the resistors (its circle takes a tap within 22 px)
+    { steps: [['tap', AT('b1', 'b2')]], band: { drag: 0, r: 6 } },
+    // red on the wire from R₁ to R₂, black on the bottom wire (R₃ and the third place are wire too)
+    { steps: [['drag', PROBE(0, 'r1b', 'r2a')], ['drag', PROBE(1, 'br', 'c2')]], band: { drag: 1, r: 6 } },
+    // V₁/V₂ = R₁/R₂ exactly, in whole ohms: R₁ = 2 × the opening 8 Ω, one position of a slider of 20
+    { steps: [['set', 'ser-R1', 16]], band: { slider: 'ser-R1', values: [16, 16] } },
+    // the question answered ("it falls") adds R₃; then the probes across R₁
+    { steps: [ANSWER(2), ['drag', PROBE(0, 'a2', 'r1a')], ['drag', PROBE(1, 'r1b', 'r2a')]], band: { drag: 2, r: 6 } }] },
 ];

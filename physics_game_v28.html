@@ -36845,6 +36845,16 @@ function simDcSeries(canvas){
     if(tb)tb.textContent=on?'➖ הסירו את R₃':'➕ הוסיפו את R₃';}
   if(tb)tb.addEventListener('click',function(){third(!has3);});
   var bat=bd.el('bat'),eR1=bd.el('R1'),eR2=bd.el('R2'),eR3=bd.el('R3');
+  // the probes across a resistor: at its two potentials. An empty place (the
+  // ammeter's or R₃'s, drawn as wire) joins two of the board's nets, and a
+  // probe on either side of it reads the same -- with the nets alone, a probe
+  // let go on the dashed circle between R₁ and R₂, or on the bottom wire,
+  // put V₂ on the meter and finished nothing. (In this one loop, with every
+  // resistor 1 Ω or more, no two points but those joined by wire or an ideal
+  // ammeter share a potential.)
+  function across(a,b){var n0=bd.probeNode(0),n1=bd.probeNode(1);if(n0===null||n1===null)return false;
+    var V=bd.V,va=V[bd.idx[a]],vb=V[bd.idx[b]],eq=function(x,y){return Math.abs(x-y)<1e-4;};
+    return !eq(va,vb)&&((eq(V[n0],va)&&eq(V[n1],vb))||(eq(V[n0],vb)&&eq(V[n1],va)));}
   var kit=simKit(canvas,{missions:[
     {text:'העבירו את האמפרמטר למקום אחר במעגל — לפני R₁, בין הנגדים או אחריהם — והשוו את הקריאות.',
      hint:'הקישו על אחד העיגולים המקווקווים שעל החוטים.',
@@ -36874,6 +36884,10 @@ function simDcSeries(canvas){
     bat.emf=e;eR1.R=r1;eR2.R=r2;eR3.R=r3;
     bd.solve();
     var I=bd.cur('R1'),v1=bd.dv('R1'),v2=bd.dv('R2'),v3=has3?bd.dv('R3'):0,v=bd.reading();
+    // the charges: 60 px/s per ampere (1 A at the defaults), and 150 px/s at
+    // most (0.18 of a desktop's width a second) -- 24 V on 2 Ω ran at the
+    // board's own cap of 200
+    bd.k=Math.min(60,150/Math.max(1e-9,Math.abs(I)));
     bd.bg();
     // the empty places for the ammeter, and for R₃
     slots.forEach(function(s){if(s===at)return;var q=s==='mA'?[xA,T]:s==='mB'?[xB,T]:[xC,Bt];
@@ -36895,7 +36909,7 @@ function simDcSeries(canvas){
     bd.drawMeter();
     bd.drawFocus();
     kit.check({nSeen:Object.keys(seen).length,v:v===null?NaN:v,v1:v1,v2:v2,eps:e,has3:has3,
-      across1:bd.across('r1a','r1b'),across2:bd.across('r2a','r2b')});
+      across1:across('r1a','r1b'),across2:across('r2a','r2b')});
     var f=function(x){return x.toFixed(2);};
     kit.model(has3
       ?'אותו זרם בכל הלולאה: '+dcM('I = ε/(R₁+R₂+R₃) = '+e.toFixed(1)+'/('+r1.toFixed(0)+'+'+r2.toFixed(0)+'+'+r3.toFixed(0)+') = '+f(I)+' A')+
