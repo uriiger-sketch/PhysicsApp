@@ -11496,7 +11496,7 @@ var SIM_PACE={
   // magnetism -- fields and forces
   'mag-lorentz':1,'mag-circle':1,'mag-motor':0.25,
   // magnetism -- induction
-  'mag-faraday':1,'mag-lenz':1,'mag-motional':1,'mag-generator':0.5,'mag-transformer':1
+  'mag-faraday':0.5,'mag-lenz':1,'mag-motional':1,'mag-generator':0.5,'mag-transformer':1
 };
 function simPace(type){var k=SIM_PACE[type];return (k===0.5||k===0.25)?k:1;}
 // The speed buttons appear once the canvas moves by itself -- a picture that
@@ -33460,7 +33460,11 @@ MAG_SIMS['mag-faraday']=function(canvas){
     else if(k==='blur')hold=0;else if(k==='enter'&&d)magBtnPress('mgy-auto');}});
   function draw(ts){
     if(!magAlive(id,_g))return;
-    var dt=pT?Math.min(0.05,(ts-pT)/1000):0;pT=ts;tt+=dt;
+    // The hand is never slowed: while it moves the magnet (a drag, a held
+    // arrow) a slowed clock's frame counts its real length, so the emf is that
+    // of the hand's own speed; the automatic motion and parking keep the clock
+    var dS=pT?(ts-pT)/1000:0;pT=ts;
+    var dt=Math.min(0.05,drag||hold?dS/(_clk.on?_clk.k:1):dS);tt+=dt;
     var N=magV('mgy-N',200),sp=magV('mgy-speed',0.4),m=MD*flip,x1=xm;
     if(auto){x1=xm+adir*sp*dt;if(x1>Math.min(0.15,XMAX)){x1=Math.min(0.15,XMAX);adir=-1;}if(x1<Math.max(-0.30,XMIN)){x1=Math.max(-0.30,XMIN);adir=1;}}
     else if(park){x1=Math.abs(xm)<=0.3*dt?0:xm-Math.sign(xm)*0.3*dt;if(x1===0)park=false;}
@@ -33473,7 +33477,7 @@ MAG_SIMS['mag-faraday']=function(canvas){
     vm=dt>0?(x1-xm)/dt:0;xm=x1;
     var z=-xm,Phi=magBarFlux(m,LPm,A,z),rate=-magBarFluxD(m,LPm,A,z)*vm;
     eps=-N*rate;if(Math.abs(eps)<5e-4)eps=0;var I=eps/RR;
-    restT=Math.abs(vm)<0.003&&Math.abs(xm)<0.012?restT+dt:0;
+    restT=Math.abs(vm)<0.003&&Math.abs(xm)<=0.015?restT+dt:0;   // its centre inside the 3 cm coil
     if(dt>0){hist.push([tt,N*Phi,eps]);while(hist.length&&tt-hist[0][0]>6)hist.shift();}
     simBg(ctx,W,H);
     // the coil, the galvanometer and its wires

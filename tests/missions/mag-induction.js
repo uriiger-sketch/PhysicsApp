@@ -2,6 +2,11 @@
 // induction. Canvas points are in the sim's own drawing, W × H, as a phone
 // lays it out.
 
+// Faraday (a phone's layout: 0.42 m across the canvas, the coil at 0.58 W, the
+// magnet on y = 110, opening 19 cm left of the coil): the magnet dragged from
+// where it opens to `cm` centimetres right of the coil's centre, and held there
+const FD = cm => `(W,H)=>{const s=W/0.42,X0=W*0.58,x0=X0+Math.max(Math.max(-0.33,(10-X0)/s+0.04),-0.19)*s;return [[x0,110],[X0+${cm}*s/100,110]];}`;
+
 module.exports = [
   { sim: 'mag-induction.mag-flux', missions: [
     // Φ = 0 at θ = 90° only; let go within 9° of it (or of 270°) and the loop catches parallel to B
@@ -9,4 +14,14 @@ module.exports = [
     { steps: [['set', 'mgx-th', 150]], band: { open: 'a threshold: any tilt that shows a negative flux, 100° … 260° (81–99° and 261–279° catch at Φ = 0)' } },
     // BA = 10 mWb at the defaults: B halved at θ = 0° (a slider of 19 positions); θ = 60° is the other way
     { steps: [['set', 'mgx-B', 0.25]], band: { slider: 'mgx-B', values: [0.25, 0.25] } }] },
+
+  { sim: 'mag-induction.mag-faraday', missions: [
+    // its centre let go anywhere inside the 3 cm coil (±13 px of the canvas, ±9 of the screen), and left there
+    // (or "leave the magnet inside the coil", a button that asks first what the needle will do)
+    { steps: [['drag', FD(0), { hold: 0.3 }], ['wait', 1]], band: { drag: 0, r: 6, axis: 'x' } },
+    // the pole crossing the coil at 0.4 m/s with 500 turns: about 0.5 V (200 turns: 0.21 V)
+    { steps: [['set', 'mgy-N', 500], ['click', 'mgy-auto'], ['wait', 1.5]],
+      band: { open: 'a threshold: |ε| > 300 mV -- more turns (from about 300 at 0.4 m/s), a faster automatic motion, or a faster hand' } },
+    { steps: [['click', 'mgy-flip'], ['click', 'mgy-auto'], ['wait', 1.5]],
+      band: { open: 'a procedure: the magnet flipped, then brought in (by hand or by the automatic motion)' } }] },
 ];
