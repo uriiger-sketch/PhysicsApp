@@ -72,4 +72,10 @@ module.exports = [
     { steps: [['set', 'mgr-B', 0.26], ['click', 'mgr-fire'], ['until', P + '.landed>0', 15], ['click', 'mgr-p'], ['click', 'mgr-p'],
       ['set', 'mgr-B', 0.52], ['click', 'mgr-fire'], ['wait', 0.3], ['until', P + '.landed>0', 15]],
       band: { slider: 'mgr-B', values: [0.475, 0.575] } }] },
+
+  { sim: 'mag-force.mag-spectro', missions: [
+    // v = E/B = 5.0 ± 0.2 ×10⁵ m/s at B = 0.1 T: E from 4.8 to 5.2 ×10⁴ V/m
+    { steps: [['set', 'mgp-E', 5]], band: { slider: 'mgp-E', values: [4.8, 5.2] } },
+    // Δ(2r) = 4u·v/eB′ ≥ 10 cm from v = 4.82×10⁵ m/s at B′ = 0.2 T, the beam on
+    { steps: [['click', 'mgp-run'], ANSWER(2), ['set', 'mgp-E', 5.2]], band: { open: 'a threshold: E from 4.9 to 5.6 ×10⁴ V/m at B = 0.1 T, B′ = 0.2 T (8 positions), the beam on' } }] },
 ];

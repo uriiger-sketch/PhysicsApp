@@ -11494,7 +11494,7 @@ var SIM_PACE={
   // circuits -- real components, Kirchhoff's laws
   'dc-meters':1,'dc-emf':1,'dc-cap':1,'dc-junction':1,'dc-loop':1,'dc-twoloop':1,'dc-bridge':1,
   // magnetism -- fields and forces
-  'mag-lorentz':1,'mag-circle':1,'mag-motor':0.25,
+  'mag-lorentz':1,'mag-circle':1,'mag-spectro':1,'mag-wireforce':0.25,'mag-motor':0.25,
   // magnetism -- induction
   'mag-faraday':1,'mag-lenz':1,'mag-motional':1,'mag-generator':0.5,'mag-transformer':1
 };
@@ -33012,14 +33012,17 @@ MAG_SIMS['mag-spectro']=function(canvas){
   var sx=(xs1-xs0)/LS, sy=30/GAP, sS=(yE-DT-10)/0.86, V0=4e5;
   var ions=[], hits=[], run=false, started=false, pT=null, acc=0, K1=1.2/5e-7, K2=2.0/2e-6;
   var kit=simKit(canvas,{missions:[
-    {text:'כווננו את הבורר כך שיעברו בו רק יונים במהירות '+_skM('5.0×10⁵ m/s')+'.',
+    {text:'כווננו את הבורר כך שיעברו בו רק יונים במהירות '+_skM('5.0×10⁵ m/s')+' (בסטייה של עד '+_skM('0.2×10⁵ m/s')+').',
      hint:'בבורר '+_skM('v = E/B')+' — שנו את E או את B.',
      why:'בבורר הכוח החשמלי qE והכוח המגנטי qvB מנוגדים. רק במהירות שבה הם שווים, v = E/B, היון ממשיך ישר אל הסדק — והתנאי אינו תלוי לא במסה ולא במטען: כל היונים במהירות הזאת עוברים.',
-     done:function(s){return Math.abs(s.vs-5e5)<=0.15e5;}},
+     // ±4 %: E from 4.8 to 5.2 ×10⁴ V/m at B = 0.1 T (5 of its 71 positions)
+     done:function(s){return simNear(s.vs,5e5,0.2e5);}},
     {text:'הפרידו בין ¹²C ל־¹⁴C: לפחות 10 cm ביניהם על הגלאי.',
-     hint:'ההפרש '+_skM('Δ(2r) = 2Δm·v/qB′')+' — מהירות גבוהה יותר, או B′‎ חלש יותר.',
+     hint:'ההפרש '+_skM('Δ(2r) = 2Δm·v/qB′')+' — מהירות גבוהה יותר, או B′‎ חלש יותר. הפעילו את האלומה כדי לראות אותו על הגלאי.',
      why:'r = mv/qB′‎: באותה מהירות ובאותו שדה, הרדיוס יחסי למסה. ההפרש בין האיזוטופים גדל עם v וקטן עם B′‎ — כך מכוונים ספקטרומטר להפרדה טובה.',
-     done:function(s){return !s.none&&s.sep>=0.1;}}]});
+     // seen on the detector: the beam on (the 5.0×10⁵ m/s of the first
+     // mission already separates them by 10.4 cm, with nothing shown)
+     done:function(s){return !s.none&&s.run&&s.sep>=0.1;}}]});
   var model=magModeler(kit), gate=magPredictor(kit,canvas);
   var askRun=gate({q:'שלושת האיזוטופים של הפחמן עוברים יחד את הבורר, באותה מהירות. מי מהם ינחת הכי רחוק על הגלאי?',
     opts:['¹²C — הקל ביותר','¹⁴C — הכבד ביותר','כולם באותו מקום — המהירות שלהם שווה'],correct:1,
@@ -33084,7 +33087,7 @@ MAG_SIMS['mag-spectro']=function(canvas){
     if(!started)dcCap(ctx,'לחצו ״הפעילו את האלומה״',Xd+(W-Xd)/2,H*0.5,'#94a3b8',ph?10:11);
     var d2=function(a){return 2*a*MAG_U*vs/(MAG_E*B2);};
     model(kit.m('v = E/B = '+(E/1e4).toFixed(1)+'×10⁴/'+B.toFixed(3)+' = '+(vs/1e5).toFixed(2)+'×10⁵ m/s')+' · '+kit.m('2r = 2mv/qB′: ¹²C → '+(d2(12)*100).toFixed(1)+' cm, ¹⁴C → '+(d2(14)*100).toFixed(1)+' cm'));
-    kit.check({vs:vs,none:none,sep:d2(14)-d2(12)});
+    kit.check({vs:vs,none:none,sep:d2(14)-d2(12),run:run});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
