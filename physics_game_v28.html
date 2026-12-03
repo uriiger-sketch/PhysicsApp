@@ -37763,7 +37763,10 @@ function simDcCurrent(canvas){
   function Iv(){var e=document.getElementById('inp-dcc-I');return e?parseFloat(e.value):2;}
   function Av(){var e=document.getElementById('inp-dcc-A');return e?parseFloat(e.value):1;}
   var rb=document.getElementById('btn-dcc-reset');
-  if(rb)rb.addEventListener('click',function(){qA=0;qB=0;seededA=-1;});
+  // the counters as the learner zeroed them: "let 10 C pass" is counted from
+  // there, not from the opening (any touch after five seconds finished it)
+  var fromReset=false;
+  if(rb)rb.addEventListener('click',function(){qA=0;qB=0;seededA=-1;fromReset=true;});
   var pb=document.getElementById('btn-dcc-run');
   if(pb)pb.addEventListener('click',function(){run=!run;
     pb.textContent=run?'⏸ עצרו':'▶ הפעילו';});
@@ -37791,18 +37794,21 @@ function simDcCurrent(canvas){
     set:function(i,x){if(i)XB=Math.max(MID+40,Math.min(W-26,x));else XA=Math.max(26,Math.min(MID-40,x));}});
   var I0=Iv();
   var kit=simKit(canvas,{missions:[
-    {text:'הגדילו את החתך של החלק הימני עד פי ארבעה מהחלק הדק. מה קורה למהירות הסחיפה בו?',
+    {text:'הביאו את החתך של החלק הימני לפי ארבעה מהחלק הדק (בסטייה של עד '+dcM('0.1 mm²')+'). מה קורה למהירות הסחיפה בו?',
      hint:'החלק הדק הוא '+dcM('0.5 mm²')+'. מה עובר בכל חתך בשנייה?',
      why:'אותו מטען בשנייה עובר דרך שטח גדול פי ארבעה. צפיפות האלקטרונים החופשיים '+dcM('n')+' זהה בשני החלקים — זו אותה מתכת — ולכן בחלק העבה הם נעים לאט פי ארבעה מבחלק הדק: '+dcM('v_d = I/(nAe)')+'. יש שם יותר אלקטרונים בכל מטר של חוט, והם נעים לאט יותר — אבל הזרם, והמונים, זהים.',
-     done:function(s){return s.A>=1.99;}},
-    {text:'תנו ל־'+dcM('10 C')+' לעבור דרך חתך A.',
+     // 2.0 mm² within 0.1: 3 of the slider's 36 positions (at 4 mm² the part is
+     // eight times the thin one, and the drift eight times slower)
+     done:function(s){return simNear(s.A,2,0.1);}},
+    {text:'אפסו את המונים, ותנו ל־'+dcM('10 C')+' לעבור דרך חתך A.',
      hint:'חכו, או הגדילו את הזרם. מה מראה המונה של חתך B באותו רגע?',
      why:dcM('q = I·t')+': ב־'+dcM('2 A')+' עוברים '+dcM('10 C')+' בתוך '+dcM('5 s')+' — כ־'+dcM('6×10¹⁹')+' אלקטרונים. חתך B ספר בדיוק אותו מספר: מטען אינו נצרך ואינו מצטבר בחוט.',
      done:function(s){return s.q>=10;}},
-    {text:'הכפילו את הזרם. פי כמה גדלה מהירות הסחיפה?',
+    {text:'הכפילו את הזרם (בסטייה של עד '+dcM('0.2 A')+'). פי כמה גדלה מהירות הסחיפה?',
      hint:'הסתכלו על המספר שבשורת המודל.',
      why:dcM('v_d = I/(nAe)')+' יחסית ל־'+dcM('I')+': זרם כפול — מהירות סחיפה כפולה. ועדיין היא שברירי מילימטר בשנייה; האור נדלק מיד כי השדה החשמלי מגיע לכל החוט כמעט במהירות האור.',
-     done:function(s){return s.I>=2*I0-1e-9;}}]});
+     // 4 A within 0.2: 5 of the slider's 46 positions (5 A was ×2.5, not double)
+     done:function(s){return simNear(s.I,2*I0,0.2);}}]});
   function draw(ts){
     if(_simGen[id]!==_g)return;if(_simStop[id])return;
     var dt=t0?Math.min((ts-t0)/1000,0.05):0;t0=ts;
@@ -37868,7 +37874,7 @@ function simDcCurrent(canvas){
     simText(ctx,secPerM<7200?'מטר אחד ייקח לאלקטרון '+(secPerM/60).toFixed(0)+' דקות — והאור נדלק מיד'
       :'מטר אחד ייקח לאלקטרון '+(secPerM/3600).toFixed(1)+' שעות — והאור נדלק מיד',
       W/2,by+38,'#7d8da6',10,'center');
-    kit.check({A:Amm,q:qA,I:I});
+    kit.check({A:Amm,q:fromReset?qA:0,I:I});
     kit.model('הזרם הוא קצב מעבר המטען: '+dcM('I = Δq/Δt = '+I.toFixed(1)+' A')+'<br>מהירות הסחיפה בחלק העבה: '+
       dcM('v_d = I/(nAe) = '+I.toFixed(1)+'/(8.5×10²⁸·'+Amm.toFixed(1)+'×10⁻⁶·1.6×10⁻¹⁹) = '+(vd*1000).toFixed(3)+' mm/s'));
     requestAnimationFrame(draw);
