@@ -1492,8 +1492,21 @@ var APP_LANGS=[
   {code:'he',name:'עברית',file:'physics_game_v28.html'},
   {code:'en',name:'English',file:'physics_game_en.html'}
 ];
-var APP_VERSION='28.49';
+var APP_VERSION='28.51';
 var APP_CHANGELOG=[
+  {v:'28.51',d:'2026-12-03',notes:[
+    `Optics — light, reflection, refraction and lenses: every mission was replayed on a phone screen, at the ends of its range, and the wording states the allowed deviation. The image screen of the converging lens snaps to a sharp image from a finger’s width away and no longer opens on it, a ray released near the normal snaps to it, and the missions of the eye, the plane mirror and the critical angle got ranges a hand can hit`,
+    `The prism: the minimum deviation is now found after seeing the deviation on both sides of it, and the angle-of-incidence slider starts at 30° — below that every colour is trapped alike`,
+    `Optics — waves, modern physics and quanta: here too every mission was replayed. The detector in diffraction and in the grating and the marker on the thin film snap to a minimum, a maximum and the ruler’s marks when released near them, and missions that were solved by one tap or already on opening (the anti-reflection coating, the polarizers’ prediction, Bohr’s red line, the Doppler redshift) now ask for the step they teach`,
+    `Polarizers: the analyzer angle moves in steps of 5°, so “crossed” (90°) and “a quarter of the light” (60°) are points you can stop on. Doppler: “slow the star until z equals v/c within 5%” instead of one value out of 161`,
+    `The photoelectric effect and the laser: the photons and electrons now move slowly enough to follow, and the simulation opens at normal speed`,
+  ]},
+  {v:'28.50',d:'2026-12-02',notes:[
+    `Mechanics — statics and motion in a plane: every mission was replayed on a phone screen, at the ends of its range. The direction in which the force does not turn the bar is now caught from a finger’s width away, the cut-the-string target can be hit for more than half a second, and the prediction’s demonstration in the horizontal shot no longer completes the mission in the learner’s place`,
+    `The center-of-mass simulation now advances by the time that has passed, like all the others: on 120 Hz screens it ran twice as fast`,
+    `Mechanics — momentum, energy and oscillations: every mission was checked the same way. A height released from before is caught again by the hand (in the fall and on the energy track), “pause when the speed is greatest” accepts any moment at which it is at least 85% of the greatest, and the marks of the spring’s ruler catch the block. Collisions and momentum conservation open at a quarter of the speed`,
+    `The spring simulation: its own “slow motion” button is gone — the 🐢 buttons under the diagram do the same in every simulation`,
+  ]},
   {v:'28.49',d:'2026-12-02',notes:[
     `Simulation pace: every simulation that moves by itself now opens at a pace you can follow — normal speed, half or a quarter — according to how long its event lasts (a throw, a collision, an oscillation). The 🐢 buttons under the diagram show the pace and change it, now on a computer too; the clock and the numbers stay in the simulation’s own seconds`,
     `One pace on every screen: 20 simulations advanced by a fixed step every frame, so they ran twice as fast on 120 Hz screens. Now all of them advance by the time that has passed`,
@@ -11452,13 +11465,13 @@ var SIM_PACE={
   // mechanics -- forces, Newton's laws
   'inertia':1,'newton2':0.5,'newton3':1,'incline':0.5,'tension':0.5,'atwood':0.5,
   // mechanics -- gravity, friction, the spring force, statics, motion in a plane
-  'gravity-force':0.25,'static-friction':1,'kinetic-friction':0.5,'friction-combined':0.25,'spring-force':0.25,'projectile':0.5,'circular':0.5,
+  'gravity-force':0.25,'static-friction':1,'kinetic-friction':0.5,'friction-combined':0.25,'spring-force':0.25,'statics-com':1,'projectile':0.5,'circular':0.5,
   // mechanics -- momentum, energy, oscillations, gravitation
-  'momentum':0.5,'momentum-cons':0.5,'collision':0.5,'energy-kinetic':0.25,'energy-potential':0.5,'energy':0.5,'power':1,'shm-def':0.5,'spring':0.25,'pendulum':0.5,'orbit':1,'kepler':0.5,'grav-escape':0.5,
+  'momentum':0.5,'momentum-cons':0.25,'collision':0.25,'energy-kinetic':0.25,'energy-potential':0.5,'energy':0.5,'power':1,'shm-def':0.5,'spring':0.25,'pendulum':0.5,'orbit':1,'kepler':0.5,'grav-escape':0.5,
   // optics -- light, reflection, refraction, lenses
   'opt-em-wave':1,'opt-refr-index':1,'opt-em-spectrum':1,'opt-reflection':1,'opt-concave-mirror':1,'opt-convex-mirror':1,'opt-snell':1,'opt-tir':1,'opt-prism':1,'opt-fiber':1,'opt-convex-lens':1,'opt-concave-lens':1,'opt-eye':1,'opt-telescope':1,
   // optics -- waves, modern physics, quanta
-  'opt-interference':1,'opt-youngs':1,'opt-diffraction':1,'opt-thin-film':1,'opt-grating':1,'opt-polarization':1,'opt-doppler':1,'opt-laser':1,'photoelectric':0.5,'radioactivity':0.5,
+  'opt-interference':1,'opt-youngs':1,'opt-diffraction':1,'opt-thin-film':1,'opt-grating':1,'opt-polarization':1,'opt-doppler':1,'opt-laser':1,'photoelectric':1,'bohr':1,'radioactivity':0.5,
   // electrostatics -- charges and fields, motion in a field
   'elc-scope':1,'elc-field':1,'elc-deflect':1,'elc-millikan':1,
   // electrostatics -- potential, energy, capacitors
@@ -15573,10 +15586,12 @@ function simCollision(canvas){
      hint:`Zero total momentum before the collision, and carts that stick (${km('e = 0')}).`,
      why:`${km('Σp')} before was zero, so it is zero after: when the carts stick they move together at ${km('v = Σp/(m₁+m₂) = 0')}. The momentum was not “lost” — it was zero from the start. All the kinetic energy became heat and deformation.`,
      done:function(s){return s.hit&&s.e<=0.01&&Math.abs(s.p0)<0.05&&s.K0>0.5&&Math.abs(s.v1)<0.02&&Math.abs(s.v2)<0.02;}},
-    {text:`Set up the collision so that half of the kinetic energy turns into heat`,
+    {text:`Set up the collision so that half of the kinetic energy turns into heat (between 45% and 55%)`,
      hint:`Try equal masses, one of them at rest, and ${km('e = 0')}.`,
      why:`Equal masses, one at rest, sticking: the common velocity is ${km('v/2')}, so ${km('Eₖ = ½(2m)(v/2)²')} — half of what it was. In general, what is lost is the fraction ${km('(1−e²)')} of the energy of the relative motion, ${km('m₁m₂(v₁−v₂)²/(2(m₁+m₂))')}.`,
-     done:function(s){return s.hit&&s.K0>0.5&&Math.abs(s.K1/s.K0-0.5)<=0.05;}},
+     // 45% to 55%: with equal masses, one at rest, every e from 0 to 0.3 (seven
+     // positions of its twenty-one); with the sliders as they open, e = 0.55 and 0.6
+     done:function(s){return s.hit&&s.K0>0.5&&simNear(s.K1/s.K0,0.5,0.05);}},
     {text:`Make the two carts swap velocities`,
      hint:`An elastic collision (${km('e = 1')}) of equal masses.`,
      why:`In an elastic collision of equal masses, conservation of momentum and of kinetic energy together leave one solution: the carts swap velocities — as in Newton’s cradle.`,
@@ -15776,7 +15791,7 @@ function simEnergy(canvas){
      why:`Without friction the cart rises exactly to the height it was released from: ${_skM('mgh₀ = ½mv² + mgh')}. To get over a hill it must be released from higher still — the cart carries no extra “impetus” beyond its energy. And over a sharp, fast crest the rail must also pull the cart down — that is why roller coasters have wheels under the rail too.`,
      done:function(s){return s.crossed;}},
     {text:`Change the shape of the track, release from the same height — and check that the speed at the bottom has not changed`,
-     hint:`Without friction: release the cart from the end of the track, at a height of ${_skM('4 m')}, and read its top speed. Change a hill (not the valleys) and release again from the end.`,
+     hint:`Without friction: release the cart from the end of the track, at a height of ${_skM('4 m')}, and read its top speed. Change a hill (not the valleys) and release again from the end. Another height works too: once the track has changed, the cart is caught at the height it was last released from.`,
      why:`${_skM('v = √(2gΔh)')}: only the difference in height sets the speed — not the shape of the track, nor its length. What the shape changes is the time.`,
      done:function(s){return s.sameBottom;}},
     {text:`Add friction and let the cart stop — where did the energy go?`,
@@ -15794,16 +15809,43 @@ function simEnergy(canvas){
     for(var j=0;j<N;j+=2){var d=Math.hypot(TX(j/(N-1))-px,TY(Hm[j])-py);if(d<bd){bd=d;best=S[j];}}
     return {s:best,d:bd};
   }
+  // "From the same height" again is a place a finger can find (mission 2):
+  // once the track has been reshaped, the height the cart was last released
+  // from on the earlier shape catches it within 10 px along the rail -- 7 of
+  // a phone's screen. (The two releases had to agree to 5 cm, 1.3 px there:
+  // only the end of the track, where the cart stops, could be found twice.)
+  // On a track that has not changed since, the cart is free everywhere.
+  function catchH(){
+    var all=run?runs.concat([run]):runs;
+    for(var i=all.length-1;i>=0;i--){var o=all[i];if(o.mu!==0||o.vmax<0.5)continue;
+      var dif=0;for(var q=0;q<NK;q++)dif=Math.max(dif,Math.abs(o.shape[q]-KN[q]));
+      if(dif>0.3)return o.h0;}
+    return null;
+  }
+  function caught(sv){
+    var hc=catchH();if(hc===null)return sv;
+    var best=sv,bd=10/PXY;
+    for(var j=0;j<N-1;j++){var a=Hm[j]-hc,b=Hm[j+1]-hc;if(a*b>0||a===b)continue;
+      var sc=S[j]+a/(a-b)*(S[j+1]-S[j]),d=Math.abs(sc-sv);if(d<bd){bd=d;best=sc;}}
+    return best;
+  }
+  // a label over a level line, where the track under it leaves it room (away from the cart at xf)
+  function lvlSpot(hL,txt,xf){
+    var lc=0.5,lb=-1e9;[0.25,0.375,0.5,0.625,0.75].forEach(function(c){var sc=Math.abs(c-xf)<0.2?-1e9:hL-hOf(c);if(sc>lb){lb=sc;lc=c;}});
+    var half=labelW(ctx,txt,9)/2/(LX*PXY),ok=lb>0.35;
+    for(var lq=-1;lq<=1&&ok;lq+=0.25){var lx=lc+lq*half;if(lx<0||lx>1||(hL-hOf(lx))*PXY<15)ok=false;}
+    return ok?lc:null;
+  }
   var cartX=-99, cartY=-99;            // where the cart was last drawn
   function knotAt(p){var kb=-1,db=18;for(var k=1;k<NK-1;k++){var d=Math.hypot(p.x-TX(k/(NK-1)),p.y-TY(KN[k]));if(d<db){db=d;kb=k;}}return {k:kb,d:db};}
   function onDown(ev){var p=simPointerXY(canvas,dpr,ev); if(p.y>FLOOR_Y+6)return; touched=true;
     var kn=knotAt(p), k=kn.k, dc=Math.hypot(p.x-cartX,p.y-cartY);
     if(k>=0&&dc<16&&dc<kn.d)k=-1;      // the cart sits on a handle: the nearer one wins
     if(k>=0){dragK=k;var xf0=xfAt(s);v=0;Emech=null;atRest=false;dragK=k;s=sAtXf(xf0);ev.preventDefault();return;}
-    var c=closestS(p.x,p.y); if(c.d<40){dragging=true; s=c.s; v=0; Emech=null; Q=0; ev.preventDefault();}}
+    var c=closestS(p.x,p.y); if(c.d<40){dragging=true; s=caught(c.s); v=0; Emech=null; Q=0; ev.preventDefault();}}
   function onMove(ev){var p=simPointerXY(canvas,dpr,ev);
     if(dragK>=0){ev.preventDefault();var xf=xfAt(s);KN[dragK]=Math.max(0.2,Math.min(3.8,(FLOOR_Y-p.y)/PXY));build();s=sAtXf(xf);return;}
-    if(!dragging)return; ev.preventDefault(); s=closestS(p.x,p.y).s;}
+    if(!dragging)return; ev.preventDefault(); s=caught(closestS(p.x,p.y).s);}
   function onUp(){if(dragK>=0){dragK=-1;release();return;} if(!dragging)return; dragging=false; release();}
   canvas.addEventListener('mousedown',onDown);canvas.addEventListener('touchstart',onDown,{passive:false});
   canvas.addEventListener('mousemove',onMove);canvas.addEventListener('touchmove',onMove,{passive:false});
@@ -15919,6 +15961,12 @@ function simEnergy(canvas){
       for(var lq=-1;lq<=1&&lOk;lq+=0.25){var lx2=lc+lq*lHalf;if(lx2<0||lx2>1||(hTop-hOf(lx2))*PXY<15)lOk=false;}
       if(lOk)simText(ctx,lTxt,TX(lc),TY(hTop)-5,'#34d399',8,'center');
     }
+    // while the cart is held over a reshaped track: the height it was last released from, where it is caught
+    var hcD=dragging?catchH():null;
+    if(hcD!==null){ctx.save();ctx.strokeStyle='rgba(251,191,36,.6)';ctx.setLineDash([3,5]);ctx.lineWidth=1.3;
+      ctx.beginPath();ctx.moveTo(TX(0),TY(hcD));ctx.lineTo(TX(1),TY(hcD));ctx.stroke();ctx.restore();
+      var hcX=lvlSpot(hcD,`Previous height`,bxf);
+      if(hcX!==null)simText(ctx,`Previous height`,TX(hcX),TY(hcD)-5,'#fbbf24',8,'center');}
     // height line under the cart
     ctx.save();ctx.strokeStyle='rgba(251,191,36,.4)';ctx.setLineDash([2,4]);ctx.beginPath();ctx.moveTo(tx0,ty0);ctx.lineTo(tx0,FLOOR_Y);ctx.stroke();ctx.restore();
     // the height label: beside its dashed line, or beside the cart when the line is too short
@@ -16020,8 +16068,9 @@ function simSpring(canvas){
   // energy ½mv² + ½kx² never drifts. A stopwatch times the motion itself from
   // the exact instants the block passes x = 0 moving right; a ruler in metres
   // reads the amplitude. Drag the block to set A; k and m restart the motion
-  // from rest at the same amplitude. A slow-motion switch makes a 0.6 s period
-  // watchable without changing a single number.
+  // from rest at the same amplitude. A 0.6 s period is watchable in the
+  // clock's own slow motion (the sim opens at ¼×, SIM_PACE), which changes no
+  // number: the stopwatch and the graph are in the sim's own seconds.
   const H=500; const {ctx,W,dpr}=setupCanvas(canvas,H);
   const id=canvas.id;
   const AMAX=0.25;                         // m: the longest pull
@@ -16029,7 +16078,7 @@ function simSpring(canvas){
   const EQ=Math.round(WX+(W-WX)*0.52);     // the block's centre at x = 0
   const L0=EQ-BW/2-WX;                     // the spring's natural length (px)
   const PPM=Math.min((W-EQ-BW/2-12)/AMAX,(L0-36)/AMAX,800);   // px per metre
-  var k=50, m=1, x=0.15, v=0, A=0.15, clock=0, pT=null, slow=false, dragging=false, userA=false;
+  var k=50, m=1, x=0.15, v=0, A=0.15, clock=0, pT=null, dragging=false, userA=false;
   var cross=[], Tmeas=null, meas=[], hist=[];
   function omega(){return Math.sqrt(k/m);}
   function readSliders(){k=_mbV('spring-k',k);m=_mbV('spring-m',m);}
@@ -16040,21 +16089,21 @@ function simSpring(canvas){
     if(el)el.addEventListener('input',function(){readSliders();restart(rel);});});
   var resetBtn=document.getElementById('btn-spring-reset');
   if(resetBtn)resetBtn.addEventListener('click',function(){userA=false;restart(0.15);});
-  var slowBtn=document.getElementById('btn-spring-slow');
-  function slowLbl(){_mbBtn('spring-slow',slow?`🐇 Normal speed`:`🐢 Slow motion ×¼`);}
-  if(slowBtn)slowBtn.addEventListener('click',function(){slow=!slow;slowLbl();});
 
   var kit=simKit(canvas,{missions:[
     {text:`Show that the amplitude does not change the period: measure T at two amplitudes, one at least 2 times the other`,
      hint:`Wait for the stopwatch to time a period, drag the block to an amplitude 2 times as large — without changing k or m — and measure again.`,
      why:`Twice the amplitude means twice the distance, but the restoring force ${_skM('F = −kx')} is also twice as large at every point, so the speed is twice as large — and the time is the same. The amplitude does not appear in the formula ${_skM('T = 2π√(m/k)')} at all.`,
      done:function(s){return s.ampSame;}},
-    {text:`Build an oscillator whose period, by the stopwatch, is ${_skM('1.00 s')}`,
-     hint:`From ${_skM('T = 2π√(m/k)')} it follows that ${_skM('k = 4π²m/T²')}. With ${_skM('m = 2 kg')} — what k do you need?`,
-     why:`${_skM('k = 4π²m/T² = 4π² × 2 / 1² ≈ 79 N/m')}. A mass 4 times as large needs a spring 4 times as stiff to keep the same period — only the ratio ${_skM('m/k')} matters.`,
+    // 1 s within 0.05 s is a band of k as wide as the mass is heavy: 16 of the
+    // slider's 391 positions at 2 kg (4%), 31 at 4 kg, 144 to 174 N/m (8%) --
+    // so the hint and the reason work the example at 4 kg
+    {text:`Build an oscillator whose period, by the stopwatch, is ${_skM('1.00 s')} (within ${_skM('0.05 s')})`,
+     hint:`From ${_skM('T = 2π√(m/k)')} it follows that ${_skM('k = 4π²m/T²')}. With ${_skM('m = 4 kg')} — what k do you need?`,
+     why:`${_skM('k = 4π²m/T² = 4π² × 4 / 1² ≈ 158 N/m')}. A mass 4 times as large needs a spring 4 times as stiff to keep the same period — only the ratio ${_skM('m/k')} matters.`,
      done:function(s){return s.T1;}},
-    {text:`Reproduce the section’s problem: ${_skM('k = 200 N/m, m = 2 kg, A = 0.10 m')} — and check the answers`,
-     hint:`Set k and m, drag the block to ${_skM('0.10 m')} on the ruler, release it, and wait for the stopwatch.`,
+    {text:`Reproduce the section’s problem: ${_skM('k = 200 N/m, m = 2 kg, A = 0.10 m')} (${_skM('k')} within ${_skM('10 N/m')}, ${_skM('m')} within ${_skM('0.1 kg')}) — and check the answers`,
+     hint:`Set k and m, drag the block to ${_skM('0.10 m')} on the ruler (the big marks catch it), release it, and wait for the stopwatch.`,
      why:`${_skM('T = 2π√(2/200) = 0.628 s')}, ${_skM('E = ½kA² = 1 J')}, and ${_skM('vₘₐₓ = Aω = 0.1 × 10 = 1 m/s')} — the same numbers as in the problem. The speed is greatest at the center, where all the energy is kinetic.`,
      done:function(s){return s.problem;}}]});
   var model=_mbModel(kit);
@@ -16064,11 +16113,16 @@ function simSpring(canvas){
   var ampSame=false, T1=false, problem=false;
 
   // ── drag the block to set the amplitude (to the centimetre, as the ruler reads)
+  // The ruler's big marks, every 5 cm, catch the block within 10 px of them:
+  // on a phone a centimetre is 5 px of the canvas (3.4 of the screen), and
+  // A = 0.10 m was one such step. Between the marks it goes by centimetres,
+  // as do the arrow keys everywhere.
+  function snapA(q){var mk=Math.round(q*20)/20;return mk!==0&&Math.abs(q-mk)*PPM<=10?mk:Math.round(q*100)/100;}
   function bx(){return EQ+x*PPM;}
   function onDown(e){var p=simPointerXY(canvas,dpr,e);
     if(Math.abs(p.x-bx())<BW/2+14&&p.y>FY-BH-16&&p.y<FY+12){dragging=true;e.preventDefault();onMove(e);}}
   function onMove(e){if(!dragging)return;e.preventDefault();var p=simPointerXY(canvas,dpr,e);
-    var q=Math.max(-AMAX,Math.min(AMAX,(p.x-EQ)/PPM));q=Math.round(q*100)/100;x=q;v=0;A=Math.abs(q);cross=[];Tmeas=null;hist=[];}
+    var q=snapA(Math.max(-AMAX,Math.min(AMAX,(p.x-EQ)/PPM)));x=q;v=0;A=Math.abs(q);cross=[];Tmeas=null;hist=[];}
   function onUp(){if(dragging){dragging=false;userA=true;restart(x);}}
   canvas.addEventListener('mousedown',onDown);canvas.addEventListener('touchstart',onDown,{passive:false});
   canvas.addEventListener('mousemove',onMove);canvas.addEventListener('touchmove',onMove,{passive:false});
@@ -16076,7 +16130,7 @@ function simSpring(canvas){
   _mbKeys(canvas,{'ArrowLeft':function(){userA=true;restart(Math.max(-AMAX,Math.round((rel-0.01)*100)/100));},
     'ArrowRight':function(){userA=true;restart(Math.min(AMAX,Math.round((rel+0.01)*100)/100));}});
   canvas._probe=function(){return {x:x,v:v,A:A,k:k,m:m,T:2*Math.PI/omega(),Tmeas:Tmeas,meas:meas.length,clock:clock,
-    rel:rel,bx:bx(),by:FY-BH/2,EQ:EQ,PPM:PPM,slow:slow,ampSame:ampSame,T1:T1,problem:problem};};
+    rel:rel,bx:bx(),by:FY-BH/2,EQ:EQ,PPM:PPM,ampSame:ampSame,T1:T1,problem:problem};};
 
   // exact step: (x, v/ω) turns by ωh; the stopwatch takes the instant x = 0 moving right
   function step(h){
@@ -16087,8 +16141,9 @@ function simSpring(canvas){
         meas.push({k:k,m:m,A:A,T:Tmeas});if(meas.length>40)meas.shift();
         var last=meas[meas.length-1];
         meas.forEach(function(o){if(o.k===last.k&&o.m===last.m&&Math.max(o.A,last.A)>=2*Math.min(o.A,last.A)-1e-9&&Math.min(o.A,last.A)>0.005&&Math.abs(o.T/last.T-1)<0.005)ampSame=true;});
-        if(Math.abs(Tmeas-1)<=0.05)T1=true;
-        if(userA&&Math.abs(k-200)<=10&&Math.abs(m-2)<=0.1+1e-9&&Math.abs(A-0.1)<0.012)problem=true;}
+        if(simNear(Tmeas,1,0.05))T1=true;
+        // k within 10 N/m (21 positions of 391), m within 0.1 kg (three of 76); A is the 0.10 m mark itself
+        if(userA&&simNear(k,200,10)&&simNear(m,2,0.1)&&Math.abs(A-0.1)<0.005)problem=true;}
       if(cross.length>6)cross.shift();}
     x=x1;v=v1;clock+=h;
   }
@@ -16106,7 +16161,7 @@ function simSpring(canvas){
     if(_simStop[id])return;
     if(!pT)pT=ts;
     var dt=Math.min((ts-pT)/1000,0.025);pT=ts;
-    if(!dragging&&A>0){var hh=dt*(slow?0.25:1), n=Math.max(1,Math.ceil(hh/0.004));for(var i=0;i<n;i++)step(hh/n);}
+    if(!dragging&&A>0){var n=Math.max(1,Math.ceil(dt/0.004));for(var i=0;i<n;i++)step(dt/n);}
     var w=omega(), T=2*Math.PI/w, F=-k*x, Ek=0.5*m*v*v, Ep=0.5*k*x*x, E=0.5*k*A*A, vmax=A*w;
     var WIN=Math.max(3,2.5*T);
     if(!dragging&&A>0){hist.push([clock,x,v]);while(hist.length&&clock-hist[0][0]>WIN)hist.shift();}
@@ -16153,7 +16208,6 @@ function simSpring(canvas){
     simText(ctx,'x = '+_mbS(x,3)+' m',X0,RY+24,'#fbbf24',9,'center',true);
     if(dragging)simText(ctx,`A = ${A.toFixed(2)} m — release`,X0,FY-BH-52,'#c4b5fd',9,'center',true);
     else if(clock<0.01)simText(ctx,`✋ Drag the block to choose an amplitude`,W/2,FY-BH-70,'#fbbf24',9.5,'center',true);
-    if(slow)simText(ctx,'🐢 ×¼',W-12,FY-BH-70,'#94a3b8',9,'right',true);
 
     // ── energy strip
     var EY=RY+36;
@@ -16196,7 +16250,6 @@ function simSpring(canvas){
     kit.check({ampSame:ampSame,T1:T1,problem:problem});
     requestAnimationFrame(draw);
   }
-  slowLbl();
   requestAnimationFrame(draw);
 }
 
@@ -18115,15 +18168,17 @@ function simPendulum(canvas){
   canvas._probe=function(){return {px:PIV_X,py:PIV_Y,PX:PX,L:L,theta:theta,omega:omega,Tmeas:Tmeas,M:M,clock:clock,amp0:ampAtRelease};};
   function agm(a,c){for(var i=0;i<30;i++){var n=(a+c)/2;c=Math.sqrt(a*c);a=n;}return a;}
   var kit=simKit(canvas,{missions:[
-    {text:`Show that the mass does not change the period: measure T twice, with different masses`,
+    {text:`Show that the mass does not change the period: measure T twice, with masses at least ${_skM('1 kg')} apart`,
      hint:`Wait for the stopwatch to time a period, change the mass by ${_skM('1 kg')} or more — with the same L, g, and amplitude — and measure again.`,
      why:`The restoring force ${_skM('mg·sinθ')} is proportional to the mass, and so is the inertia ${_skM('ma')}: the mass cancels, leaving ${_skM('T₀ = 2π√(L/g)')}. It is the same reason all objects fall with the same acceleration.`,
      done:function(s){return s.massSame;}},
-    {text:`Find an amplitude at which the true period is 10% longer than ${_skM('2π√(L/g)')}`,
+    // 8% to 12% is θ₀ from 63° to 75°: on a phone 33 px along the bob's arc, a
+    // finger 12 px of the screen to either side (9% to 11% was 6°, under 6 px)
+    {text:`Find an amplitude at which the true period is 10% longer than ${_skM('2π√(L/g)')} (between 8% and 12%)`,
      hint:`Drag the bob to larger angles and follow the dot on the ${_skM('T/T₀')} curve.`,
      why:`The approximation ${_skM('sinθ ≈ θ')} fits small angles only. At large angles the restoring force is smaller than the approximation says, so the pendulum is slower: at ${_skM('θ₀ ≈ 70°')} the period is 10% longer, and at ${_skM('15°')} only 0.4%.`,
-     done:function(s){return s.rel&&s.dev>=9&&s.dev<=11;}},
-    {text:`Build a “seconds pendulum”: a period of ${_skM('2.00 s')} on Earth, at a small amplitude`,
+     done:function(s){return s.rel&&s.dev>=8&&s.dev<=12;}},
+    {text:`Build a “seconds pendulum”: a period of ${_skM('2.00 s')} (within ${_skM('0.03 s')}) on Earth, at a small amplitude (up to ${_skM('10°')})`,
      hint:`${_skM('L = gT²/4π²')}: with ${_skM('g = 9.8 m/s²')} and ${_skM('T = 2 s')} it comes out at almost a meter.`,
      why:`${_skM('T₀ = 2π√(L/g)')}: a length of about a meter makes each swing — half an oscillation — last one second; that is why such a pendulum was used in clocks, and it can be used to measure g.`,
      done:function(s){return s.rel&&s.amp<0.18&&simNear(s.g,9.8,0.3)&&simNear(s.T,2,0.03);}}]});
@@ -18317,7 +18372,7 @@ function simProjectile(canvas){
      why:`From the ground ${km('R = v₀²sin2θ/g')}, and ${km('sin2θ = sin(180° − 2θ)')}: the angles θ and ${km('90° − θ')} give the same range. The higher angle climbs higher and stays in the air longer — but moves forward more slowly. From the top of a tower there are still two angles that hit the same target, but they add up to less than ${km('90°')}.`,
      done:function(s){return s.twoAng;}},
     {text:`From the top of the tower, fire horizontally beside a ball dropped at the same moment — and see which lands first`,
-     hint:`Set ${km('θ = 0°')} and a tower height of ${km('10 m')} or more, and turn on “👥 Dropped ball”.`,
+     hint:`Set ${km('θ = 0°')} and a tower height of ${km('10 m')} or more, and turn on “👥 Dropped ball”. Beside the dropped ball, a shot within ${km('3°')} of horizontal is fired horizontally.`,
      why:`They land together: neither has an initial vertical velocity, and g accelerates both downward equally. The horizontal velocity does not change the fall — the two motions are independent.`,
      done:function(s){return s.sameT;}}]});
   var model=_mbModel(kit);
@@ -18325,8 +18380,12 @@ function simProjectile(canvas){
     opts:[`The dropped ball`,`The ball fired horizontally`,`Both at the same time`],correct:2,
     why:`The fall of each ball is set by the vertical motion alone: both start with no vertical velocity and fall with the same acceleration g. The horizontal motion of the fired ball happens “alongside” the fall and does not change it.`},
     function(){ if(HH()<10)simSyncSlider('proj-h',20,0); simSyncSlider('proj-angle',0,0);
-      var b=document.getElementById('btn-proj-twin'); if(b&&b.dataset.on!=='1')b.click(); setTimeout(fire,350);});
+      // the answer's own demonstration: it is not the learner's shot, and the
+      // third mission waits for theirs (answering the question -- rightly or
+      // not -- used to finish it)
+      var b=document.getElementById('btn-proj-twin'); if(b&&b.dataset.on!=='1')b.click(); setTimeout(function(){demo=true;fire();demo=false;},350);});
 
+  var demo=false;
   function fire(){
     if(fly)return;
     var v0=V0(), thd=TH(), h=HH();
@@ -18334,7 +18393,7 @@ function simProjectile(canvas){
     // slider follows: the angle has 111 positions, and one of them is 0°
     if(twinOn()&&h>0&&thd!==0&&Math.abs(thd)<=3){thd=0;simSyncSlider('proj-angle',0,0);}
     var f=flightOf(v0,thd,h);
-    shot={v0:v0,th:thd,h:h,vx:f.vx,vy0:f.vy,tf:f.tf,R:f.R,Hm:f.Hm,t:0};
+    shot={v0:v0,th:thd,h:h,vx:f.vx,vy0:f.vy,tf:f.tf,R:f.R,Hm:f.Hm,t:0,demo:demo};
     fly=true;trail=[];ghosts=[];landT=-1;aimed=true;
     twin=twinOn()&&h>0?{t:0,land:Math.sqrt(2*h/g),done:false}:null;
     if(f.tf<=1e-6){fly=false;landT=t;shot.t=0;}
@@ -18362,7 +18421,7 @@ function simProjectile(canvas){
     'ArrowRight':function(){simSyncSlider('proj-v0',V0()+1,0);},'ArrowLeft':function(){simSyncSlider('proj-v0',V0()-1,0);},
     'Enter':fire,' ':fire});
   canvas._probe=function(){var c=cannon();return {fly:fly,shot:shot,landT:landT,target:target,hits:hits,cx:c.x,cy:c.y,S:S,
-    twin:twin,trail:trail.length?trail[trail.length-1]:null};};
+    twin:twin,trail:trail.length?trail[trail.length-1]:null,twoAng:twoAng,sameT:sameT};};
 
   function draw(ts){
     if(_simStop[id])return;
@@ -18385,7 +18444,7 @@ function simProjectile(canvas){
           else msg=`🎯 Hit! Now hit it again — at another angle`;}
         else{msgOk=false;msgGood=false;msg=miss<0?`The ball landed ${(-miss).toFixed(1)} m short of the target`:`The ball landed ${miss.toFixed(1)} m beyond the target`;}
         msgT=t;
-        if(twin&&shot.th===0&&shot.h>=10&&Math.abs(twin.land-shot.tf)<1e-9)sameT=true;
+        if(twin&&!shot.demo&&shot.th===0&&shot.h>=10&&Math.abs(twin.land-shot.tf)<1e-9)sameT=true;
       }
     }
     // the twin falls on its own clock, started with the shot
@@ -19099,6 +19158,10 @@ function simStaticsTorque(canvas){
     if(drag==='app'){simSyncSlider('tq-r',Math.max(0.05,Math.min(0.5,(p.x-PX)/PPM)),2);e.preventDefault();}
     else if(drag==='tip'){var a=appPt();
       var d=(Math.atan2(-(p.y-a.y),p.x-a.x))*180/Math.PI; if(d<0)d+=360; if(d>180)d=(d>270?0:180);
+      // a finger within 10 px of the bar's line has laid the force along the
+      // bar: 0° or 180°, the one direction that does not turn it (2.5° above
+      // the line -- 4 px at this arrow's length -- already read as 5°)
+      if(Math.abs(p.y-a.y)<10)d=p.x>=a.x?0:180;
       simSyncSlider('tq-th',d,0);e.preventDefault();}
     else{var a2=appPt(),t2=tipPt();
       canvas.style.cursor=(Math.hypot(p.x-t2.x,p.y-t2.y)<26||Math.hypot(p.x-a2.x,p.y-a2.y)<26)?'grab':'';}}
@@ -19113,7 +19176,7 @@ function simStaticsTorque(canvas){
      hint:`Drag the arrowhead. When does the dashed line — the line of action — pass through the pivot?`,
      why:`When the line of action passes through the pivot, the lever arm ${_skM('d = r·sinθ')} is zero, so ${_skM('τ = F·d = 0')}. Push a door toward its hinges, and it does not budge.`,
      done:function(q){return q.zeroT;}},
-    {text:`Produce a torque of ${_skM('9.0 N·m')} twice: once with a force of ${_skM('F = 30 N')} and once with a force of ${_skM('F = 20 N')}`,
+    {text:`Produce a torque of ${_skM('9.0 N·m')} twice: once with a force of ${_skM('F = 30 N')} and once with a force of ${_skM('F = 20 N')} (within 5%)`,
      hint:`${_skM('τ = F·d')}: what lever arm d does each force need? Change r or the angle.`,
      why:`${_skM('d = τ/F')}: a force of ${_skM('30 N')} needs a lever arm of ${_skM('0.30 m')}, and a force of ${_skM('20 N')} — ${_skM('0.45 m')}. A smaller force turns just as much if it acts farther from the pivot — that is the whole point of a lever.`,
      done:function(q){return q.t30&&q.t20;}}]});
@@ -19225,7 +19288,7 @@ function simStaticsBeam(canvas){
 
   var mEq=false, mLift=false;
   var kit=simKit(canvas,{missions:[
-    {text:`Move the load until the two supports carry the same force`,
+    {text:`Move the load until the two supports carry the same force (within ${_skM('15 N')} of each other)`,
      hint:`Drag the blue crate. When is ${_skM('N(A) = N(B)')}?`,
      why:`With the supports at the two ends, the weight is shared equally only when the load is in the middle — then the torques about the two supports are symmetric. Anywhere else, the support nearer the load carries more.`,
      done:function(q){return q.mEq;}},
@@ -19243,7 +19306,9 @@ function simStaticsBeam(canvas){
     var P=gP(),xp=gxp(),Wb=gW(),xb=gxb();
     // moments about A (x=0): N_B * xb = Wb * L/2 + P * xp
     var NB=xb>0?(Wb*(L/2)+P*xp)/xb:0, NA=Wb+P-NB;
-    if(P>0&&Math.abs(NA-NB)<=16)mEq=true;
+    // within 15 N of each other: the middle and the position on either side
+    // of it (0.1 m is 15 N here, and 5 px of a phone's screen under the finger)
+    if(P>0&&simNear(NA-NB,0,15))mEq=true;
     if(NA<-0.5)mLift=true;
     ctx.clearRect(0,0,W,H);
     ctx.fillStyle='#0f1c2e';ctx.fillRect(0,0,W,H);
@@ -19348,14 +19413,18 @@ function simStaticsCom(canvas){
     opts:[`The tall, narrow one`,`The low, wide one`,`Both at the same angle — they have the same mass`],correct:0,
     why:`Toppling depends only on the shape: ${_skM('tanθ = w/h')}. For the tall, narrow box the ratio ${_skM('w/h')} is small — the vertical from its center of mass leaves the base at a smaller angle. The mass does not matter.`},function(){});
   canvas._probe=function(){return {mode:null,slide:slide,tipA:tipA,didTop:didTop,didSl:didSl};};
-  function draw(){
+  var clk={t:0};
+  function draw(ts){
     if(_simStop[id])return;
+    var dt=simTick(clk,ts);
     var w=gw(),h=gh(),mu=gmu(),thd=gth(),th=thd*Math.PI/180;
     var thTop=Math.atan(w/h)*180/Math.PI, thSl=Math.atan(mu)*180/Math.PI;
     var willTop=thd>=thTop, willSl=thd>=thSl;
     var mode = (willTop&&willSl) ? (thTop<=thSl?'top':'sl') : (willTop?'top':(willSl?'sl':'ok'));
-    if(mode==='sl'){slide=Math.min(1,slide+0.006);tipA=0;}
-    else if(mode==='top'){tipA=Math.min(1,tipA+0.008);slide=0;}
+    // the slide is shown over 2.8 s and the fall over 2.1 s, on every screen
+    // (a fixed step each frame showed them in half the time at 120 Hz)
+    if(mode==='sl'){slide=Math.min(1,slide+0.36*dt);tipA=0;}
+    else if(mode==='top'){tipA=Math.min(1,tipA+0.48*dt);slide=0;}
     else {slide=0;tipA=0;}
     if(tipA>=0.99)didTop=true; if(slide>=0.99)didSl=true;
     ctx.clearRect(0,0,W,H);
@@ -19451,9 +19520,18 @@ function simCircular(canvas){
   function sx(x){return CX+x*S;} function sy(y){return CY-y*S;}
   function rd(){R=_mbV('circ-r',R);v=_mbV('circ-v',v);m=_mbV('circ-m',m);}
   rd();
+  // The target is as near and as large as a hand needs. The puck hits it when
+  // the string is cut while the tangent ahead passes within HITR of its centre:
+  // with a 16 px target anywhere up to 2.3 m outside the circle that was 13°
+  // to 28° of the lap -- 0.11 to 0.25 s at the default speed, half a second at
+  // best in slow motion. A target 0.75 to 0.95 m outside the circle that the
+  // puck touches at 0.65 m gives 37° to 45°: 0.32 s or more, 0.64 s at the ½
+  // pace the sim opens at.
+  var HITR=Math.max(0.65,28/S), TR=HITR*S-PR;   // metres between the centres at a hit; the target's radius, px
+  function nearRing(){if(target){var d=Math.hypot(target.x,target.y);if(d<R+0.6||d>R+1.3)newTarget();}}
   function newTarget(){
     for(var k=0;k<60;k++){
-      var a=Math.random()*Math.PI*2, d=R+0.7+Math.random()*1.6;
+      var a=Math.random()*Math.PI*2, d=R+0.75+Math.random()*0.2;
       var x=d*Math.cos(a), y=d*Math.sin(a);
       // clear of the edges and of the captions in the top corners
       if(x<XL+0.35||x>XR-0.35||y<YB+0.35||y>YT-0.35)continue;
@@ -19472,7 +19550,7 @@ function simCircular(canvas){
      hint:`Set some speed, for example ${km('2 m/s')}, then move only the v slider to ${km('4 m/s')}.`,
      why:`${km('F = mv²/R')}: the speed is squared, so twice the speed needs 4 times the force. That is why taking a curve twice as fast needs 4 times the friction from the tires.`,
      done:function(s){return s.twoV;}},
-    {text:`Set up the circle so that one revolution takes 2 seconds`,
+    {text:`Set up the circle so that one revolution takes 2 seconds (within ${km('0.1 s')})`,
      hint:`In one revolution the puck travels the circumference: ${km('T = 2πR/v')}. For example, with ${km('R = 1.6 m')} you need ${km('v ≈ 5.0 m/s')}.`,
      why:`${km('T = 2πR/v')}: for the same period, a circle of twice the radius needs twice the speed — and then the acceleration ${km('v²/R')} doubles too.`,
      done:function(s){return !s.cut&&simNear(s.T,2,0.1);}}]});
@@ -19505,7 +19583,7 @@ function simCircular(canvas){
   var cb=document.getElementById('btn-circ-cut');
   if(cb)cb.addEventListener('click',wantCut);
   ['circ-r','circ-v','circ-m'].forEach(function(k){var e=document.getElementById('inp-'+k);
-    if(e)e.addEventListener('input',function(){rd();if(target&&Math.hypot(target.x,target.y)<R+0.5)newTarget();});});
+    if(e)e.addEventListener('input',function(){rd();nearRing();});});
 
   function puckXY(){return cut?{x:sx(fx),y:sy(fy)}:{x:sx(R*Math.cos(th)),y:sy(R*Math.sin(th))};}
   function segDist(px,py,ax,ay,bx,by){var dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy||1,u=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/L));
@@ -19524,7 +19602,7 @@ function simCircular(canvas){
       th=Math.atan2(CY-p.y,p.x-CX);
       var r=Math.max(0.5,Math.min(3,Math.hypot(p.x-CX,p.y-CY)/S));
       simSyncSlider('circ-r',r,1);rd();
-      if(target&&Math.hypot(target.x,target.y)<R+0.5)newTarget();
+      nearRing();
     },
     up:function(){dragging=false;}
   });
@@ -19535,7 +19613,7 @@ function simCircular(canvas){
     'ArrowLeft':function(){simSyncSlider('circ-v',v-0.5,1);rd();},
     'Enter':wantCut,' ':wantCut});
   canvas._probe=function(){var q=puckXY();return {clock:t,px:q.x,py:q.y,cx:CX,cy:CY,cut:cut,x:cut?fx:R*Math.cos(th),y:cut?fy:R*Math.sin(th),
-    vx:cut?fvx:-v*Math.sin(th),vy:cut?fvy:v*Math.cos(th),R:R,v:v,m:m,F:F(),th:th,thCut:thCut,hits:hits,target:target};};
+    vx:cut?fvx:-v*Math.sin(th),vy:cut?fvy:v*Math.cos(th),R:R,v:v,m:m,F:F(),th:th,thCut:thCut,hits:hits,target:target,hitR:HITR,twoV:twoV};};
 
   function draw(ts){
     if(_simStop[id])return;
@@ -19546,8 +19624,8 @@ function simCircular(canvas){
     if(cut&&flying){
       fx+=fvx*dt;fy+=fvy*dt;
       if(!strobe.length||t-strobe[strobe.length-1].t>=0.12)strobe.push({x:fx,y:fy,t:t});
-      if(target){var dh=Math.hypot(fx-target.x,fy-target.y)*S;
-        if(dh<PR+15){hits++;hitFx=t;var old=target;target=null;
+      if(target){var dh=Math.hypot(fx-target.x,fy-target.y);
+        if(dh<HITR){hits++;hitFx=t;var old=target;target=null;
           setTimeout(function(){if(!target)newTarget();},900);hitAt={x:old.x,y:old.y};}}
       if(fx<XL||fx>XR||fy<YB||fy>YT){
         fx=Math.max(XL,Math.min(XR,fx));fy=Math.max(YB,Math.min(YT,fy));flying=false;tStop=t;}
@@ -19570,12 +19648,12 @@ function simCircular(canvas){
     ctx.beginPath();ctx.arc(CX,CY,R*S,0,Math.PI*2);ctx.stroke();ctx.restore();
     // target
     if(target){var tx=sx(target.x),ty=sy(target.y);
-      [[16,'rgba(239,68,68,.85)'],[11,'rgba(248,250,252,.9)'],[6,'rgba(239,68,68,.95)']].forEach(function(c){
+      [[TR,'rgba(239,68,68,.85)'],[TR*0.69,'rgba(248,250,252,.9)'],[TR*0.375,'rgba(239,68,68,.95)']].forEach(function(c){
         ctx.fillStyle=c[1];ctx.beginPath();ctx.arc(tx,ty,c[0],0,6.2832);ctx.fill();});}
     if(hitFx>0&&t-hitFx<1&&hitAt){var f2=(t-hitFx);
       ctx.save();ctx.globalAlpha=1-f2;ctx.strokeStyle='#fbbf24';ctx.lineWidth=3;
-      ctx.beginPath();ctx.arc(sx(hitAt.x),sy(hitAt.y),16+f2*40,0,6.2832);ctx.stroke();ctx.restore();
-      simText(ctx,`Hit! 🎯`,sx(hitAt.x),sy(hitAt.y)-26-f2*14,'#fbbf24',12,'center',true);}
+      ctx.beginPath();ctx.arc(sx(hitAt.x),sy(hitAt.y),TR+f2*40,0,6.2832);ctx.stroke();ctx.restore();
+      simText(ctx,`Hit! 🎯`,sx(hitAt.x),sy(hitAt.y)-TR-10-f2*14,'#fbbf24',12,'center',true);}
     simText(ctx,'🎯 '+hits,W-18,24,'#fbbf24',11,'right',true);
 
     var q=puckXY();
@@ -19875,11 +19953,11 @@ function simEnergyKinetic(canvas){
      hint:`Run it once with ${_skM('m = 2 kg')} and once with ${_skM('m = 4 kg')}, with ${_skM('v₀ = 0')} and without changing F or d.`,
      why:`Both have the same ${_skM('Eₖ')}: the force did the same work, ${_skM('W = F·d')}, and that is all the energy they received. The heavy block reaches the same energy at a lower speed — ${_skM('v = √(2W/m)')}.`,
      done:function(q){return q.sameEk;}},
-    {text:`Reach twice the final speed, with the same mass and starting from rest — how much work did it take?`,
+    {text:`Reach twice the final speed (within 1.5%), with the same mass and starting from rest — how much work did it take?`,
      hint:`Run it once, then change F or d until the speed at the end of the push has doubled.`,
      why:`${_skM('Eₖ = ½mv²')}: twice the speed is 4 times the energy, so it takes 4 times the work — for example 4 times the force over the same distance. That is why a car’s braking distance is 4 times as long when its speed doubles.`,
      done:function(q){return q.twiceV;}},
-    {text:`Solve the problem in the simulation: ${_skM('m = 2 kg, v₀ = 3 m/s, F = 10 N, d = 5 m')}`,
+    {text:`Solve the problem in the simulation: ${_skM('m = 2 kg, v₀ = 3 m/s, F = 10 N, d = 5 m')} (the force within ${_skM('1 N')})`,
      hint:`Set the four quantities and run it. What is the speed at the end of the push?`,
      why:`${_skM('W = F·d = 50 J')}, and ${_skM('½mv² = ½mv₀² + W = 9 + 50 = 59 J')}, so ${_skM('v = √(2 × 59 / 2) ≈ 7.68 m/s')}. Work is the change in energy, ${_skM('ΔEₖ')} — not the final energy.`,
      done:function(q){return q.probDone;}}]});
@@ -19895,7 +19973,11 @@ function simEnergyKinetic(canvas){
       if(Math.max(o.m,r.m)>=2*Math.min(o.m,r.m)-1e-9&&Math.abs(o.Ek/r.Ek-1)<1e-6)sameEk=true;});
     runs.forEach(function(o){if(o===r||o.m!==r.m||o.v0!==0||r.v0!==0)return;
       var q=Math.max(o.v,r.v)/Math.min(o.v,r.v);if(Math.abs(q-2)<0.03)twiceV=true;});
-    if(r.m===2&&r.v0===3&&r.F===10&&r.d===5)probDone=true;
+    // (twice the speed within 1.5%: four times the work -- from 10 N, 39 to
+    // 41 N, three positions of the force slider's forty-nine)
+    // the mass, v₀ and d have twenty positions or fewer, a finger's width each;
+    // the force has forty-nine: 9 to 11 N
+    if(r.m===2&&r.v0===3&&simNear(r.F,10,1)&&r.d===5)probDone=true;
   }
 
   var launchBtn=document.getElementById('btn-ek-launch');
@@ -20112,8 +20194,16 @@ function simEnergyPotential(canvas){
   // drops "from the same height" (mission 2) then fall exactly the same
   // height and hit the floor at exactly the same speed -- by hand they
   // needed 3 px of precision on a phone, and their readouts differed
+  // ...and "the same height" again is a place a finger can find: once the
+  // reference line has been moved by a metre or more since the last drop
+  // (mission 2), the height of that drop catches the ball within 0.15 m of it
+  // -- a finger's 9 px either way, 6 of a phone's screen; one step of 0.1 m
+  // was 4 px there. Otherwise the ball is free, in its steps.
+  function catchH(){return lastImp&&Math.abs(ref-lastImp.ref)>=1-1e-9?lastImp.hd:null;}
   function onMove(ev){if(!dragging&&!dragRef)return;ev.preventDefault();var p=simPointerXY(canvas,dpr,ev);
-    if(dragging)objY=FLOOR_POS-Math.max(0,Math.min(Math.floor(HTOP*10)/10,Math.round((FLOOR_POS-p.y)/PX*10)/10))*PX;
+    if(dragging){var hh=Math.max(0,Math.min(Math.floor(HTOP*10)/10,Math.round((FLOOR_POS-p.y)/PX*10)/10)),hc=catchH();
+      if(hc!==null&&Math.abs(hh-hc)<=0.15+1e-9)hh=hc;
+      objY=FLOOR_POS-hh*PX;}
     else{ref=Math.max(0,Math.min(Math.floor(HTOP*10)/10,Math.round((GROUND_Y-p.y)/PX*10)/10));refMoved=true;}}
   function onUp(){if(dragging){dragging=false;release();}dragRef=false;}
   canvas.addEventListener('mousedown',onDown);canvas.addEventListener('touchstart',onDown,{passive:false});
@@ -20136,10 +20226,10 @@ function simEnergyPotential(canvas){
      why:`Below the reference level ${_skM('h < 0')}, so ${_skM('Eₚ = mgh < 0')}. There is nothing wrong with that: the value of ${_skM('Eₚ')} itself has no meaning — only its change, ${_skM('ΔEₚ')}, which does not depend on where the line is.`,
      done:function(s){return s.negEp;}},
     {text:`Drop the ball from the same height twice, with reference levels at least ${_skM('1 m')} apart — and compare the speed at the floor`,
-     hint:`Drop the ball, move the reference level, and drop it again from the same height above the floor (the ↑↓ keys help you be exact).`,
+     hint:`Drop the ball, move the reference level, and drop it again from the same height above the floor: bring the ball near its previous height and it is caught there (the ↑↓ keys help you be exact, too).`,
      why:`Moving the line changes ${_skM('Eₚ')} and ${_skM('E')} by the same amount, but what the fall turns into kinetic energy is the difference ${_skM('ΔEₚ = mgΔh')} — and that difference has not changed. So ${_skM('v = √(2gΔh)')} has not changed either.`,
      done:function(s){return s.refSame;}},
-    {text:`Drop the ball so that it hits the floor at ${_skM('7.0 m/s')}`,
+    {text:`Drop the ball so that it hits the floor at ${_skM('7.0 m/s')} (within ${_skM('0.25 m/s')})`,
      hint:`All of the ${_skM('mgΔh')} becomes ${_skM('½mv²')}. From what height above the floor must it be dropped?`,
      why:`${_skM('mgΔh = ½mv²')}, so ${_skM('Δh = v²/2g = 7² / (2 × 9.8) = 2.5 m')}. The mass cancels: a heavier ball gains more energy, but it also needs more energy for every ${_skM('m/s')}.`,
      done:function(s){return s.v7;}}]});
@@ -20165,7 +20255,8 @@ function simEnergyPotential(canvas){
           if(hRel!==null&&hRel>0.02){
             lastImp={hd:hRel,ref:ref,m:m,g:g,v:contactVelOut/PX};drops.push(lastImp);if(drops.length>30)drops.shift();
             drops.forEach(function(o){if(o!==lastImp&&Math.abs(o.hd-lastImp.hd)<0.05&&o.g===lastImp.g&&Math.abs(o.ref-lastImp.ref)>=1-1e-9&&Math.abs(o.v/lastImp.v-1)<0.01)refSame=true;});
-            if(Math.abs(lastImp.v-7)<=0.25)v7=true;
+            // 7 m/s within 0.25: a fall of 2.4, 2.5 or 2.6 m -- 19 px of the canvas, a finger 6 px off on a phone's screen
+            if(simNear(lastImp.v,7,0.25))v7=true;
             hRel=null;
           }
         }
@@ -20221,6 +20312,11 @@ function simEnergyPotential(canvas){
       simArrow(ctx,RX+14,rY,RX+14,bY,'#fbbf24',1.8,7);
       simText(ctx,'h = '+_mbS(h,2)+' m',RX+22,(rY+bY)/2+3,'#fbbf24',9,'left',true);
     }
+    // while the ball is lifted: the height of the last drop, where it is caught
+    var hcM=dragging?catchH():null;
+    if(hcM!==null){var cyM=FLOOR_POS-hcM*PX+BALL_R;ctx.save();ctx.strokeStyle='#22d3ee';ctx.lineWidth=1.4;ctx.setLineDash([4,3]);
+      ctx.beginPath();ctx.moveTo(ballX-BALL_R-14,cyM);ctx.lineTo(ballX+BALL_R+14,cyM);ctx.stroke();ctx.restore();
+      simText(ctx,`Previous height`,ballX+BALL_R+18,cyM+3,'#67e8f9',8.5,'left',true);}
     // the ball
     var sY=contactTimer>0?(1-0.25*cf):1, sX=contactTimer>0?(1+0.18*cf):1, spd2=Math.abs(vms);
     var col=contactTimer>0?'#34d399':dragging?'#a78bfa':spd2>1?'#ef4444':'#3b82f6';
@@ -20280,7 +20376,7 @@ function simSHMDef(canvas){
   // Drag P to set the phase and the amplitude; pause to read a moment.
   var cv0=setupCanvas(canvas,470), W=cv0.W, dpr=cv0.dpr, PH=W<560, H=PH?600:440, ctx=setupCanvas(canvas,H).ctx;
   const id=canvas.id;
-  var t=0, phi=0, run=true, pT=null, drag=false;
+  var t=0, phi=0, run=true, pT=null, drag=false, vHeld=0;
   // layout: the circle and the track on the left (or on top), the graphs beside (or under)
   var LW=PH?W:Math.round(W*0.46);
   var RM=PH?Math.min(78,W*0.22):Math.min(122,LW*0.3);      // px for 13 cm
@@ -20293,18 +20389,27 @@ function simSHMDef(canvas){
   var rb=document.getElementById('btn-shm-reset');
   if(rb)rb.addEventListener('click',function(){t=0;phi=0;setRun(true);});
   var kit=simKit(canvas,{missions:[
-    {text:`Pause the motion at the moment the speed is greatest`,
+    // A moment the hand can catch: "greatest" is at least 85% of the greatest.
+    // With T = 2 s that is 0.35 s of each pass through the centre (and of each
+    // end, for the acceleration) -- 0.7 s on the screen at the ½× the sim
+    // opens at. (|x| < 0.06A was 40 ms.) Paused beside the moment, P or the
+    // mass can still be dragged to it.
+    {text:`Pause the motion at the moment the speed is greatest (at least 85% of the maximum)`,
      hint:`Watch the v graph, or the mass’s velocity arrow. Where is it longest?`,
      why:`At ${_skM('x = 0')} the shadow moves with the full speed of the point on the circle, ${_skM('Aω')}: there the point moves parallel to the axis. At the ends it moves perpendicular to the axis, and the shadow stops for an instant.`,
-     done:function(s){return s.paused&&Math.abs(s.x)<0.4*s.A;}},
-    {text:`Pause the motion at the moment the acceleration is greatest — and notice which way it points`,
+     done:function(s){return s.paused&&Math.abs(s.v)>=0.85*s.vmax;}},
+    {text:`Pause the motion at the moment the acceleration is greatest (at least 85% of the maximum) — and notice which way it points`,
      hint:`The acceleration is proportional to the displacement: ${_skM('a = −ω²x')}. Where is the displacement greatest?`,
      why:`${_skM('a = −ω²x')}: it is greatest at the ends, ${_skM('Aω²')}, and points toward the center — exactly there, where the speed is zero. There the centripetal acceleration of the point on the circle lies entirely along the axis.`,
-     done:function(s){return s.paused&&Math.abs(s.x)>0.9*s.A;}},
-    {text:`Set A and T so that the maximum speed is ${_skM('0.50 m/s')}`,
-     hint:`${_skM('vₘₐₓ = Aω = 2πA/T')}. For example, with ${_skM('A = 8 cm')} you need ${_skM('T ≈ 1.0 s')}.`,
+     done:function(s){return s.paused&&Math.abs(s.x)>=0.85*s.A;}},     // a = −ω²x: 85% of Aω²
+    // 0.50 m/s within 0.04: the amplitude is the slider to end on -- with
+    // T = 1.0 s, A = 7.5, 8 and 8.5 cm (of its twenty-three positions), and some
+    // A for every T from 0.5 to 1.6 s; T alone, at A = 8 cm, has one position of
+    // forty-six. And stopped at for half a second: a slider swept past is not it.
+    {text:`Set A and T so that the maximum speed is ${_skM('0.50 m/s')} (within ${_skM('0.04 m/s')})`,
+     hint:`${_skM('vₘₐₓ = Aω = 2πA/T')}. Choose T, then tune A: for example, with ${_skM('T = 1.0 s')} you need ${_skM('A ≈ 8 cm')}.`,
      why:`The point on the circle covers the circumference ${_skM('2πA')} in one period, so its speed is ${_skM('2πA/T = Aω')} — and that is the shadow’s speed as it passes the center.`,
-     done:function(s){return simNear(s.vmax,0.5,0.04);}}]});
+     done:function(s){return s.vHeld>=0.5;}}]});
   var model=_mbModel(kit);
   kit.predict({q:`The mass oscillates between ${_skM('x = −A')} and ${_skM('x = +A')}. Where is its speed greatest?`,
     opts:[`At the ends, ${_skM('x = ±A')}`,`At the center, ${_skM('x = 0')}`,`The same speed everywhere`],correct:1,
@@ -20399,7 +20504,8 @@ function simSHMDef(canvas){
     model(kit.m('x = A·cos(ωt + φ) = '+(a*100).toFixed(1)+' cm × cos('+thm.toFixed(2)+') = '+_mbS(x*100,2)+' cm')+'<br>'+
       kit.m('v = −Aω·sin(ωt + φ) = '+_mbS(v,3)+' m/s,   vₘₐₓ = Aω = '+vmax.toFixed(3)+' m/s')+'<br>'+
       kit.m('a = −ω²x = −'+(w*w).toFixed(2)+' × '+_mbP(x,4)+' = '+_mbS(ac,3)+' m/s²'));
-    kit.check({paused:!run,x:x,A:a,vmax:vmax});
+    vHeld=simNear(vmax,0.5,0.04)?vHeld+dt:0;
+    kit.check({paused:!run,x:x,v:v,A:a,vmax:vmax,vHeld:vHeld});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
@@ -21458,19 +21564,22 @@ function simOptReflection(canvas){
   function setFromPointer(p){
     var MY=H-90,cx=W/2,dx=cx-p.x,dy=MY-p.y;
     if(dy<4)return;
-    simSyncSlider('ref-angle',Math.atan2(Math.abs(dx),dy)*180/Math.PI,0);
+    // within 3.5° the beam locks onto the normal (a finger 6 px off, on a phone, at the
+    // beam's far end): θᵢ = 0 is one angle, and the slider reaches it at its end
+    var a=Math.atan2(Math.abs(dx),dy)*180/Math.PI;
+    simSyncSlider('ref-angle',a<3.5?0:a,0);
   }
   canvas.tabIndex=0;
   canvas.addEventListener('keydown',function(e){if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();
     simSyncSlider('ref-angle',getAngle()+(e.key==='ArrowLeft'?1:-1),0);});
   // a target the reflected beam must hit: only θᵣ = θᵢ gets it there
-  var TH_T=52,hitOnce=false;
+  var TH_T=52,TH_TOL=2.2,hitOnce=false;   // the target is hit (on the canvas and in the mission) within 2°: its rings are 14 px, the beam passes 5 px from their centre
   var kit=simKit(canvas,{missions:[
     {text:`Hit the target with the reflected ray`,
      hint:`The target is ${_skM('52°')} from the normal, to its right. At what angle must the ray arrive from the left?`,
      why:`${_skM('θᵣ = θᵢ')}: the reflected ray leaves at the angle at which the incident ray arrived, on the other side of the normal — so ${_skM('θᵢ = 52°')}.`,
-     done:function(s){return Math.abs(s.th-TH_T)<=2.2;}},
-    {text:`Aim the ray so that it makes 30° with the mirror’s surface`,
+     done:function(s){return Math.abs(s.th-TH_T)<=TH_TOL;}},
+    {text:`Aim the ray so that it makes 30° with the mirror’s surface (within 2°)`,
      hint:`The angle the simulation measures is from the normal, not from the mirror. How are they related?`,
      why:`Every angle in the law of reflection is measured from the normal: 30° from the mirror’s surface is ${_skM('θᵢ = 90° − 30° = 60°')} — and the ray is reflected at that angle too.`,
      done:function(s){return Math.abs(s.th-60)<=2;}},
@@ -21481,7 +21590,7 @@ function simOptReflection(canvas){
   var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
   function draw(ts){
     if(_simStop[id])return;
-    animT+=0.9*simTick(_fk,ts);
+    animT+=0.6*simTick(_fk,ts);   // the photon crosses a 188 px ray in 1.3 s (0.17 W/s on a desktop)
     var angle=getAngle(),th=angle*Math.PI/180;
     var wl=getWl(),wlHex=wavelengthToHex(wl);
     var _rgb=wavelengthToRGB(wl).match(/\d+/g);
@@ -21560,7 +21669,7 @@ function simOptReflection(canvas){
     var cn=optColorName(wl);
     optLabel(ctx,cn+' '+Math.round(wl)+' nm',W-24,38,'#94a3b8',8);
     // the target
-    var Lt=Math.min(188,MY-30)*0.8,tx=cx+Lt*Math.sin(TH_T*Math.PI/180),ty=MY-Lt*Math.cos(TH_T*Math.PI/180),hitT=Math.abs(angle-TH_T)<1;
+    var Lt=Math.min(188,MY-30)*0.8,tx=cx+Lt*Math.sin(TH_T*Math.PI/180),ty=MY-Lt*Math.cos(TH_T*Math.PI/180),hitT=Math.abs(angle-TH_T)<=TH_TOL;
     if(hitT)hitOnce=true;
     ctx.save();[14,9,4].forEach(function(r,i){ctx.strokeStyle=hitT?'#34d399':i%2?'#f87171':'#fca5a5';ctx.lineWidth=2;if(hitT)optGlow(ctx,'#34d399',12);ctx.beginPath();ctx.arc(tx,ty,r,0,Math.PI*2);ctx.stroke();});ctx.restore();
     optLabel(ctx,hitT?`Hit! ✓`:`Target`,tx,ty-24,hitT?'#34d399':'#fca5a5',10);
@@ -21614,10 +21723,10 @@ function simOptPlaneMirror(canvas){
      hint:`What is the distance between the person and their image in the diagram?`,
      why:`The image is behind the mirror, as far behind it as the person is in front: ${_skM('dᵢ = −dₒ')}. A camera aimed at the reflection in a mirror 1.5 m away must focus at 3 m — not on the mirror.`,
      done:function(s){return s.predicted;}},
-    {text:`Let the person see their whole body in the shortest possible mirror`,
+    {text:`Let the person see their whole body in the shortest possible mirror (within 8 cm)`,
      hint:`Drag the mirror’s edges. The ray from the feet to the eye meets the mirror halfway up — and so does the ray from the top of the head.`,
      why:`The top edge must be at ${_skM('(1.80 + 1.68)/2 = 1.74 m')} and the bottom at ${_skM('1.68/2 = 0.84 m')}: a mirror ${_skM('0.90 m')} tall — half the person’s height — at any distance.`,
-     done:function(s){return s.frac>0.99&&s.mh<=0.95;}},
+     done:function(s){return s.frac>0.99&&s.mh<=0.98+1e-6;}},   // 0.90 m and up to 8 cm more: 9 positions of either edge's slider
     {text:`“To see more of yourself, step back from the mirror”? Check it: move the person away and back over at least ${_skM('1.5 m')}`,
      hint:`Leave the mirror as it is; drag the person away from it and back, and watch how much of the body is seen.`,
      why:`The part seen depends only on heights: the reflection points are halfway up between each point of the body and the eye. As you step back, the image steps back just as far, and the angle the mirror spans shrinks exactly as much as the angular size of the image.`,
@@ -21745,7 +21854,9 @@ function _optBench(canvas,P){
       if(drag==='tip'||drag==='obj')simSyncSlider(ids.do,(X0-p.x)/k,0);
       if(drag==='tip')hObj=Math.max(18,Math.min(cy-BAND0-6,cy-p.y));
       if(drag==='f')setF(p.x);
-      if(drag==='scr')scrX=Math.max(X0+24,Math.min(W-12,p.x));
+      if(drag==='scr'){   // the screen catches a real image within 10 px (6 of a phone's screen): a finger lands no nearer
+        var sx=Math.max(X0+24,Math.min(W-12,p.x)),rs=solve(dNow(),fNow()),ixs=X0+rs.di*k;
+        scrX=isFinite(rs.di)&&rs.di>0&&Math.abs(sx-ixs)<10?ixs:sx;}
     },
     up:function(){drag=null;}});
   canvas.addEventListener('mousemove',function(e){if(!drag)canvas.style.cursor=hit(simPointerXY(canvas,dpr,e))?'grab':'default';});
@@ -21758,7 +21869,9 @@ function _optBench(canvas,P){
   });
   // ── the buttons: a screen, and a card over half the lens ──
   var bS=ids.scr&&document.getElementById('btn-'+ids.scr),bC=ids.cover&&document.getElementById('btn-'+ids.cover);
-  function scr0(){return Math.min(W-30,X0+Math.max(60,(W-X0)*0.62));}
+  // the screen is put up at the far end, to be dragged to the image (at 0.62 of
+  // the room a phone's screen went up where the image of |m| = 2 forms, sharp)
+  function scr0(){return W-30;}
   if(bS)bS.addEventListener('click',function(){screenOn=!screenOn;if(scrX===null)scrX=scr0();
     bS.textContent=screenOn?`🖼 Remove the screen`:`🖼 Set up a screen`;});
   function paintCover(){if(bC)bC.textContent=covered?`↺ Uncover the lens`:`✋ Cover half the lens`;}
@@ -21772,20 +21885,21 @@ function _optBench(canvas,P){
       function(){predicted=true;askCover=false;covered=true;paintCover();});
   });
   // ── missions ──
+  // m = −1 within 10% is 19 positions of dₒ's 386 but 10 of f's 111: the hints name f for the fine tuning
   var M;
   if(lensC)M=[
-    {text:`Make an inverted image the size of the object, ${_skM('m = −1')}`,
-     hint:`Where must the object stand? Try twice the focal length.`,
+    {text:`Make an inverted image the size of the object, ${_skM('m = −1')} (within 10%)`,
+     hint:`Where must the object stand? Try twice the focal length. For fine tuning, change f with its slider.`,
      why:`At ${_skM('dₒ = 2f')}, ${_skM('1/dᵢ = 1/f − 1/2f = 1/2f')}, so ${_skM('dᵢ = 2f')} and ${_skM('m = −1')}: the image is exactly as far from the lens as the object, on the other side.`,
      done:function(s){return s.real&&Math.abs(s.m+1)<=0.1;}},
     {text:`Turn the lens into a magnifying glass: an upright image magnified at least 2 times`,
      hint:`Bring the object closer to the lens, inside the focal length.`,
      why:`When ${_skM('dₒ < f')}, ${_skM('1/dᵢ = 1/f − 1/dₒ < 0')}: the rays leave diverging, and their extensions meet on the object’s side — a virtual, upright, enlarged image.`,
      done:function(s){return s.virt&&s.m>=2;}},
-    {text:`Project a sharp image 2 times the size of the object onto a screen`,
-     hint:`Set up a screen. The object must stand between f and 2f; then drag the screen until the image is sharp.`,
+    {text:`Project a sharp image 2 times the size of the object onto a screen (within 10%)`,
+     hint:`Set up a screen. The object must stand between f and 2f (for fine tuning of m, change f with its slider); then drag the screen until the image is sharp.`,
      why:`${_skM('|m| = dᵢ/dₒ = 2')} requires ${_skM('dᵢ = 2dₒ')}, and the equation gives ${_skM('dₒ = 1.5f, dᵢ = 3f')}. Only a real image, where the rays themselves meet, can be caught on a screen.`,
-     done:function(s){return s.focus&&Math.abs(Math.abs(s.m)-2)<=0.25;}},
+     done:function(s){return s.focus&&Math.abs(Math.abs(s.m)-2)<=0.2;}},
     {text:`Cover half the lens — what happens to the image?`,
      hint:`Press “✋ Cover half the lens”, and predict before you look.`,
      why:`The image stays whole and in the same place, only dimmer: every point of the image is built from all the rays that pass through the lens, and the three rays of the diagram are just the easiest to draw.`,
@@ -21795,7 +21909,7 @@ function _optBench(canvas,P){
      hint:`Drag the object right up to the lens, and watch m.`,
      why:`For a diverging lens, ${_skM('m = |f|/(|f| + dₒ) < 1')} for every ${_skM('dₒ > 0')}: m approaches 1 only as the object touches the lens. The image is always virtual, upright, and reduced.`,
      done:function(s){return s.m>0.8;}},
-    {text:`Make an image half as tall as the object`,
+    {text:`Make an image half as tall as the object (within 6%)`,
      hint:`When is ${_skM('|f|/(|f| + dₒ) = ½')}?`,
      why:`When ${_skM('dₒ = |f|')}: ${_skM('dᵢ = −|f|/2')} and ${_skM('m = +0.5')} — the image is halfway to the virtual focal point.`,
      done:function(s){return Math.abs(s.m-0.5)<=0.03;}},
@@ -21804,8 +21918,8 @@ function _optBench(canvas,P){
      why:`As ${_skM('dₒ → ∞')}, ${_skM('1/dᵢ → 1/f')}: parallel rays leave as if from one point — the virtual focal point, |f| away on the side the light comes from.`,
      done:function(s){return s.dO>=4*Math.abs(s.f)&&Math.abs(s.di)>=0.8*Math.abs(s.f);}}];
   else if(conv)M=[
-    {text:`Find where the image is inverted and the size of the object`,
-     hint:`A ray through the center of curvature C returns along itself. What happens when the object stands on C?`,
+    {text:`Find where the image is inverted and the size of the object (within 10%)`,
+     hint:`A ray through the center of curvature C returns along itself. What happens when the object stands on C? For fine tuning, change f with its slider.`,
      why:`At ${_skM('dₒ = 2f = R')}: ${_skM('dᵢ = 2f')} and ${_skM('m = −1')} — the image forms on C itself, under the object.`,
      done:function(s){return s.real&&Math.abs(s.m+1)<=0.1;}},
     {text:`Build a makeup mirror: an upright image magnified at least 3 times`,
@@ -21816,8 +21930,8 @@ function _optBench(canvas,P){
      hint:`Beyond C the image is already reduced, but not enough: ${_skM('|m| = f/(dₒ − f)')}. How far must the object be for ${_skM('|m| < ½')}?`,
      why:`Beyond ${_skM('2f')} the image is real, inverted, and <b>reduced</b>, and ${_skM('|m| = f/(dₒ − f)')} falls below ½ once ${_skM('dₒ > 3f')}. A concave mirror magnifies only a nearby object, at ${_skM('dₒ < 2f')}.`,
      done:function(s){return s.real&&Math.abs(s.m)<0.5;}},
-    {text:`Send the image to infinity`,
-     hint:`What is special about an object standing exactly at the focal point?`,
+    {text:`Send the image to infinity (or at least 10f away)`,
+     hint:`What is special about an object standing exactly at the focal point? For fine tuning, change f with its slider.`,
      why:`At ${_skM('dₒ = f')}: ${_skM('1/dᵢ = 0')} — the reflected rays leave parallel. That is how a flashlight is built: the bulb sits at the mirror’s focal point.`,
      done:function(s){return !isFinite(s.di)||Math.abs(s.di)>=10*Math.abs(s.f);}}];
   else M=[
@@ -21825,7 +21939,7 @@ function _optBench(canvas,P){
      hint:`Drag the object as close as you can, and watch dᵢ.`,
      why:`With ${_skM('f < 0')} the expression ${_skM('1/dᵢ = 1/f − 1/dₒ')} is always negative: the image is always behind the mirror — virtual, upright, between the mirror and F, and never real.`,
      done:function(s){return s.dO<0.35*Math.abs(s.f);}},
-    {text:`Make an image half as tall as the object`,
+    {text:`Make an image half as tall as the object (within 6%)`,
      hint:`When is ${_skM('m = |f|/(|f| + dₒ) = ½')}?`,
      why:`When ${_skM('dₒ = |f|')}: ${_skM('dᵢ = −|f|/2')} and ${_skM('m = +0.5')}.`,
      done:function(s){return Math.abs(s.m-0.5)<=0.03;}},
@@ -22043,30 +22157,32 @@ function _optInterface(canvas,P){
   function sl(k,d){var e=document.getElementById('inp-'+ids[k]);return e?parseFloat(e.value):d;}
   function nD(n0,wl){return n0+4241*(1/(wl*wl)-1/(550*550))*(n0-1)/0.5;}
   function setTh(p){var dx=cx-p.x,dy=MY-p.y;if(dy<4||Math.hypot(dx,dy)<18)return;
-    simSyncSlider(ids.th,Math.atan2(Math.abs(dx),dy)*180/Math.PI,tir?1:0);}
+    var a=Math.atan2(Math.abs(dx),dy)*180/Math.PI;   // locked onto the normal within 3.5° (6 px of a phone's screen at the handle)
+    simSyncSlider(ids.th,a<3.5?0:a,tir?1:0);}
   simDrag(canvas,dpr,{pad:function(p){return p.y<MY-4;},down:function(p){if(p.y<MY-4){drag=true;touched=true;setTh(p);}},
     move:function(p){if(drag)setTh(p);},up:function(){drag=false;}});
   canvas.addEventListener('mousemove',function(e){if(!drag){var q=simPointerXY(canvas,dpr,e);canvas.style.cursor=q.y<MY-4?'grab':'default';}});
   canvas.tabIndex=0;
   canvas.addEventListener('keydown',function(e){if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();touched=true;
     simSyncSlider(ids.th,sl('th',30)+(e.key==='ArrowRight'?1:-1)*(tir?0.1:1),tir?1:0);});
-  // θc found: the first tenth of a degree at which the refracted ray is gone,
-  // or the last one before it (the ray then carries a few per cent at most)
-  function atC(s){return s.thc<90&&(s.tir?s.th-s.thc<3.5:s.thc-s.th<0.3);}
+  // θc found: the refracted ray just gone -- up to 4.5° past θc (5% of the
+  // slider's travel, 48 of its 891 tenths) -- or the last tenths before it
+  // (the ray then carries a few per cent at most)
+  function atC(s){return s.thc<90&&(s.tir?s.th-s.thc<4.5:s.thc-s.th<0.3);}
   var M=tir?[
-    {text:`Find the critical angle of a glass–air boundary: the angle at which the refracted ray vanishes`,
+    {text:`Find the critical angle of a glass–air boundary: the angle at which the refracted ray vanishes (up to 4.5° past it)`,
      hint:`Set n₁ = 1.50 and n₂ = 1.00, and increase the angle slowly, a tenth of a degree at a time (the arrow keys work too).`,
      why:`${_skM('sin θc = n₂/n₁ = 1/1.5')} ⇒ ${_skM('θc ≈ 41.8°')}: at this angle the refracted ray grazes the boundary ${_skM('(θ₂ = 90°)')} and carries no energy, and all the light is reflected.`,
      done:function(s){return Math.abs(s.n1-1.5)<0.011&&Math.abs(s.n2-1)<0.011&&atC(s);}},
-    {text:`“Below the critical angle all the light gets through”? Find an angle, still below θc, at which a quarter of the light is already reflected`,
+    {text:`“Below the critical angle all the light gets through”? Find an angle, still below θc, at which a tenth of the light is already reflected`,
      hint:`Watch R as you approach θc from below — and look at the reflected beam.`,
      why:`According to Fresnel’s equations, the reflected share rises steeply toward ${_skM('θc')}. “Total” means the refracted ray vanishes — the reflection was there all along.`,
-     done:function(s){return !s.tir&&s.thc<90&&s.R>=0.25;}},
+     done:function(s){return !s.tir&&s.thc<90&&s.R>=0.1;}},   // glass to air: 36.1° to 41.8° (a quarter: only 40.1° to 41.8°)
     {text:`Try to get total internal reflection going from a less dense medium into a denser one`,
      hint:`Set n₁ < n₂ and increase the angle all the way.`,
      why:`Going into a denser medium, ${_skM('sin θ₂ = (n₁/n₂) sin θ₁ < 1')} at every angle, so there is always a refracted ray: ${_skM('sin θc = n₂/n₁')} requires ${_skM('n₁ > n₂')}.`,
      done:function(s){return s.n1<s.n2-0.04&&s.th>=84;}},
-    {text:`Diamond: find its critical angle in air`,
+    {text:`Diamond: find its critical angle in air (up to 4.5° past it)`,
      hint:`The refractive index of diamond is 2.42.`,
      why:`${_skM('sin θc = 1/2.42')} ⇒ ${_skM('θc ≈ 24.4°')}: almost every ray inside a diamond meets a facet at a larger angle and is reflected again and again — hence its sparkle.`,
      done:function(s){return s.n1>=2.35&&Math.abs(s.n2-1)<0.011&&atC(s);}}]
@@ -22079,7 +22195,7 @@ function _optInterface(canvas,P){
      hint:`Which medium must be the denser one?`,
      why:`Going into a less dense medium (${_skM('n₂ < n₁')}), ${_skM('sin θ₂ = (n₁/n₂) sin θ₁ > sin θ₁')}: the ray bends away from the normal, and as you increase the angle further it vanishes.`,
      done:function(s){return !s.tir&&s.th2>s.th+3;}},
-    {text:`From air into glass (${_skM('n₂ = 1.50')}): aim so that the reflected and refracted rays are perpendicular to each other`,
+    {text:`From air into glass (${_skM('n₂ = 1.50')}): aim so that the reflected and refracted rays are perpendicular to each other (within 3.5°)`,
      hint:`The angle between the two rays is ${_skM('180° − θ₁ − θ₂')}.`,
      why:`This is Brewster’s angle, ${_skM('tan θB = n₂/n₁ = 1.5')} ⇒ ${_skM('θB ≈ 56.3°')}. Light reflected at this angle has only one polarization — which is why a photographer’s polarizing filter can block reflections from glass and water.`,
      done:function(s){return Math.abs(s.n1-1)<0.011&&Math.abs(s.n2-1.5)<=0.045&&!s.tir&&Math.abs(180-s.th-s.th2-90)<=3.5;}}];
@@ -22252,7 +22368,7 @@ function simOptPrism(canvas){
   function setTh(p){var d={x:ent.x-p.x,y:ent.y-p.y},l=Math.hypot(d.x,d.y);if(l<20)return;d.x/=l;d.y/=l;
     var a=Math.atan2(nin.x*d.y-nin.y*d.x,nin.x*d.x+nin.y*d.y)*sideApex;
     simSyncSlider('prism-ang',a*180/Math.PI,0);}
-  var cols=[400,430,460,490,520,550,580,610,640,670,700],predicted=false;
+  var cols=[400,430,460,490,520,550,580,610,640,670,700],predicted=false,seenLo=false,seenHi=false;
   canvas.tabIndex=0;
   canvas.addEventListener('keydown',function(e){if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();
     var el=document.getElementById('inp-prism-ang');simSyncSlider('prism-ang',(el?parseFloat(el.value):55)+(e.key==='ArrowRight'?1:-1),0);});
@@ -22261,10 +22377,12 @@ function simOptPrism(canvas){
      hint:`In the diagram, compare the directions of the red and violet rays as they leave.`,
      why:`Violet has the larger refractive index, ${_skM('n(400 nm) > n(700 nm)')}, so it slows down more and bends more at both faces. The bending is set by the refractive index — not by the “energy” of the color.`,
      done:function(s){return s.predicted;}},
-    {text:`Find the angle of minimum deviation for red light`,
+    {text:`Find the minimum deviation for red light: turn the beam both ways, and stop at the minimum (within 2° in the angle of incidence)`,
      hint:`Turn the ray slowly and watch δ for red: where does it stop shrinking and start growing?`,
      why:`At minimum deviation the path through the prism is symmetric: the ray inside is parallel to the base (${_skM('θ₂ = A/2 = 30°')}). Hence ${_skM('n = sin((A + δmin)/2) / sin(A/2)')} — this is how refractive indices are measured.`,
-     done:function(s){return Math.abs(s.r1R-30)<0.5;}},
+     // the minimum is flat, and the slider opens 1.4° from it: δ is seen on both
+     // sides of it (6° away, a degree more) before the stop counts
+     done:function(s){return s.sweep&&Math.abs(s.thD-s.thMin)<=2;}},
     {text:`Trap violet inside the prism while red still gets out`,
      hint:`Decrease the angle of incidence: the ray inside then finds it harder to leave through the second face.`,
      why:`${_skM('sin θc = 1/n')}: violet has the larger n and so the smaller critical angle — it is trapped by total internal reflection before red. The critical angle depends on the wavelength too.`,
@@ -22315,12 +22433,13 @@ function simOptPrism(canvas){
       lines.push(`Increase the angle of incidence to let the light out`);
     }
     optInfoBox(ctx,8,8,Math.min(300,W-16),lines);
-    var nR=prismN(700),nV=prismN(400),r1R=Math.asin(Math.sin(th)/nR)*180/Math.PI;
+    var nR=prismN(700),nV=prismN(400),thD=th*180/Math.PI,thMin=Math.asin(nR/2)*180/Math.PI;   // red's minimum deviation: θ₂ = A/2 = 30°
+    if(thD<=thMin-6)seenLo=true;if(thD>=thMin+6)seenHi=true;
     var rOut=!!(rR.out&&rR.face===1),vOut=!!(rV.out&&rV.face===1);
     if(rOut&&vOut)kit.model(`Deviation ${_skM('δ = θ₁ + θ₄ − A')}: for red (700 nm, ${_skM('n = '+nR.toFixed(3))}) ${_skM(rR.dev.toFixed(1)+'°')}, for violet (400 nm, ${_skM('n = '+nV.toFixed(3))}) ${_skM(rV.dev.toFixed(1)+'°')}.`);
     else if(rOut)kit.model(`Violet is trapped: at the second face ${_skM('θ > θc = arcsin(1/'+nV.toFixed(3)+') = '+(Math.asin(1/nV)*180/Math.PI).toFixed(1)+'°')}, while red still gets out (${_skM('θc = '+(Math.asin(1/nR)*180/Math.PI).toFixed(1)+'°')}).`);
     else kit.model(`Every color is trapped: at the second face ${_skM('θ > θc')} for all of them — increase the angle of incidence.`);
-    kit.check({predicted:predicted,r1R:r1R,rOut:rOut,vTrapped:!vOut});
+    kit.check({predicted:predicted,thD:thD,thMin:thMin,sweep:seenLo&&seenHi,rOut:rOut,vTrapped:!vOut});
     // photon on the incident beam
     var ph=(animT*0.5)%1;ctx.save();ctx.fillStyle='#fff';optGlow(ctx,'#fff',14);
     ctx.beginPath();ctx.arc(src.x+(ent.x-src.x)*ph,src.y+(ent.y-src.y)*ph,3.5,0,Math.PI*2);ctx.fill();optNoGlow(ctx);ctx.restore();
@@ -22380,22 +22499,23 @@ function simOptEye(canvas){
     if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();touched=true;simSyncSlider('eye-dist',Math.min(1.1,lv()+(e.key==='ArrowLeft'?0.05:-0.05)),3);}
     if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();touched=true;simSyncSlider('eye-P',pG()+(e.key==='ArrowUp'?0.25:-0.25),2);}});
   var kit=simKit(canvas,{missions:[
-    {text:`Nearsightedness: how far can the eye see sharply without eyeglasses?`,
+    // the distance slider is log d, 421 positions over two decades: 5% of it is 27% in d
+    {text:`Nearsightedness: how far can the eye see sharply without eyeglasses? (within 0.1 m)`,
      hint:`Choose “👓 Nearsighted”, remove the eyeglasses (P = 0), and move the object away slowly — how far is it still sharp?`,
      why:`A nearsighted eye is too strong even when relaxed: it focuses sharply only out to its far point, ${_skM('1/(2 D) = 0.50 m')}, and up close it sees very well. The name describes the short range, not poor vision up close.`,
-     done:function(s){return s.mode==='myopia'&&Math.abs(s.P)<=0.1&&s.sharp&&s.d>=0.45;}},
-    {text:`Fit the nearsighted eye with the weakest eyeglasses that let it see a star at infinity sharply`,
+     done:function(s){return s.mode==='myopia'&&Math.abs(s.P)<=0.1&&s.sharp&&s.d>=0.395;}},   // shown as 0.40 m and up
+    {text:`Fit the nearsighted eye with the weakest eyeglasses that let it see a star at infinity sharply (within 0.6 D)`,
      hint:`The eyeglasses must form an image of the star at the far point: ${_skM('P = 1/dₒ + 1/dᵢ = 0 + 1/(−0.5 m)')}.`,
      why:`${_skM('P = 1/∞ + 1/(−0.50) = −2.0 D')}: a diverging lens whose image of the star lies exactly at the far point, where the relaxed eye can focus it. A stronger lens would work only with needless accommodation.`,
-     done:function(s){return s.mode==='myopia'&&!isFinite(s.d)&&s.sharp&&s.P>=-2.35&&s.P<=-1.94;}},
-    {text:`Reading glasses for the farsighted eye: bring its near point to ${_skM('25 cm')}`,
+     done:function(s){return s.mode==='myopia'&&!isFinite(s.d)&&s.sharp&&s.P>=-2.62;}},   // sharp from −1.97 D: −2.00 to −2.60, 13 of P's 241 positions
+    {text:`Reading glasses for the farsighted eye: bring its near point to ${_skM('25 cm')} (within 2 cm)`,
      hint:`Without eyeglasses its near point is at ${_skM('1.5 m')}. The lens must take a book at ${_skM('0.25 m')} and form its image at ${_skM('1.5 m')}, on the same side.`,
      why:`${_skM('P = 1/0.25 + 1/(−1.5) = 4 − 0.67 = +3.33 D')} — a converging lens, exactly as in the section’s problem.`,
-     done:function(s){return s.mode==='hyper'&&s.near>=0.225&&s.near<=0.275;}},
-    {text:`Normal eye: bring the object as close as you can while it is still sharp`,
+     done:function(s){return s.mode==='hyper'&&s.near>=0.23&&s.near<=0.27;}},   // P from +3.05 to +3.65 D
+    {text:`Normal eye: bring the object as close as you can while it is still sharp (within 7 cm)`,
      hint:`Choose “😊 Normal eye”, and without eyeglasses bring the object closer until it starts to blur.`,
      why:`The lens thickens and adds up to ${_skM('A = 4 D')}; the closest object it can focus is at ${_skM('1/(4 D) = 0.25 m')} — the near point. Any closer, and it blurs.`,
-     done:function(s){return s.mode==='normal'&&Math.abs(s.P)<=0.1&&s.sharp&&s.d<=0.27;}}]});
+     done:function(s){return s.mode==='normal'&&Math.abs(s.P)<=0.1&&s.sharp&&s.d<=0.32;}}]});
   function eyeOptics(){
     var E=EYES[mode],d=dObj(),P=pG(),D=isFinite(d)?1/d:0,Dp=D-P;
     var acc=Math.max(0,Math.min(E.A,Dp-E.far)),miss=Dp<E.far?Dp-E.far:Dp>E.far+E.A?Dp-E.far-E.A:0;
@@ -22520,7 +22640,7 @@ function simOptEye(canvas){
 // ─── INTERFERENCE — Enhanced (real 2D wave sim) ────────────────────
 function simOptInterference(canvas){
   const H=420;const{ctx,W,dpr}=setupCanvas(canvas,H);
-  const id=canvas.id;var animT=0;
+  const id=canvas.id;var animT=0,clk={t:0};
   function getVals(){
     var lE=document.getElementById('inp-int-lambda'),dE=document.getElementById('inp-int-d');
     return{lambda:lE?parseFloat(lE.value):500,d:dE?parseFloat(dE.value):2};
@@ -22553,12 +22673,12 @@ function simOptInterference(canvas){
     if(!probeP)probeP={x:sx+(W-sx)*0.5,y:H/2-34};var dx=e.key==='ArrowLeft'?-4:e.key==='ArrowRight'?4:0,dy=e.key==='ArrowUp'?-4:e.key==='ArrowDown'?4:0;
     probeP={x:Math.max(sx+26,Math.min(W-12,probeP.x+dx)),y:Math.max(12,Math.min(H-12,probeP.y+dy))};});
   var kit=simKit(canvas,{missions:[
-    {text:`Find a dark point where the path difference is 1.5λ`,
-     hint:`Tap one of the fixed dark lines, the second one from the center.`,
+    {text:`Find a dark point where the path difference is 1.5λ (within 0.12λ)`,
+     hint:`Tap one of the fixed dark lines, the second one from the center. Far from the sources the lines are wider, and easier to hit.`,
      why:`When ${_skM('Δ = (m + ½)λ')}, a crest of one wave meets a trough of the other, and with equal amplitudes they cancel at every instant: destructive interference.`,
      done:function(s){return Math.abs(s.D-1.5)<0.12;}},
     {text:`Find a second-order bright point, m = 2`,
-     hint:`A point where the path from one source is two wavelengths longer than the path from the other.`,
+     hint:`A point where the path from one source is two wavelengths longer than the path from the other. Look for it far from the sources, where the fringes are wide.`,
      why:`${_skM('Δ = 2λ')}: the waves arrive in phase. In constructive interference the intensity is 4 times that of a single wave — ${_skM('(2A)² = 4A²')} — and the energy “missing” from the dark lines is here.`,
      done:function(s){return Math.abs(s.D-2)<0.12;}},
     {text:`Move the sources closer until only three bright directions remain: m = 0, ±1`,
@@ -22566,10 +22686,11 @@ function simOptInterference(canvas){
      why:`${_skM('|Δ| ≤ d')}, so only the orders with ${_skM('|m| ≤ d/λ')} exist. When ${_skM('λ ≤ d < 2λ')}, only ${_skM('m = 0, ±1')} remain.`,
      done:function(s){return s.r>=1&&s.r<2;}}]});
   var off=document.createElement('canvas');var offCtx=off.getContext('2d');
-  var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
   function draw(ts){
     if(_simStop[id])return;
-    animT+=3.6*simTick(_fk,ts);
+    // the waves' phase, 3 rad a second on every screen: a crest takes 2.1 s to
+    // cross one wavelength (0.06 a frame was 1.7 s at 60 Hz and 0.9 s at 120 Hz)
+    animT+=3*simTick(clk,ts);
     var v=getVals();var lam_nm=v.lambda,d_mm=v.d;
     var lam=lam_nm*1e-3*PXUM;var d=d_mm*PXUM;// both to scale: µm → px
     var s1y=H/2-d/2,s2y=H/2+d/2,sx=W*0.22;
@@ -22697,19 +22818,21 @@ function simOptYoungs(canvas){
      why:`${_skM('Δy = λL/d')}: the closer the slits, the <b>farther apart</b> the fringes — the opposite of what shadows of the two slits would do. The fringes are not images of the slits, but places where the path difference is a whole number of wavelengths.`,
      done:function(s){return s.d<=0.15e-3+1e-9;}},
     {text:`Measure the fringe spacing: put the two markers on bright fringes 5 spacings apart`,
-     hint:`Each marker shows its own path difference; a fringe is bright when ${_skM('Δ = mλ')}. Put one marker on ${_skM('m = 0')} and the other on ${_skM('m = 5')}.`,
+     hint:`Each marker shows its own path difference; a fringe is bright when ${_skM('Δ = mλ')}. Move the screen away so the fringes widen, and put the markers on both sides of the center — for example A on ${_skM('m = 2')} below the center and B on ${_skM('m = 3')} above it.`,
      why:`The distance between the markers divided by 5 is ${_skM('Δy')}, and it equals ${_skM('λL/d')}. This is how Young first measured the wavelength of light, in 1801.`,
      done:function(s){return s.onA&&s.onB&&s.IA>0.02&&s.IB>0.02&&Math.abs(Math.round(s.mA)-Math.round(s.mB))===5;}},
     {text:`A missing order: make a bright fringe (where ${_skM('Δ = mλ')}) go dark`,
-     hint:`Make ${_skM('d')} a whole multiple of the slit width ${_skM('a')} (for example ${_skM('d = 3a')}), and put a marker on the matching fringe.`,
+     hint:`Make ${_skM('d')} a whole multiple of the slit width ${_skM('a')} (for example ${_skM('d = 3a')}), move the screen away, and put a marker on the matching fringe.`,
      why:`There ${_skM('d sinθ = mλ')} — but also ${_skM('a sinθ = kλ, k = 1, 2, …')}: each slit on its own sends no light there (a diffraction minimum), so the interference has nothing to add up.`,
-     done:function(s){return s.onA&&Math.round(s.mA)>=2&&s.IA<0.03;}}]});
+     done:function(s){return (s.onA&&Math.abs(Math.round(s.mA))>=2&&s.IA<0.03)||(s.onB&&Math.abs(Math.round(s.mB))>=2&&s.IB<0.03);}}]});
   var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
   function draw(ts){
     if(_simStop[id])return;
     animT+=(reduce?0:0.96)*simTick(_fk,ts);
     var v=vals(),col=wavelengthToHex(g('ys-lambda',500)),rgb=wavelengthToRGB(g('ys-lambda',500)).match(/\d+/g),scrX=v.scr;
-    if(yA===null){yA=0;yB=5*v.dy*1000*0.97;}
+    // the markers open on two dark fringes five spacings apart: a slider only
+    // rescales the pattern under them, and cannot put both on bright ones
+    if(yA===null){yA=-0.5*v.dy*1000;yB=4.5*v.dy*1000;}
     var bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#020810');bg.addColorStop(1,'#030d1a');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
     var s1y=cy-v.ds,s2y=cy+v.ds,sw=Math.max(2,Math.min(9,v.a*1e3*40));
     // source and the light reaching the slits
@@ -22751,7 +22874,7 @@ function simOptYoungs(canvas){
     var IA=I(v,yA),onA=Math.abs(mA-Math.round(mA))<0.15,onB=Math.abs(mB-Math.round(mB))<0.15;
     if(!touched&&animT<10)optLabel(ctx,`✋ Drag markers A and B`,(slitX+scrX)/2,18+(reduce?0:Math.sin(animT*4)*3),'#fbbf24',10);
     // the reading
-    var kind=function(m,Iv){var r=Math.round(m),fr=Math.abs(m-r);return fr<0.08?(Iv<0.03?`missing order`:`bright fringe, m = ${Math.abs(r)}`):Math.abs(fr-0.5)<0.08?`dark fringe`:`between fringes`;};
+    var kind=function(m,Iv){var r=Math.round(m),fr=Math.abs(m-r);return fr<0.15?(Iv<0.03?`missing order`:`bright fringe, m = ${Math.abs(r)}`):Math.abs(fr-0.5)<0.15?`dark fringe`:`between fringes`;};
     var px0=8,pw=Math.min(250,scrX-30),pyB=H-70;
     ctx.save();ctx.fillStyle='rgba(4,9,20,.9)';ctx.strokeStyle='rgba(148,163,184,.5)';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(px0,pyB,pw,62,7);ctx.fill();ctx.stroke();ctx.restore();
     var ltr=document.documentElement.dir==='ltr',tx0=ltr?px0+8:px0+pw-8,al=ltr?'left':'right';
@@ -22775,13 +22898,18 @@ function simOptDiffraction(canvas){
     return{a:aE?parseFloat(aE.value):0.1,lambda:lE?parseFloat(lE.value):500};
   }
   // ── Direct manipulation: drag a probe along the screen ──
-  var probeY=null,dragProbe=false,probeTouched=false;
+  var probeY=null,dragProbe=false,probeTouched=false,cy0=H/2;
   function _pDn(e){var p=simPointerXY(canvas,dpr,e);
     if(Math.abs(p.x-(W-52))<28){dragProbe=true;probeTouched=true;probeY=Math.max(10,Math.min(H-10,p.y));canvas.style.cursor='grabbing';e.preventDefault();}}
   function _pMv(e){var p=simPointerXY(canvas,dpr,e);
     if(dragProbe){probeY=Math.max(10,Math.min(H-10,p.y));e.preventDefault();}
     else canvas.style.cursor=Math.abs(p.x-(W-52))<28?'grab':'';}
-  function _pUp(){dragProbe=false;canvas.style.cursor='';}
+  // let go near a minimum (10 px, or 0.3 of the gap between minima where they
+  // are close), and the detector settles on it: a·sinθ = mλ exactly
+  function _pSnap(){var v=getVals(),ratio=v.lambda/(v.a*1e6),Le=1000*H*0.28/5,dyp=probeY-cy0,y1=ratio<1?Math.tan(Math.asin(ratio))*Le:Infinity,tol=Math.min(10,0.3*y1);
+    for(var m=1;ratio*m<1;m++){var ym=Math.tan(Math.asin(ratio*m))*Le;if(ym>H)break;
+      if(Math.abs(Math.abs(dyp)-ym)<tol){probeY=cy0+(dyp<0?-ym:ym);break;}}}
+  function _pUp(){if(dragProbe&&probeY!==null)_pSnap();dragProbe=false;canvas.style.cursor='';}
   canvas.addEventListener('mousedown',_pDn);canvas.addEventListener('touchstart',_pDn,{passive:false});
   canvas.addEventListener('mousemove',_pMv);canvas.addEventListener('touchmove',_pMv,{passive:false});
   canvas.addEventListener('mouseup',_pUp);canvas.addEventListener('touchend',_pUp);
@@ -22789,10 +22917,10 @@ function simOptDiffraction(canvas){
   canvas.addEventListener('keydown',function(e){if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;e.preventDefault();probeTouched=true;
     probeY=Math.max(10,Math.min(H-10,(probeY===null?H/2:probeY)+(e.key==='ArrowDown'?1:-1)));});
   var kit=simKit(canvas,{missions:[
-    {text:`“Narrow slit — narrow beam”? Make a central band ${_skM('20 mm')} wide, twice the default`,
+    {text:`“Narrow slit — narrow beam”? Make the central band at least 2 times as wide as the default: ${_skM('2y₁ ≥ 20 mm')}`,
      hint:`The width of the central band is ${_skM('2y₁ ≈ 2λL/a')}. What must happen to the slit width?`,
      why:`${_skM('sin θ₁ = λ/a')}: a slit twice as narrow gives a central band twice as wide. Once the diffraction spread, ${_skM('2λL/a')}, is larger than the slit itself, a narrower slit spreads the light more — not less.`,
-     done:function(s){return Math.abs(s.w1-20)<0.6;}},
+     done:function(s){return s.w1>=19.95;}},
     {text:`Find the first minimum with the detector`,
      hint:`Drag the detector out from the center until it turns red: there ${_skM('a sin θ = λ')}.`,
      why:`There the slit divides into two halves, and every secondary wavelet in the upper half has a partner in the lower half whose path is exactly ${_skM('λ/2')} longer: they cancel in pairs.`,
@@ -23212,7 +23340,7 @@ function simOptEMSpectrum(canvas){
 function simOptPolarization(canvas){
   var id=canvas.id,_g=_simGen[id];
   var R=setupCanvas(canvas,360);var ctx=R.ctx,W=R.W,H=R.H;
-  var animT=0,last=null,reduce=_reducedMotion(),touched=false,drag=null,mid=false,predicted=false,asking=false;
+  var animT=0,last=null,reduce=_reducedMotion(),touched=false,drag=null,mid=false,predicted=false,asking=false,away=false;
   var by=Math.round(H*0.31),rD=Math.max(22,Math.min(40,W*0.07));
   var X={src:Math.max(26,W*0.07),p1:W*0.25,p2:W*0.47,p3:W*0.69,det:W*0.89};
   function gv(k,d){var e=document.getElementById('inp-'+k);return e?parseFloat(e.value):d;}
@@ -23225,7 +23353,7 @@ function simOptPolarization(canvas){
   canvas.addEventListener('mousemove',function(e){if(!drag)canvas.style.cursor=hit(simPointerXY(canvas,R.dpr,e))?'grab':'default';});
   canvas.tabIndex=0;
   canvas.addEventListener('keydown',function(e){if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();touched=true;
-    simSyncSlider('pol-angle',(gv('pol-angle',45)+(e.key==='ArrowRight'?1:-1)+180)%180,0);});
+    simSyncSlider('pol-angle',(gv('pol-angle',45)+(e.key==='ArrowRight'?5:-5)+180)%180,0);});
   var bM=document.getElementById('btn-pol-mid');
   function paint(){if(bM)bM.textContent=mid?`➖ Remove the middle polarizer`:`➕ Insert a middle polarizer`;}
   if(bM)bM.addEventListener('click',function(){
@@ -23241,15 +23369,17 @@ function simOptPolarization(canvas){
     {text:`Cross the polarizers: make the light vanish completely`,
      hint:`Rotate the analyzer (drag the right-hand disc) until the axes are perpendicular.`,
      why:`${_skM('cos²90° = 0')}: an analyzer perpendicular to the polarization has no component of the electric field to pass.`,
-     done:function(s){return !s.mid&&s.Iout<=0.004*s.I0&&s.I0>0;}},      // only exactly crossed: cos²89° is not zero
+     // only exactly crossed: the analyzer turns in steps of 5°, and at 85° 0.4% of I₀/2 is left
+     done:function(s){return !s.mid&&s.Iout<1e-9&&s.I0>0;}},
     {text:`Let the analyzer pass a quarter of the polarized light that reaches it`,
      hint:`A quarter of the intensity is not a quarter of the angle. When is ${_skM('cos²θ = ¼')}?`,
      why:`${_skM('cos²60° = (½)² = ¼')}: Malus’s law squares the cosine — the amplitude is halved, the intensity quartered. At 45° half gets through, not a quarter.`,
      done:function(s){return !s.mid&&Math.abs(s.frac-0.25)<=0.06;}},
-    {text:`Three polarizers: with the outer two crossed, get as much light through as you can`,
+    {text:`Three polarizers: with the outer two crossed, turn the middle polarizer and find the angle at which the most light gets through (within 5°)`,
      hint:`Insert a middle polarizer and rotate it. At what angle is the product ${_skM('cos²θ·cos²(90° − θ)')} largest?`,
      why:`${_skM('I = (I₀/2)·cos²θ·sin²θ = (I₀/8)·sin²2θ')}, largest at ${_skM('θ = 45°')}: ${_skM('I₀/8')}. Without the middle polarizer — zero.`,
-     done:function(s){return s.mid&&Math.abs(s.th3-90)<=3&&Math.abs(Math.abs(Math.sin(s.th2*Math.PI/90))-1)<0.015;}}]});
+     // turned (13° or more from 45°, where it goes in), then back to 45° within 5°
+     done:function(s){var a=((s.th2%90)+90)%90;return s.mid&&s.away&&Math.abs(s.th3-90)<0.5&&Math.abs(a-45)<=5+1e-9;}}]});
   function disc(x,a,col,name,dragg){
     ctx.save();ctx.fillStyle='rgba(148,163,184,.10)';ctx.strokeStyle='#94a3b8';ctx.lineWidth=2.5;
     ctx.beginPath();ctx.arc(x,by,rD,0,Math.PI*2);ctx.fill();ctx.stroke();
@@ -23274,6 +23404,7 @@ function simOptPolarization(canvas){
     var dt=last?Math.min((ts-last)/1000,0.05):0.016;last=ts;if(!reduce)animT+=dt;
     var I0=gv('pol-i0',80)/100,th2=gv('pol-mid',45),th3=gv('pol-angle',45);
     var I1=I0/2,c12=Math.pow(Math.cos(th2*Math.PI/180),2),I2=mid?I1*c12:I1,lastA=mid?th2:0;
+    if(!mid)away=false;else if(Math.abs(Math.sin(th2*Math.PI/90))<0.9)away=true;
     var c3=Math.pow(Math.cos((th3-lastA)*Math.PI/180),2),I3=I2*c3;
     ctx.fillStyle='#0b1324';ctx.fillRect(0,0,W,H);
     // the beam, as bright as the light in each stretch
@@ -23288,7 +23419,8 @@ function simOptPolarization(canvas){
     // the two ran together: "Light Polarizer", in Hebrew one over the other)
     var sN=`Light`,sW=labelW(ctx,sN,10),sR=Math.min(X.src+4+sW,X.p1-labelW(ctx,`Polarizer`,10)/2-6);
     optLabel(ctx,sN,Math.max(4+sW,sR),by+rD+14,'#cbd5e1',10,'right');
-    var ph=animT*5,A=function(I){return 16*Math.sqrt(I/0.5);};
+    // the field's phase, 3 rad a second: one swing of the arrows takes 2.1 s (5 rad/s was 1.3 s)
+    var ph=animT*3,A=function(I){return 16*Math.sqrt(I/0.5);};
     field(X.p1+rD,mid?X.p2-rD:X.p3-rD,0,A(I1),ph);
     if(mid)field(X.p2+rD,X.p3-rD,th2,A(I2),ph);
     if(I3>0.0005)field(X.p3+rD,X.det-18,th3,A(I3),ph);
@@ -23328,7 +23460,7 @@ function simOptPolarization(canvas){
     var d2=function(a){return Math.round(Math.abs(((a+90)%180+180)%180-90));};
     if(mid)kit.model(`Three polarizers: ${_skM('I = (I₀/2)·cos²'+d2(th2)+'°·cos²'+d2(th3-th2)+'° = '+pc(I1)+' · '+c12.toFixed(3)+' · '+c3.toFixed(3)+' = '+pc(I3))}, that is ${_skM((I0>0?I3/I0:0).toFixed(3)+' I₀')}.`);
     else kit.model(`Malus’s law: ${_skM('I = I₁·cos²θ = '+pc(I1)+' · cos²'+d2(th3)+'° = '+pc(I3))}; after the first polarizer ${_skM('I₁ = I₀/2')}, whatever its direction.`);
-    kit.check({mid:mid,I0:I0,Iout:I3,frac:I2>0?I3/I2:0,th2:th2,th3:th3});
+    kit.check({mid:mid,away:away,I0:I0,Iout:I3,frac:I2>0?I3/I2:0,th2:th2,th3:th3});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
@@ -23350,7 +23482,9 @@ function simOptDoppler(canvas){
   // The wave speed on the canvas is c.
   var CPX=130;
   var xL=W*0.12,xR=W*0.88,srcX=W/2,srcY=H/2;
-  function getB(){var e=document.getElementById('inp-dop-v');return e?parseFloat(e.value)/100:0.1;}
+  // it opens at 15% of c: z ≈ β is still off by 7.7% there (mission 2 wants under 5%), the
+  // classical formula by less than 10% (mission 3 wants more)
+  function getB(){var e=document.getElementById('inp-dop-v');return e?parseFloat(e.value)/100:0.15;}
   function getWL(){var e=document.getElementById('inp-dop-wl');return e?parseFloat(e.value):550;}
   // ── Direct manipulation: pick up the star and throw it -- the hand's speed
   // when it lets go is the star's β (direction included) ──
@@ -23379,14 +23513,15 @@ function simOptDoppler(canvas){
   // relativistic (the source's clock runs slow by γ) and classical (moving source, air-like medium at rest)
   function relA(b){return Math.sqrt((1-b)/(1+b));}   // approaching
   var kit=simKit(canvas,{missions:[
-    {text:`Make the right-hand observer see violet light (λ ≤ 420 nm) from a green source (λ₀ = 550 nm)`,
+    {text:`Make the right-hand observer see violet light (λ ≤ 420 nm) from a green source (λ₀ = 550 nm, within 10 nm)`,
      hint:`The source must move toward the right-hand observer, fast. Throw the star to the right, or increase v.`,
      why:`${_skM('λ = λ₀√((1 − β)/(1 + β)) ≤ 420 nm')} when ${_skM('β ≥ 0.263')}: more than a quarter of the speed of light. Nearby stars and galaxies move far more slowly, so their shifts are tiny — and they are measured from spectral lines, not from the color.`,
      done:function(s){return simNear(s.l0,550,10)&&s.lR<=420;}},
-    {text:`A receding galaxy: find the speed at which the left observer measures a redshift z between 0.01 and 0.03`,
+    {text:`A receding galaxy: slow the star down until the redshift z measured by the left-hand observer equals v/c (within 5%)`,
      hint:`${_skM('z = (λ − λ₀)/λ₀')}. At low speeds ${_skM('z ≈ v/c')}.`,
      why:`When ${_skM('v ≪ c')}, ${_skM('z ≈ β')}: ${_skM('z = 0.010')} means ${_skM('v ≈ 0.01c = 3000 km/s')}. This is how Hubble measured how fast the galaxies are receding.`,
-     done:function(s){return s.zL>=0.005&&s.zL<=0.0325;}},
+     // z ≈ β within 5%: from 1% to 9% of c (the slider moves in steps of 1%)
+     done:function(s){return s.zL>0&&s.err<0.05;}},
     {text:`Increase the speed until the classical formula gets the shift wrong by more than 10%`,
      hint:`In the model line, compare the relativistic shift with the classical one, ${_skM('z = β')}, for the observer the source is moving away from.`,
      why:`The relativistic formula includes the time dilation of the source’s clock: ${_skM('λ = γλ₀(1 ± β)')}. At ${_skM('β ≈ 0.19')} the gap is already 10%, and at low speeds the two formulas are almost identical.`,
@@ -23579,7 +23714,8 @@ function simOptLaser(canvas){
     if(aboveThresh){
       // Spawn photons
       if(animT>0.1&&photons.length<8){
-        photons.push({x:cavL,y:cavY+cavH/2,vx:200,vy:(Math.random()-0.5)*30,t:animT});
+        // 150 px a second, 0.18 of a desktop's canvas (200 was 0.23): a pulse along the cavity can be followed
+        photons.push({x:cavL,y:cavY+cavH/2,vx:150,vy:(Math.random()-0.5)*30,t:animT});
       }
       for(var phi=photons.length-1;phi>=0;phi--){
         var ph=photons[phi];
@@ -24065,11 +24201,11 @@ function simOptColorMix(canvas){
     // the match: the 580 nm lamp beside what the probe sees
     var top=P.y+42;
     if(mode==='add'&&yelOn){
-      var de=o.de,ok=de<3,ty=top+14,tx=rtl?x1:x0,yrgb=C.disp(C.YX);
+      var de=o.de,ok=de<5,ty=top+14,tx=rtl?x1:x0,yrgb=C.disp(C.YX);
       ctx.save();ctx.fillStyle='rgb('+yrgb.join(',')+')';rr(rtl?tx-18:tx,ty-12,18,18,5);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.35)';ctx.stroke();ctx.restore();
       simText(ctx,`vs. 580 nm:`,rtl?tx-24:tx+24,ty+2,'#cbd5e1',11,rtl?'right':'left');
       ctx.save();ctx.font='11px Heebo';var vw=ctx.measureText(_mathIso(`vs. 580 nm:`)).width;ctx.restore();
-      simText(ctx,'ΔE₀₀ = '+de.toFixed(1)+(ok?'  ✓':''),rtl?tx-30-vw:tx+30+vw,ty+2,ok?'#34d399':de<6?'#fde68a':'#fca5a5',11,rtl?'right':'left',true);
+      simText(ctx,'ΔE₀₀ = '+de.toFixed(1)+(ok?'  ✓':''),rtl?tx-30-vw:tx+30+vw,ty+2,ok?'#34d399':de<9?'#fde68a':'#fca5a5',11,rtl?'right':'left',true);
       top+=30;
     }
     // spectrum plot (and, narrow, the cones beside it)
@@ -24163,10 +24299,12 @@ function simOptColorMix(canvas){
      hint:`Drag the probe (or tap the screen) to where only the red and green lights overlap.`,
      why:`The spectrum has two peaks, red (630 nm) and green (535 nm), and no 580 nm light at all. Yet together they excite the L and M cones the way yellow light does, so the brain reports “yellow.” The eye does not measure a spectrum — only three signals.`,
      done:function(s){return s.mode==='add'&&s.pk==='yellow'&&s.pmask===3;}},
-    {id:'cm-match',text:`🟡 Turn on <b>spectral yellow</b> (580 nm) and match the red–green overlap to it: color difference ${_skM('ΔE_{00} < 3')}.`,
+    {id:'cm-match',text:`🟡 Turn on <b>spectral yellow</b> (580 nm) and match the red–green overlap to it: color difference ${_skM('ΔE_{00} < 5')}.`,
      hint:`Put the probe in the red–green overlap and change R and G until the cone bars reach the white marks. The yellow light is dimmer than your lamps: turn both down, and the green more than the red.`,
      why:`Two completely different spectra — one line against two peaks — give almost the same three cone signals, and so almost the same color: this is <b>metamerism</b>. It is how a screen with three primary colors shows most colors. A small difference remains: light of a single wavelength is purer than any mixture, so no screen shows it exactly.`,
-     done:function(s){return s.mode==='add'&&s.yelOn&&s.pmask===3&&s.de<3;}},
+     // ΔE₀₀ < 5. No mixture comes nearer than 2.4 (R 46%, G 27%): under 3 the
+     // green slider had three positions for a given red, under 5 it has seven
+     done:function(s){return s.mode==='add'&&s.yelOn&&s.pmask===3&&s.de<5;}},
     {id:'cm-filters',text:`🎞 Make <b>blue</b> light from white light with two filters, and check it with the probe.`,
      hint:`Each filter absorbs one color: cyan absorbs red, magenta absorbs green, and yellow absorbs blue. Which pair leaves only blue?`,
      why:`Cyan absorbs the red and magenta absorbs the green, and only the blue passes through both. A filter does not add color, it subtracts: what passes is the product of the transmissions, ${_skM('I = I₀·T_C·T_M')}.`,
@@ -24294,7 +24432,7 @@ function simOptFiber(canvas){
   canvas.addEventListener('keydown',function(e){if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;e.preventDefault();
     simSyncSlider('fib-ang',gAng()*180/Math.PI+(e.key==='ArrowUp'?1:-1),0);});
   var kit=simKit(canvas,{missions:[
-    {text:`Find the largest angle of entry at which the light is still trapped in the fiber`,
+    {text:`Find the largest angle of entry at which the light is still trapped in the fiber (within 2°)`,
      hint:`Increase the angle of entry step by step until the light starts to leak.`,
      why:`The acceptance angle: ${_skM('sin θmax = NA = √(n₁² − n₂²)')}. A steeper ray is refracted at a large angle on entry, strikes the wall at an angle smaller than ${_skM('θc')}, and leaks out.`,
      done:function(s){return s.tir&&s.ang>=s.max-2;}},
@@ -24302,7 +24440,7 @@ function simOptFiber(canvas){
      hint:`What happens when ${_skM('n₁ ≤ n₂')}?`,
      why:`Total internal reflection requires ${_skM('n₁ > n₂')}. A core optically less dense than the cladding traps no light at all — which is why the cladding is deliberately given a slightly lower refractive index.`,
      done:function(s){return !s.guided;}},
-    {text:`Build the fiber from the problem (n₁ = 1.62, n₂ = 1.52) and find its largest angle of entry`,
+    {text:`Build the fiber from the problem (n₁ = 1.62, n₂ = 1.52, within 0.01) and find its largest angle of entry (within 2°)`,
      hint:_skM('NA = √(1.62² − 1.52²)')+'; '+_skM('θmax = arcsin(NA)')+'.',
      why:`${_skM('NA = 0.56')} ⇒ ${_skM('θmax ≈ 34.1°')}: a core and cladding whose refractive indices are farther apart accept a wider cone of light.`,
      done:function(s){return Math.abs(s.n1-1.62)<=0.015&&Math.abs(s.n2-1.52)<=0.015&&s.tir&&s.ang>=s.max-2;}}]});
@@ -24430,11 +24568,11 @@ function simOptTelescope(canvas){
   canvas.addEventListener('keydown',function(e){if(!/^Arrow/.test(e.key))return;e.preventDefault();touchedT=true;
     if(e.key==='ArrowLeft'||e.key==='ArrowRight')simSyncSlider('tel-fo',gFo()+(e.key==='ArrowRight'?5:-5),0);else simSyncSlider('tel-fe',gFe()+(e.key==='ArrowUp'?5:-5),0);});
   var kit=simKit(canvas,{missions:[
-    {text:`Build a telescope that magnifies 10 times`,
+    {text:`Build a telescope that magnifies 10 times (within 2.5%)`,
      hint:`Drag the lenses. The magnification is the ratio of the two focal lengths.`,
      why:`${_skM('|M| = fₒ/fₑ = 10')}: for example ${_skM('fₒ = 150 mm, fₑ = 15 mm')}. The two lenses share a focal point, so the telescope’s length is ${_skM('fₒ + fₑ')}.`,
      done:function(s){return simNear(s.M,10,0.25);}},
-    {text:`Build a telescope that magnifies 20 times and is at most ${_skM('30 cm')} long`,
+    {text:`Build a telescope that magnifies 20 times (within 2.5%) and is at most ${_skM('30 cm')} long`,
      hint:`The length is ${_skM('fₒ + fₑ')}. To shorten it without changing the ratio, shorten both focal lengths together.`,
      why:`For example, ${_skM('fₒ = 200 mm, fₑ = 10 mm')}: ${_skM('|M| = 20')} with a length of 21 cm. A short-focus eyepiece gives a large magnification — but the detail you can see is set by the objective’s diameter, not by the magnification.`,
      done:function(s){return simNear(s.M,20,0.5)&&s.L<=300;}},
@@ -24632,7 +24770,11 @@ function simOptThinFilm(canvas){
   paintB();
   function hit(p){return p.x>fx-14&&p.x<fx+fw+14&&p.y>fT-12&&p.y<fB+12;}
   simDrag(canvas,R.dpr,{hit:function(p){return !!hit(p);},down:function(p){drag=hit(p);if(drag){touched=true;simSyncSlider('tf-thick',yToT(p.y),0);}},
-    move:function(p){if(drag)simSyncSlider('tf-thick',yToT(p.y),0);},up:function(){drag=false;}});
+    move:function(p){if(drag)simSyncSlider('tf-thick',yToT(p.y),0);},up:function(){if(drag)tickSnap();drag=false;}});
+  // the marker let go within 10 px of a mark of the scale settles on it: near
+  // 100 nm a pixel is 1.6 nm of film, and a finger cannot land on one value
+  var TICKS=[0,25,100,200,400,600,800,1000];
+  function tickSnap(){var y=tToY(gt());TICKS.forEach(function(v){if(Math.abs(tToY(v)-y)<10)simSyncSlider('tf-thick',v,0);});}
   canvas.addEventListener('mousemove',function(e){if(!drag)canvas.style.cursor=hit(simPointerXY(canvas,R.dpr,e))?'ns-resize':'default';});
   canvas.tabIndex=0;
   canvas.addEventListener('keydown',function(e){if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;e.preventDefault();touched=true;
@@ -24642,14 +24784,15 @@ function simOptThinFilm(canvas){
      hint:`Choose “🫧 Soap film” and drag the marker to the top of the film, where it is thinnest.`,
      why:`As ${_skM('t → 0')} the path difference vanishes — but one of the two reflections is reversed in phase (by π), so they cancel each other for every color: black. Refraction, as in a prism, could not explain this.`,
      done:function(s){return s.sub==='soap'&&s.t<=10;}},      // 22 nm still reflects 11 % of the brightest film: dark grey, not black
-    {text:`Make the soap film reflect most strongly in green, ${_skM('530 nm')}, in the first order (${_skM('m = 0')})`,
-     hint:`One reversal: reinforcement when ${_skM('2nt = (m + ½)λ')}. For ${_skM('m = 0')}: ${_skM('t = λ/4n')}.`,
+    {text:`Make the soap film reflect most strongly in green, ${_skM('530 nm')} (within 30 nm), in the first order (${_skM('m = 0')})`,
+     hint:`One reversal: reinforcement when ${_skM('2nt = (m + ½)λ')}. For ${_skM('m = 0')}: ${_skM('t = λ/4n')}. Drag the marker to the nearest mark on the scale — it locks onto it.`,
      why:`${_skM('t = 530/(4 · 1.33) ≈ 100 nm')}. At twice the thickness this green is in fact cancelled (${_skM('2nt = λ')}), and at three times it is reinforced again, in the order ${_skM('m = 1')} (${_skM('2nt = 3λ/2')}); in between, the reinforcement passes through the other wavelengths — which is why the colors drift as the film drains.`,
      done:function(s){return s.sub==='soap'&&Math.abs(s.lam0-530)<=30;}},
-    {text:`Anti-reflection coating: choose MgF₂ on glass and find the thickness at which the reflection at ${_skM('550 nm')} is as small as possible`,
+    {text:`Anti-reflection coating: choose MgF₂ on glass and find the thinnest coating at which the reflection at ${_skM('550 nm')} is as small as possible (within 0.5% of the minimum)`,
      hint:`Here there are two phase reversals, and they cancel: cancellation when ${_skM('2nt = λ/2')}.`,
      why:`${_skM('t = λ/4n = 550/(4 · 1.38) ≈ 100 nm')} — a quarter-wave layer: the reflection at 550 nm drops from about 4% to about 1.4% (cancelling it completely needs ${_skM('n = √1.5 ≈ 1.22')}). Red and blue are still reflected, which is why a coated lens looks purplish.`,
-     done:function(s){return s.sub==='ar'&&s.R550<=s.Rlo+0.003;}}]});
+     // the thinnest: at the 300 nm the film opens with, 3λ/4n = 299 nm cancels 550 nm too
+     done:function(s){return s.sub==='ar'&&s.t<200&&s.R550<=s.Rlo+0.005;}}]});
   var cache={k:null,img:null};
   function wedge(nf,gain){
     var k=nf+'|'+ns+'|'+Math.round(fw)+'|'+Math.round(fB-fT);
@@ -24669,7 +24812,7 @@ function simOptThinFilm(canvas){
     // ── the film, thin at the top: every thickness in its own colour ──
     ctx.imageSmoothingEnabled=true;ctx.drawImage(wedge(nf,gain),fx,fT,fw,fB-fT);
     ctx.save();ctx.strokeStyle='rgba(148,163,184,.5)';ctx.lineWidth=1;ctx.strokeRect(fx,fT,fw,fB-fT);ctx.restore();
-    [0,25,100,200,400,600,800,1000].forEach(function(v){var y=tToY(v);ctx.save();ctx.strokeStyle='rgba(148,163,184,.6)';ctx.beginPath();ctx.moveTo(fx+fw,y);ctx.lineTo(fx+fw+5,y);ctx.stroke();ctx.restore();
+    TICKS.forEach(function(v){var y=tToY(v);ctx.save();ctx.strokeStyle='rgba(148,163,184,.6)';ctx.beginPath();ctx.moveTo(fx+fw,y);ctx.lineTo(fx+fw+5,y);ctx.stroke();ctx.restore();
       optLabel(ctx,String(v),fx+fw+8,y,'#7d8da6',8.5,'left');});
     optLabel(ctx,'t (nm)',fx+fw+8,fT-14,'#94a3b8',9,'left');
     var names={soap:`Soap film in air`,oil:`Oil on water`,ar:`MgF₂ on glass`};
@@ -24758,11 +24901,11 @@ function simPhotoelectric(canvas){
   ['inp-pe-lam','inp-pe-I','inp-pe-V'].forEach(function(s){var e=document.getElementById(s);if(e)e.addEventListener('input',read);});
   read();
   var kit=simKit(canvas,{missions:[
-    {text:`Find the longest wavelength that still releases electrons from sodium`,
+    {text:`Find the longest wavelength that still releases electrons from sodium (within 30 nm)`,
      hint:`Increase the wavelength until the current vanishes, then go back one step. What is the photon energy there, compared with W?`,
      why:`At the threshold, the photon energy exactly equals the work function: ${_skM('λ₀ = hc/W = 1240/2.28 ≈ 544 nm')}. A photon of longer wavelength is too weak, and no intensity will help.`,
      done:function(q){return q.thr;}},
-    {text:`Shine light of ${_skM('300 nm')} on sodium, and find the stopping voltage: the smallest voltage that brings the current to zero`,
+    {text:`Shine light of ${_skM('300 nm')} (within 14 nm) on sodium, and find the stopping voltage: the smallest voltage that brings the current to zero (within 0.25 V above it)`,
      hint:`Increase the reverse voltage until the ammeter reads zero — and no further.`,
      why:`${_skM('E = 1240/300 = 4.13 eV')}, so ${_skM('E_k,max = 4.13 − 2.28 = 1.85 eV')}. The voltage that stops even the fastest electron is ${_skM('V_s = 1.85 V')}: one electron volt per volt.`,
      done:function(q){return q.stop;}},
@@ -24784,7 +24927,7 @@ function simPhotoelectric(canvas){
     var dt=Math.min((ts-pT)/1000,0.05);pT=ts;
     var M=METAL[mid], E=1240/lam, Ek=E-M.W, emit=Ek>0, Vs=emit?Ek:0;
     var cur=emit?(V>=Vs-0.005?0:inten*(1-V/Vs)):0;            // percent of the largest current
-    if(mid==='pe-na'&&emit&&lam>=524)flags.thr=true;
+    if(mid==='pe-na'&&emit&&lam>=514)flags.thr=true;                // λ₀ = 544 nm: 514 to 542, 15 of the slider's 276 positions
     if(mid==='pe-na'&&Math.abs(lam-300)<=14&&emit&&cur===0&&V<=Vs+0.25)flags.stop=true;
     if(mid==='pe-zn'&&lam>=400&&!emit&&seen.mx/seen.mn>=2-1e-9)flags.dim=true;
     simBg(ctx,W,H);
@@ -24802,7 +24945,10 @@ function simPhotoelectric(canvas){
     simText(ctx,lam<380?`Ultraviolet`:`Visible light`,BX,BY-8,lc,NAR?9:10,'center',true);
     accP+=dt*inten*0.22;
     while(accP>=1){accP-=1;phs.push({s:0,o:(Math.random()-0.5)*50});}
-    phs.forEach(function(p){p.s+=dt*1.6;});
+    // no clock to keep here (a photon crosses in a nanosecond): the photons take 2.9 s
+    // from the lamp to the plate, the electrons drift at 20 + 75√K px/s -- 0.2 of a
+    // desktop's canvas a second at most, at 1× (1.6 and 40 + 150√K were four and two times that)
+    phs.forEach(function(p){p.s+=dt*0.35;});
     phs=phs.filter(function(p){return p.s<1;});
     ctx.save();ctx.fillStyle=lc;
     phs.forEach(function(p){var x=BX+(CXp+6-BX)*p.s,y=BY+(MY+p.o*p.s*1.2-BY)*p.s;ctx.beginPath();ctx.arc(x,y,2.4,0,Math.PI*2);ctx.fill();});
@@ -24813,7 +24959,7 @@ function simPhotoelectric(canvas){
     var span=AXp-CXp-14;
     els.forEach(function(q){var K=q.u*Ek-V*(q.x-CXp-7)/span;
       if(q.d>0&&K<=0)q.d=-1;
-      q.x+=q.d*dt*(40+150*Math.sqrt(Math.max(0.03,Math.abs(K))));});
+      q.x+=q.d*dt*(20+75*Math.sqrt(Math.max(0.03,Math.abs(K))));});
     els=els.filter(function(q){return q.x>CXp+5&&q.x<AXp-6;});
     ctx.save();ctx.fillStyle='#38bdf8';
     els.forEach(function(q){ctx.beginPath();ctx.arc(q.x,q.y,2.6,0,Math.PI*2);ctx.fill();});ctx.restore();
@@ -24843,7 +24989,9 @@ function simBohr(canvas){
   // the levels crowd toward zero, so jumps to n = 1 are ultraviolet and
   // jumps to n = 2 are the visible Balmer lines.
   var H=460; var setup=setupCanvas(canvas,H); var ctx=setup.ctx; var W=setup.W;
-  var id=canvas.id, ni=3, nf=2, lines=[], last=null, an=null, got={};
+  // it opens on 4 → 2, the blue-green Hβ: the red line is the learner's to find (on 3 → 2 the
+  // first press of the button gave it)
+  var id=canvas.id, ni=4, nf=2, lines=[], last=null, an=null, got={};
   var flags={red:false,balmer:false,ion:false};
   var En=function(n){return n>=7?0:-13.6/(n*n);};
   var mn=function(x){return x.toFixed(2).replace('-','\u2212');};      // a minus sign, not a hyphen
@@ -25048,7 +25196,15 @@ function simOptGrating(canvas){
     var th=Math.atan2(dy,dx);return Math.abs(th-detA*Math.PI/180)<0.2;}
   simDrag(canvas,R.dpr,{hit:function(p){return !!hit(p);},down:function(p){drag=hit(p);if(drag)touched=true;},
     move:function(p){if(drag){var th=Math.atan2(p.y-cy,Math.max(1,p.x-gX))*180/Math.PI;detA=Math.max(-89,Math.min(89,th));}},
-    up:function(){drag=false;}});
+    up:function(){if(drag)detSnap();drag=false;}});
+  // the detector let go within 10 px of a principal maximum (or 0.3 of the gap
+  // to the next order, where the orders crowd) settles on it: d sinθ = mλ exactly
+  function detSnap(){if(white)return;var lam=getLam(),d=getD(),th=detA*Math.PI/180,m=Math.round(d*Math.sin(th)/lam);
+    if(Math.abs(m*lam/d)>=1)return;var tm=Math.asin(m*lam/d),tol=Math.min(10,0.3*RA*lam/(d*Math.max(0.05,Math.cos(tm))))/RA;
+    if(Math.abs(th-tm)<tol)detA=Math.max(-89,Math.min(89,tm*180/Math.PI));}
+  // 700 nm loses its second order as d shrinks past 2λ: the crossing, seen on the d slider
+  var dPrev=getD(),cross=false,dEl=document.getElementById('inp-gr-d');
+  if(dEl)dEl.addEventListener('input',function(){var dn=getD();if(Math.abs(getLam()-700)<3&&dPrev>=1400&&dn<1400)cross=true;if(dn>=1400)cross=false;dPrev=dn;});
   canvas.addEventListener('mousemove',function(e){if(!drag)canvas.style.cursor=hit(simPointerXY(canvas,R.dpr,e))?'grab':'default';});
   canvas.tabIndex=0;
   canvas.addEventListener('keydown',function(e){if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;e.preventDefault();touched=true;
@@ -25058,10 +25214,10 @@ function simOptGrating(canvas){
      hint:`Press “🌈 White light” and look at the first order: which end of the spectrum is farther from the center?`,
      why:`In a grating, ${_skM('sin θ = mλ/d')}: red, with its longer wavelength, deviates <b>more</b>. A prism separates colors because of n(λ), a grating because of the path difference: two different mechanisms, which is why the order of the colors is reversed.`,
      done:function(s){return s.white;}},
-    {text:`Find the largest grating spacing at which ${_skM('700 nm')} light has no second order`,
-     hint:`An order m exists only when ${_skM('mλ/d ≤ 1')}. When is ${_skM('2 · 700 nm > d')}?`,
+    {text:`Light of ${_skM('700 nm')}: shrink the grating spacing until its second order disappears. At what ${_skM('d')} does this happen?`,
+     hint:`Set ${_skM('λ = 700 nm')} and shrink ${_skM('d')} step by step. An order m exists only when ${_skM('mλ/d ≤ 1')}. When is ${_skM('2 · 700 nm > d')}?`,
      why:`${_skM('d < 2λ = 1.40 μm')}: the second order would need ${_skM('sin θ > 1')} — an angle that does not exist. Only the orders with ${_skM('m ≤ d/λ')} are seen.`,
-     done:function(s){return !s.white&&Math.abs(s.lam-700)<3&&s.d<1400&&s.d>=1250;}},
+     done:function(s){return !s.white&&Math.abs(s.lam-700)<3&&s.d<1400&&s.cross;}},
     {text:`From two slits to a grating: increase N to 30 and watch the width of the lines`,
      hint:`With N = 2 this is Young’s experiment. Do the maxima move as N grows?`,
      why:`The maxima stay at ${_skM('d sin θ = mλ')}, but their width shrinks as ${_skM('1/N')}: thousands of grooves give sharp lines, which is how close wavelengths are separated.`,
@@ -25069,7 +25225,7 @@ function simOptGrating(canvas){
     {text:`The hydrogen lines (the section’s problem): with a grating of 800 lines per mm, use the detector to measure the angle of the ${_skM('656 nm')} line in the first order`,
      hint:`${_skM('d = 1/800 mm = 1.25 μm')}. Set d and λ, and drag the detector along the arc onto the line.`,
      why:`${_skM('sin θ₁ = 656/1250 = 0.525')} ⇒ ${_skM('θ₁ ≈ 31.7°')}. The blue line, 486 nm, is at 22.9° — a difference of ${_skM('8.8°')}.`,
-     done:function(s){return !s.white&&Math.abs(s.d-1250)<=55&&Math.abs(s.lam-656)<=8.5&&Math.abs(s.mDet-1)<=0.06;}}]});
+     done:function(s){return !s.white&&Math.abs(s.d-1250)<=55&&Math.abs(s.lam-656)<=8.5&&Math.abs(s.mDet-1)<0.03;}}]});
   var cache={k:null,c:null},SPEC=null;
   // White light as the eye sees it: at each point of the screen, the spectrum
   // that arrives there (every wavelength's own pattern, every 2 nm under D65)
@@ -25152,7 +25308,7 @@ function simOptGrating(canvas){
     var s1=lam/d,mMax=Math.floor(d/lam+1e-9);
     if(s1<=1)kit.model(`${_skM('d sin θ = mλ')} ⇒ ${_skM('sin θ₁ = λ/d = '+lam+'/'+Math.round(d)+' = '+s1.toFixed(3))} ⇒ ${_skM('θ₁ = '+(Math.asin(s1)*180/Math.PI).toFixed(1)+'°')}; the highest order: ${_skM('m = ⌊d/λ⌋ = '+mMax)}.`);
     else kit.model(`${_skM('λ/d = '+s1.toFixed(2)+' > 1')} — not even the first order exists: only ${_skM('m = 0')} gets through.`);
-    kit.check({white:white,lam:lam,d:d,N:N,mDet:mDet});
+    kit.check({white:white,lam:lam,d:d,N:N,mDet:mDet,cross:cross});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
@@ -41498,7 +41654,7 @@ function buildSim(sim){
   else if(sim.type==='shm-def')extra=C(rng('shm-A',2,13,8,0.5,`Amplitude A`,' cm')+rng('shm-T',0.5,5,2,0.1,`Period T`,' s')+btn('shm-pause',`⏸ Pause`,'btn-primary')+btn('shm-reset',`↺ Reset`,'btn-secondary'));
   else if(sim.type==='vec-ops')extra=C(rng('vo-scalar',-3,3,2,0.5,`Scalar c`)+btn('vo-add','A+B')+btn('vo-sub','A−B','btn-secondary')+btn('vo-scalar','c·A','btn-secondary')+btn('vo-dot','A·B','btn-secondary')+btn('vo-reset',`↺ Reset`,'btn-secondary'));
   else if(sim.type==='vec-components')extra=C(rng('vc-mag',0.5,4,2.8,0.1,`Magnitude |A|`)+rng('vc-ang',0,360,32,1,`Angle θ`,'°')+btn('vc-ref',`📐 Angle measured from the x-axis`,'btn-secondary')+btn('vc-reset',`↺ Reset`,'btn-secondary'));
-  else if(sim.type==='spring')extra=C(rng('spring-k',10,400,50,1,`Spring constant k`,' N/m')+rng('spring-m',0.5,8,1,0.1,`Mass m`,' kg')+btn('spring-slow',`🐢 Slow motion ×¼`,'btn-secondary')+btn('spring-reset',`↺ Reset`,'btn-secondary'));
+  else if(sim.type==='spring')extra=C(rng('spring-k',10,400,50,1,`Spring constant k`,' N/m')+rng('spring-m',0.5,8,1,0.1,`Mass m`,' kg')+btn('spring-reset',`↺ Reset`,'btn-secondary'));
   else if(sim.type==='gravity-force')extra=C(rng('gf-m',1,200,70,1,`Mass m`,' kg'));
   else if(sim.type==='spring-force')extra=C(rng('sf-k',5,200,40,5,`Spring constant k`,' N/m')+rng('sf-m',0.1,2,0.4,0.05,`Mass m`,' kg')+rng('sf-damp',0,2,0.8,0.1,`Damping b`)+btn('sf-reset',`↺ Reset`,'btn-secondary')+btn('sf-fmode',`📐 Show F = −kx (with sign)`,'btn-secondary'));
   else if(sim.type==='static-friction')extra=C(rng('sft-mu',0.1,0.9,0.55,0.05,'μ_s')+rng('sft-mass',1,15,3,0.5,`Mass m`,' kg')+rng('sft-F',0,80,0,0.5,`Push F`,' N')+rng('sft-a',-6,6,0,0.1,`Truck acceleration a`,' m/s²')+btn('sft-scene',`🚚 Crate on a truck`,'btn-secondary')+btn('sft-reset',`↺ Reset`,'btn-secondary'));
@@ -41523,7 +41679,7 @@ function buildSim(sim){
   else if(sim.type==='opt-convex-mirror')extra=C(rng('cvm-do',15,400,213,1,`Object distance dₒ`,' mm')+rng('cvm-f',45,140,85,1,`Focal length |f|`,' mm')+rng('cvm-wl',380,700,550,5,`Light color λ`,' nm'));
   else if(sim.type==='opt-snell')extra=C(rng('snell-th',0,89,35,1,`Angle of incidence θ₁`,'°')+rng('snell-n1',1,2.5,1,0.01,'n₁')+rng('snell-n2',1,2.5,1.5,0.01,'n₂')+rng('snell-wl',380,700,550,5,`Light color λ`,' nm'));
   else if(sim.type==='opt-tir')extra=C(rng('tir-th',0,89,30,0.1,`Angle of incidence θ₁`,'°')+rng('tir-n1',1,2.5,1.5,0.01,'n₁')+rng('tir-n2',1,2.5,1,0.01,'n₂')+rng('tir-wl',380,700,550,5,`Light color λ`,' nm'));
-  else if(sim.type==='opt-prism')extra=C(rng('prism-ang',10,85,55,1,`Angle of incidence θ`,'°'));
+  else if(sim.type==='opt-prism')extra=C(rng('prism-ang',30,85,55,1,`Angle of incidence θ`,'°'));
   else if(sim.type==='opt-convex-lens')extra=C(rng('cl-do',15,400,209,1,`Object distance dₒ`,' mm')+rng('cl-f',50,160,95,1,`Focal length f`,' mm')+rng('cl-wl',380,700,550,5,`Light color λ`,' nm')+btn('cl-screen',`🖼 Set up a screen`,'btn-secondary')+btn('cl-cover',`✋ Cover half the lens`,'btn-secondary'));
   else if(sim.type==='opt-concave-lens')extra=C(rng('dcl-do',15,400,209,1,`Object distance dₒ`,' mm')+rng('dcl-f',50,160,95,1,`Focal length |f|`,' mm')+rng('dcl-wl',380,700,550,5,`Light color λ`,' nm'));
   else if(sim.type==='opt-eye')extra=C(rng('eye-dist',-1,1.1,0.301,0.005,`Object distance`,'','_fmtEyeD')+rng('eye-P',-6,6,0,0.05,`Eyeglass power P`,'','_fmtEyeP')+btn('eye-normal',`😊 Normal eye`,'btn-primary')+btn('eye-myopia',`👓 Nearsighted`,'btn-secondary')+btn('eye-hyper',`🔭 Farsighted`,'btn-secondary')+btn('eye-presby',`📖 Presbyopia`,'btn-secondary'));
@@ -41531,8 +41687,8 @@ function buildSim(sim){
   else if(sim.type==='opt-youngs')extra=C(rng('ys-lambda',400,700,500,10,`Wavelength λ`,' nm')+rng('ys-d',0.1,1,0.3,0.05,`Slit separation d`,' mm')+rng('ys-a',0.02,0.2,0.04,0.01,`Width of each slit a`,' mm')+rng('ys-L',0.5,3,1.5,0.1,`Screen distance L`,' m'));
   else if(sim.type==='opt-diffraction')extra=C(rng('diff-a',0.03,1,0.1,0.01,`Slit width a`,' mm')+rng('diff-lambda',380,700,500,10,`Wavelength λ`,' nm'));
   else if(sim.type==='opt-em-spectrum')extra=C(rng('ems-pos',0,100,45,0.1,`Position in the spectrum`,'%'));
-  else if(sim.type==='opt-polarization')extra=C(rng('pol-angle',0,180,45,1,`Analyzer angle`,'°')+rng('pol-mid',0,180,45,1,`Middle polarizer angle`,'°')+rng('pol-i0',20,100,80,5,`Initial intensity I₀`,'%')+btn('pol-mid',`➕ Insert a middle polarizer`,'btn-secondary'));
-  else if(sim.type==='opt-doppler')extra=C(rng('dop-v',-80,80,10,1,`Source speed v/c (+ to the right)`,'%')+rng('dop-wl',400,700,550,5,`Emitted wavelength λ₀`,' nm'));
+  else if(sim.type==='opt-polarization')extra=C(rng('pol-angle',0,180,45,5,`Analyzer angle`,'°')+rng('pol-mid',0,180,45,1,`Middle polarizer angle`,'°')+rng('pol-i0',20,100,80,5,`Initial intensity I₀`,'%')+btn('pol-mid',`➕ Insert a middle polarizer`,'btn-secondary'));
+  else if(sim.type==='opt-doppler')extra=C(rng('dop-v',-80,80,15,1,`Source speed v/c (+ to the right)`,'%')+rng('dop-wl',400,700,550,5,`Emitted wavelength λ₀`,' nm'));
   else if(sim.type==='opt-laser')extra=C(`${rng('laser-pump',0,100,60,5,`Pump power`,'%')}<div class="range-wrap"><label>Laser type:</label><select id="inp-laser-type" aria-label="Laser type" style="background:var(--chip);color:var(--text);border:1px solid var(--border);border-radius:8px;min-height:44px;min-width:44px;padding:8px 12px;font-size:.9rem;font-family:inherit;cursor:pointer"><option value="633">He-Ne (633 nm)</option><option value="514">Ar⁺ (514 nm)</option><option value="1064">Nd:YAG (1064 nm)</option></select></div>`);
   // colour mixing: the lamps' R, G, B (the three spotlights, or the one lamp
   // over the objects); a pure 580 nm lamp to match; the lamp's colour presets
@@ -41541,7 +41697,7 @@ function buildSim(sim){
   else if(sim.type==='opt-telescope')extra=C(rng('tel-fo',30,300,150,5,`Objective focal length fₒ`,' mm')+rng('tel-fe',5,60,25,5,`Eyepiece focal length fₑ`,' mm'));
   else if(sim.type==='opt-thin-film')extra=C(rng('tf-thick',0,1000,300,1,`Film thickness t`,' nm')+rng('tf-n',1.10,2.00,1.33,0.01,`Refractive index of the film n`,'')+btn('tf-soap',`🫧 Soap film`,'btn-primary')+btn('tf-oil',`🛢 Oil on water`,'btn-secondary')+btn('tf-ar',`👓 MgF₂ on glass`,'btn-secondary'));
   else if(sim.type==='photoelectric')extra=C(rng('pe-lam',150,700,400,2,`Wavelength λ`,' nm')+rng('pe-I',10,100,50,10,`Light intensity`,' %')+rng('pe-V',0,5,0,0.05,`Reverse voltage V`,' V'));
-  else if(sim.type==='bohr')extra=C(rng('bh-ni',1,7,3,1,`Initial level n`,'','_fmtBohrN')+rng('bh-nf',1,7,2,1,`Final level n`,'','_fmtBohrN')+btn('bh-go',`⚡ Transition`)+btn('bh-clear',`↺ Clear the spectrum`,'btn-secondary'));
+  else if(sim.type==='bohr')extra=C(rng('bh-ni',1,7,4,1,`Initial level n`,'','_fmtBohrN')+rng('bh-nf',1,7,2,1,`Final level n`,'','_fmtBohrN')+btn('bh-go',`⚡ Transition`)+btn('bh-clear',`↺ Clear the spectrum`,'btn-secondary'));
   else if(sim.type==='radioactivity')extra=C(rng('rd-T',1,10,3,0.5,`Half-life T½`,' s')+btn('rd-go',`▶ Start`)+btn('rd-pause',`⏸ Pause`,'btn-secondary')+btn('rd-reset',`↺ New sample`,'btn-secondary'));
   else if(sim.type==='opt-grating')extra=C(rng('gr-d',0.5,5.0,1.5,0.01,`Grating spacing d`,' μm')+rng('gr-lambda',380,700,550,1,`Wavelength λ`,' nm')+rng('gr-N',2,50,6,1,`Number of slits N`,'')+btn('gr-white',`🌈 White light`,'btn-secondary'));
   else if(sim.type==='elc-scope')extra=C(rng('scope-q',1,10,5,1,`Rod’s charge (magnitude)`,' nC')+btn('scope-flip',`↔ Flip sign`,'btn-secondary')+btn('scope-touch',`👆 Touch — conduction`,'btn-secondary')+btn('scope-ground',`⏚ Connect ground`,'btn-secondary'));
