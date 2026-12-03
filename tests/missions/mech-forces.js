@@ -102,4 +102,15 @@ module.exports = [
     { steps: [['set', 'mass', 10], ['click', 'n2-reset'], ['wait', 0.3]], band: { slider: 'mass', values: [10, 10.5] } },
     // μ = 0.2 and 5 kg, then F in its steps of 5 N: 25 N gives 3.04 m/s²
     { steps: [['set', 'n2-mu', 0.2], ['set', 'n2-F', 25], ['click', 'n2-reset'], ['wait', 0.3]], band: { slider: 'n2-F', values: [25, 25] } }] },
+
+  { sim: 'newton2.n2-apps', missions: [
+    // θ = 30°, μ = 0.3: up 1.68 m in 0.67 s, then back down (tan30° > 0.3)
+    { steps: [['click', 'inc-push'], DONE('newton2.n2-apps', 0, 8)],
+      band: { open: 'a procedure: one push up a rough slope (μ ≥ 0.1) steep enough to slide back' } },
+    // θ = 37° (36 … 38), μ = 0.2, v₀ within 0.25 m/s of 7.6: up 3.9 m (4.2 m at 7.8 m/s and 36°, short of the stop)
+    { steps: [['set', 'inc-theta', 37], ['set', 'inc-mu', 0.2], ['set', 'inc-v0', 7.6], ['click', 'inc-push'], DONE('newton2.n2-apps', 1, 8)],
+      band: { slider: 'inc-v0', values: [7.4, 7.8] } },
+    // μ = 0.3: arctan μ = 16.7°, held from 16° down; within 3° of it: 14°, 15°, 16°
+    { steps: [['set', 'inc-theta', 15], ['click', 'inc-push'], DONE('newton2.n2-apps', 2, 8)],
+      band: { slider: 'inc-theta', values: [14, 16] } }] },
 ];
