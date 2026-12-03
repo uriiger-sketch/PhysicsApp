@@ -1492,8 +1492,15 @@ var APP_LANGS=[
   {code:'he',name:'עברית',file:'physics_game_v28.html'},
   {code:'en',name:'English',file:'physics_game_en.html'}
 ];
-var APP_VERSION='28.52';
+var APP_VERSION='28.53';
 var APP_CHANGELOG=[
+  {v:'28.53',d:'2026-12-03',notes:[
+    `DC circuits — every mission was replayed on a phone screen, at the ends of its range, and the wording states the allowed deviation. Probes take a node even when released a finger’s width away, the bridge snaps to the dial’s best setting, the real voltmeter snaps to half the voltage, and answering a prediction question no longer completes a mission in the learner’s place (the meters, the parallel branches, the switches, the EMF)`,
+    `Circuits: the charges in the wires move slowly enough to follow, even at the largest current, and the walker around the loop advances by the time that has passed (on 120 Hz screens it ran twice as fast). The energy meter in the power simulation runs 60 times as fast — the caption says so and the clock shows the meter’s minutes — so a watt-hour builds up in a few seconds and E = P·t still holds`,
+    `Magnetism — fields and forces: every mission was checked the same way. The compass and the probe snap to the neutral point, to the 100 μT ring and to the half-field point, the velocity arrow snaps along the field and the motor coil to the angle of maximum torque — so the reading on the screen shows exactly what the mission asks for. The cyclotron’s detector is drawn at its true width, and on a phone a tap on the diagram now deals the next right-hand-rule challenge`,
+    `Induction: the flux loop snaps to the position parallel to the field, the transformer asks for a voltage the sliders can reach, and the generator’s caption at high frequencies says how much the picture is slowed. A magnet dragged by hand, a coil turned by hand and a rod pushed by hand always move at the hand’s speed — even when the simulation is slowed`,
+    `Opening in slow motion: the cyclotron and Faraday’s magnet at half speed; the wire swing, the motor, Lenz’s ring and the generator at a quarter`,
+  ]},
   {v:'28.52',d:'2026-12-03',notes:[
     `Electrostatics — energy, capacitors and a pair of charges: every mission was replayed on a phone screen. “Bring the charges to half the distance” snaps to the half when released near it, and releasing a like pair now starts from the middle of the ruler, so it has room to fly. The line in the comparison of a plane and a point charge snaps to the distance at which the field has fallen to 90%, and missions that were solved by the first press of a button (comparing the energy in series and in parallel) or by a drag that only passed through the target now ask for the step they teach`,
     `The pair of charges opens at a quarter of the speed, and the electron between the plates crosses them more slowly (about three and a half seconds), leaving a trail of the same length on every screen`,
@@ -9896,7 +9903,7 @@ const DC_CONTENT={
       <p>That is why an LED bulb gives the same amount of light for a sixth to an eighth of the power — and stays almost cool.</p>
     </div>`,
   },
-  sim:{type:'dc-power',desc:`Change the voltage and the resistance. The three formulas are computed side by side and always agree, and the energy meter adds up joules in real time, with the same energy in kilowatt-hours beside it — see how small that number is.`},
+  sim:{type:'dc-power',desc:`Change the voltage and the resistance. The three formulas are computed side by side and always agree, and the energy meter adds up joules on a clock 60 times as fast, a minute every second, with the same energy in kilowatt-hours beside it — see how small that number is.`},
   example:{title:`Electric kettle`,text:`A ${M('2000\\,\\text{W}')} kettle is connected to a ${M('230\\,\\text{V}')} supply.`,steps:[
     {q:`What is the current?`,a:`${M('I=\\dfrac PV\\approx8.7\\,\\text{A}')}`},
     {q:`What is the resistance?`,a:`${M('R=\\dfrac{V^2}{P}\\approx26.5\\,\\Omega')}`},
@@ -11489,9 +11496,9 @@ var SIM_PACE={
   // circuits -- real components, Kirchhoff's laws
   'dc-meters':1,'dc-emf':1,'dc-cap':1,'dc-junction':1,'dc-loop':1,'dc-twoloop':1,'dc-bridge':1,
   // magnetism -- fields and forces
-  'mag-lorentz':1,'mag-circle':1,'mag-motor':0.25,
+  'mag-lorentz':1,'mag-circle':0.5,'mag-spectro':1,'mag-wireforce':0.25,'mag-motor':0.25,
   // magnetism -- induction
-  'mag-faraday':1,'mag-lenz':1,'mag-motional':1,'mag-generator':0.5,'mag-transformer':1
+  'mag-faraday':0.5,'mag-lenz':0.25,'mag-motional':1,'mag-generator':0.25,'mag-transformer':1
 };
 function simPace(type){var k=SIM_PACE[type];return (k===0.5||k===0.25)?k:1;}
 // The speed buttons appear once the canvas moves by itself -- a picture that
@@ -32189,11 +32196,13 @@ MAG_SIMS['mag-magnets']=function(canvas){
     {text:`Place the compass facing the magnet’s S pole, so that the red (N) end of the needle points at the magnet.`,
      hint:`Drag the compass onto the axis, to the left of the S pole. Which way do the field lines point there?`,
      why:`Outside the magnet the field goes into the S pole, and the north end of the needle points along the field — toward S. That is why Earth’s magnetic pole near the geographic North Pole, the one the needle turns to, is in fact a south pole.`,
-     done:function(s){return s.atS&&Math.cos(s.dir)>0.95;}},
+     done:function(s){return s.atS&&!s.drag&&Math.cos(s.dir)>0.95;}},
     {text:`Add Earth’s field and find a neutral point — a place where the needle does not align.`,
-     hint:`Look about 17 cm from the magnet’s center, diagonally, where the magnet’s field points south — against Earth’s field. A weaker magnet brings the point closer.`,
+     hint:`Look about 17 cm from the magnet’s center, diagonally, where the magnet’s field points south — against Earth’s field. A weaker magnet brings the point closer. A compass released near such a point snaps onto it.`,
      why:`The fields add as vectors: at this point the magnet’s field is equal in magnitude to the horizontal component of Earth’s field and opposite in direction — and the total field in the compass’s plane is zero.`,
-     done:function(s){return s.earth&&s.B<4e-6;}}]});
+     // what the compass shows there: the warning, the needle that does not
+     // orient (|B| < 2 μT, the fields cancelling) -- with the compass let go
+     done:function(s){return s.earth&&s.neutral&&!s.drag;}}]});
   var model=magModeler(kit), gate=magPredictor(kit,canvas);
   var askCut=gate({q:`You are about to cut the magnet in the middle. What will you get?`,
     opts:[`A piece that is only N and a piece that is only S`,`Two whole magnets — each with an N and an S`,`Two pieces that are not magnetic`],correct:1,
@@ -32205,6 +32214,20 @@ MAG_SIMS['mag-magnets']=function(canvas){
   // a compass cannot sit inside a magnet: keep it on the bars' surface
   var clampC=function(){comp=[Math.max(-xMax+0.01,Math.min(xMax-0.01,comp[0])),Math.max(yMin+0.01,Math.min(yMax-0.01,comp[1]))];
     bars().forEach(function(b){if(Math.abs(comp[0]-b[0])<b[1]/2+0.012&&Math.abs(comp[1])<0.022)comp[1]=comp[1]<0?-0.022:0.022;});};
+  // Where the fields cancel, |B| falls below 2 μT within 2–3 px of the point
+  // (a phone at m = 1 A·m²): no finger lands there. A compass let go within
+  // 12 px of a neutral point (8.5 px of a phone's screen) settles on it --
+  // the zero of B found by Newton's method from where it was let go -- and
+  // reads B = 0 there; one moved by the arrow keys, within half a step.
+  function settleC(rpx){
+    var P=poles(),x=comp[0],y=comp[1],e=1e-6,i,b;
+    for(i=0;i<40;i++){b=Bf(x,y,P);var bx=Bf(x+e,y,P),by=Bf(x,y+e,P),a11=(bx[0]-b[0])/e,a12=(by[0]-b[0])/e,a21=(bx[1]-b[1])/e,a22=(by[1]-b[1])/e,det=a11*a22-a12*a21;
+      if(!det)return;var dx=(b[0]*a22-b[1]*a12)/det,dy=(a11*b[1]-a21*b[0])/det,L=Math.hypot(dx,dy);
+      if(L>0.01){dx*=0.01/L;dy*=0.01/L;}x-=dx;y-=dy;if(L<1e-12)break;}
+    b=Bf(x,y,P);if(!(Math.hypot(b[0],b[1])<1e-9)||Math.hypot(x-comp[0],y-comp[1])*s>rpx)return;
+    if(Math.abs(x)>xMax-0.01||y<yMin+0.01||y>yMax-0.01)return;
+    if(bars().some(function(q){return Math.abs(x-q[0])<q[1]/2+0.012&&Math.abs(y)<0.022;}))return;
+    comp=[x,y];}
   simDrag(canvas,dpr,{
     hit:function(p){var c=toS(comp[0],comp[1]);return Math.hypot(p.x-c[0],p.y-c[1])<26||!!mode&&Math.abs(p.x-toS(m2x,0)[0])<LEN*s/2+6&&Math.abs(p.y-Hc)<22;},
     down:function(p){var c=toS(comp[0],comp[1]);
@@ -32216,7 +32239,7 @@ MAG_SIMS['mag-magnets']=function(canvas){
       if(drag==='c')comp=[w[0],w[1]];
       if(drag==='m')m2x=Math.max(LEN+0.04,Math.min(xMax-LEN/2-0.01,w[0]));
       clampC();},
-    up:function(){drag=null;}});
+    up:function(){if(drag==='c')settleC(12);drag=null;}});
   // the keyboard: the arrows move the compass; with a second magnet on the
   // bench, Space/Enter hands them to the magnet (← → only) and back
   var kSel='c',kOn=false;
@@ -32226,7 +32249,7 @@ MAG_SIMS['mag-magnets']=function(canvas){
     if(kSel==='m'&&!mode)kSel='c';
     if(kSel==='m'){if(k==='left'||k==='right'){m2x=Math.max(LEN+0.04,Math.min(xMax-LEN/2-0.01,m2x+(k==='left'?-0.004:0.004)));clampC();}return;}
     var st=0.003,dd={left:[-st,0],right:[st,0],up:[0,st],down:[0,-st]}[k];
-    if(dd){comp=[comp[0]+dd[0],comp[1]+dd[1]];clampC();}}});
+    if(dd){comp=[comp[0]+dd[0],comp[1]+dd[1]];clampC();settleC(st/2*s);}}});
   function draw(){
     if(!magAlive(id,_g))return;
     var P=poles(),F=function(x,y){return Bf(x,y,P);};
@@ -32277,7 +32300,7 @@ MAG_SIMS['mag-magnets']=function(canvas){
     if(earth)model(`At the compass, as a vector sum: the magnet’s field ${kit.m((Bmag*1e6).toFixed(1)+' μT')} plus the horizontal component of Earth’s field, ${kit.m('30.0 μT')} northward ⇒ ${kit.m('|B| = '+(Bm*1e6).toFixed(1)+' μT')}`);
     else model(`At the compass: ${kit.m('|B| = '+(Bm*1e6).toFixed(1)+' μT')}, at ${kit.m(((dir*180/Math.PI+360)%360).toFixed(0)+'°')} counterclockwise from the direction to the right — and that is where the needle’s north end points`);
     var bs=bars(),left=bs[0],xS=left[0]-left[1]/2;
-    kit.check({cut:cut,earth:earth,B:Bm,dir:dir,atS:comp[0]<xS-0.004&&Math.abs(comp[1])<0.02&&comp[0]>xS-0.08});
+    kit.check({cut:cut,earth:earth,B:Bm,dir:dir,neutral:neutral,drag:!!drag,atS:comp[0]<xS-0.004&&Math.abs(comp[1])<0.02&&comp[0]>xS-0.08});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
@@ -32296,7 +32319,9 @@ MAG_SIMS['mag-wire']=function(canvas){
   var id=canvas.id,_g=_simGen[id];
   const H=480; const {ctx,W,dpr}=setupCanvas(canvas,H);
   var PH=W<600, TOP=H*0.60, s=W/0.30, cy=TOP*0.5;
-  var dir=1, two=false, w2=[0.07,0], probe=[0.045,0], drag=null, segs=null, key='', mode=0, ch=null, streak=0;
+  // the probe opens 11 cm east of the wire: nowhere near 100 μT (B = 36 μT;
+  // no current up to 30 A reaches 98 μT there), clear of the second wire
+  var dir=1, two=false, w2=[0.07,0], probe=[0.11,0], drag=null, segs=null, key='', mode=0, ch=null, streak=0;
   var X1=function(){return two?-0.04:0;};
   var toS=function(x,y){return [W/2+x*s,cy-y*s];}, toW=function(px,py){return [(px-W/2)/s,(cy-py)/s];};
   function wires(){var L=[[X1(),0,dir*magV('mgw-I',20)]];if(two)L.push([w2[0],w2[1],magV('mgw-I2',-20)]);return L;}
@@ -32307,16 +32332,17 @@ MAG_SIMS['mag-wire']=function(canvas){
      hint:`Press “Right-hand-rule challenge”. Point your thumb along the current (⊙ — toward you): your curled fingers show the direction of the field.`,
      why:`The field circles the wire — it points neither toward it nor away from it. A current out of the page (⊙) is circled by a counterclockwise field; a current into the page (⊗), by a clockwise one.`,
      done:function(s){return s.streak>=3;}},
-    {text:`Find a point where the wire’s field is 100 μT.`,
-     hint:`Drag the probe closer to the wire or farther from it. ${_skM('r = μ₀I/2πB')}`,
+    {text:`Find a point where the wire’s field is 100 μT (within 2 μT).`,
+     hint:`Drag the probe closer to the wire or farther from it: ${_skM('r = μ₀I/2πB')}. A probe released near the circle where B = 100 μT snaps onto it.`,
      why:`B = μ₀I/2πr: at 20 A the field is 100 μT at a distance of 4 cm — and at twice the distance, 8 cm, it is half as large. All around that circle about the wire, the field has the same magnitude.`,
-     done:function(s){return !s.two&&s.mode===0&&Math.abs(s.B-100e-6)<=8e-6;}},
+     done:function(s){return !s.two&&s.mode===0&&!s.drag&&Math.abs(s.B-100e-6)<=2e-6;}},
     {text:`Add a second wire and find a point where the fields of the two wires cancel each other.`,
-     hint:`With equal currents in opposite directions there is no such point. Reverse the sign of I₂, and look between the wires.`,
+     hint:`With equal currents in opposite directions there is no such point. Reverse the sign of I₂, and look between the wires. A probe released near such a point snaps onto it.`,
      why:`The fields add as vectors: between two currents in the same direction, the two wires’ fields point in opposite directions — and where their magnitudes are equal, the total field is zero.`,
      // a real cancellation: each wire's own field there is at least 10 μT (two
-     // currents of 0 A give B = 0 everywhere, and that is no null point)
-     done:function(s){return s.two&&s.mode===0&&s.B<5e-6&&s.B1>=10e-6&&s.B2>=10e-6;}}]});
+     // currents of 0 A give B = 0 everywhere, and that is no null point), and
+     // what is left of their sum under 2 μT -- the probe let go there
+     done:function(s){return s.two&&s.mode===0&&!s.drag&&s.B<2e-6&&s.B1>=10e-6&&s.B2>=10e-6;}}]});
   var model=magModeler(kit), gate=magPredictor(kit,canvas);
   var askFlip=gate({q:`You are about to reverse the current. What will happen to the compass needles around the wire?`,
     opts:[`They will not change — the field depends only on the magnitude of the current`,`They will all turn to point the opposite way`,`They will point at the wire`],correct:1,
@@ -32330,8 +32356,23 @@ MAG_SIMS['mag-wire']=function(canvas){
   magBtn('mgw-dir',function(b){askFlip(function(){dir=-dir;b.textContent=dir>0?`⊙ Current out of the page`:`⊗ Current into the page`;});});
   magBtn('mgw-two',function(b){two=!two;b.textContent=two?`➖ Remove the second wire`:`➕ Second wire`;});
   magBtn('mgw-rhr',function(){if(mode){setMode(0);}else{setMode(1);deal();}});
+  // B falls as 1/r: at 4 cm, 100 ± 2 μT is a ring 1.6 mm wide (2 px of a
+  // phone), and two fields cancel to under 2 μT less than a millimetre from
+  // their null point. A probe let go within 12 px (8.5 px of a phone's
+  // screen) of the 100 μT circle -- one wire, until that mission is done --
+  // or of the null point of two wires settles on it: r = μ₀I/2π·(100 μT), or
+  // z₀ = (I₁z₂ + I₂z₁)/(I₁ + I₂), where Σ I/(z − zₖ) = 0 and B = 0 exactly;
+  // one moved by the arrow keys, within ¾ of a step.
+  function snapProbe(rpx){var Ls=wires(),R=rpx/s;
+    if(!two){var I=Math.abs(Ls[0][2]),r0=2e-7*I/100e-6,dx=probe[0]-Ls[0][0],dy=probe[1]-Ls[0][1],r=Math.hypot(dx,dy);
+      if(I>0&&r>0&&!kit.solved(1)&&Math.abs(r-r0)<=R)probe=[Ls[0][0]+dx*r0/r,Ls[0][1]+dy*r0/r];return;}
+    var a=Ls[0][2],b=Ls[1][2];if(!a||!b||a+b===0)return;
+    var z=[(a*Ls[1][0]+b*Ls[0][0])/(a+b),(a*Ls[1][1]+b*Ls[0][1])/(a+b)];
+    if(Math.hypot(probe[0]-z[0],probe[1]-z[1])<=R)probe=z;}
+  canvas._probe=function(){return {mode:mode,ch:ch,streak:streak,CHD:CHD,chips:[0,1,2,3].map(chipXY),probe:probe.slice(),s:s,cy:cy};};
   simDrag(canvas,dpr,{
-    hit:function(p){if(mode){for(var i=0;i<4;i++){var c=chipXY(i);if(Math.hypot(p.x-c[0],p.y-c[1])<c[2]+4)return true;}return false;}
+    // in the challenge the chips answer, and once answered a tap anywhere deals the next
+    hit:function(p){if(mode){if(ch&&ch.pick>=0)return true;for(var i=0;i<4;i++){var c=chipXY(i);if(Math.hypot(p.x-c[0],p.y-c[1])<c[2]+4)return true;}return false;}
     var q2=toS(w2[0],w2[1]),q=toS(probe[0],probe[1]);return two&&Math.hypot(p.x-q2[0],p.y-q2[1])<20||Math.hypot(p.x-q[0],p.y-q[1])<26;},
     down:function(p){
       if(mode){for(var i=0;i<4;i++){var c=chipXY(i);if(Math.hypot(p.x-c[0],p.y-c[1])<c[2]+4){pick(i);return;}}
@@ -32341,12 +32382,12 @@ MAG_SIMS['mag-wire']=function(canvas){
     move:function(p){if(mode||p.y>TOP-6)return;var w=toW(p.x,p.y);
       if(drag==='w')w2=[Math.max(-0.12,Math.min(0.14,w[0])),Math.max(-0.08,Math.min(0.08,w[1]))];
       else if(drag==='p')probe=w;},
-    up:function(){drag=null;}});
+    up:function(){if(drag==='p')snapProbe(12);drag=null;}});
   // arrows move the probe 2 mm; in the challenge they answer
   magKeys(canvas,{key:function(k,d){if(!d)return;
     if(mode){var m={up:0,down:1,left:2,right:3}[k];if(m!==undefined)pick(m);else if(k==='enter')deal();return;}
     var st=0.002,dd={left:[-st,0],right:[st,0],up:[0,st],down:[0,-st]}[k];
-    if(dd)probe=[Math.max(-W/2/s,Math.min(W/2/s,probe[0]+dd[0])),Math.max(-cy/s,Math.min(cy/s,probe[1]+dd[1]))];}});
+    if(dd){probe=[Math.max(-W/2/s,Math.min(W/2/s,probe[0]+dd[0])),Math.max(-cy/s,Math.min(cy/s,probe[1]+dd[1]))];snapProbe(0.75*st*s);}}});
   function chips(){
     for(var i=0;i<4;i++){var c=chipXY(i),sel=ch.pick===i,right=ch.pick>=0&&CHD[i]+''===ch.B+'';
       ctx.save();ctx.fillStyle=right?'rgba(16,185,129,.28)':sel?'rgba(239,68,68,.25)':'rgba(30,41,59,.95)';ctx.strokeStyle=right?'#10b981':sel?'#ef4444':'#475569';ctx.lineWidth=2;
@@ -32431,7 +32472,7 @@ MAG_SIMS['mag-wire']=function(canvas){
     if(r1<=rmax){var Br=2e-7*I1/r1;if(Br<=Bmax)simCircle(ctx,X(r1),Y(Br),5,'#34d399','#fff',1.5);}
     if(two)model(`Vector addition, ${kit.m('B = B₁ + B₂')}: ${kit.m('B₁ = '+(B1*1e6).toFixed(1)+' μT')}, ${kit.m('B₂ = '+(Math.hypot(Bi[1][0],Bi[1][1])*1e6).toFixed(1)+' μT')} — and the vector sum is ${kit.m('|B| = '+(pn*1e6).toFixed(1)+' μT')}`);
     else model(kit.m('B = μ₀I/2πr = (4π×10⁻⁷ × '+I1.toFixed(0)+')/(2π × '+r1.toFixed(3)+') = '+(B1*1e6).toFixed(1)+' μT'));
-    kit.check({streak:streak,mode:mode,two:two,B:pn,B1:B1,B2:two?Math.hypot(Bi[1][0],Bi[1][1]):0});
+    kit.check({streak:streak,mode:mode,two:two,B:pn,B1:B1,B2:two?Math.hypot(Bi[1][0],Bi[1][1]):0,drag:!!drag});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
@@ -32445,24 +32486,36 @@ MAG_CTRL['mag-wire']=function(){return rng('mgw-I',0,30,20,1,`Current I₁`,' A'
 MAG_SIMS['mag-loop']=function(canvas){
   var id=canvas.id,_g=_simGen[id];
   const H=500; const {ctx,W,dpr}=setupCanvas(canvas,H);
-  var TOP=H*0.62, cy=TOP*0.5, s=Math.min(W*0.94/0.30,(cy-16)/0.105), dir=1, px0=0.03, drag=false, L=null, key='';
+  // the probe opens at 2 cm (80 % of the centre's field): at 3 cm it lay 9 px
+  // from the half-field point, inside the snap below, and one tap finished its mission
+  var TOP=H*0.62, cy=TOP*0.5, s=Math.min(W*0.94/0.30,(cy-16)/0.105), dir=1, px0=0.02, drag=false, L=null, key='';
   var toS=function(u,v){return [W/2+u*s,cy-v*s];};
   var kit=simKit(canvas,{missions:[
-    {text:`Adjust the loop so that the field at its center is 2 mT.`,
+    {text:`Adjust the loop so that the field at its center is 2 mT (within 0.08 mT).`,
      hint:`${_skM('B = μ₀NI/2R')} — more turns, more current, or a smaller radius.`,
      why:`The field at the center is proportional to N and to I, and inversely proportional to R: each turn contributes μ₀I/2R, and every part of the loop contributes at the center in the same direction.`,
-     done:function(s){return Math.abs(s.B0-2e-3)<=0.06e-3;}},
-    {text:`Find the point on the axis where the field is half the field at the center.`,
-     hint:`Drag the probe along the axis (or move it with the arrow keys) and watch the point on the graph.`,
+     // ±4 %: N from 77 to 82 at 2 A and 5 cm (6 of its 100 positions), I from 3.1 to 3.3 A
+     done:function(s){return Math.abs(s.B0-2e-3)<=0.08e-3;}},
+    {text:`Find the point on the axis where the field is half the field at the center (within 2% of the field at the center).`,
+     hint:`Drag the probe along the axis (or move it with the arrow keys) and watch the point on the graph. A probe released near that point snaps onto it.`,
      why:`B(x) = μ₀NIR²/2(R²+x²)³ᐟ²: the field is half its center value at a distance of 0.77R. Farther out it falls off as 1/x³ — like the field of a magnet, because a loop is a magnet.`,
-     done:function(s){return Math.abs(s.ratio-0.5)<=0.04;}}]});
+     // the probe placed by hand and let go (not a radius turned under it)
+     done:function(s){return s.placed&&!s.drag&&Math.abs(s.ratio-0.5)<=0.02;}}]});
   var model=magModeler(kit), gate=magPredictor(kit,canvas);
   var askDir=gate({q:`You are about to reverse the current in the loop. Its north (N) face…`,
     opts:[`Stays on the right`,`Moves to the left`,`Disappears — the fields cancel`],correct:1,
     why:`The right-hand rule for a loop: fingers along the current, and your thumb shows the field inside and the N face. Reverse the current and the field reverses, so the N face moves to the other side.`});
   magBtn('mgl-dir',function(b){askDir(function(){dir=-dir;});});
-  simDrag(canvas,dpr,{hit:function(p){return Math.abs(p.x-(W/2+px0*s))<28&&Math.abs(p.y-cy)<40;},down:function(p){drag=true;px0=(p.x-W/2)/s;},move:function(p){px0=Math.max(-0.15,Math.min(0.15,(p.x-W/2)/s));},up:function(){drag=false;}});
-  magKeys(canvas,{key:function(k,d){if(!d)return;if(k==='left'||k==='right')px0=Math.max(-0.15,Math.min(0.15,px0+(k==='left'?-0.002:0.002)));else if(k==='enter')magBtnPress('mgl-dir');}});
+  // B/B(0) = (1 + x²/R²)^−3/2 falls fastest there: on a phone at R = 5 cm,
+  // 50 ± 2 % is 1.6 px of the axis either side. A probe let go within 12 px
+  // (8.5 px of a phone's screen) of x = ±R·√(2^⅔ − 1) = ±0.766 R, where B is
+  // half the centre's, settles on it -- until that mission is done; one
+  // moved by the arrow keys, within ¾ of a step.
+  var placed=false;
+  function snapX(rpx){if(kit.solved(1))return;var xh=magV('mgl-R',5)/100*Math.sqrt(Math.pow(2,2/3)-1);
+    [xh,-xh].forEach(function(x){if(Math.abs(px0-x)*s<=rpx)px0=x;});}
+  simDrag(canvas,dpr,{hit:function(p){return Math.abs(p.x-(W/2+px0*s))<28&&Math.abs(p.y-cy)<40;},down:function(p){drag=true;placed=true;px0=(p.x-W/2)/s;},move:function(p){px0=Math.max(-0.15,Math.min(0.15,(p.x-W/2)/s));},up:function(){snapX(12);drag=false;}});
+  magKeys(canvas,{key:function(k,d){if(!d)return;if(k==='left'||k==='right'){px0=Math.max(-0.15,Math.min(0.15,px0+(k==='left'?-0.002:0.002)));placed=true;snapX(0.0015*s);}else if(k==='enter')magBtnPress('mgl-dir');}});
   function draw(){
     if(!magAlive(id,_g))return;
     var N=magV('mgl-N',50),I=magV('mgl-I',2),R=magV('mgl-R',5)/100;
@@ -32510,7 +32563,7 @@ MAG_SIMS['mag-loop']=function(canvas){
     simText(ctx,'x (cm)',X(0.125),gy+gh+12,'#64748b',8.5,'center');
     simText(ctx,magFmtB(Bx(0)),X(0)-6,Y(Bx(0))+2,'#fbbf24',9,'right',true);
     model(`${kit.m('B = μ₀NI/2R = (4π×10⁻⁷ × '+N.toFixed(0)+' × '+I.toFixed(1)+')/(2 × '+R.toFixed(3)+') = '+magFmtB(Bx(0)))} · ${kit.m('B('+(px0*100).toFixed(1)+' cm) = '+magFmtB(Bx(px0))+' = '+(Bx(px0)/Bx(0)*100).toFixed(0)+'%')} of the field at the center`);
-    kit.check({B0:Bx(0),ratio:Bx(px0)/Bx(0)});
+    kit.check({B0:Bx(0),ratio:Bx(px0)/Bx(0),placed:placed,drag:drag});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
@@ -32528,9 +32581,10 @@ MAG_SIMS['mag-solenoid']=function(canvas){
   magKeys(canvas,{key:function(k,d){if(!d)return;var st=0.002,dd={left:[-st,0],right:[st,0],up:[0,st],down:[0,-st]}[k];
     if(dd)probe=[Math.max(-0.25,Math.min(0.25,probe[0]+dd[0])),Math.max(-cy/s,Math.min(cy/s,probe[1]+dd[1]))];}});
   var kit=simKit(canvas,{missions:[
-    {text:`Adjust the solenoid so that the field at its center is 1.00 mT.`,
+    {text:`Adjust the solenoid so that the field at its center is 1 mT (within 0.03 mT).`,
      hint:`${_skM('B ≈ μ₀nI')}, and ${_skM('n = N/L')} — the number of turns per meter.`,
      why:`B ≈ μ₀nI for a long solenoid: what counts is the turn density n, not the number of turns. Twice the length with the same turns halves μ₀nI; in a short solenoid the exact field at the center falls a little less — compare the “% of ideal” readout.`,
+     // ±3 %: at 4 A and 16 cm, N from 33 to 35 (3 of its 37 positions)
      done:function(s){return Math.abs(s.Bc-1e-3)<0.03e-3;}},
     // uniform = near μ₀nI at the centre (the percentage shown, to 0.1 %) AND
     // no ripple from turn to turn: a sparse coil with a turn at its centre
@@ -32622,9 +32676,10 @@ MAG_SIMS['mag-lorentz']=function(canvas){
      why:`The force is perpendicular to the velocity at every moment, so its power F·v = 0 and it does no work: the magnetic force turns the velocity but changes neither its magnitude nor the kinetic energy.`,
      done:function(s){return s.turned>=6.2832;}},
     {text:`In “field in the plane of the page” mode: find a direction of motion in which there is no force on the charge — even though it moves.`,
-     hint:`Switch to “field in the plane of the page” mode and drag the velocity arrow. When does the force vanish?`,
+     hint:`Switch to “field in the plane of the page” mode and drag the velocity arrow. When does the force vanish? An arrow released near the direction of the field snaps onto it.`,
      why:`F = qvB·sinθ: a charge moving along the field lines feels no force. The magnetic force never acts along the field — it is perpendicular to both the field and the velocity.`,
-     done:function(s){return s.mode===1&&s.sin<0.087;}},
+     // F = 0 as the sketch shows it (|sinθ| < 0.02), with the arrow let go
+     done:function(s){return s.mode===1&&!s.drag&&s.sin<0.02;}},
     {text:`Solve 3 right-hand-rule challenges in a row.`,
      hint:`Press “Right-hand-rule challenge”. Point your fingers along v, curl them toward B — and your thumb shows F on a positive charge.`,
      why:`F = qv×B: the force is perpendicular to the plane of v and B, and the right-hand rule picks which side. On a negative charge the force is reversed.`,
@@ -32657,9 +32712,15 @@ MAG_SIMS['mag-lorentz']=function(canvas){
   magBtn('mgz-Bdir',function(b){if(mode===1)bxs=-bxs;else bz=-bz;land();b.textContent=bLabel();});
   magBtn('mgz-go',function(){askGo(function(){if(mode!==0)return;P=P0.slice();trail=[];turned=0;fly=true;});});
   magBtn('mgz-rhr',function(){if(mode!==2){mode=2;land();setLbl('mgz-mode',`🧭 Back to launching`);showGo();}deal();});
+  // F = qvB·sinθ is zero only along B, and the sketch says F = 0 within 1.1°
+  // of it: 1 px of the arrow's tip. An arrow let go with its tip within 12 px
+  // of the field's line (8.5 px of a phone's screen) settles on it -- until
+  // that mission is done; the arrow keys turn it in steps of 5°, onto it.
+  function snapV(){if(kit.solved(1))return;var a=th*Math.PI/180;if(aLen()*Math.abs(Math.sin(a))<=12)th=Math.cos(a)>0?0:180;}
+  canvas._probe=function(){return {mode:mode,th:th,CX1:CX1,CY1:CY1,Lv:aLen(),turned:turned,fly:fly,ch:ch,CH:CH,chips:[0,1,2,3,4,5,6].map(chipXY)};};
   simDrag(canvas,dpr,{
-    // the challenge's chips; the arrow's tip and the charge; the field is a strip v is aimed in
-    hit:function(p){if(mode===2){for(var i=0;i<7;i++){var c=chipXY(i);if(Math.hypot(p.x-c[0],p.y-c[1])<c[2]+4)return true;}return false;}
+    // the challenge's chips (once answered, a tap anywhere deals the next); the arrow's tip and the charge; the field is a strip v is aimed in
+    hit:function(p){if(mode===2){if(ch&&ch.pick>=0)return true;for(var i=0;i<7;i++){var c=chipXY(i);if(Math.hypot(p.x-c[0],p.y-c[1])<c[2]+4)return true;}return false;}
     return mode===0&&(Math.hypot(p.x-P[0]-Math.cos(ang)*aLen(),p.y-P[1]+Math.sin(ang)*aLen())<28||Math.hypot(p.x-P[0],p.y-P[1])<24);},
     pad:function(p){return mode!==2&&p.y<H-24&&!(mode===1&&p.y>H*0.56);},
     down:function(p){
@@ -32674,7 +32735,7 @@ MAG_SIMS['mag-lorentz']=function(canvas){
         else if(drag==='v'){var dx=p.x-P[0],dy=P[1]-p.y;if(Math.hypot(dx,dy)>8){ang=Math.atan2(dy,dx);simSyncSlider('mgz-v',(Math.hypot(dx,dy)-30)/14,1);}}}
       else if(mode===1&&drag){var dx2=p.x-CX1,dy2=CY1-p.y;if(Math.hypot(dx2,dy2)>8){th=((Math.atan2(dy2,dx2)*180/Math.PI)+360)%360;
         simSyncSlider('mgz-v',(Math.hypot(dx2,dy2)-30)/14,1);}}},
-    up:function(){drag=null;}});
+    up:function(){if(mode===1&&drag)snapV();drag=null;}});
   // ← → turn v by 5°, ↑ ↓ change its size; Enter launches (or deals the next challenge)
   magKeys(canvas,{chars:{o:4,x:5,'0':6},key:function(k,d){if(!d)return;
     if(mode===2){if(typeof k==='number')pick(k);else if(k==='up')pick(0);else if(k==='down')pick(1);else if(k==='left')pick(2);else if(k==='right')pick(3);else if(k==='enter')deal();return;}
@@ -32808,7 +32869,7 @@ MAG_SIMS['mag-lorentz']=function(canvas){
       if(done)simText(ctx,`Tap the diagram for the next challenge`,W/2,H-94,'#94a3b8',9.5,'center');
       model(`The rule: ${kit.m('F = qv × B')} — point your fingers along v and curl them toward B: your thumb shows F on a positive charge; on a negative charge the force is reversed.`);
     }
-    kit.check({turned:fly?turned:0,fly:fly,qs:qs,bz:bz,mode:mode,sin:Math.abs(Math.sin(th*Math.PI/180)),streak:streak});
+    kit.check({turned:fly?turned:0,fly:fly,qs:qs,bz:bz,mode:mode,sin:Math.abs(Math.sin(th*Math.PI/180)),streak:streak,drag:!!drag});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
@@ -32827,10 +32888,15 @@ MAG_SIMS['mag-circle']=function(canvas){
   const H=PH?520:480; const {ctx,W,dpr}=setupCanvas(canvas,H);
   var PARTS=[{n:`Proton`,m:MAG_MP,q:1,c:'#fbbf24'},{n:`Deuteron ²H⁺`,m:2*MAG_MP,q:1,c:'#f472b6'},{n:`α particle`,m:6.64e-27,q:2,c:'#34d399'},{n:`¹²C⁺ ion`,m:12*MAG_U,q:1,c:'#60a5fa'}];
   var pi=0, bz=-1, shots=[], marks=[], X0=PH?W*0.22:W*0.2, tv=0, pT=null, Tvis=2.6;
-  var SPAN=0.42, sc=(H-(PH?96:64))/SPAN, D=0.24, last=null, hits={}, pairDone=false;   // px per metre: 42 cm of the edge in view
+  var SPAN=0.42, sc=(H-(PH?96:64))/SPAN, D=0.24, last=null, hits={}, pairDone=false, nLanded=0;   // px per metre: 42 cm of the edge in view
+  // The detector is 5 cm wide (±2.5 cm about its centre, as drawn): a landing
+  // inside it is a hit, the readout says so, and so do the missions. At 1 cm
+  // it took B within 2.5 % (3 of the slider's 191 positions); at 5 cm the
+  // proton hits from 0.240 to 0.290 T (11 positions), the α from 0.475 to 0.575 T.
+  var DW=0.025;
   var up=function(){return bz<0;}, yE=function(){return up()?H-30:30;};   // positive charges turn up when B is into the page
   var kit=simKit(canvas,{missions:[
-    {text:`Aim the proton at the detector: choose a field B at which it lands on the target.`,
+    {text:`Aim the proton at the detector: choose a field B at which it lands inside it (the detector is 5 cm wide — within 2.5 cm of its center).`,
      hint:`It lands at a distance of ${_skM('2r = 2mv/qB')} from where it entered. A farther detector needs a weaker field.`,
      why:`r = mv/qB: a stronger field bends the path more tightly, so the circle is smaller. With m, v, and q fixed, each B gives one landing point; conversely, with v and B known, the landing point gives m/q. That is how a mass spectrometer works.`,
      done:function(s){return !!s.hits[0];}},
@@ -32856,6 +32922,7 @@ MAG_SIMS['mag-circle']=function(canvas){
     if(vs.length===1)last={v:vs[0],pi:pi};
   }
   magBtn('mgr-fire',function(){fire([magV('mgr-v',3)*1e6]);});
+  canvas._probe=function(){return {D:D,hits:hits,pair:pairDone,shots:shots.length,landed:nLanded};};
   magBtn('mgr-pair',function(){askPair(function(){pi=0;var b=document.getElementById('btn-mgr-p');if(b)b.textContent='⚛ '+PARTS[0].n;var v=magV('mgr-v',3)*1e6;fire([v,2*v]);});});
   // the gun is tapped to fire; ↑ ↓ trim B by 0.005 T, Enter fires
   simDrag(canvas,dpr,{hit:function(p){return p.x<X0&&Math.abs(p.y-yE())<34;},down:function(p){if(p.x<X0&&Math.abs(p.y-yE())<34)magBtnPress('mgr-fire');}});
@@ -32876,9 +32943,10 @@ MAG_SIMS['mag-circle']=function(canvas){
     simText(ctx,'cm',X0-13,yAt(0.05)+3,'#64748b',8.5,'right');
     // the detector, D from the entry
     var yD=yAt(D);
-    ctx.save();ctx.fillStyle='rgba(251,191,36,.18)';ctx.fillRect(X0-4,yD-0.006*sc,22,0.012*sc);ctx.strokeStyle='#fbbf24';ctx.lineWidth=2;
-    ctx.beginPath();ctx.moveTo(X0+18,yD-0.006*sc);ctx.lineTo(X0-4,yD-0.006*sc);ctx.moveTo(X0+18,yD+0.006*sc);ctx.lineTo(X0-4,yD+0.006*sc);ctx.stroke();ctx.restore();
-    simText(ctx,'🎯 '+(D*100).toFixed(0)+' cm',X0+24,yD+(U?-0.006*sc-6:0.006*sc+14),'#fbbf24',10.5,'left',true);
+    ctx.save();ctx.fillStyle='rgba(251,191,36,.18)';ctx.fillRect(X0-4,yD-DW*sc,22,2*DW*sc);ctx.strokeStyle='#fbbf24';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(X0+18,yD-DW*sc);ctx.lineTo(X0-4,yD-DW*sc);ctx.moveTo(X0+18,yD+DW*sc);ctx.lineTo(X0-4,yD+DW*sc);ctx.stroke();
+    ctx.lineWidth=1;ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(X0-4,yD);ctx.lineTo(X0+18,yD);ctx.stroke();ctx.restore();
+    simText(ctx,'🎯 '+(D*100).toFixed(0)+' cm',X0+24,yD+(U?-DW*sc-6:DW*sc+14),'#fbbf24',10.5,'left',true);
     // the gun
     ctx.save();ctx.fillStyle='#334155';ctx.fillRect(8,yE0-9,X0*0.55,18);ctx.restore();
     simHandle(ctx,8+X0*0.3,yE0,'#94a3b8',15);
@@ -32891,13 +32959,14 @@ MAG_SIMS['mag-circle']=function(canvas){
       else if(tin<s.T/2){var ph=tin/(s.T/2)*Math.PI;x=cxs+rp*Math.sin(ph);y=cys-dir*rp*Math.cos(ph);}
       else{landed++;var out=(tin-s.T/2)*vis;x=X0-out*(rp*Math.PI/Tvis);y=yE0+dir*2*rp;
         if(!marks.some(function(m){return m.s===s;})){marks.push({s:s,y:y});
-          if(shots.length===1&&Math.abs(2*s.r-D)<=0.025)hits[s.pi]={v:s.v,D:D};}}
+          if(shots.length===1&&Math.abs(2*s.r-D)<=DW)hits[s.pi]={v:s.v,D:D};}}
       var path=[];for(var k=0;k<=60;k++){var ph2=Math.min(Math.PI,(te<tPre?0:Math.min(1,tin/(s.T/2)))*Math.PI)*k/60;
         path.push([cxs+rp*Math.sin(ph2),cys-dir*rp*Math.cos(ph2)]);}
       if(te>=tPre)magPoly(ctx,path,s.col,2.2);
       if(x>-10)simCircle(ctx,x,y,6,s.col,'#fff',1.2);
       q0=s;});
     if(shots.length>1&&landed===shots.length)pairDone=true;
+    nLanded=landed;
     marks.forEach(function(m){var inView=2*m.s.r<=SPAN+0.005;
       if(!inView)return;
       ctx.save();ctx.strokeStyle=m.s.col;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(X0-14,m.y);ctx.lineTo(X0+6,m.y);ctx.stroke();ctx.restore();
@@ -32905,7 +32974,7 @@ MAG_SIMS['mag-circle']=function(canvas){
     // the outcome of the last single shot, and the clock
     var pw=PH?W-X0-12:Math.min(W-X0-24,330),px=W-pw-8,py=U?8:H-62;
     ctx.save();ctx.fillStyle='rgba(2,8,16,.85)';ctx.beginPath();ctx.roundRect(px,py,pw,54,6);ctx.fill();ctx.restore();
-    if(q0){var tin2=Math.max(0,(tv-q0.t0-0.35)/(Tvis/(q0.T/2))),hit=Math.abs(2*q0.r-D)<=0.006,far=2*q0.r>SPAN+0.005;
+    if(q0){var tin2=Math.max(0,(tv-q0.t0-0.35)/(Tvis/(q0.T/2))),hit=Math.abs(2*q0.r-D)<=DW,far=2*q0.r>SPAN+0.005;
       var res=shots.length>1?`Twice the circle at twice the speed — they exit together`:
         landed?(hit?`🎯 Hit! 2r = ${(2*q0.r*100).toFixed(1)} cm`:far?`Lands out of view: 2r = ${(2*q0.r*100).toFixed(0)} cm`:`Miss: 2r = ${(2*q0.r*100).toFixed(1)} cm, but the detector is at ${(D*100).toFixed(0)} cm`):`On its way…`;
       magFitText(ctx,res,px+pw/2,py+20,landed&&shots.length===1?(hit?'#34d399':'#f87171'):'#e2e8f0',PH?10:11,'center',true,pw-12);
@@ -32938,14 +33007,17 @@ MAG_SIMS['mag-spectro']=function(canvas){
   var sx=(xs1-xs0)/LS, sy=30/GAP, sS=(yE-DT-10)/0.86, V0=4e5;
   var ions=[], hits=[], run=false, started=false, pT=null, acc=0, K1=1.2/5e-7, K2=2.0/2e-6;
   var kit=simKit(canvas,{missions:[
-    {text:`Tune the selector so that only ions with a speed of ${_skM('5.0×10⁵ m/s')} get through.`,
+    {text:`Tune the selector so that only ions with a speed of ${_skM('5.0×10⁵ m/s')} get through (within ${_skM('0.2×10⁵ m/s')}).`,
      hint:`In the selector ${_skM('v = E/B')} — change E or B.`,
      why:`In the selector the electric force qE and the magnetic force qvB are opposite. Only at the speed at which they are equal, v = E/B, does an ion carry straight on to the slit — and the condition depends on neither the mass nor the charge: every ion at that speed gets through.`,
-     done:function(s){return Math.abs(s.vs-5e5)<=0.15e5;}},
+     // ±4 %: E from 4.8 to 5.2 ×10⁴ V/m at B = 0.1 T (5 of its 71 positions)
+     done:function(s){return simNear(s.vs,5e5,0.2e5);}},
     {text:`Separate ¹²C from ¹⁴C: at least 10 cm between them on the detector.`,
-     hint:`The separation is ${_skM('Δ(2r) = 2Δm·v/qB′')} — a higher speed, or a weaker B′.`,
+     hint:`The separation is ${_skM('Δ(2r) = 2Δm·v/qB′')} — a higher speed, or a weaker B′. Turn the beam on to see it on the detector.`,
      why:`r = mv/qB′: at the same speed and in the same field, the radius is proportional to the mass. The separation between the isotopes grows with v and shrinks with B′ — that is how a spectrometer is tuned for good separation.`,
-     done:function(s){return !s.none&&s.sep>=0.1;}}]});
+     // seen on the detector: the beam on (the 5.0×10⁵ m/s of the first
+     // mission already separates them by 10.4 cm, with nothing shown)
+     done:function(s){return !s.none&&s.run&&s.sep>=0.1;}}]});
   var model=magModeler(kit), gate=magPredictor(kit,canvas);
   var askRun=gate({q:`The three isotopes of carbon pass through the selector together, at the same speed. Which of them will land farthest along the detector?`,
     opts:[`¹²C — the lightest`,`¹⁴C — the heaviest`,`All in the same place — they have the same speed`],correct:1,
@@ -33010,7 +33082,7 @@ MAG_SIMS['mag-spectro']=function(canvas){
     if(!started)dcCap(ctx,`Press “Start the beam”`,Xd+(W-Xd)/2,H*0.5,'#94a3b8',ph?10:11);
     var d2=function(a){return 2*a*MAG_U*vs/(MAG_E*B2);};
     model(kit.m('v = E/B = '+(E/1e4).toFixed(1)+'×10⁴/'+B.toFixed(3)+' = '+(vs/1e5).toFixed(2)+'×10⁵ m/s')+' · '+kit.m('2r = 2mv/qB′: ¹²C → '+(d2(12)*100).toFixed(1)+' cm, ¹⁴C → '+(d2(14)*100).toFixed(1)+' cm'));
-    kit.check({vs:vs,none:none,sep:d2(14)-d2(12)});
+    kit.check({vs:vs,none:none,sep:d2(14)-d2(12),run:run});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
@@ -33039,9 +33111,11 @@ MAG_SIMS['mag-wireforce']=function(canvas){
      hint:`Change the angle θ between the wire and the field (in the side view).`,
      why:`F = BIL·sinθ: a wire parallel to the field lines feels no force. Only the component of the field perpendicular to the wire pushes it.`,
      done:function(s){return s.on&&Math.abs(s.I)>0&&s.B>0&&s.sin<0.01;}},
-    {text:`Tune the swing so that it settles at an angle of 30°.`,
-     hint:`${_skM('tanφ = BIL·sinθ/mg')}, and ${_skM('tan 30° ≈ 0.58')}.`,
+    {text:`Tune the swing so that it settles at an angle of 30° (within 2°).`,
+     hint:`${_skM('tanφ = BIL·sinθ/mg')}, and ${_skM('tan 30° ≈ 0.58')}. Tune the field B.`,
      why:`In equilibrium three forces balance: the tension in the thread balances the horizontal magnetic force and the weight, so tanφ = F/mg.`,
+     // ±2°: B = 0.55 or 0.60 T at the other defaults (2 of its 21 positions);
+     // I, in steps of 0.5 A, moves φ by 4°, so the hint names B
      done:function(s){return s.on&&Math.abs(s.phEq-30)<=2;}}]});
   var model=magModeler(kit), gate=magPredictor(kit,canvas);
   var askOn=gate({q:`The circuit is closed: the current in the wire flows out of the page, and the N pole is above it. Which way will the wire be pushed?`,
@@ -33051,6 +33125,7 @@ MAG_SIMS['mag-wireforce']=function(canvas){
     if(!on&&magV('mgf-I',2)>0&&flip>0)askOn(go);else go();});
   magBtn('mgf-flip',function(b){flip=-flip;b.textContent=flip>0?`🔄 Flip the magnet (N on top)`:`🔄 Flip the magnet (S on top)`;});
   magKeys(canvas,{key:function(k,d){if(d&&k==='enter')magBtnPress('mgf-on');}});
+  canvas._probe=function(){return {phi:phi,on:on};};
   function draw(ts){
     if(!magAlive(id,_g))return;
     var dt=pT?Math.min(0.04,(ts-pT)/1000):0;pT=ts;
@@ -33126,14 +33201,15 @@ MAG_SIMS['mag-parallel']=function(canvas){
      hint:`Change the sign of one of the currents.`,
      why:`Currents in the same direction attract, and currents in opposite directions repel — the opposite of “like charges repel”: the direction of the force is set by each wire’s field at the other wire and by the right-hand rule.`,
      done:function(s){return s.I1*s.I2<0;}},
-    {text:`Adjust the wires so that the force per unit length is ${_skM('1.2×10⁻³ N/m')}.`,
+    {text:`Adjust the wires so that the force per unit length is ${_skM('1.2×10⁻³ N/m')} (within 5%).`,
      hint:_skM('F/L = μ₀I₁I₂/2πd = 2×10⁻⁷·I₁I₂/d'),
      why:`The force is proportional to the product of the currents and inversely proportional to the distance: twice the current — twice the force; twice the distance — half the force.`,
-     done:function(s){return Math.abs(Math.abs(s.FL)-1.2e-3)<=0.06e-3;}},
-    {text:`Send a current three times as large through one wire as through the other. Which wire feels the larger force?`,
+     // ±5 %: 10 A and 29 or 30 A at 5 cm; or 20 A and 20 A at d = 6.5 or 7 cm (2 of its 37 positions)
+     done:function(s){return simNear(Math.abs(s.FL),1.2e-3,0.06e-3);}},
+    {text:`Send a current 3 times as large through one wire as through the other (2.7 to 3.3 times). Which wire feels the larger force?`,
      hint:`Compare the two red arrows.`,
      why:`The forces are equal in magnitude — Newton’s third law: F/L = μ₀I₁I₂/2πd is symmetric in I₁ and I₂. The field of the stronger wire at the weaker one is 3 times as large, but the current it acts on is smaller by a factor of 3.`,
-     done:function(s){var a=Math.abs(s.I1),b=Math.abs(s.I2);return a>0&&b>0&&(Math.abs(a/b-3)<=0.3||Math.abs(b/a-3)<=0.3);}}]});
+     done:function(s){var a=Math.abs(s.I1),b=Math.abs(s.I2);return a>0&&b>0&&(simNear(a/b,3,0.3)||simNear(b/a,3,0.3));}}]});
   var model=magModeler(kit);
   kit.predict({q:`One wire carries 10 A and the other 30 A, in the same direction. Which wire feels the larger force?`,
     opts:[`The 30 A wire`,`The 10 A wire`,`The forces are equal in magnitude`],correct:2,
@@ -33208,16 +33284,18 @@ MAG_SIMS['mag-motor']=function(canvas){
   // the coil visibly rocks about equilibrium; with it, it settles near 3 rev/s
   var phi=0, om=0, pT=null, comm=true, drag=false, AW=0.04, AL=0.05, J=2e-4, BF=3e-4, CQ=4e-5;
   var CX=W*0.36, CY=H*0.34, RP=Math.min(84,W*0.13), PE=W<600?40:70;   // pole extension
-  var restT=0, predicted=false;
+  var restT=0, holdT=0, predicted=false;
   var kit=simKit(canvas,{missions:[
-    {text:`Drag the coil to the position where the torque on it is greatest.`,
-     hint:`Drag the coil and watch the value of τ and the point on the graph.`,
+    {text:`Drag the coil to the position where the torque on it is greatest, and hold it there.`,
+     hint:`Drag the coil and watch the value of τ and the point on the graph. A coil dragged close to that position locks onto it.`,
      why:`τ = NBIA·sinθ is greatest at θ = 90°: the plane of the coil is parallel to the field lines, and the vertical forces on the sides act with the longest lever arm.`,
-     done:function(s){return s.drag&&s.tq>0.95;}},
+     // τ = τmax as the readout shows it (θ = 90°), held there a quarter of a
+     // second -- a turn of the finger that only sweeps past it does not count
+     done:function(s){return s.drag&&s.tq>0.9999&&s.hold>=0.25;}},
     {text:`Disconnect the commutator and wait for the coil to stop. Which way does n̂ point when it is at rest?`,
      hint:`Press “Commutator: on” to disconnect it, and wait a few seconds.`,
      why:`Without a commutator the current in the coil is steady, and the torque turns n̂ toward B: the coil rocks about θ = 0 and comes to rest there — where the torque is zero. Only the commutator, reversing the current every half turn, keeps the torque in one direction.`,
-     done:function(s){return !s.comm&&s.rest>1.2&&s.th<8;}},
+     done:function(s){return !s.comm&&s.rest>=0.3&&s.th<8;}},
     {text:`Speed the motor up to at least 300 rpm.`,
      hint:`Increase the current, the field, or the number of turns: ${_skM('τ = NBIA·sinθ')}`,
      why:`A larger torque speeds the coil up until friction, which grows with speed, balances it on average: ${_skM('τ ∝ NBIA')}, so each of the factors raises the final speed. (In the simulation the current is held constant. In a real motor, connected to a battery, the speed is limited mainly by the back emf: the spinning coil is also a generator, and the voltage induced in it reduces the current.)`,
@@ -33227,7 +33305,13 @@ MAG_SIMS['mag-motor']=function(canvas){
     opts:[`When the coil’s plane is perpendicular to the field — it “faces” it`,`When the coil’s plane is parallel to the field`,`The torque is the same in every position`],correct:1,
     why:`When the coil’s plane is perpendicular to the field, the forces on its sides only stretch it — the torque is zero. It is greatest when the plane is parallel to the field (θ = 90° between n̂ and B): τ = NBIA·sinθ.`},function(){predicted=true;});
   magBtn('mgo-comm',function(b){comm=!comm;b.textContent=comm?`🔁 Commutator: on`:`🔁 Commutator: off`;});
-  simDrag(canvas,dpr,{hit:function(p){return Math.hypot(p.x-CX,p.y-CY)<RP+30;},down:function(p){drag=Math.hypot(p.x-CX,p.y-CY)<RP+30;},move:function(p){if(drag){phi=Math.atan2(CY-p.y,p.x-CX);om=0;}},up:function(){drag=false;}});
+  // τ ∝ |cos φ| is within 2 % of its peak for 23° of the finger's turn, and
+  // exactly τmax only at φ = 0 or 180°: a coil dragged within 12° of either
+  // (10 px at its ends on a phone) settles there while it is held -- until
+  // that mission is done.
+  simDrag(canvas,dpr,{hit:function(p){return Math.hypot(p.x-CX,p.y-CY)<RP+30;},down:function(p){drag=Math.hypot(p.x-CX,p.y-CY)<RP+30;},move:function(p){if(drag){phi=Math.atan2(CY-p.y,p.x-CX);om=0;
+    if(!kit.solved(0)&&Math.abs(Math.sin(phi))<Math.sin(12*Math.PI/180))phi=Math.cos(phi)>0?0:Math.PI;}},up:function(){drag=false;}});
+  canvas._probe=function(){return {CX:CX,CY:CY,RP:RP,phi:phi,rpm:Math.abs(om*60/6.2832),comm:comm,rest:restT};};
   // ← → turn the coil by 5° (and stop it)
   magKeys(canvas,{key:function(k,d){if(!d)return;if(k==='left'||k==='right'){phi+=(k==='left'?5:-5)*Math.PI/180;om=0;}else if(k==='enter')magBtnPress('mgo-comm');}});
   function draw(ts){
@@ -33291,8 +33375,11 @@ MAG_SIMS['mag-motor']=function(canvas){
     // while it spins, θ changes too fast to read: then the peak torque
     if(drag||Math.abs(om)<0.5)model(kit.m('τ = NBIA·sinθ = '+N.toFixed(0)+' × '+B.toFixed(2)+' × '+I.toFixed(1)+' × 0.0020 × sin '+th.toFixed(0)+'° = '+magNum(Math.abs(tau),4)+' N·m'));
     else model(`${kit.m('τ = NBIA·sinθ')}, and at its peak ${kit.m('τₘₐₓ = NBIA = '+N.toFixed(0)+' × '+B.toFixed(2)+' × '+I.toFixed(1)+' × 0.0020 = '+tmax.toFixed(4)+' N·m')}`);
-    restT=Math.abs(om)<0.05&&!drag?restT+dt:0;
-    kit.check({drag:drag,tq:tmax?Math.abs(tau)/tmax:0,comm:comm,rest:restT,th:th,rpm:Math.abs(om*60/6.2832)});
+    // at rest: under 0.5 rad/s (5 rpm, a sway of 2° at most) for 0.3 s; at
+    // 0.05 rad/s for 1.2 s it took 7.4 s of the sim's time, half a minute at ¼
+    restT=Math.abs(om)<0.5&&!drag?restT+dt:0;
+    holdT=drag&&tmax&&Math.abs(tau)/tmax>0.9999?holdT+dt:0;
+    kit.check({drag:drag,tq:tmax?Math.abs(tau)/tmax:0,hold:holdT,comm:comm,rest:restT,th:th,rpm:Math.abs(om*60/6.2832)});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
@@ -33311,7 +33398,13 @@ MAG_SIMS['mag-flux']=function(canvas){
   // a drag down or to the right tilts the loop forward; a sideways drag used
   // to do nothing at all. Through simDrag, as every other sim: mouse and touch
   var last=null;
-  simDrag(canvas,dpr,{hit:function(p){return Math.abs(p.x-CX)<0.17*SC&&Math.abs(p.y-CY)<0.17*SC;},down:function(p){last=p;},up:function(){last=null;},
+  // The loop catches parallel to B: let go within 9° of θ = 90° or 270° (the
+  // slider, or a drag) and it settles there. Φ = 0 holds at one angle only,
+  // and a slider of 361 positions has no finger-wide place for one angle;
+  // the arrow keys (5° a press) land on it, and are not caught.
+  var catchPar=function(){var t=magV('mgx-th',0),r=Math.round((t-90)/180)*180+90;if(t!==r&&Math.abs(t-r)<=9)simSyncSlider('mgx-th',r,0);};
+  var thIn=document.getElementById('inp-mgx-th');if(thIn)thIn.addEventListener('change',catchPar);
+  simDrag(canvas,dpr,{hit:function(p){return Math.abs(p.x-CX)<0.17*SC&&Math.abs(p.y-CY)<0.17*SC;},down:function(p){last=p;},up:function(){if(last)catchPar();last=null;},
     move:function(p){if(!last)return;
       var th=magV('mgx-th',0)+((p.y-last.y)+(p.x-last.x))*0.8;last=p;simSyncSlider('mgx-th',((th%360)+360)%360,0);}});
   magKeys(canvas,{key:function(k,d){if(!d)return;var dd={left:-5,down:-5,right:5,up:5}[k];if(dd)simSyncSlider('mgx-th',((magV('mgx-th',0)+dd)%360+360)%360,0);}});
@@ -33319,15 +33412,15 @@ MAG_SIMS['mag-flux']=function(canvas){
     {text:`Make the flux zero without changing B or A.`,
      hint:`Tilt the loop. When does no field line pass through it?`,
      why:`Φ = BA·cosθ: when the loop is parallel to the field lines (θ = 90°) the lines only “slide” along it, and none of them passes through — the flux is zero, even though there is a field there.`,
-     done:function(s){return Math.abs(s.c)<0.09;}},
+     done:function(s){return Math.abs(s.Phi)<5e-6;}},
     {text:`Make the flux negative.`,
      hint:`Keep tilting the loop past 90°.`,
      why:`Flux is measured relative to the loop’s normal n̂. When the loop turns over, the lines enter through its other face, cosθ is negative — and so is the flux.`,
-     done:function(s){return s.c<-0.5;}},
-    {text:`Set the flux to 5 mWb.`,
-     hint:`${_skM('Φ = BA·cosθ')} — for example half of BA, at θ = 60°.`,
+     done:function(s){return s.Phi<=-5e-6;}},
+    {text:`Set the flux to 5 mWb (within 0.15 mWb).`,
+     hint:`${_skM('Φ = BA·cosθ')} — half of BA: halve B (at θ = 0°), or tilt the loop to θ = 60°.`,
      why:`The flux depends on three things: the strength of the field, the area, and the angle — only the component of the field perpendicular to the loop passes through it.`,
-     done:function(s){return Math.abs(s.Phi-5e-3)<=0.15e-3;}}]});
+     done:function(s){return simNear(+(s.Phi*1000).toFixed(2),5,0.15);}}]});    // as the readout shows it
   var model=magModeler(kit);
   function draw(){
     if(!magAlive(id,_g))return;
@@ -33442,7 +33535,11 @@ MAG_SIMS['mag-faraday']=function(canvas){
     else if(k==='blur')hold=0;else if(k==='enter'&&d)magBtnPress('mgy-auto');}});
   function draw(ts){
     if(!magAlive(id,_g))return;
-    var dt=pT?Math.min(0.05,(ts-pT)/1000):0;pT=ts;tt+=dt;
+    // The hand is never slowed: while it moves the magnet (a drag, a held
+    // arrow) a slowed clock's frame counts its real length, so the emf is that
+    // of the hand's own speed; the automatic motion and parking keep the clock
+    var dS=pT?(ts-pT)/1000:0;pT=ts;
+    var dt=Math.min(0.05,drag||hold?dS/(_clk.on?_clk.k:1):dS);tt+=dt;
     var N=magV('mgy-N',200),sp=magV('mgy-speed',0.4),m=MD*flip,x1=xm;
     if(auto){x1=xm+adir*sp*dt;if(x1>Math.min(0.15,XMAX)){x1=Math.min(0.15,XMAX);adir=-1;}if(x1<Math.max(-0.30,XMIN)){x1=Math.max(-0.30,XMIN);adir=1;}}
     else if(park){x1=Math.abs(xm)<=0.3*dt?0:xm-Math.sign(xm)*0.3*dt;if(x1===0)park=false;}
@@ -33455,7 +33552,7 @@ MAG_SIMS['mag-faraday']=function(canvas){
     vm=dt>0?(x1-xm)/dt:0;xm=x1;
     var z=-xm,Phi=magBarFlux(m,LPm,A,z),rate=-magBarFluxD(m,LPm,A,z)*vm;
     eps=-N*rate;if(Math.abs(eps)<5e-4)eps=0;var I=eps/RR;
-    restT=Math.abs(vm)<0.003&&Math.abs(xm)<0.012?restT+dt:0;
+    restT=Math.abs(vm)<0.003&&Math.abs(xm)<=0.015?restT+dt:0;   // its centre inside the 3 cm coil
     if(dt>0){hist.push([tt,N*Phi,eps]);while(hist.length&&tt-hist[0][0]>6)hist.shift();}
     simBg(ctx,W,H);
     // the coil, the galvanometer and its wires
@@ -33556,7 +33653,7 @@ MAG_SIMS['mag-lenz']=function(canvas){
     {text:`Cut the ring and move the magnet near it. Is there a force now?`,
      hint:`Press “Cut the ring”, then bring the magnet in or move it away.`,
      why:`An emf is induced in the cut ring too, but the circuit is open, so no current flows. No current means no induced field, no force — and no heat.`,
-     done:function(s){return s.cut&&Math.abs(s.vm)>0.3&&s.dist<0.08;}}]});
+     done:function(s){return s.cut&&Math.abs(s.vm)>0.1&&s.dist<0.08;}}]});
   var model=magModeler(kit), gate=magPredictor(kit,canvas);
   var askIn=gate({q:`The magnet is about to approach the ring. What will the ring do?`,
     opts:[`Be attracted to the magnet`,`Be repelled by it`,`Stay still — the magnet does not touch it`],correct:1,
@@ -33585,7 +33682,11 @@ MAG_SIMS['mag-lenz']=function(canvas){
     else if(k==='enter'&&d){if(near()&&xm>XMIN+0.02)magBtnPress('mgn-pull');else magBtnPress('mgn-push');}}});
   function draw(ts){
     if(!magAlive(id,_g))return;
-    var dt=pT?Math.min(0.04,(ts-pT)/1000):0;pT=ts;tt+=dt;
+    // the hand is never slowed: while it moves the magnet (a drag, a held
+    // arrow) a slowed clock's frame counts its real length -- the ring feels
+    // the hand's own speed; the buttons' push and pull keep the clock
+    var dS=pT?(ts-pT)/1000:0;pT=ts;
+    var dt=Math.min(0.04,drag||hold?dS/(_clk.on?_clk.k:1):dS);tt+=dt;
     // where the magnet is at the end of this frame
     var x1=xm,stop=-0.03;              // in until its front pole is just through the ring's rest place
     if(mode===1){if(xm<stop)x1=Math.min(xm+VP*dt,stop);if(x1>=stop-1e-9)mode=0;}
@@ -33672,12 +33773,12 @@ MAG_SIMS['mag-motional']=function(canvas){
   var L=0.5, M=0.1, x=0.4, v=0, on=false, drag=false, lastX=null, pT=null, tt=0, hist=[];   // a 100 g rod: terminal speed in a few seconds
   var XL=46, YT=H*0.10, YB=H*0.42, s=(YB-YT)/L;
   var kit=simKit(canvas,{missions:[
-    {text:`Bring the rod to a terminal speed of 2 m/s.`,
-     hint:`${_skM('vₜ = FR/B²L²')} — change F, R, or B, and switch the force on.`,
+    {text:`Set a terminal speed of 2 m/s, and bring the rod up to it (within 0.1 m/s).`,
+     hint:`${_skM('vₜ = FR/B²L²')} — change F, R or B, and switch on the force. In a strong field the rod gets there sooner.`,
      why:`At terminal speed the braking force B²L²v/R equals the pulling force: the net force is zero, and the rod moves at constant speed. A stronger field brakes harder — and gives a lower terminal speed.`,
-     done:function(s){return s.on&&Math.abs(s.v-2)<=0.1&&Math.abs(s.vt-2)<=0.1;}},
-    {text:`Show that at terminal speed all the power you put in becomes heat: Fv = I²R.`,
-     hint:`Switch on a constant force and wait for the rod to reach terminal speed; compare the bars.`,
+     done:function(s){return s.on&&simNear(s.vt,2,0.005)&&simNear(s.v,2,0.1);}},   // v_t as it is shown, 2.00
+    {text:`Show that at terminal speed all the power you put in becomes heat: Fv = I²R (within 2%).`,
+     hint:`Switch on a constant force and wait for the rod to reach terminal speed; compare the bars. In a strong field the rod gets there sooner.`,
      why:`The field supplies no energy, it only converts it: once the kinetic energy stops growing, every joule of work done by the force becomes heat in the resistor.`,
      done:function(s){return s.on&&s.vt>0.2&&Math.abs(s.v-s.vt)<0.02*s.vt;}}]});
   var model=magModeler(kit), gate=magPredictor(kit,canvas);
@@ -33697,11 +33798,14 @@ MAG_SIMS['mag-motional']=function(canvas){
     else if(k==='blur')hold=0;else if(k==='enter'&&d)magBtnPress('mgv-go');}});
   function draw(ts){
     if(!magAlive(id,_g))return;
-    var dt=pT?Math.min(0.04,(ts-pT)/1000):0;pT=ts;tt+=dt;
+    // the hand is never slowed: while it moves the rod (a drag, a held arrow)
+    // a slowed clock's frame counts its real length, so v is the hand's own
+    var hand=drag||!!hold,dS=pT?(ts-pT)/1000:0;pT=ts;
+    var dt=Math.min(0.04,hand?dS/(_clk.on?_clk.k:1):dS);tt+=dt;
     var B=magV('mgv-B',0.5),R=magV('mgv-R',2),Fx=on?magV('mgv-F',0.05):0,k=B*B*L*L/R,vt=Fx/k;
     if(hold&&!drag)x=Math.max(0.1,x+hold*0.6*dt);
-    var hand=drag||!!hold;
-    if(hand){if(lastX!==null&&dt>0)v=v*0.6+(x-lastX)/dt*0.4;lastX=x;}
+    // the hand's speed, smoothed over 33 ms of time (it was 0.4 of each frame's)
+    if(hand){if(lastX!==null&&dt>0)v+=((x-lastX)/dt-v)*(1-Math.exp(-dt/0.033));lastX=x;}
     else{for(var i=0;i<10;i++){var h=dt/10;v+=(Fx-k*v)/M*h;x+=v*h;}lastX=null;}
     if(x<0.1){x=0.1;v=Math.max(0,v);}
     var eps=B*L*v,I=eps/R,Fb=-k*v,Pin=hand?-Fb*v:Fx*v,Ph=I*I*R;
@@ -33767,7 +33871,7 @@ MAG_SIMS['mag-generator']=function(canvas){
   var AR=0.05, th=0, run=true, rings=true, pT=null, hist=[], ph=0, hand=false, wHand=0, lastA=null, hold=0, ranSeen=false;
   var RP=Math.min(70,W*0.11), CX=Math.max(W*0.26,RP+70), CY=H*0.22;   // the N pole whole on a phone
   var kit=simKit(canvas,{missions:[
-    {text:`Pause (⏸) at the moment the emf is greatest. What is the coil’s position, and what is the flux at that moment?`,
+    {text:`Pause (⏸) at the moment the emf is greatest (at least 90% of its peak). What is the coil’s position, and what is the flux at that moment?`,
      hint:`Run it at a low frequency and press “Pause” when the ε graph is at its peak.`,
      why:`The emf is the rate of change of the flux: it is greatest as the flux passes through zero — the plane of the coil is parallel to the field lines, and the sides cut them fastest.`,
      done:function(s){return s.paused&&s.ran&&Math.abs(Math.sin(s.th))>0.9;}},
@@ -33775,8 +33879,8 @@ MAG_SIMS['mag-generator']=function(canvas){
      hint:`Drag the coil around in a circle about the axis. ${_skM('ε = NBAω·sinθ')}`,
      why:`ε ∝ ω: turning twice as fast gives twice the emf (and twice the frequency). The generator converts the work you do turning it into electrical energy.`,
      done:function(s){return s.hand&&Math.abs(s.e)>5;}},
-    {text:`Tune the generator so that the peak emf is 10 V.`,
-     hint:`${_skM('εₘₐₓ = NBAω = NBA·2πf')} — change f, B, or N.`,
+    {text:`Tune the generator so that the peak emf is 10 V (within 0.3 V).`,
+     hint:`${_skM('εₘₐₓ = NBAω = NBA·2πf')} — change N, B or f (N is the easiest).`,
      why:`εₘₐₓ = NBAω: each of the factors raises the voltage in the same proportion. In a power station f is fixed (50 Hz), so it is the field that is changed — the excitation current of the electromagnet.`,
      done:function(s){return !s.hand&&Math.abs(s.Em-10)<0.3;}}]});
   var model=magModeler(kit), gate=magPredictor(kit,canvas);
@@ -33797,9 +33901,13 @@ MAG_SIMS['mag-generator']=function(canvas){
   magKeys(canvas,{key:function(k,d){if(k==='left'||k==='right'){var v=k==='left'?1:-1;if(d){hold=v;if(!hand){hand=true;run=false;hist=[];setGo();}}else if(hold===v)hold=0;}
     else if(k==='blur')hold=0;else if(k==='enter'&&d)magBtnPress('mgg-go');}});
   var thPrev=0;
+  canvas._probe=function(){return {th:th,run:run,hand:hand};};   // for tests/missions
   function draw(ts){
     if(!magAlive(id,_g))return;
-    var dt=pT?Math.min(0.05,(ts-pT)/1000):0;pT=ts;
+    // turned by hand, the clock is never slowed: a slowed clock's frame counts
+    // its real length, so ω (and the emf) is the hand's own; the motor keeps it
+    var kc=_clk.on?_clk.k:1,dS=pT?(ts-pT)/1000:0;pT=ts;
+    var dt=Math.min(0.05,hand?dS/kc:dS);
     var f=magV('mgg-f',1),B=magV('mgg-B',0.2),N=magV('mgg-N',100),w=2*Math.PI*f,Em=N*B*AR*w,Pm=N*B*AR;
     var fv=Math.min(f,1),slow=f/fv,e,wNow;
     if(run){th+=2*Math.PI*fv*dt;ph+=fv*dt;ranSeen=true;wNow=w;e=Em*Math.sin(th);}
@@ -33833,7 +33941,10 @@ MAG_SIMS['mag-generator']=function(canvas){
     var EmS=hand?Pm*Math.abs(wHand):Em;
     simText(ctx,'ε_max = NBAω = '+EmS.toFixed(1)+' V   ·   ε_rms = '+(EmS/Math.SQRT2).toFixed(1)+' V',W/2,ry+15,'#e2e8f0',10.5,'center',true);
     simText(ctx,'ε(t) = '+magFx(out,1)+' V   ·   ω = '+magFx(wNow,1)+' rad/s',W/2,ry+33,'#fbbf24',10,'center',true);
-    simText(ctx,hand?`You are turning it: ω is yours`:run?(slow>1.01?`Slow motion ×${slow.toFixed(0)}`:`Real time`):`Paused — drag the coil to turn it by hand`,W/2,ry+50,'#64748b',9,'center');
+    // what the eye sees against real time: the picture's own slowing (it turns
+    // at most once a second) times the clock's (½ or ¼ at the bar's buttons)
+    var slT=slow/kc;
+    simText(ctx,hand?`You are turning it: ω is yours`:run?(slT>1.01?`Slow motion ×${slT<10&&Math.abs(slT-Math.round(slT))>0.05?slT.toFixed(1):slT.toFixed(0)}`:`Real time`):`Paused — drag the coil to turn it by hand`,W/2,ry+50,'#64748b',9,'center');
     // Φ(t) and ε(t): two periods in real milliseconds — or, by hand, the last 2 s
     var gx=44,gw=W-60,g1=H*(W<600?0.52:0.56),g2=H*0.78,gh=H*0.17,Tp=1/f;
     [[g1,'NΦ(t) = NBA·cosθ',1,'#818cf8',Pm,'Wb',1],[g2,rings?'ε(t) = NBAω·sinθ':`Output after the commutator: |ε(t)|`,2,'#f87171',Esc,'V',Esc]].forEach(function(G){
@@ -33879,14 +33990,14 @@ MAG_SIMS['mag-transformer']=function(canvas){
   const H=ph?600:520; const {ctx,W,dpr}=setupCanvas(canvas,H);
   var ac=true, t=0, tsw=0, pT=null, hist=[], drag=null;
   var kit=simKit(canvas,{missions:[
-    {text:`Build a phone charger: a transformer that steps the 230 V household supply down to 5 V.`,
-     hint:`${_skM('V₂/V₁ = N₂/N₁')} — change the numbers of turns (drag a coil up or down) so that N₂/N₁ = 5/230.`,
+    {text:`Build a phone charger: a transformer that steps the 230 V household supply (within 6 V) down to 5 V (within 0.2 V).`,
+     hint:`${_skM('V₂/V₁ = N₂/N₁')} — fix N₂ (30 turns, say), then tune N₁ (with its slider, or drag the coil up or down) until N₂/N₁ = 5/230.`,
      why:`The voltage per turn is the same ΔΦ/Δt, because the same flux runs through the core and both coils — so the voltage across each coil is proportional to its number of turns.`,
-     done:function(s){return s.ac&&Math.abs(s.V1-230)<=6&&Math.abs(s.V2-5)<=0.5;}},
-    {text:`Build a step-up transformer that doubles the voltage — and check what happened to the current in the primary compared with the current in the secondary.`,
-     hint:`Choose ${_skM('N₂ = 2N₁')} and compare I₁ with I₂.`,
+     done:function(s){return s.ac&&simNear(s.V1,230,6)&&simNear(+s.V2.toFixed(1),5,0.2);}},   // V₂ as it is shown
+    {text:`Build a step-up transformer that doubles the voltage (within 5%) — and check what happened to the current in the primary compared with the current in the secondary.`,
+     hint:`Choose ${_skM('N₂ = 2N₁')} (N₁ = 500, say, and N₂ near 1000) and compare I₁ with I₂.`,
      why:`In an ideal transformer power is conserved: V₁I₁ = V₂I₂. Twice the voltage across the secondary — and twice the secondary’s current flows in the primary. A transformer does not “amplify electricity”.`,
-     done:function(s){return s.ac&&Math.abs(s.r-2)<=0.1;}},
+     done:function(s){return s.ac&&simNear(s.r,2,0.1);}},
     {text:`Connect direct current and wait: what is the voltage across the secondary after the moment of switching on?`,
      hint:`Press the “Alternating current” button to switch to the battery, and watch the lamp and the graph.`,
      why:`A steady current makes a steady flux: ΔΦ/Δt = 0, so there is no voltage across the secondary — only the flash at the moment of switching on, while the flux rises. A transformer works only on alternating current.`,
@@ -33912,7 +34023,8 @@ MAG_SIMS['mag-transformer']=function(canvas){
     if(!magAlive(id,_g))return;
     var dt=pT?Math.min(0.05,(ts-pT)/1000):0;pT=ts;t+=dt;
     var V1=magV('mgt-V1',230),N1=magV('mgt-N1',1150),N2=magV('mgt-N2',60),R=magV('mgt-R',6),VL=magV('mgt-VL',20)*1e3;
-    var r=N2/N1,V2=V1*r,I2=V2/R,I1=I2*r,P=V2*I2,fv=0.6,TAU=0.35;
+    // the mains' 50 Hz drawn at 0.5 Hz: a crest takes 2 s to cross a period on the scope
+    var r=N2/N1,V2=V1*r,I2=V2/R,I1=I2*r,P=V2*I2,fv=0.5,TAU=0.35;
     var phi,v1,v2;                                     // relative flux and instantaneous voltages
     if(ac){phi=Math.sin(2*Math.PI*fv*t);v1=Math.SQRT2*V1*Math.cos(2*Math.PI*fv*t);v2=v1*r;}
     else{var q=t-tsw;phi=1-Math.exp(-q/TAU);v1=V1;v2=V1*r*Math.exp(-q/TAU);}
@@ -36304,12 +36416,13 @@ function dcBoard(canvas,ctx,W,H,dpr,spec){
 function simDcJunction(canvas){
   var id=canvas.id, _g=_simGen[id];
   const H=400; const {ctx,W,dpr}=setupCanvas(canvas,H);
-  var t=0, NX=0, NY=0, ARM=0, ARMV=0;
+  var t=0, NX=0, NY=0, ARM=0, ARMV=0, held=false;   // held: a finger on an arm -- a current it only passes is not a choice
   function I1(){var e=document.getElementById('inp-jn-I1');return e?parseFloat(e.value):3;}
   function I2(){var e=document.getElementById('inp-jn-I2');return e?parseFloat(e.value):2;}
   function I3(){var e=document.getElementById('inp-jn-I3');return e?parseFloat(e.value):4;}
   function set(p){
     if(!ARM)return;
+    held=true;
     var dx=p.x-NX, dy=p.y-NY;
     if(Math.abs(dx)>Math.abs(dy)){                       // horizontal arms
       if(dx<-20)simSyncSlider('jn-I1',(NX-p.x)/ARM*6,1);
@@ -36317,20 +36430,22 @@ function simDcJunction(canvas){
     }else if(dy<-20)simSyncSlider('jn-I2',(NY-p.y)/ARMV*6,1);
   }
   simDrag(canvas,dpr,{hit:function(p){if(!ARM)return false;var dx=p.x-NX,dy=p.y-NY;
-    return Math.abs(dy)<28&&Math.abs(dx)>14&&Math.abs(dx)<ARM+30||Math.abs(dx)<28&&dy<-14&&-dy<ARMV+30;},down:set,move:set});
+    return Math.abs(dy)<28&&Math.abs(dx)>14&&Math.abs(dx)<ARM+30||Math.abs(dx)<28&&dy<-14&&-dy<ARMV+30;},down:set,move:set,up:function(){held=false;}});
   var kit=simKit(canvas,{missions:[
     {text:`Make I₄ negative, and read what that means.`,
      hint:`Raise the outgoing current I₃ above the sum of the incoming ones.`,
      why:`I₄ is set by the rule: ${dcM('I₄ = I₁ + I₂ − I₃')}. A negative value is not a mistake — it says that the current in the fourth branch flows against the arrow we chose: it flows into the junction.`,
      done:function(s){return s.i4<-0.05;}},
-    {text:`Set the currents so that almost no current flows in the fourth branch (within 0.15 A).`,
+    // the sliders move in steps of 0.1 A: ±0.2 A is five steps of I₃, as the readout shows it
+    {text:`Set the currents so that almost no current flows in the fourth branch (within 0.2 A).`,
      hint:`How must the incoming currents compare with I₃?`,
      why:`When ${dcM('I₁ + I₂ = I₃')}, everything that comes in leaves through the third branch, and the fourth branch is not needed: ${dcM('I₄ = 0')}.`,
-     done:function(s){return Math.abs(s.i4)<0.16;}},
-    {text:`Set I₁ = I₂ = 3 A, and find the I₃ for which I₄ = 2 A.`,
+     done:function(s){return !s.held&&simNear(s.i4,0,0.2);}},
+    // (I₄ = 4 A, not 2 A: with I₂ raised to 3 A, I₃'s opening 4 A already gave 2 A)
+    {text:`Set I₁ = I₂ = 3 A, and find the I₃ for which I₄ = 4 A (each current within 0.2 A).`,
      hint:`In = out.`,
-     why:`In = out: ${dcM('3 + 3 = I₃ + 2')}, so ${dcM('I₃ = 4 A')}. The rule is conservation of charge: charge neither piles up in a junction nor is created there.`,
-     done:function(s){return Math.abs(s.i1-3)<0.16&&Math.abs(s.i2-3)<0.16&&Math.abs(s.i4-2)<0.16;}}]});
+     why:`In = out: ${dcM('3 + 3 = I₃ + 4')}, so ${dcM('I₃ = 2 A')}. The rule is conservation of charge: charge neither piles up in a junction nor is created there.`,
+     done:function(s){return !s.held&&simNear(s.i1,3,0.2)&&simNear(s.i2,3,0.2)&&simNear(s.i4,4,0.2);}}]});
   var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
   function draw(ts){
     if(_simGen[id]!==_g)return;if(_simStop[id])return;
@@ -36380,7 +36495,7 @@ function simDcJunction(canvas){
       :`I₄ negative — the arrow is reversed: ${Math.abs(i4).toFixed(1)} A actually flows in`,
       W/2,y+50,i4>=0?'#64748b':'#ef4444',11,i4<0,true);
     simText(ctx,`Drag toward one of the branches to change its current`,W/2,H-12,'#7d8da6',9.5,'center');
-    kit.check({i1:i1,i2:i2,i4:i4});
+    kit.check({i1:i1,i2:i2,i4:i4,held:held});
     kit.model(`The junction rule, ${dcM('ΣI_in = ΣI_out')}:<br>${dcM('I₄ = I₁ + I₂ − I₃ = '+i1.toFixed(1)+' + '+i2.toFixed(1)+' − '+i3.toFixed(1)+' = '+dcNum(i4,1)+' A')}`);
     requestAnimationFrame(draw);
   }
@@ -36395,7 +36510,14 @@ function simDcJunction(canvas){
 function simDcLoop(canvas){
   var id=canvas.id, _g=_simGen[id];
   const H=440; const {ctx,W,dpr}=setupCanvas(canvas,H);
-  var u=0, dir=1, aid=true, tf=0, tl=0;   // tf: the charges' own clock, in seconds
+  // tf: the charges' own clock, in seconds; wi, lt: the walker's leg and the
+  // time it has spent on it
+  var dir=1, aid=true, tf=0, wi=0, lt=0, clk={t:0};
+  // The walker crosses wire at 0.18 of the canvas a second and each element in
+  // TE seconds, while the ladder ramps. (It took a quarter of a lap for every
+  // leg, whatever its length, at 0.0035 of a lap a frame: twice as fast on a
+  // 120 Hz screen, and the long bottom wire went by at 2 widths a second.)
+  var WV=0.18*W, TE=0.8;
   function E1(){var e=document.getElementById('inp-lp-E1');return e?parseFloat(e.value):12;}
   function E2(){var e=document.getElementById('inp-lp-E2');return e?parseFloat(e.value):0;}
   function R1(){var e=document.getElementById('inp-lp-R1');return e?parseFloat(e.value):4;}
@@ -36419,12 +36541,11 @@ function simDcLoop(canvas){
      hint:`The “Walk” button reverses the walking direction.`,
      why:`Every rise becomes a drop and every drop a rise — the ladder flips, but the sum is still ${dcM('ΣΔV = 0')}. The conclusion does not depend on the direction we chose to walk.`,
      done:function(s){return s.dir<0;}}]});
-  function draw(){
+  function draw(ts){
     if(_simGen[id]!==_g)return;if(_simStop[id])return;
     var e1=E1(), e2=E2()*(aid?1:-1), r1=R1(), r2=R2();
     var Enet=e1+e2, I=Enet/(r1+r2);
-    u=(u+0.0035)%1;
-    var now=simNow()/1000; tf+=tl?Math.min(0.05,now-tl):0; tl=now;
+    var dt=simTick(clk,ts); tf+=dt;
     var bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#020810');bg.addColorStop(1,'#04101e');
     ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
     var L=W*0.12,Rt=W*0.88,T=H*0.13,B=H*0.36;
@@ -36432,8 +36553,10 @@ function simDcLoop(canvas){
     ctx.beginPath();ctx.rect(L,T,Rt-L,B-T);ctx.stroke();ctx.restore();
     dcRes(ctx,W*0.36,T,56,24,r1.toFixed(0)+' Ω','#38bdf8',0);
     dcRes(ctx,W*0.64,T,56,24,r2.toFixed(0)+' Ω','#a78bfa',0);
-    // speed ∝ I (20 px/s per ampere), conventional current: clockwise when I > 0
-    if(Math.abs(I)>1e-3)dcFlowI(ctx,[[L,B],[L,T],[Rt,T],[Rt,B],[L,B]],tf,I,'#fbbf24',20);
+    // speed ∝ I (20 px/s per ampere, up to the circuits' ceiling of 150 px/s:
+    // 36 V over 2 Ω drove them at 240 px/s), conventional current: clockwise
+    // when I > 0
+    if(Math.abs(I)>1e-3)dcFlowI(ctx,[[L,B],[L,T],[Rt,T],[Rt,B],[L,B]],tf,I,'#fbbf24',Math.min(20,150/Math.abs(I)));
     dcBatt(ctx,L,(T+B)/2,'');
     simText(ctx,e1.toFixed(1)+' V',L+20,(T+B)/2+4,'#f87171',10.5,'left',true);
     // the second source sits on the right rail and can be turned round. Aiding
@@ -36472,32 +36595,44 @@ function simDcLoop(canvas){
       vv+=legs[k2][1]; x0+=w2;
     }
     // the walker dot rides the ladder -- and the same walker goes round the
-    // circuit itself, one equal-time leg per element, so the two stay in step
-    var wi=Math.min(3,Math.floor(u*4)), wf=(u*4)%1, vs=0;
-    for(var k3=0;k3<wi;k3++)vs+=legs[k3][1];
-    var wv=vs+legs[wi][1]*Math.max(0,Math.min(1,(wf-0.28)/0.44));
-    ctx.save();ctx.fillStyle='#fbbf24';ctx.beginPath();
-    ctx.arc(GX+GW*u,Y(wv),5.5,0,6.2832);ctx.fill();ctx.restore();
+    // circuit itself, one leg per element, so the two stay in step
     var xm=W*0.50, paths=dir>0
       ?[[[L,B],[L,T]],[[L,T],[xm,T]],[[xm,T],[Rt,T]],[[Rt,T],[Rt,B],[L,B]]]
       :[[[L,B],[Rt,B],[Rt,T]],[[Rt,T],[xm,T]],[[xm,T],[L,T]],[[L,T],[L,B]]];
-    var pl=paths[wi],sl=[],st=0,q2;
-    for(q2=1;q2<pl.length;q2++){sl.push(Math.hypot(pl[q2][0]-pl[q2-1][0],pl[q2][1]-pl[q2-1][1]));st+=sl[q2-1];}
     // Each leg is walked so that its element is crossed exactly while the
-    // ladder ramps (28-72 % of the leg's time), and the bare wire before and
-    // after it while the ladder is flat. Spread evenly along the leg, the
+    // ladder ramps (28-72 % of the leg on the ladder), and the bare wire before
+    // and after it while the ladder is flat. Spread evenly along the leg, the
     // walker passed the second cell at 7 % of its leg and dropped the
     // potential on plain wire, long after the element.
     var EL=dir>0?[[L,(T+B)/2,8],[W*0.36,T,28],[W*0.64,T,28],[Rt,(T+B)/2,8]]
                 :[[Rt,(T+B)/2,8],[W*0.64,T,28],[W*0.36,T,28],[L,(T+B)/2,8]];
-    var el=EL[wi],sc=st/2,acc=0;
-    for(q2=1;q2<pl.length;q2++){var p0=pl[q2-1],p1=pl[q2];
-      if(Math.abs((p1[0]-p0[0])*(el[1]-p0[1])-(p1[1]-p0[1])*(el[0]-p0[0]))<1&&
-         el[0]>=Math.min(p0[0],p1[0])-1&&el[0]<=Math.max(p0[0],p1[0])+1&&
-         el[1]>=Math.min(p0[1],p1[1])-1&&el[1]<=Math.max(p0[1],p1[1])+1){sc=acc+Math.hypot(el[0]-p0[0],el[1]-p0[1]);break;}
-      acc+=sl[q2-1];}
-    var hw=el[2],bare=E2()<0.05&&wi===(dir>0?3:0);      // no second cell: that leg is plain wire
-    var dd=bare?wf*st:(wf<0.28?wf/0.28*(sc-hw):(wf<0.72?sc-hw+(wf-0.28)/0.44*2*hw:sc+hw+(wf-0.72)/0.28*(st-sc-hw))),m2=0;
+    var leg=function(k){
+      var pl=paths[k],sl=[],st=0,q2;
+      for(q2=1;q2<pl.length;q2++){sl.push(Math.hypot(pl[q2][0]-pl[q2-1][0],pl[q2][1]-pl[q2-1][1]));st+=sl[q2-1];}
+      var el=EL[k],sc=st/2,acc=0;
+      for(q2=1;q2<pl.length;q2++){var p0=pl[q2-1],p1=pl[q2];
+        if(Math.abs((p1[0]-p0[0])*(el[1]-p0[1])-(p1[1]-p0[1])*(el[0]-p0[0]))<1&&
+           el[0]>=Math.min(p0[0],p1[0])-1&&el[0]<=Math.max(p0[0],p1[0])+1&&
+           el[1]>=Math.min(p0[1],p1[1])-1&&el[1]<=Math.max(p0[1],p1[1])+1){sc=acc+Math.hypot(el[0]-p0[0],el[1]-p0[1]);break;}
+        acc+=sl[q2-1];}
+      var hw=el[2],bare=E2()<0.05&&k===(dir>0?3:0);      // no second cell: that leg is plain wire
+      var a=Math.max(0,sc-hw),b=Math.max(0,st-sc-hw);
+      return {pl:pl,sl:sl,st:st,hw:hw,a:a,b:b,bare:bare,T:bare?st/WV:(a+b)/WV+TE};};
+    var g=leg(wi);lt+=dt;
+    for(var n9=0;n9<8&&lt>=g.T;n9++){lt-=g.T;wi=(wi+1)%4;g=leg(wi);}
+    lt=Math.min(lt,g.T);
+    // dd: how far along the leg; wf: how far along its quarter of the ladder
+    var ta=g.a/WV,dd,wf;
+    if(g.bare){dd=lt*WV;wf=dd/g.st;}
+    else if(lt<ta){dd=lt*WV;wf=0.28*lt/ta;}
+    else if(lt<ta+TE){var qe=(lt-ta)/TE;dd=g.a+2*g.hw*qe;wf=0.28+0.44*qe;}
+    else{dd=g.a+2*g.hw+(lt-ta-TE)*WV;wf=0.72+0.28*Math.min(1,g.b>0?(dd-g.a-2*g.hw)/g.b:1);}
+    var vs=0;
+    for(var k3=0;k3<wi;k3++)vs+=legs[k3][1];
+    var wv=vs+legs[wi][1]*Math.max(0,Math.min(1,(wf-0.28)/0.44));
+    ctx.save();ctx.fillStyle='#fbbf24';ctx.beginPath();
+    ctx.arc(GX+GW*(wi+wf)/4,Y(wv),5.5,0,6.2832);ctx.fill();ctx.restore();
+    var pl=g.pl,sl=g.sl,m2=0;dd=Math.min(dd,g.st);
     while(m2<sl.length-1&&dd>sl[m2]){dd-=sl[m2];m2++;}
     var fr=sl[m2]?dd/sl[m2]:0, wx=pl[m2][0]+(pl[m2+1][0]-pl[m2][0])*fr, wy=pl[m2][1]+(pl[m2+1][1]-pl[m2][1])*fr;
     ctx.save();ctx.fillStyle='#f8fafc';ctx.strokeStyle='#0f172a';ctx.lineWidth=2.5;
@@ -36570,7 +36705,8 @@ function simDcTwoLoop(canvas){
     {text:`Null the current in the shared branch R₃ (within 0.05 A).`,
      hint:`Turn the second battery around. When do the two batteries push an equal current around the outer loop?`,
      why:`${dcM('I₃ = I₁ + I₂')} becomes zero when the batteries push the same way around the outer loop and ${dcM('ε₁/R₁ = |ε₂|/R₂')}: then all the current circulates in the outer loop, and the junctions send nothing into the common branch.`,
-     done:function(s){return Math.abs(s.i3)<0.06&&Math.abs(s.i1)>0.05;}},
+     // within 0.05 A, as the text says and the readout (to 0.01 A) shows: at the opening resistors, ε₂ one step (0.5 V) either side of 12 V
+     done:function(s){return simNear(s.i3,0,0.05)&&Math.abs(s.i1)>0.05;}},
     {text:`Make the first battery the one being charged.`,
      hint:`The second battery has to be strong enough to “win”.`,
      why:`When ε₂ is large enough, ${dcM('I₁ < 0')}: current enters battery 1 at its + terminal, and it absorbs power (${dcM('ε₁·I₁ < 0')}). The power balance still holds — what is supplied equals what is dissipated and absorbed.`,
@@ -36588,7 +36724,7 @@ function simDcTwoLoop(canvas){
     bd.bg();
     ctx.save();ctx.strokeStyle='rgba(251,191,36,.45)';ctx.lineWidth=1.3;ctx.setLineDash([3,4]);
     ctx.beginPath();ctx.arc(Rt,my,30,0,6.2832);ctx.stroke();ctx.restore();     // the second cell can be tapped
-    bd.drawCircuit(dt);
+    bd.drawCircuit(dcFollowDt(bd,dt));
     bd.text('ε₁ = '+e1.toFixed(1)+' V',L+30,my+30,'#f87171',10.5,'left',true);
     // a short arrow on the rail: the way this source pushes charge round its loop
     simArrow(ctx,Rt-34,my+(flip>0?11:-11),Rt-34,my+(flip>0?-11:11),flip>0?'#34d399':'#ef4444',2.2,8);
@@ -36679,10 +36815,19 @@ function simDcBridge(canvas){
   var yu=(T+mid)/2,yd=(mid+B)/2;
   var GX=W*0.10,GW=W*0.80,GY=B+44,y2=GY+52;
   var Mw=Math.min(170,W*0.42),M={x:W/2-Mw/2,y:y2+56,w:Mw,h:54};
-  // the dial the learner turns: a press on its strip sets R₃
+  // the dial the learner turns: a press on its strip sets R₃. Its ohm is a
+  // pixel on a phone (295 Ω across 0.8 W) and the null is one setting of it:
+  // let go within 11 px of the balance and the dial settles on the setting
+  // nearest it, as a real dial is brought to the null by the needle. A
+  // setting the finger only passes on its way is not a balance (dialing).
+  var dialing=false;
   function onDial(p){return Math.abs(p.y-GY-6)<=26;}
-  function dial(p){if(!onDial(p))return false;
+  function dial(p){if(!onDial(p))return false;dialing=true;
     simSyncSlider('br-R3',5+295*Math.max(0,Math.min(1,(p.x-GX)/GW)),0);bd.touched=true;}
+  function dialUp(){if(!dialing)return;dialing=false;
+    var s=Rx()*R1()/R2();
+    if(s>=4.5&&s<=300.5&&Math.abs(R3()-s)*GW/295<=11)simSyncSlider('br-R3',Math.max(5,Math.min(300,Math.round(s))),0);}
+  ['mouseup','mouseleave','touchend','touchcancel'].forEach(function(t){canvas.addEventListener(t,dialUp);});
   var bd=dcBoard(canvas,ctx,W,H,dpr,{
     gnd:'n',k:1500,P0:0.3,probes:M,press:dial,pressAt:onDial,
     aria:`Wheatstone bridge: a battery, the ratio arms R₁ and R₂, the calibrated resistor R₃, the unknown resistor Rₓ, and a galvanometer between them. Drag the R₃ dial; Tab moves between the probes, and the arrow keys move them.`,
@@ -36703,11 +36848,11 @@ function simDcBridge(canvas){
     {text:`Balance the bridge.`,
      hint:`Drag the R₃ dial until the needle reads zero.`,
      why:`When the bridge is balanced, the two junctions at the ends of the galvanometer are at the same potential, so ${dcM('I_G = 0')} and ${dcM('R₁/R₂ = R₃/Rₓ')}. That is how Rₓ is found from three known resistors.`,
-     done:function(s){return s.nulled;}},
+     done:function(s){return s.nulled&&!s.dialing;}},
     {text:`With the bridge balanced, measure the voltage between the two ends of the galvanometer with the probes.`,
      hint:`One probe at the junction between R₁ and R₃, the other at the junction between R₂ and Rₓ.`,
      why:`Zero (or a tiny voltage, when the exact balance falls between two settings of the dial): the two junctions are at the same potential — so they have the same color, and nothing drives a current through the galvanometer. Balance means equal potentials.`,
-     done:function(s){return s.nulled&&s.acrossG&&Math.abs(s.vp)<=s.vTol;}},
+     done:function(s){return s.nulled&&!s.dialing&&s.acrossG&&Math.abs(s.vp)<=s.vTol;}},
     {text:`With the bridge balanced, change the source voltage. Does the balance hold?`,
      hint:`Move the source-voltage slider and watch the needle.`,
      why:`The balance point ${dcM('R₁/R₂ = R₃/Rₓ')} does not depend on the voltage: both voltage dividers divide any voltage in the same ratio. That is why a bridge measures resistance independently of the battery and of its accuracy.`,
@@ -36715,7 +36860,7 @@ function simDcBridge(canvas){
     {text:`Choose Rₓ = 600 Ω and balance the bridge.`,
      hint:dcM('R₃ = Rₓ·R₁/R₂')+'.',
      why:`${dcM('R₃ = Rₓ·R₁/R₂ = 600·150/450 = 200 Ω')} (with these ratio arms). When the balance falls outside the range of the dial, you change the ratio arms R₁/R₂ — as on a real bridge.`,
-     done:function(s){return s.rx===600&&s.nulled;}}]});
+     done:function(s){return s.rx===600&&s.nulled&&!s.dialing;}}]});
   var last=0;
   function draw(ts){
     if(_simGen[id]!==_g)return;if(_simStop[id])return;
@@ -36730,10 +36875,12 @@ function simDcBridge(canvas){
     // when the needle changes sign between two neighbouring settings, so the
     // null is the dial setting nearest R₃* -- and the residue is the dial's error.
     var r3s=rx*r1/r2, reach=r3s>=4.5&&r3s<=300.5;
-    var exact=Math.abs(r3-r3s)<1e-9, nulled=reach&&Math.abs(r3-r3s)<=Math.max(0.5,0.02*r3s)+1e-9;
+    // (only the dial's best: 2% of R₃* let 81 Ω pass for 80 Ω, the needle read
+    // 0.1 mA and the canvas said "balanced as far as the dial allows")
+    var exact=Math.abs(r3-r3s)<1e-9, nulled=reach&&Math.abs(r3-r3s)<=0.5+1e-9;
     eG.zero=nulled?1:2e-6;               // the needle (and its ring) read "null" at the dial's best
     bd.bg();
-    bd.drawCircuit(dt);
+    bd.drawCircuit(dcFollowDt(bd,dt));
     bd.text('R₁ '+r1.toFixed(0)+' Ω',xl-18,yu+4,'#fbbf24',10,'right',true);
     bd.text('R₃ '+r3.toFixed(0)+' Ω',xl-18,yd+4,'#38bdf8',10,'right',true);
     bd.text('R₂ '+r2.toFixed(0)+' Ω',Rr+18,yu+4,'#a78bfa',10,'left',true);
@@ -36777,7 +36924,7 @@ function simDcBridge(canvas){
     // of R₃ is worth, ε·R₁·0.5 Ω/(R₁+R₃)² -- 12 mV at Rₓ = 250 Ω, 9 V -- so
     // "zero" is read to that, never tighter than 5 mV
     var vTol=Math.max(0.005,1.1*v*r1*0.5/((r1+r3)*(r1+r3)));
-    kit.check({nulled:nulled,v:v,vNull:vNull,rx:rx,vp:vp===null?NaN:vp,vTol:vTol,acrossG:bd.across('A','Bn')});
+    kit.check({nulled:nulled,dialing:dialing,v:v,vNull:vNull,rx:rx,vp:vp===null?NaN:vp,vTol:vTol,acrossG:bd.across('A','Bn')});
     kit.model(`Balance: ${dcM('I_G = 0 ⇔ R₁/R₂ = R₃/Rₓ')}<br>${dcM('R₁/R₂ = '+(r1/r2).toFixed(3)+', R₃/Rₓ = '+(r3/rx).toFixed(3))}<br>${dcM('I_G = '+dcNum(Ig*1000,3)+' mA')}`);
     requestAnimationFrame(draw);
   }
@@ -36830,6 +36977,16 @@ function simDcSeries(canvas){
     if(tb)tb.textContent=on?`➖ Remove R₃`:`➕ Add R₃`;}
   if(tb)tb.addEventListener('click',function(){third(!has3);});
   var bat=bd.el('bat'),eR1=bd.el('R1'),eR2=bd.el('R2'),eR3=bd.el('R3');
+  // the probes across a resistor: at its two potentials. An empty place (the
+  // ammeter's or R₃'s, drawn as wire) joins two of the board's nets, and a
+  // probe on either side of it reads the same -- with the nets alone, a probe
+  // let go on the dashed circle between R₁ and R₂, or on the bottom wire,
+  // put V₂ on the meter and finished nothing. (In this one loop, with every
+  // resistor 1 Ω or more, no two points but those joined by wire or an ideal
+  // ammeter share a potential.)
+  function across(a,b){var n0=bd.probeNode(0),n1=bd.probeNode(1);if(n0===null||n1===null)return false;
+    var V=bd.V,va=V[bd.idx[a]],vb=V[bd.idx[b]],eq=function(x,y){return Math.abs(x-y)<1e-4;};
+    return !eq(va,vb)&&((eq(V[n0],va)&&eq(V[n1],vb))||(eq(V[n0],vb)&&eq(V[n1],va)));}
   var kit=simKit(canvas,{missions:[
     {text:`Move the ammeter to another place in the circuit — before R₁, between the resistors, or after them — and compare the readings.`,
      hint:`Tap one of the dashed circles on the wires.`,
@@ -36859,6 +37016,10 @@ function simDcSeries(canvas){
     bat.emf=e;eR1.R=r1;eR2.R=r2;eR3.R=r3;
     bd.solve();
     var I=bd.cur('R1'),v1=bd.dv('R1'),v2=bd.dv('R2'),v3=has3?bd.dv('R3'):0,v=bd.reading();
+    // the charges: 60 px/s per ampere (1 A at the defaults), and 150 px/s at
+    // most (0.18 of a desktop's width a second) -- 24 V on 2 Ω ran at the
+    // board's own cap of 200
+    bd.k=Math.min(60,150/Math.max(1e-9,Math.abs(I)));
     bd.bg();
     // the empty places for the ammeter, and for R₃
     slots.forEach(function(s){if(s===at)return;var q=s==='mA'?[xA,T]:s==='mB'?[xB,T]:[xC,Bt];
@@ -36880,7 +37041,7 @@ function simDcSeries(canvas){
     bd.drawMeter();
     bd.drawFocus();
     kit.check({nSeen:Object.keys(seen).length,v:v===null?NaN:v,v1:v1,v2:v2,eps:e,has3:has3,
-      across1:bd.across('r1a','r1b'),across2:bd.across('r2a','r2b')});
+      across1:across('r1a','r1b'),across2:across('r2a','r2b')});
     var f=function(x){return x.toFixed(2);};
     kit.model(has3
       ?`The same current in the whole loop: ${dcM('I = ε/(R₁+R₂+R₃) = '+e.toFixed(1)+'/('+r1.toFixed(0)+'+'+r2.toFixed(0)+'+'+r3.toFixed(0)+') = '+f(I)+' A')}<br>The drops add up: ${dcM('V₁+V₂+V₃ = '+f(v1)+'+'+f(v2)+'+'+f(v3)+' = '+f(v1+v2+v3)+' V = ε')}`
@@ -36919,12 +37080,15 @@ function simDcParallel(canvas){
     P['ja'+k]=[xa,y];P['sa'+k]=[xsw-22,y];P['sb'+k]=[xsw+22,y];P['la'+k]=[xl-26,y];P['lb'+k]=[xl+26,y];P['jb'+k]=[xb,y];
     E.push({k:'w',p:['ja'+k,'sa'+k]},{k:'sw',a:'sa'+k,b:'sb'+k,on:k<3,id:'S'+k,name:'S'+'₁₂₃'[k-1]},
            {k:'w',p:['sb'+k,'la'+k]},{k:'bulb',a:'la'+k,b:'lb'+k,R:Rk(k),id:'L'+k},{k:'w',p:['lb'+k,'jb'+k]});});
-  var predicted=false,toast=0,pend=null,dimmed=false,meas={};
+  // want3: the learner tapped S₃ before predicting -- answering then closes
+  // it for them; answered first, S₃ is theirs to close (an answer alone
+  // closed it, and the first touch after finished mission 1)
+  var predicted=false,toast=0,pend=null,dimmed=false,meas={},want3=false;
   var bd=dcBoard(canvas,ctx,W,H,dpr,{
-    gnd:'n',k:34,P0:8,probes:M,P:P,E:E,
+    gnd:'n',k:21,P0:8,probes:M,P:P,E:E,
     aria:`Parallel circuit: a battery and three branches, each with a switch and a bulb, and an ammeter in the main line. Tab moves between the switches and the probes, Enter activates them, and the arrow keys move a probe.`,
     onToggle:function(e){
-      if(e.id==='S3'&&!e.on&&!predicted){toast=2.6;var q=kit.el&&kit.el.querySelector('.sk-predict');
+      if(e.id==='S3'&&!e.on&&!predicted){toast=2.6;want3=true;var q=kit.el&&kit.el.querySelector('.sk-predict');
         if(q){q.style.transition='box-shadow .3s';q.style.boxShadow='0 0 0 3px var(--gold)';setTimeout(function(){q.style.boxShadow='';},1300);}
         return false;}
       // a branch about to close: remember how bright the others are now
@@ -36951,7 +37115,7 @@ function simDcParallel(canvas){
   kit.predict({q:`Before you close S₃ — the third branch — what happens to the current shown by the main ammeter?`,
     opts:[`It increases`,`It decreases`,`It does not change — the battery gives a fixed current`],correct:0,
     why:`The new branch is one more path: with an ideal battery the total current grows by exactly this branch’s current, ${dcM('I₃ = V/R₃')}, and the other branches do not “give up” their current. (With an internal resistance they lose a little — try it with ${dcM('r > 0')}.)`},
-    function(){predicted=true;var s3=bd.el('S3');if(!s3.on){pend={k:3,P:[1,2,3].map(function(k){return bd.el('S'+k).on?bd.pow('L'+k):null;})};s3.on=true;}bd.touched=true;});
+    function(){predicted=true;var s3=bd.el('S3');if(want3&&!s3.on){pend={k:3,P:[1,2,3].map(function(k){return bd.el('S'+k).on?bd.pow('L'+k):null;})};s3.on=true;}bd.touched=true;});
   var last=0;
   function draw(ts){
     if(_simGen[id]!==_g)return;if(_simStop[id])return;
@@ -36963,7 +37127,11 @@ function simDcParallel(canvas){
     var on=[1,2,3].map(function(k){return bd.el('S'+k).on;}),I=bd.cur('mT');
     var Ik=[1,2,3].map(function(k){return bd.cur('L'+k);}),Pk=[1,2,3].map(function(k){return bd.pow('L'+k);});
     var Vt=bd.V[bd.idx.ri],v=bd.reading();
-    if(pend){if(r>=0.2&&pend.P.some(function(p0,i){return p0!==null&&i!==pend.k-1&&p0>0&&Pk[i]<0.98*p0;}))dimmed=true;pend=null;}
+    // the charges: 21 px/s per ampere (4 A in the main line at the defaults:
+    // 0.1 of a desktop's width a second -- at 34 it was 0.16), and 150 px/s at
+    // most -- 24 V on three 1 Ω bulbs ran at the board's cap of 200
+    bd.k=Math.min(21,150/Math.max(1e-9,Math.abs(I)));
+    if(pend){if(r>0&&pend.P.some(function(p0,i){return p0!==null&&i!==pend.k-1&&p0>0&&Pk[i]<0.98*p0;}))dimmed=true;pend=null;}
     // the voltage across a lit bulb, per branch, for "the same on every branch"
     [1,2,3].forEach(function(k){if(on[k-1]&&bd.across('la'+k,'lb'+k)&&v!==null)meas[k]=v;else if(!on[k-1])delete meas[k];});
     var mk=Object.keys(meas),sameV=mk.length>=2&&mk.every(function(k){return Math.abs(Math.abs(meas[k])-Math.abs(meas[mk[0]]))<0.01;});
@@ -37041,11 +37209,17 @@ function simDcMixed(canvas){
     {text:`Make the currents in the two parallel branches equal.`,
      hint:`Both branches have the same voltage. What else must be equal?`,
      why:`Both branches have the same voltage, so ${dcM('I = V_23/R')}: equal resistances, equal currents — each branch carries half the total current.`,
-     done:function(s){return !s.short&&s.I2>0.01&&Math.abs(s.I2-s.I3)<0.005;}},
+     // equal within 1%: in whole ohms that is R₂ = R₃ exactly (the nearest
+     // unequal pair differs by 5%) -- within 5 mA, 19 Ω beside 20 Ω at 2 V
+     // passed with 34.5 mA and 32.8 mA on the canvas
+     done:function(s){return !s.short&&s.I2>0.01&&Math.abs(s.I2-s.I3)<0.01*Math.max(s.I2,s.I3);}},
     {text:`Set R₁ so that the voltage across it equals the voltage across the parallel pair.`,
-     hint:`The pair behaves as one resistor, R₂₃. How does voltage divide between two resistors in series?`,
+     hint:`The pair behaves as one resistor, R₂₃. How does voltage divide between two resistors in series? (R₁ moves in whole ohms: if R₂₃ is not a whole number, change R₂ or R₃ first.)`,
      why:`In series the voltage divides in the ratio of the resistances, so ${dcM('V₁ = V_23')} exactly when ${dcM('R₁ = R₂∥R₃')} — the pair behaves as one resistor.`,
-     done:function(s){return !s.short&&s.v23>0.01&&Math.abs(s.v1-s.v23)<0.006*s.eps;}},
+     // in whole ohms only R₁ = R₂∥R₃ exactly gives it: within 0.6% of ε,
+     // 24 pairs that miss (9 Ω beside 17∥19 = 8.97 Ω) passed, with the probes
+     // showing 6.01 V and 5.99 V; the nearest of them is off by 0.155% of ε
+     done:function(s){return !s.short&&s.v23>0.01&&Math.abs(s.v1-s.v23)<0.001*s.eps;}},
     {text:`Short the parallel pair with switch S, and measure the voltage across R₁.`,
      hint:`What is the resistance of a pair whose two ends are joined by a wire?`,
      why:`The short brings the pair’s resistance down to zero: ${dcM('I = ε/R₁')} grows, and the whole ${dcM('ε')} is across R₁. The shorted branches now carry no current — a short does not “use up” current; it is just a path with no resistance.`,
@@ -37063,6 +37237,9 @@ function simDcMixed(canvas){
     bd.solve();
     var I=bd.cur('R1'),I2=bd.cur('R2'),I3=bd.cur('R3'),v1=bd.dv('R1'),v23=bd.V[bd.idx.j1]-bd.V[bd.idx.q1],v=bd.reading();
     var r23=r2*r3/(r2+r3),f=function(x){return x.toFixed(2);};
+    // the charges: 50 px/s per ampere (1.5 A at the defaults), and 150 px/s at
+    // most -- 24 V on R₁ = 1 Ω with the pair shorted ran at the board's cap of 200
+    bd.k=Math.min(50,150/Math.max(1e-9,Math.abs(I)));
     bd.bg();
     // ② the pair seen as one resistor: a dashed box with its equivalent on it
     if(stage===1&&!S.on){ctx.save();ctx.strokeStyle='rgba(244,114,182,.75)';ctx.setLineDash([5,4]);ctx.lineWidth=1.6;
@@ -37118,7 +37295,10 @@ function simDcSwitch(canvas){
   var m=Math.max(22,(W-660)/2),L=m+26,R=W-m-70,T=wide?84:78,Bt=wide?272:232,my=(T+Bt)/2,xb=R+52;
   var xs=L+(R-L)*0.27,xa=L+(R-L)*0.64;
   var Mw=Math.min(170,W*0.42),M={x:W/2-Mw/2,y:Bt+34,w:Mw,h:54};
-  var predicted=false,toast=0,eps0=V(),r0=rr();
+  // want2: the learner tapped S₂ before predicting -- answering then closes
+  // it (and S₁) for them; answered first, S₂ is theirs to close (an answer
+  // alone closed both, and the first touch after finished "brighten A")
+  var predicted=false,toast=0,eps0=V(),r0=rr(),want2=false;
   var bd=dcBoard(canvas,ctx,W,H,dpr,{
     gnd:'n',k:40,P0:6,probes:M,
     aria:`Circuit: a battery, switch S₁, bulbs A and B in series, and switch S₂, which shorts B. Tab moves between the switches and the probes, Enter activates them, and the arrow keys move a probe.`,
@@ -37138,7 +37318,7 @@ function simDcSwitch(canvas){
        {k:'w',p:['s2b','k2','j2']}],
     // shorting B is the experiment the prediction is about: ask first
     onToggle:function(e){
-      if(e.id==='S2'&&!e.on&&!predicted){toast=2.6;
+      if(e.id==='S2'&&!e.on&&!predicted){toast=2.6;want2=true;
         var q=kit.el&&kit.el.querySelector('.sk-predict');
         if(q){q.style.transition='box-shadow .3s';q.style.boxShadow='0 0 0 3px var(--gold)';
           setTimeout(function(){q.style.boxShadow='';},1300);}
@@ -37168,7 +37348,7 @@ function simDcSwitch(canvas){
   kit.predict({q:`Before you close S₂ — a wire that shorts bulb B — what happens to bulb A?`,
     opts:[`It gets brighter`,`It gets dimmer`,`It does not change`,`It goes out`],correct:0,
     why:`B leaves the path, and the resistance of the loop drops to ${dcM('R_A+r')}. So the current increases — and all of it flows through A, which now gets the whole emf (less the drop ${dcM('I·r')} inside the battery, if it has an internal resistance). Look at the bulbs.`},
-    function(){predicted=true;S1.on=true;S2.on=true;bd.touched=true;});
+    function(){predicted=true;if(want2){S1.on=true;S2.on=true;}bd.touched=true;});
   var last=0;
   function draw(ts){
     if(_simGen[id]!==_g)return;if(_simStop[id])return;
@@ -37177,6 +37357,9 @@ function simDcSwitch(canvas){
     bat.emf=e;bat.r=r;eA.R=ra;eB.R=rb;
     bd.solve();
     var I=bd.cur('A'),PA=bd.pow('A'),PB=bd.pow('B'),v=bd.reading();
+    // the charges: 40 px/s per ampere (1 A at the defaults), and 150 px/s at
+    // most -- 24 V on a 1 Ω bulb A with B shorted ran at the board's cap of 200
+    bd.k=Math.min(40,150/Math.max(1e-9,Math.abs(I)));
     bd.bg();
     bd.drawCircuit(dt);
     // names and powers: the glow is the power, the number says how much
@@ -37208,6 +37391,18 @@ function simDcSwitch(canvas){
   requestAnimationFrame(draw);
 }
 
+// The time handed to a board's charges (dcBoard's drawCircuit) in the sims of
+// real components and of Kirchhoff's laws, so that they can be followed. The
+// board runs its fastest charge at k·I, up to 200 px/s: on a phone (W ≈ 364)
+// over half the canvas a second. Scaled, the fastest charge stays under
+// 150 px/s -- the ceiling of every circuit sim, 0.18 of a desktop's canvas a
+// second -- and every branch keeps its speed in proportion to its current.
+function dcFollowDt(bd,dt){
+  var mx=0;bd.I.forEach(function(x){if(Math.abs(x)<1e3)mx=Math.max(mx,Math.abs(x));});
+  var v=Math.min(bd.k,200/Math.max(1e-9,mx))*mx;
+  return dt*Math.min(1,150/Math.max(1e-9,v));
+}
+
 // SECTION: dc-real.dc-meters
 // PEDAGOGY: one meter, two places, two kinds -- four wirings, two of them
 // wrong. The learner puts the meter in the path or across R₂ and switches it
@@ -37228,7 +37423,10 @@ function simDcMeters(canvas){
   var x1=L+(R-L)*0.25,xs=L+(R-L)*0.47,xj=L+(R-L)*0.62,x2=L+(R-L)*0.80;
   // the meter starts out of the circuit: where it goes is the learner's first
   // decision (wired in series from the start, mission 1 was done before it was set)
-  var type='A',pos=null,predicted=false,toast=0,tried={};
+  // pend: the learner asked for the voltmeter in series before predicting --
+  // the answer then wires it; an answer alone wires nothing (mission 4 is
+  // the learner's doing, not the question's)
+  var type='A',pos=null,predicted=false,pend=false,toast=0,tried={};
   var bd=dcBoard(canvas,ctx,W,H,dpr,{
     gnd:'n',k:40,P0:8,
     aria:`Circuit: a battery, R₁ and R₂ in series, and one measuring instrument that can be connected in series or across R₂, as an ammeter or a voltmeter. Tab moves between the two places; Enter moves the instrument there or switches its type.`,
@@ -37249,10 +37447,10 @@ function simDcMeters(canvas){
   var mode=function(){for(var i=0;i<4;i++)if(ORDER[i][0]===type&&ORDER[i][1]===pos)return i;return -1;};   // -1: not connected yet
   function set(t,p){
     // the voltmeter in series is the prediction's subject: ask first
-    if(t==='V'&&p==='s'&&!predicted){toast=2.6;var q=kit.el&&kit.el.querySelector('.sk-predict');
+    if(t==='V'&&p==='s'&&!predicted){toast=2.6;pend=true;var q=kit.el&&kit.el.querySelector('.sk-predict');
       if(q){q.style.transition='box-shadow .3s';q.style.boxShadow='0 0 0 3px var(--gold)';setTimeout(function(){q.style.boxShadow='';},1300);}
       return;}
-    type=t;pos=p;tried[t+p]=1;bd.touched=true;
+    type=t;pos=p;pend=false;tried[t+p]=1;bd.touched=true;
     var ms=bd.el('ms'),mp=bd.el('mp'),k=t==='A'?'amm':'vm';
     ms.k=k;ms.R=t==='A'?0:RV;ms.ghost=p!=='s';
     mp.k=p==='p'?k:'sw';mp.on=false;mp.R=t==='A'?0:RV;mp.hidden=p!=='p';
@@ -37281,7 +37479,7 @@ function simDcMeters(canvas){
   kit.predict({q:`If the voltmeter is connected in series, in place of the ammeter, what does it show?`,
     opts:[`Zero, since there is almost no current`,`The voltage across R₂`,`Almost the whole emf`],correct:2,
     why:`With no current there is no voltage drop across the resistors, so the whole emf is across the voltmeter — the large resistance in the path. Exactly like the voltage across an open switch.`},
-    function(){predicted=true;set('V','s');});
+    function(){predicted=true;if(pend)set('V','s');});
   var VERD=[`✓ Correct — the current flows through it, and its zero resistance changes nothing`,
     `✗ A short! Its zero resistance bypasses R₂ — the current jumped, and the meter is in danger`,
     `✓ Correct — it bridges R₂ and draws no current`,
@@ -37302,7 +37500,7 @@ function simDcMeters(canvas){
       ctx.setLineDash([]);ctx.fillStyle='#050d1a';ctx.beginPath();ctx.arc(x2,Tb,14,0,6.2832);ctx.fill();
       ctx.setLineDash([4,4]);ctx.beginPath();ctx.arc(x2,Tb,14,0,6.2832);ctx.stroke();}
     ctx.restore();
-    bd.drawCircuit(dt);
+    bd.drawCircuit(dcFollowDt(bd,dt));
     if(pos!=='s')simText(ctx,'?',xs,T+4,'rgba(251,191,36,.85)',11,'center',true);
     if(pos!=='p')simText(ctx,'?',x2,Tb+4,'rgba(251,191,36,.85)',11,'center',true);
     simText(ctx,'R₁ = '+r1.toFixed(0)+' Ω',x1,T-20,'#e2e8f0',10.5,'center',true);
@@ -37346,9 +37544,17 @@ function simDcRealMeter(canvas){
   function V(){var e=document.getElementById('inp-rm-V');return e?parseFloat(e.value):12;}
   function Rk(){var e=document.getElementById('inp-rm-R');return e?parseFloat(e.value):10;}
   function RvExp(){var e=document.getElementById('inp-rm-RV');return e?parseFloat(e.value):1;}
-  function set(p){if(GW>0&&p.y>GY-34)simSyncSlider('rm-RV',-1+5*Math.max(0,Math.min(1,(p.x-GX)/GW)),2);}
+  var held=false;     // a finger on the graph: a value it only passes is not a choice
+  function set(p){if(GW>0&&p.y>GY-34){held=true;simSyncSlider('rm-RV',-1+5*Math.max(0,Math.min(1,(p.x-GX)/GW)),2);}}
+  // Let go within 11 px of the meter that halves the reading (R_V = R/2, an
+  // error of 50%), and the handle settles on the slider's step nearest it: on
+  // a logarithmic axis a step is 12% of R_V and about 3% of error, too fine a
+  // target for a finger
+  function up(){if(!held)return;held=false;
+    var e0=Math.log(Rk()/2)/Math.LN10;
+    if(GW>0&&Math.abs(RvExp()-e0)*GW/5<=11)simSyncSlider('rm-RV',e0,2);}
   var rmIn=function(p){return GW>0&&p.y>GY-34&&p.y<GY+GH+30&&p.x>GX-20&&p.x<GX+GW+20;};
-  simDrag(canvas,dpr,{hit:function(p){return rmIn(p)&&Math.abs(p.x-(GX+GW*(RvExp()+1)/5))<26;},pad:rmIn,down:set,move:set});
+  simDrag(canvas,dpr,{hit:function(p){return rmIn(p)&&Math.abs(p.x-(GX+GW*(RvExp()+1)/5))<26;},pad:rmIn,down:set,move:set,up:up});
   // with two equal resistors the error is δ = 1/(1+2·R_V/R): the meter sees
   // the divider's Thevenin resistance R/2, which is where "×50" comes from
   var kit=simKit(canvas,{missions:[
@@ -37356,14 +37562,14 @@ function simDcRealMeter(canvas){
      hint:`Drag to the right on the graph — toward a larger resistance.`,
      why:`In this divider ${dcM('δ = 1/(1 + 2R_V/R)')}: the error falls below 1% when ${dcM('R_V > 50R')}. Hence the rule of thumb “a hundred times” — with a safety margin.`,
      done:function(s){return s.err<1;}},
-    {text:`Find a voltmeter that shows only half of the true voltage.`,
-     hint:`The error must be 50%. Is the meter’s resistance larger or smaller than the resistor’s?`,
+    {text:`Find a voltmeter that shows only half of the true voltage (an error between 46% and 54%).`,
+     hint:`The error must be 50%. Is the meter’s resistance larger or smaller than the resistor’s? Drag the point on the graph to the 50% line.`,
      why:`When ${dcM('R_V = R/2')}, the combination is ${dcM('R∥R_V = R/3')}, and the voltage divider gives a quarter of the source voltage instead of half. Such a voltmeter changes the circuit more than it measures it.`,
-     done:function(s){return Math.abs(s.err-50)<=4;}},
-    {text:`Keep the voltmeter at ${dcM('10 kΩ')}, and change the resistors so that the error drops below 5%.`,
+     done:function(s){return !s.held&&Math.abs(s.err-50)<=4;}},
+    {text:`Keep the voltmeter at ${dcM('10 kΩ')} (within ${dcM('1.3 kΩ')}), and change the resistors so that the error drops below 10%.`,
      hint:`What sets the error: the meter’s resistance alone, or its ratio to the resistors?`,
      why:`The error depends on the ratio ${dcM('R_V/R')}, not on either one alone: the same meter is accurate on small resistors and misleading on large ones.`,
-     done:function(s){return Math.abs(s.rvk-10)<=1.3&&s.err<5;}}]});
+     done:function(s){return Math.abs(s.rvk-10)<=1.3&&s.err<10;}}]});
   function draw(){
     if(_simGen[id]!==_g)return;if(_simStop[id])return;
     var v=V(), R=Rk()*1000, RV=Math.pow(10,RvExp())*1000;
@@ -37420,7 +37626,7 @@ function simDcRealMeter(canvas){
     dcCap(ctx,RV>=100*R?`Voltmeter resistance at least 100 times the measured resistance — error under one percent`
       :`The voltmeter takes part of the current, and so lowers the voltage it is measuring`,
       W/2,H-10,RV>=100*R?'#34d399':'#fbbf24',11);
-    kit.check({err:err,rvk:RV/1000});
+    kit.check({err:err,rvk:RV/1000,held:held});
     var kf=function(x){return x>=1e6?(x/1e6).toFixed(2)+' MΩ':(x/1000).toFixed(x<1e4?2:1)+' kΩ';};
     kit.model(`The voltmeter in parallel with R₂: ${dcM('R∥R_V = '+kf(Rp))}<br>The reading: ${dcM('V = ε·(R∥R_V)/(R + R∥R_V) = '+Vmeas.toFixed(2)+' V')}, compared with ${dcM(Vtrue.toFixed(2)+' V')} — ${dcM('δ = '+err.toFixed(1)+' %')}`);
     requestAnimationFrame(draw);
@@ -37444,7 +37650,10 @@ function simDcEmf(canvas){
   function rr(){var e=document.getElementById('inp-emf-r');return e?parseFloat(e.value):1;}
   function RR(){var e=document.getElementById('inp-emf-R');return e?parseFloat(e.value):3;}
   var m=Math.max(22,(W-640)/2),L=m+66,T=60,Bt=186,my=(T+Bt)/2,xA=L+56,R=W-m-20,xs=(xA+R)/2;
-  var predicted=false,toast=0;
+  // pendK: the short asked for before the prediction -- the answer then closes
+  // it; an answer alone shorts nothing (mission 3 is the learner's doing).
+  // held: a finger on the line -- a load it only passes is not a choice
+  var predicted=false,pendK=false,held=false,toast=0;
   var bd=dcBoard(canvas,ctx,W,H,dpr,{
     gnd:'n',k:16,P0:20,vmax:function(){return Em();},
     aria:`A real battery — an emf and an internal resistance — with a load R, a switch S for the load, and a switch that shorts the terminals. Tab moves between the switches, Enter toggles them.`,
@@ -37455,7 +37664,8 @@ function simDcEmf(canvas){
        {k:'res',a:'la',b:'lb',R:RR(),id:'R',col:'#7dd3fc'},{k:'w',p:['lb','br','tb','bl','n']},
        {k:'w',p:['ta','ka']},{k:'sw',a:'ka',b:'kb',on:false,id:'K',name:`Short`},{k:'w',p:['kb','tb']}],
     onToggle:function(e){
-      if(e.id==='K'&&!e.on&&!predicted){toast=2.6;var q=kit.el&&kit.el.querySelector('.sk-predict');
+      if(e.id!=='K')pendK=false;
+      if(e.id==='K'&&!e.on&&!predicted){toast=2.6;pendK=true;var q=kit.el&&kit.el.querySelector('.sk-predict');
         if(q){q.style.transition='box-shadow .3s';q.style.boxShadow='0 0 0 3px var(--gold)';setTimeout(function(){q.style.boxShadow='';},1300);}
         return false;}}
   });
@@ -37465,31 +37675,33 @@ function simDcEmf(canvas){
     if(GW<=0||p.y<GY-30||p.y>GY+GH+24)return;
     var Imax=Em()/Math.max(0.05,rr());
     var I=Math.max(Imax*0.02,Math.min(Imax*0.985,(p.x-GX)/GW*Imax));
-    S.on=true;K.on=false;bd.touched=true;
+    S.on=true;K.on=false;bd.touched=true;held=true;pendK=false;
     simSyncSlider('emf-R',Em()/I-rr(),1);
   }
-  simDrag(canvas,dpr,{hit:function(){return false;},pad:function(p){return GW>0&&p.y>=GY-30&&p.y<=GY+GH+24&&p.x>GX-20&&p.x<GX+GW+20;},down:set,move:set});
+  simDrag(canvas,dpr,{hit:function(){return false;},pad:function(p){return GW>0&&p.y>=GY-30&&p.y<=GY+GH+24&&p.x>GX-20&&p.x<GX+GW+20;},down:set,move:set,up:function(){held=false;}});
   var kit=simKit(canvas,{missions:[
     {text:`Open the load switch S. What is the terminal voltage now?`,
      hint:`How much current flows through the battery when the circuit is open?`,
      why:`With no current there is no drop ${dcM('I·r')}: the terminal voltage is the emf itself, ${dcM('V = ε')}. That is how an emf is measured — a voltmeter across a battery that supplies no current.`,
      done:function(s){return s.open&&Math.abs(s.V-s.E)<0.01;}},
-    {text:`Find the load that gets the most power from the battery.`,
+    {text:`Find the load that gets the most power from the battery (within 2%).`,
      hint:`Drag along the line and follow the power in the load, ${dcM('P = I²R')}, in the model line: it rises, then falls. (The width of the blue part of the bar is the share of the power, not the power itself.)`,
      why:`${dcM('P = ε²R/(R+r)²')} is greatest when ${dcM('R = r')}: the load then gets half of the energy, and the other half is wasted in the battery — the efficiency is only 50%.`,
-     done:function(s){return s.load&&Math.abs(s.R-s.r)<=0.25*s.r+1e-9;}},
+     // P/P_max = 4Rr/(R+r)² ≥ 0.98: R from 0.75r to 1.33r
+     done:function(s){return s.load&&!s.held&&s.P>=0.98*s.E*s.E/(4*s.r);}},
     {text:`Short-circuit the battery, and read the terminal voltage and the current.`,
      hint:`Only one resistance is left in the loop.`,
      why:`Only ${dcM('r')} is left: ${dcM('I = ε/r')} — large, but finite — and ${dcM('V = ε − I·r = 0')}. All the power ${dcM('ε²/r')} heats the battery itself; that is why a short is dangerous.`,
      done:function(s){return s.short;}},
-    {text:`Set a load for which the terminal voltage is 90% of the emf.`,
+    {text:`Set a load for which the terminal voltage is 90% of the emf (within 1%).`,
      hint:`${dcM('V/ε = R/(R+r)')}. How must R compare with r?`,
      why:`${dcM('V/ε = R/(R+r) = 0.9')} when ${dcM('R = 9r')}: the larger the load compared with r, the closer the terminal voltage is to the emf.`,
-     done:function(s){return s.load&&Math.abs(s.V/s.E-0.9)<0.005;}}]});
+     // V within 1% of 0.9ε: R from 8.2r to 10r
+     done:function(s){return s.load&&!s.held&&Math.abs(s.V-0.9*s.E)<=0.009*s.E;}}]});
   kit.predict({q:`Before you short the battery — a wire straight across the terminals — what happens to the current through the battery?`,
     opts:[`It becomes infinite`,`It becomes large, limited only by r`,`It becomes zero`],correct:1,
     why:`The only resistance left in the loop is ${dcM('r')}, so ${dcM('I = ε/r')} — large, but finite. And the terminal voltage falls to ${dcM('V = ε − I·r = 0')}. (The resistor in the circuit, bypassed by the wire, no longer carries any current.)`},
-    function(){predicted=true;K.on=true;bd.touched=true;});
+    function(){predicted=true;if(pendK){K.on=true;bd.touched=true;}});
   var last=0;
   function draw(ts){
     if(_simGen[id]!==_g)return;if(_simStop[id])return;
@@ -37502,7 +37714,7 @@ function simDcEmf(canvas){
     // everything inside the dashed box is sealed inside the real battery
     ctx.save();ctx.strokeStyle='rgba(248,113,113,.5)';ctx.setLineDash([5,4]);ctx.lineWidth=1.3;
     ctx.strokeRect(L-24,my-58,48,96);ctx.restore();
-    bd.drawCircuit(dt);
+    bd.drawCircuit(dcFollowDt(bd,dt));
     simText(ctx,`The real battery`,L,Bt+16,'#f87171',9.5,'center',true);
     simText(ctx,'ε = '+E.toFixed(1)+' V',L-28,my+22,'#f87171',10.5,'right',true);
     simText(ctx,'r = '+r.toFixed(1)+' Ω',L-28,my-20,'#fca5a5',10.5,'right',true);
@@ -37553,7 +37765,7 @@ function simDcEmf(canvas){
     // "the real battery" written under the circuit
     if(toast>0){toast-=dt;dcToast(ctx,W,Bt+15);}
     bd.drawFocus();
-    kit.check({open:!S.on&&!K.on,short:K.on,load:S.on&&!K.on,V:Vt,E:E,R:Rl,r:r});
+    kit.check({open:!S.on&&!K.on,short:K.on,load:S.on&&!K.on,V:Vt,E:E,R:Rl,r:r,P:Pl,held:held});
     var f=function(x){return x.toFixed(2);};
     kit.model(K.on?`The battery is shorted: ${dcM('I = ε/r = '+E.toFixed(1)+'/'+r.toFixed(1)+' = '+f(I)+' A')}<br>${dcM('V = ε − I·r = '+E.toFixed(1)+' − '+f(I)+'·'+r.toFixed(1)+' = '+f(Math.abs(Vt))+' V')}`
       :!S.on?`The circuit is open: ${dcM('I = 0')}, so ${dcM('V = ε − 0·r = ε = '+E.toFixed(1)+' V')}`
@@ -37600,14 +37812,17 @@ function simDcCap(canvas){
      hint:`Wait about five time constants.`,
      why:`The capacitor is charged: ${dcM('I_C = 0')}, so R₁ carries only R₂’s current — a simple voltage divider — and the voltage across the capacitor equals the voltage across R₂: ${dcM('V_C = ε·R₂/(R₁+R₂)')}. In the steady state, remove the capacitor’s branch and solve what is left.`,
      done:function(s){return s.closed&&s.fill>=0.99&&Math.abs(s.Ic)<0.01*s.I0;}},
-    {text:`Set up the circuit so that the charging time constant is one second (within 10%).`,
+    // (2 s, not 1 s: R₁ one step down from its opening 4 kΩ gave 1.03 s)
+    {text:`Set up the circuit so that the charging time constant is 2 seconds (within 10%).`,
      hint:`While charging, the capacitor “sees” R₁ and R₂ in parallel.`,
      why:`${dcM('τ = RC')}, where R is the resistance the capacitor sees from its terminals — here ${dcM('(R₁∥R₂)C')}. After one ${dcM('τ')} the capacitor is 63% of the way there, and after ${dcM('5τ')} it is practically full.`,
-     done:function(s){return Math.abs(s.tauC-1)<=0.1;}},
+     done:function(s){return simNear(s.tauC,2,0.2);}},
     {text:`Charge the capacitor almost fully, then open the switch. Which way does the current flow now?`,
      hint:`Look at the current curve — above zero or below it?`,
      why:`The capacitor discharges through R₂: the current in its branch reverses, ${dcM('V_C = V_0·e^(−t/R₂C)')}, and all the stored energy ${dcM('½CV²')} turns into heat in R₂.`,
      done:function(s){return s.dropped;}}]});
+  // how full the capacitor is, for the tests
+  canvas._probe=function(){var vf=Vs()*R2()/(R1()+R2());return {closed:closed,fill:vf>0?Vc/vf:0,t:tt};};
   var last=0;
   function draw(ts){
     if(_simGen[id]!==_g)return;if(_simStop[id])return;
@@ -37631,7 +37846,7 @@ function simDcCap(canvas){
     bat.emf=v;eR1.R=r1;eR2.R=r2;eC.vc=Vc;eS.on=closed;
     bd.solve();
     bd.bg();
-    bd.drawCircuit(dt);
+    bd.drawCircuit(dcFollowDt(bd,dt));
     var cyT=my-7, cyB=my+7;
     simText(ctx,v.toFixed(1)+' V',L+22,my+30,'#f87171',10.5,'left',true);
     simText(ctx,(r1/1000).toFixed(0)+' kΩ',x1,T-20,'#e2e8f0',10.5,'center',true);
@@ -37741,7 +37956,10 @@ function simDcCurrent(canvas){
   function Iv(){var e=document.getElementById('inp-dcc-I');return e?parseFloat(e.value):2;}
   function Av(){var e=document.getElementById('inp-dcc-A');return e?parseFloat(e.value):1;}
   var rb=document.getElementById('btn-dcc-reset');
-  if(rb)rb.addEventListener('click',function(){qA=0;qB=0;seededA=-1;});
+  // the counters as the learner zeroed them: "let 10 C pass" is counted from
+  // there, not from the opening (any touch after five seconds finished it)
+  var fromReset=false;
+  if(rb)rb.addEventListener('click',function(){qA=0;qB=0;seededA=-1;fromReset=true;});
   var pb=document.getElementById('btn-dcc-run');
   if(pb)pb.addEventListener('click',function(){run=!run;
     pb.textContent=run?`⏸ Pause`:`▶ Start`;});
@@ -37769,18 +37987,21 @@ function simDcCurrent(canvas){
     set:function(i,x){if(i)XB=Math.max(MID+40,Math.min(W-26,x));else XA=Math.max(26,Math.min(MID-40,x));}});
   var I0=Iv();
   var kit=simKit(canvas,{missions:[
-    {text:`Make the cross-sectional area of the right part four times that of the thin part. What happens to the drift velocity there?`,
+    {text:`Make the cross-sectional area of the right part four times that of the thin part (within ${dcM('0.1 mm²')}). What happens to the drift velocity there?`,
      hint:`The thin part is ${dcM('0.5 mm²')}. What passes through each cross-section per second?`,
      why:`The same charge per second passes through an area four times larger. The density of free electrons ${dcM('n')} is the same in both parts — it is the same metal — so in the thick part they move four times more slowly than in the thin part: ${dcM('v_d = I/(nAe)')}. There are more electrons in each meter of wire there, and they move more slowly — but the current, and the counters, are the same.`,
-     done:function(s){return s.A>=1.99;}},
-    {text:`Let ${dcM('10 C')} pass through cross-section A.`,
+     // 2.0 mm² within 0.1: 3 of the slider's 36 positions (at 4 mm² the part is
+     // eight times the thin one, and the drift eight times slower)
+     done:function(s){return simNear(s.A,2,0.1);}},
+    {text:`Reset the counters, then let ${dcM('10 C')} pass through cross-section A.`,
      hint:`Wait, or increase the current. What does the counter at cross-section B show at the same moment?`,
      why:`${dcM('q = I·t')}: at ${dcM('2 A')}, ${dcM('10 C')} pass in ${dcM('5 s')} — about ${dcM('6×10¹⁹')} electrons. Cross-section B counted exactly the same: charge is neither used up nor piled up in the wire.`,
      done:function(s){return s.q>=10;}},
-    {text:`Double the current. By what factor does the drift velocity grow?`,
+    {text:`Double the current (within ${dcM('0.2 A')}). By what factor does the drift velocity grow?`,
      hint:`Look at the number in the model line.`,
      why:`${dcM('v_d = I/(nAe)')} is proportional to ${dcM('I')}: twice the current, twice the drift velocity. Yet it is still a fraction of a millimeter per second; the light comes on at once because the electric field reaches the whole wire almost at the speed of light.`,
-     done:function(s){return s.I>=2*I0-1e-9;}}]});
+     // 4 A within 0.2: 5 of the slider's 46 positions (5 A was ×2.5, not double)
+     done:function(s){return simNear(s.I,2*I0,0.2);}}]});
   function draw(ts){
     if(_simGen[id]!==_g)return;if(_simStop[id])return;
     var dt=t0?Math.min((ts-t0)/1000,0.05):0;t0=ts;
@@ -37846,7 +38067,7 @@ function simDcCurrent(canvas){
     simText(ctx,secPerM<7200?`An electron takes ${(secPerM/60).toFixed(0)} minutes per meter — yet the light comes on at once`
       :`An electron takes ${(secPerM/3600).toFixed(1)} hours per meter — yet the light comes on at once`,
       W/2,by+38,'#7d8da6',10,'center');
-    kit.check({A:Amm,q:qA,I:I});
+    kit.check({A:Amm,q:fromReset?qA:0,I:I});
     kit.model(`Current is the rate at which charge passes: ${dcM('I = Δq/Δt = '+I.toFixed(1)+' A')}<br>The drift velocity in the thick part: ${dcM('v_d = I/(nAe) = '+I.toFixed(1)+'/(8.5×10²⁸·'+Amm.toFixed(1)+'×10⁻⁶·1.6×10⁻¹⁹) = '+(vd*1000).toFixed(3)+' mm/s')}`);
     requestAnimationFrame(draw);
   }
@@ -37875,12 +38096,13 @@ function simDcOhm(canvas){
   // the span of voltages tried on one ohmic resistor, for "R does not depend on V"
   var span={R:null,lo:1e9,hi:-1};
   var kit=simKit(canvas,{missions:[
-    {text:`Find the voltage at which the resistor carries ${dcM('0.25 A')}.`,
+    {text:`Find the voltage at which the resistor carries ${dcM('0.25 A')} (within ${dcM('0.025 A')}).`,
      hint:`Drag on the graph, or compute: ${dcM('V = I·R')}.`,
      why:`${dcM('V = I·R')}: for example, a ${dcM('12 Ω')} resistor needs ${dcM('3 V')}. On the graph this is a point on a straight line through the origin, with slope ${dcM('1/R')}.`,
-     // the voltage is set in tenths of a volt: for an odd R the nearest setting
-     // to V = 0.25·R is the answer (12 Ω: exactly 3.0 V)
-     done:function(s){return !s.lamp&&Math.abs(s.V/s.R0-0.25)<=0.02+1e-9;}},
+     // the voltage is set in tenths of a volt: within 0.025 A of 0.25 A is
+     // 2.7 … 3.3 V on 12 Ω, 7 of the slider's 121 positions (0.02 A was 5);
+     // for an odd R the nearest setting to V = 0.25·R is in it too
+     done:function(s){return !s.lamp&&simNear(s.V/s.R0,0.25,0.025);}},
     {text:`Show that for the ohmic resistor ${dcM('R = V/I')} does not depend on the voltage: change the voltage over a range of at least ${dcM('6 V')}.`,
      hint:`Keep R fixed, and drag the point along the graph.`,
      why:`For an ohmic resistor the I–V graph is a straight line through the origin: ${dcM('R = V/I')} is the same at every voltage. That is what “ohmic” means.`,
@@ -37910,7 +38132,9 @@ function simDcOhm(canvas){
     var cy=88, bx=W*0.24, rx=W*0.76, cmp=(bx+rx)/2;   // below the drag badge
     ctx.save();ctx.strokeStyle='#64748b';ctx.lineWidth=2.2;
     ctx.beginPath();ctx.rect(bx,cy-26,rx-bx,52);ctx.stroke();ctx.restore();
-    dcFlowI(ctx,[[bx,cy+26],[bx,cy-26],[rx,cy-26],[rx,cy+26],[bx,cy+26]],simNow()/1000,I,'#fbbf24',40);   // ∝ I: 6 A at most
+    // ∝ I up to 3.75 A, then 150 px/s at most (0.18 of a desktop's width a
+    // second): 6 A at 40 px/s per ampere ran at the helper's own cap of 240
+    dcFlowI(ctx,[[bx,cy+26],[bx,cy-26],[rx,cy-26],[rx,cy+26],[bx,cy+26]],simNow()/1000,I,'#fbbf24',Math.min(40,150/Math.abs(I)));
     ctx.save();ctx.fillStyle=lamp?'rgba(251,191,36,'+Math.min(.85,I*0.35)+')':'rgba(148,163,184,.15)';
     ctx.strokeStyle=lamp?'#fbbf24':'#94a3b8';ctx.lineWidth=2;
     ctx.beginPath();ctx.rect(cmp-32,cy-26-15,64,30);ctx.fill();ctx.stroke();ctx.restore();
@@ -37959,16 +38183,21 @@ function simDcOhm(canvas){
 // SECTION: dc-basics.dc-power
 // PEDAGOGY: the three forms of the power law side by side, all fed from the
 // same two sliders, so they are seen to agree rather than asserted to. The
-// energy meter runs in real time and converts to kWh, where the number finally
-// becomes small enough to recognise from an electricity bill.
+// energy meter converts to kWh, where the number finally becomes small enough
+// to recognise from an electricity bill. Its clock runs sixty times as fast as
+// the sim's, and says so: a watt-hour at the opening 24 W is 150 s, which the
+// meter fills in 2.5 s of the screen (in real time it took two and a half
+// minutes, and 12.5 s at the sliders' best).
 function simDcPower(canvas){
   var id=canvas.id, _g=_simGen[id];
   const H=400; const {ctx,W,dpr}=setupCanvas(canvas,H);
-  var t0=null, E=0, run=true;
+  var t0=null, E=0, tm=0, run=true, FAST=60, fromReset=false;   // tm: the meter's own seconds
   function Vv(){var e=document.getElementById('inp-pw-V');return e?parseFloat(e.value):12;}
   function Rv(){var e=document.getElementById('inp-pw-R');return e?parseFloat(e.value):6;}
   var rb=document.getElementById('btn-pw-reset');
-  if(rb)rb.addEventListener('click',function(){E=0;});
+  // the watt-hour is counted from the learner's reset, not from the opening
+  // (where any touch after 2.5 s would have finished it)
+  if(rb)rb.addEventListener('click',function(){E=0;tm=0;fromReset=true;});
   var pb=document.getElementById('btn-pw-run');
   if(pb)pb.addEventListener('click',function(){run=!run;pb.textContent=run?`⏸ Pause`:`▶ Start`;});
   function set(p){simSyncSlider('pw-V',1+23*Math.max(0,Math.min(1,(p.x-W*0.12)/(W*0.76))),1);}
@@ -37979,11 +38208,13 @@ function simDcPower(canvas){
      hint:`Keep R as it is, and bring V to twice its starting value.`,
      why:`${dcM('P = V²/R')}: twice the voltage also doubles the current — so the power grows by a factor of four, not two.`,
      done:function(s){return Math.abs(s.R-R0)<1e-9&&Math.abs(s.V-2*V0)<0.01;}},
-    {text:`Make the resistor dissipate ${dcM('36 W')}.`,
+    {text:`Make the resistor dissipate ${dcM('36 W')} (within ${dcM('2.5 W')}).`,
      hint:`Choose a resistance for which ${dcM('V = √(P·R)')} comes out as a voltage you can set — ${dcM('9 Ω')}, for example — then set the voltage.`,
      why:`All three forms give the same number: ${dcM('P = V·I = I²R = V²/R')}. For example, ${dcM('12 V')} across ${dcM('4 Ω')}: ${dcM('3 A · 12 V = 36 W')}.`,
-     done:function(s){return simNear(s.P,36,1.5);}},
-    {text:`Accumulate one watt-hour of energy.`,
+     // V moves in steps of 0.5 V and P = V²/R: on the hint's 9 Ω, 17.5 … 18.5 V
+     // gives 34.0 … 38.0 W, 3 of the slider's 47 positions (within 1.5 W it was 1)
+     done:function(s){return simNear(s.P,36,2.5);}},
+    {text:`Reset the energy meter, then accumulate one watt-hour.`,
      hint:`The bar fills once per watt-hour. More power fills it faster.`,
      why:`${dcM('1 Wh = 1 W · 3600 s = 3600 J')}, and a kilowatt-hour is ${dcM('3.6 MJ')} — the unit on the electricity bill: power times time.`,
      done:function(s){return s.E>=3600;}}]});
@@ -37991,14 +38222,16 @@ function simDcPower(canvas){
     if(_simGen[id]!==_g)return;if(_simStop[id])return;
     var dt=t0?Math.min((ts-t0)/1000,0.05):0;t0=ts;
     var V=Vv(), R=Rv(), I=V/R, P=V*I;
-    if(run)E+=P*dt;
+    if(run){E+=P*dt*FAST;tm+=dt*FAST;}
     var bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#020810');bg.addColorStop(1,'#04101e');
     ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
     // the resistor, glowing with the power it dissipates
     var cy=92, bx=W*0.24, rx=W*0.76, cmp=(bx+rx)/2;   // below the drag badge
     ctx.save();ctx.strokeStyle='#64748b';ctx.lineWidth=2.2;
     ctx.beginPath();ctx.rect(bx,cy-26,rx-bx,52);ctx.stroke();ctx.restore();
-    dcFlowI(ctx,[[bx,cy+26],[bx,cy-26],[rx,cy-26],[rx,cy+26],[bx,cy+26]],ts/1000,I,'#fbbf24',20);   // ∝ I: 12 A at most
+    // ∝ I up to 7.5 A, then 150 px/s at most (0.18 of a desktop's width a
+    // second): 12 A at 20 px/s per ampere ran at the helper's own cap of 240
+    dcFlowI(ctx,[[bx,cy+26],[bx,cy-26],[rx,cy-26],[rx,cy+26],[bx,cy+26]],ts/1000,I,'#fbbf24',Math.min(20,150/Math.abs(I)));
     var glow=Math.min(.9,P/60);
     ctx.save();ctx.fillStyle='rgba(249,115,22,'+glow+')';ctx.strokeStyle='#fb923c';ctx.lineWidth=2;
     ctx.beginPath();ctx.rect(cmp-34,cy-26-16,68,32);ctx.fill();ctx.stroke();ctx.restore();
@@ -38020,7 +38253,8 @@ function simDcPower(canvas){
     simText(ctx,`The three forms — the same number, always`,W/2,cy2+74,'#34d399',11,'center',true);
     // the energy meter
     var my=H*0.72;
-    simText(ctx,`Energy accumulated since the reset`,W/2,my,'#94a3b8',10,'center');
+    simText(ctx,`Meter clock 60 times as fast: each second here is a minute`,W/2,my-18,'#7d8da6',9.5,'center');
+    simText(ctx,`Energy since the reset, in ${(tm/60).toFixed(1)} min of meter time`,W/2,my,'#94a3b8',10,'center');
     simText(ctx,E.toFixed(0)+' J   =   '+(E/3600).toFixed(4)+' Wh   =   '+sciTxt(E/3.6e6)+' kWh',
       W/2,my+22,'#fbbf24',13.5,'center',true);
     var bw=Math.min(320,W*0.66), bx2=W/2-bw/2;
@@ -38029,7 +38263,7 @@ function simDcPower(canvas){
     ctx.fillRect(bx2+1,my+35,Math.max(1,(bw-2)*Math.min(1,(E%3600)/3600)),10);ctx.restore();
     dcCap(ctx,`The bar fills every watt-hour — and one kWh on the bill is 3.6 million joules`,
       W/2,my+66,'#7d8da6',9.5);
-    kit.check({V:V,R:R,P:P,E:E});
+    kit.check({V:V,R:R,P:P,E:fromReset?E:0});
     kit.model(`Three forms, the same power: ${dcM('P = V·I = '+V.toFixed(1)+'·'+I.toFixed(2)+' = '+P.toFixed(2)+' W')}<br>${dcM('= I²R = V²/R = '+V.toFixed(1)+'²/'+R.toFixed(0)+' = '+(V*V/R).toFixed(2)+' W')}`);
     requestAnimationFrame(draw);
   }
