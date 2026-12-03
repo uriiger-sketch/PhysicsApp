@@ -11480,7 +11480,7 @@ var SIM_PACE={
   // electrostatics -- charges and fields, motion in a field
   'elc-scope':1,'elc-field':1,'elc-deflect':1,'elc-millikan':1,
   // electrostatics -- potential, energy, capacitors
-  'elc-upair':0.5,'elc-plates':1,
+  'elc-upair':0.25,'elc-plates':1,
   // circuits -- basics, networks
   'dc-current':1,'dc-ohm':1,'dc-power':1,'dc-series':1,'dc-parallel':1,'dc-mixed':1,'dc-switch':1,
   // circuits -- real components, Kirchhoff's laws
@@ -38486,6 +38486,9 @@ function simElcUpair(canvas){
   // together: in both, U turns into kinetic energy and U + E_k stays put.
   if(rb)rb.addEventListener('click',function(){
     if(Q1()*Q2()===0)return;
+    // the pair flies apart symmetrically: centred on the ruler, it has room
+    // on both sides (r, U and the physics do not change)
+    var sh=W/2-(x1+x2)/2;x1+=sh;x2+=sh;
     released=true; U0=Uof(rOf()); qRel=Q1()*Q2(); Kmax=0;
     // one scale for the bars for the whole flight: U0 apart, U at contact together
     Uscale=Math.max(Math.abs(U0),qRel<0?Math.abs(Uof((rad(Q1())+rad(Q2()))/PXC/100)):0)||1;
@@ -38496,11 +38499,18 @@ function simElcUpair(canvas){
       if(Math.hypot(p.x-x1,p.y-cy)<rad(Q1())+14)dragC=1;else if(Math.hypot(p.x-x2,p.y-cy)<rad(Q2())+14)dragC=2;
       if(dragC){touched=true;released=false;U0=0;dOff=(dragC===1?x1:x2)-p.x;}},
     move:function(p){if(dragC)place(dragC,p.x+dOff);},
-    up:function(){dragC=null;}});
+    up:function(){if(dragC)halfSnap(dragC,12);dragC=null;}});
+  // Let go within 12 px of half the farthest distance (rMax/2) and the charge
+  // settles on it: the readings are then exactly those of r/2
+  function halfSnap(i,px){
+    if(released||rMax<0.2)return;var d=rMax/2*100*PXC;
+    if(Math.abs((x2-x1)-d)>px)return;
+    if(i===1)place(1,x2-d);else place(2,x1+d);
+    if(Math.abs((x2-x1)-d)>0.01)place(i===1?2:1,i===1?x1+d:x2-d);}
   function place(i,x){var g=rad(Q1())+rad(Q2())+4;
     if(i===1)x1=Math.max(X0,Math.min(x2-g,x));else x2=Math.max(x1+g,Math.min(W-X0,x));}
   var kb=elcKbd(canvas,{n:function(){return 2;},get:function(i){return {x:i?x2:x1,y:cy};},
-    set:function(i,x){touched=true;released=false;U0=0;place(i+1,x);}});
+    set:function(i,x){touched=true;released=false;U0=0;place(i+1,x);halfSnap(i+1,2);}});
   var kit=simKit(canvas,{missions:[
     {text:'הפכו את האנרגיה של הזוג לשלילית',
      hint:'שנו את הסימן של אחד המטענים.',
@@ -38513,7 +38523,8 @@ function simElcUpair(canvas){
     {text:'שחררו זוג זהה, וצפו כיצד '+_skM('U')+' הופכת לאנרגיה קינטית',
      hint:'שני מטענים באותו סימן, ואז ״🚀 שחררו״. עקבו אחר שלוש העמודות.',
      why:'הסכום '+_skM('U + Eₖ')+' קבוע: כשהם מתרחקים '+_skM('U')+' יורדת לעבר 0, ו־'+_skM('Eₖ')+' עולה לעבר '+_skM('U₀')+'.',
-     done:function(s){return s.rel&&s.qq>0&&s.K>=0.2*s.U0;}},   // reachable on the short phone ruler too
+     // a fifth of U₀ turned into Eₖ, or a whole flight to the end of the ruler
+     done:function(s){return s.rel&&s.qq>0&&(s.K>=0.2*s.U0||(!s.fly&&s.K>0.01*s.U0));}},
     {text:'ועכשיו שחררו זוג מנוגד ממנוחה',
      hint:'מטענים בסימנים מנוגדים, ואז ״🚀 שחררו״.',
      why:'הם נופלים זה אל זה: '+_skM('U')+' נעשית שלילית יותר ו־'+_skM('Eₖ = U₀ − U')+' גדלה — והסכום נשאר '+_skM('U₀ < 0')+'.',
@@ -38608,7 +38619,7 @@ function simElcUpair(canvas){
       'F = '+F.toFixed(3)+' N   (∝ 1/r²)',
       attract?'הפרדה לאינסוף עולה '+Math.abs(U).toFixed(3)+' J':'שחרור ייתן '+U.toFixed(3)+' J']);
     kit.model('אנרגיית הזוג: '+_skM('U = kq₁q₂/r = 9×10⁹ × ('+elcSg(q1,1)+'×10⁻⁶)('+elcSg(q2,1)+'×10⁻⁶) / '+r_m.toFixed(3)+' = '+(U>0?'+':'')+elcSg(U,3)+' J')+' · הכוח: '+_skM('F = k|q₁q₂|/r² = '+F.toFixed(3)+' N'));
-    kit.check({qq:q1*q2,halved:rMax>=0.2&&r_m<=rMax/2+1e-9&&!released,rel:released||U0!==0,K:Kmax,U0:U0});
+    kit.check({qq:q1*q2,halved:rMax>=0.2&&Math.abs(r_m-rMax/2)<1e-6&&!released&&!dragC,rel:released||U0!==0,fly:released,K:Kmax,U0:U0});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
