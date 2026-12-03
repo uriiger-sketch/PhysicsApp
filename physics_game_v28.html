@@ -37381,9 +37381,17 @@ function simDcRealMeter(canvas){
   function V(){var e=document.getElementById('inp-rm-V');return e?parseFloat(e.value):12;}
   function Rk(){var e=document.getElementById('inp-rm-R');return e?parseFloat(e.value):10;}
   function RvExp(){var e=document.getElementById('inp-rm-RV');return e?parseFloat(e.value):1;}
-  function set(p){if(GW>0&&p.y>GY-34)simSyncSlider('rm-RV',-1+5*Math.max(0,Math.min(1,(p.x-GX)/GW)),2);}
+  var held=false;     // a finger on the graph: a value it only passes is not a choice
+  function set(p){if(GW>0&&p.y>GY-34){held=true;simSyncSlider('rm-RV',-1+5*Math.max(0,Math.min(1,(p.x-GX)/GW)),2);}}
+  // Let go within 11 px of the meter that halves the reading (R_V = R/2, an
+  // error of 50%), and the handle settles on the slider's step nearest it: on
+  // a logarithmic axis a step is 12% of R_V and about 3% of error, too fine a
+  // target for a finger
+  function up(){if(!held)return;held=false;
+    var e0=Math.log(Rk()/2)/Math.LN10;
+    if(GW>0&&Math.abs(RvExp()-e0)*GW/5<=11)simSyncSlider('rm-RV',e0,2);}
   var rmIn=function(p){return GW>0&&p.y>GY-34&&p.y<GY+GH+30&&p.x>GX-20&&p.x<GX+GW+20;};
-  simDrag(canvas,dpr,{hit:function(p){return rmIn(p)&&Math.abs(p.x-(GX+GW*(RvExp()+1)/5))<26;},pad:rmIn,down:set,move:set});
+  simDrag(canvas,dpr,{hit:function(p){return rmIn(p)&&Math.abs(p.x-(GX+GW*(RvExp()+1)/5))<26;},pad:rmIn,down:set,move:set,up:up});
   // with two equal resistors the error is δ = 1/(1+2·R_V/R): the meter sees
   // the divider's Thevenin resistance R/2, which is where "×50" comes from
   var kit=simKit(canvas,{missions:[
@@ -37391,14 +37399,14 @@ function simDcRealMeter(canvas){
      hint:'גררו על הגרף ימינה — אל התנגדות גדולה יותר.',
      why:'במחלק הזה '+dcM('δ = 1/(1 + 2R_V/R)')+': השגיאה יורדת מתחת ל־1% כש־'+dcM('R_V > 50R')+'. מכאן כלל האצבע ״פי מאה״ — עם מרווח ביטחון.',
      done:function(s){return s.err<1;}},
-    {text:'מצאו וולטמטר שמראה רק חצי מהמתח האמיתי.',
-     hint:'השגיאה צריכה להיות 50%. האם התנגדות המכשיר גדולה או קטנה מהנגד?',
+    {text:'מצאו וולטמטר שמראה רק חצי מהמתח האמיתי (שגיאה בין 46% ל־54%).',
+     hint:'השגיאה צריכה להיות 50%. האם התנגדות המכשיר גדולה או קטנה מהנגד? גררו את הנקודה על הגרף אל קו ה־50%.',
      why:'כש־'+dcM('R_V = R/2')+' הצירוף הוא '+dcM('R∥R_V = R/3')+', ומחלק המתח נותן רבע ממתח המקור במקום חצי. וולטמטר כזה משנה את המעגל יותר משהוא מודד אותו.',
-     done:function(s){return Math.abs(s.err-50)<=4;}},
-    {text:'השאירו את הוולטמטר על '+dcM('10 kΩ')+', ושנו את הנגדים כך שהשגיאה תרד מתחת ל־5%.',
+     done:function(s){return !s.held&&Math.abs(s.err-50)<=4;}},
+    {text:'השאירו את הוולטמטר על '+dcM('10 kΩ')+' (עד '+dcM('1.3 kΩ')+'), ושנו את הנגדים כך שהשגיאה תרד מתחת ל־10%.',
      hint:'מה קובע את השגיאה: התנגדות המכשיר לבדה, או היחס בינה לבין הנגדים?',
      why:'השגיאה תלויה ביחס '+dcM('R_V/R')+', לא בכל אחד לבדו: אותו מכשיר מדויק על נגדים קטנים, ומטעה על נגדים גדולים.',
-     done:function(s){return Math.abs(s.rvk-10)<=1.3&&s.err<5;}}]});
+     done:function(s){return Math.abs(s.rvk-10)<=1.3&&s.err<10;}}]});
   function draw(){
     if(_simGen[id]!==_g)return;if(_simStop[id])return;
     var v=V(), R=Rk()*1000, RV=Math.pow(10,RvExp())*1000;
@@ -37455,7 +37463,7 @@ function simDcRealMeter(canvas){
     dcCap(ctx,RV>=100*R?'התנגדות הוולטמטר גדולה פי 100 ומעלה מהנגד הנמדד — השגיאה מתחת לאחוז'
       :'הוולטמטר לוקח לעצמו חלק מהזרם, ולכן מוריד את המתח שבא למדוד',
       W/2,H-10,RV>=100*R?'#34d399':'#fbbf24',11);
-    kit.check({err:err,rvk:RV/1000});
+    kit.check({err:err,rvk:RV/1000,held:held});
     var kf=function(x){return x>=1e6?(x/1e6).toFixed(2)+' MΩ':(x/1000).toFixed(x<1e4?2:1)+' kΩ';};
     kit.model('הוולטמטר במקביל ל־R₂: '+dcM('R∥R_V = '+kf(Rp))+'<br>הקריאה: '+dcM('V = ε·(R∥R_V)/(R + R∥R_V) = '+Vmeas.toFixed(2)+' V')+
       ', לעומת '+dcM(Vtrue.toFixed(2)+' V')+' — '+dcM('δ = '+err.toFixed(1)+' %'));
