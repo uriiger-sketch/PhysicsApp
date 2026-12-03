@@ -14,6 +14,9 @@ const PROBE = WR(0.11, 0);
 const RIGHT = `(W,H,q)=>q.chips[q.CHD.findIndex(c=>c+''===q.ch.B+'')]`;
 const NEXT = ['tap', 'W=>[W*0.5,60]'];
 // the loop's axis: x metres at (W/2 + x·s, 155), s = min(0.94 W/0.30, 139/0.105); the probe opens at 2 cm
+const P = "document.getElementById('sim-canvas')._probe()";   // what the sim tells of itself
+// the Lorentz sim: the right chip of its challenge (F = qv×B, as the sim dealt it)
+const RIGHT_F = `(W,H,q)=>q.chips[q.CH.findIndex(c=>c+''===q.ch.F+'')]`;
 const AX = x => `W*0.5+(${x})*Math.min(W*0.94/0.3,139/0.105),155`;
 
 module.exports = [
@@ -48,4 +51,16 @@ module.exports = [
     { steps: [['set', 'mgs-N', 34]], band: { slider: 'mgs-N', values: [33, 35] } },
     // a threshold: L ≥ 29 cm with N ≥ 12 (L ≥ 24 cm with N ≥ 11)
     { steps: [['set', 'mgs-L', 30], ['set', 'mgs-N', 40]], band: { open: 'a threshold: at least 97 % of μ₀nI and under 1 % ripple, from L = 24 cm and N = 11 up' } }] },
+
+  { sim: 'mag-force.mag-lorentz', missions: [
+    // launched (the question answered first): a full turn takes T = 2πm/qB = 3.9 s on the screen
+    { steps: [['click', 'mgz-go'], ANSWER(3), ['until', P + '.turned>6.4', 15]], band: { open: 'an event: one full turn' } },
+    // B along +x, v at 60°: its tip turned onto the field's line; let go within 12 px of it
+    // (12° at the opening speed), the arrow settles on it: θ = 0, F = 0
+    { steps: [['click', 'mgz-mode'], ['drag', '(W,H,q)=>[[q.CX1+q.Lv*0.5,q.CY1-q.Lv*Math.sqrt(3)/2],[q.CX1+q.Lv,q.CY1]]']], band: { drag: 1, r: 6 } },
+    // three right taps (the next challenge from the button, then from a tap on the diagram)
+    { steps: [['click', 'mgz-rhr'], ['tap', RIGHT_F], ['click', 'mgz-rhr'], ['tap', RIGHT_F], ['tap', 'W=>[W*0.5,120]'], ['tap', RIGHT_F]],
+      band: { open: 'a procedure: three challenges answered right in a row (one tap of seven each)' } },
+    // an antiproton in the same field turns the other way
+    { steps: [['click', 'mgz-q'], ['click', 'mgz-go'], ANSWER(3), ['until', P + '.turned>3.2', 15]], band: { open: 'a button, then half a turn' } }] },
 ];

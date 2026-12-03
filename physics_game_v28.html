@@ -32681,9 +32681,10 @@ MAG_SIMS['mag-lorentz']=function(canvas){
      why:'הכוח ניצב למהירות בכל רגע, ולכן ההספק שלו F·v = 0 והעבודה שלו אפס: הכוח המגנטי מסובב את המהירות, אבל לא משנה את גודלה ולא את האנרגיה הקינטית.',
      done:function(s){return s.turned>=6.2832;}},
     {text:'במצב ״שדה במישור הדף״: מצאו כיוון תנועה שבו אין כוח על המטען — אף שהוא נע.',
-     hint:'עברו למצב ״שדה במישור הדף״ וגררו את חץ המהירות. מתי הכוח מתאפס?',
+     hint:'עברו למצב ״שדה במישור הדף״ וגררו את חץ המהירות. מתי הכוח מתאפס? חץ שמשחררים קרוב לכיוון השדה נצמד אליו.',
      why:'F = qvB·sinθ: מטען שנע לאורך קווי השדה אינו מרגיש כוח. הכוח המגנטי לעולם אינו פועל לאורך השדה — הוא ניצב גם לשדה וגם למהירות.',
-     done:function(s){return s.mode===1&&s.sin<0.087;}},
+     // F = 0 as the sketch shows it (|sinθ| < 0.02), with the arrow let go
+     done:function(s){return s.mode===1&&!s.drag&&s.sin<0.02;}},
     {text:'פתרו נכון 3 אתגרי כלל יד ימין ברצף.',
      hint:'לחצו ״אתגר כלל יד ימין״. ישרו את האצבעות לכיוון v, כופפו אותן לכיוון B — והאגודל מראה את F על מטען חיובי.',
      why:'F = qv×B: הכוח ניצב למישור שבו נמצאים v ו־B, וכלל יד ימין בוחר לאיזה צד. על מטען שלילי הכוח הפוך.',
@@ -32716,9 +32717,15 @@ MAG_SIMS['mag-lorentz']=function(canvas){
   magBtn('mgz-Bdir',function(b){if(mode===1)bxs=-bxs;else bz=-bz;land();b.textContent=bLabel();});
   magBtn('mgz-go',function(){askGo(function(){if(mode!==0)return;P=P0.slice();trail=[];turned=0;fly=true;});});
   magBtn('mgz-rhr',function(){if(mode!==2){mode=2;land();setLbl('mgz-mode','🧭 חזרה לשיגור');showGo();}deal();});
+  // F = qvB·sinθ is zero only along B, and the sketch says F = 0 within 1.1°
+  // of it: 1 px of the arrow's tip. An arrow let go with its tip within 12 px
+  // of the field's line (8.5 px of a phone's screen) settles on it -- until
+  // that mission is done; the arrow keys turn it in steps of 5°, onto it.
+  function snapV(){if(kit.solved(1))return;var a=th*Math.PI/180;if(aLen()*Math.abs(Math.sin(a))<=12)th=Math.cos(a)>0?0:180;}
+  canvas._probe=function(){return {mode:mode,th:th,CX1:CX1,CY1:CY1,Lv:aLen(),turned:turned,fly:fly,ch:ch,CH:CH,chips:[0,1,2,3,4,5,6].map(chipXY)};};
   simDrag(canvas,dpr,{
-    // the challenge's chips; the arrow's tip and the charge; the field is a strip v is aimed in
-    hit:function(p){if(mode===2){for(var i=0;i<7;i++){var c=chipXY(i);if(Math.hypot(p.x-c[0],p.y-c[1])<c[2]+4)return true;}return false;}
+    // the challenge's chips (once answered, a tap anywhere deals the next); the arrow's tip and the charge; the field is a strip v is aimed in
+    hit:function(p){if(mode===2){if(ch&&ch.pick>=0)return true;for(var i=0;i<7;i++){var c=chipXY(i);if(Math.hypot(p.x-c[0],p.y-c[1])<c[2]+4)return true;}return false;}
     return mode===0&&(Math.hypot(p.x-P[0]-Math.cos(ang)*aLen(),p.y-P[1]+Math.sin(ang)*aLen())<28||Math.hypot(p.x-P[0],p.y-P[1])<24);},
     pad:function(p){return mode!==2&&p.y<H-24&&!(mode===1&&p.y>H*0.56);},
     down:function(p){
@@ -32733,7 +32740,7 @@ MAG_SIMS['mag-lorentz']=function(canvas){
         else if(drag==='v'){var dx=p.x-P[0],dy=P[1]-p.y;if(Math.hypot(dx,dy)>8){ang=Math.atan2(dy,dx);simSyncSlider('mgz-v',(Math.hypot(dx,dy)-30)/14,1);}}}
       else if(mode===1&&drag){var dx2=p.x-CX1,dy2=CY1-p.y;if(Math.hypot(dx2,dy2)>8){th=((Math.atan2(dy2,dx2)*180/Math.PI)+360)%360;
         simSyncSlider('mgz-v',(Math.hypot(dx2,dy2)-30)/14,1);}}},
-    up:function(){drag=null;}});
+    up:function(){if(mode===1&&drag)snapV();drag=null;}});
   // ← → turn v by 5°, ↑ ↓ change its size; Enter launches (or deals the next challenge)
   magKeys(canvas,{chars:{o:4,x:5,'0':6},key:function(k,d){if(!d)return;
     if(mode===2){if(typeof k==='number')pick(k);else if(k==='up')pick(0);else if(k==='down')pick(1);else if(k==='left')pick(2);else if(k==='right')pick(3);else if(k==='enter')deal();return;}
@@ -32867,7 +32874,7 @@ MAG_SIMS['mag-lorentz']=function(canvas){
       if(done)simText(ctx,'הקישו על התרשים לאתגר הבא',W/2,H-94,'#94a3b8',9.5,'center');
       model('הכלל: '+kit.m('F = qv × B')+' — ישרו את האצבעות לכיוון v וכופפו אותן לכיוון B: האגודל מראה את F על מטען חיובי; על מטען שלילי הכוח הפוך.');
     }
-    kit.check({turned:fly?turned:0,fly:fly,qs:qs,bz:bz,mode:mode,sin:Math.abs(Math.sin(th*Math.PI/180)),streak:streak});
+    kit.check({turned:fly?turned:0,fly:fly,qs:qs,bz:bz,mode:mode,sin:Math.abs(Math.sin(th*Math.PI/180)),streak:streak,drag:!!drag});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
