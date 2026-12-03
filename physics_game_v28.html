@@ -22887,13 +22887,18 @@ function simOptDiffraction(canvas){
     return{a:aE?parseFloat(aE.value):0.1,lambda:lE?parseFloat(lE.value):500};
   }
   // ── Direct manipulation: drag a probe along the screen ──
-  var probeY=null,dragProbe=false,probeTouched=false;
+  var probeY=null,dragProbe=false,probeTouched=false,cy0=H/2;
   function _pDn(e){var p=simPointerXY(canvas,dpr,e);
     if(Math.abs(p.x-(W-52))<28){dragProbe=true;probeTouched=true;probeY=Math.max(10,Math.min(H-10,p.y));canvas.style.cursor='grabbing';e.preventDefault();}}
   function _pMv(e){var p=simPointerXY(canvas,dpr,e);
     if(dragProbe){probeY=Math.max(10,Math.min(H-10,p.y));e.preventDefault();}
     else canvas.style.cursor=Math.abs(p.x-(W-52))<28?'grab':'';}
-  function _pUp(){dragProbe=false;canvas.style.cursor='';}
+  // let go near a minimum (10 px, or 0.3 of the gap between minima where they
+  // are close), and the detector settles on it: a·sinθ = mλ exactly
+  function _pSnap(){var v=getVals(),ratio=v.lambda/(v.a*1e6),Le=1000*H*0.28/5,dyp=probeY-cy0,y1=ratio<1?Math.tan(Math.asin(ratio))*Le:Infinity,tol=Math.min(10,0.3*y1);
+    for(var m=1;ratio*m<1;m++){var ym=Math.tan(Math.asin(ratio*m))*Le;if(ym>H)break;
+      if(Math.abs(Math.abs(dyp)-ym)<tol){probeY=cy0+(dyp<0?-ym:ym);break;}}}
+  function _pUp(){if(dragProbe&&probeY!==null)_pSnap();dragProbe=false;canvas.style.cursor='';}
   canvas.addEventListener('mousedown',_pDn);canvas.addEventListener('touchstart',_pDn,{passive:false});
   canvas.addEventListener('mousemove',_pMv);canvas.addEventListener('touchmove',_pMv,{passive:false});
   canvas.addEventListener('mouseup',_pUp);canvas.addEventListener('touchend',_pUp);
@@ -22901,10 +22906,10 @@ function simOptDiffraction(canvas){
   canvas.addEventListener('keydown',function(e){if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;e.preventDefault();probeTouched=true;
     probeY=Math.max(10,Math.min(H-10,(probeY===null?H/2:probeY)+(e.key==='ArrowDown'?1:-1)));});
   var kit=simKit(canvas,{missions:[
-    {text:'״סדק צר — אלומה צרה״? צרו פס מרכזי ברוחב '+_skM('20 mm')+', פי 2 מברירת המחדל',
+    {text:'״סדק צר — אלומה צרה״? צרו פס מרכזי רחב לפחות פי 2 מברירת המחדל: '+_skM('2y₁ ≥ 20 mm'),
      hint:'רוחב הפס המרכזי הוא '+_skM('2y₁ ≈ 2λL/a')+'. מה צריך לקרות לרוחב הסדק?',
      why:_skM('sin θ₁ = λ/a')+': סדק צר פי 2 נותן פס מרכזי רחב פי 2. מרגע שהתפשטות העקיפה, '+_skM('2λL/a')+', גדולה מרוחב הסדק עצמו, סדק צר יותר מפזר את האור יותר — לא פחות.',
-     done:function(s){return Math.abs(s.w1-20)<0.6;}},
+     done:function(s){return s.w1>=19.95;}},
     {text:'מצאו בגלאי את המינימום הראשון',
      hint:'גררו את הגלאי מהמרכז החוצה עד שהוא מאדים: שם '+_skM('a sin θ = λ')+'.',
      why:'שם הסדק מתחלק לשני חצאים, ולכל גל משני בחצי העליון יש בן זוג בחצי התחתון שדרכו ארוכה בדיוק ב־'+_skM('λ/2')+': הם מבטלים זה את זה בזוגות.',

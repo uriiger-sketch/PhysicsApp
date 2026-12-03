@@ -12,6 +12,10 @@ const FIELD = want => `(W,H)=>{const sx=W*0.22,x=W-40,D=y=>Math.abs(Math.hypot(x
 // defaults: −1.25 mm and 11.25 mm).
 const MARK = (L, from, to) => `(W,H)=>{const nw=W<520,a=(nw?50:84)+(nw?70:140),x=a+(${L}-0.5)/2.5*(W-(nw?54:80)-a)+20,` +
   `y=mm=>Math.round(H*0.47)-mm*H*0.44/16;return [[x,y(${from})],[x,y(${to})]];}`;
+// the single slit's detector (at W − 52), dragged from where it opens (0.15 H
+// below the centre) to the m-th minimum of a slit a mm wide at 500 nm: a
+// screen 1 m away, 5 mm are 0.28 H
+const DET = (a, m) => `(W,H)=>{const Le=1000*H*0.28/5;return [[W-52,H/2+0.15*H],[W-52,H/2+Math.tan(Math.asin(${m}*500e-6/${a}))*Le]];}`;
 const yOf = (m, lam, d, L) => { const s = m * lam / d; return L * s / Math.sqrt(1 - s * s) * 1e3; };
 
 module.exports = [
@@ -31,4 +35,11 @@ module.exports = [
       band: { drag: 2, r: 6, axis: 'y' } },
     // d = 3a: the third order falls on the first zero of each slit's diffraction
     { steps: [['set', 'ys-a', 0.1], ['set', 'ys-L', 3], ['drag', MARK(3, 11.25, yOf(3, 500e-9, 0.3e-3, 3))]], band: { drag: 2, r: 6, axis: 'y' } }] },
+
+  { sim: 'opt-waves.diffraction', missions: [
+    // a threshold, 2y₁ ≥ 20 mm: a ≤ 0.05 mm at 500 nm, the slider's end stop and the two above it
+    { steps: [['set', 'diff-a', 0.05]], band: { open: 'a threshold, 2y₁ ≥ 20 mm: a ≤ 0.05 mm, down to the end stop (a ≤ 0.07 mm in red)' } },
+    // let go within 10 px of a minimum and the detector settles on it
+    { steps: [['drag', DET(0.1, 1)]], band: { drag: 0, r: 6, axis: 'y' } },
+    { steps: [['set', 'diff-a', 0.2], ['drag', DET(0.2, 2)]], band: { drag: 1, r: 6, axis: 'y' } }] },
 ];
