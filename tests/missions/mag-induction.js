@@ -62,4 +62,13 @@ module.exports = [
     { steps: [['drag', CRANK]], band: { open: 'a threshold: |ε| > 5 V -- ω above 5 rad/s at the defaults (0.8 turns a second), turned by hand' } },
     // ε_max = NBA·2πf = 10.05 V at N = 160 (a slider of 20 positions; 150 and 170 give 9.42 and 10.68 V)
     { steps: [['set', 'mgg-N', 160]], band: { slider: 'mgg-N', values: [160, 160] } }] },
+
+  { sim: 'mag-induction.mag-transformer', missions: [
+    // N₂ = 30 (the hint's), then N₁: V₂ = 230 × 30/N₁ shows 4.8 … 5.2 V from N₁ = 1320 to 1450 (14 of 196 positions)
+    { steps: [['set', 'mgt-N2', 30], ['set', 'mgt-N1', 1380]], band: { slider: 'mgt-N1', values: [1320, 1450] } },
+    // N₁ = 500 (the hint's), then N₂ within 5% of 2N₁: 950 … 1050 (21 of 399 positions)
+    { steps: [['set', 'mgt-N1', 500], ['set', 'mgt-N2', 1000]], band: { slider: 'mgt-N2', values: [950, 1050] } },
+    { steps: [['click', 'mgt-dc'], ANSWER(3), ['wait', 2]], band: { open: 'a procedure: DC switched on (after its question), and 1.5 s of waiting' } },
+    // 10 MW over 10 Ω loses 10⁸/V² of it: below 1% from 110 kV up (30 of the 39 positions; 100 kV is exactly 1%)
+    { steps: [['set', 'mgt-VL', 110]], band: { open: 'a threshold: a line voltage of 110 kV or more' } }] },
 ];

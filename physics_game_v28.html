@@ -33915,14 +33915,14 @@ MAG_SIMS['mag-transformer']=function(canvas){
   const H=ph?600:520; const {ctx,W,dpr}=setupCanvas(canvas,H);
   var ac=true, t=0, tsw=0, pT=null, hist=[], drag=null;
   var kit=simKit(canvas,{missions:[
-    {text:'בנו מטען לטלפון: שנאי שמוריד את 230 V של רשת החשמל ל־5 V.',
-     hint:_skM('V₂/V₁ = N₂/N₁')+' — שנו את מספרי הליפופים (גררו סליל למעלה או למטה), כך ש־N₂/N₁ = 5/230.',
+    {text:'בנו מטען לטלפון: שנאי שמוריד את מתח הרשת, 230 V (עד 6 V), ל־5 V (עד 0.2 V).',
+     hint:_skM('V₂/V₁ = N₂/N₁')+' — קבעו את N₂ (למשל 30 ליפופים), וכווננו את N₁ (במחוון, או גררו את הסליל למעלה או למטה) עד ש־N₂/N₁ = 5/230.',
      why:'המתח בכל ליפוף הוא אותו ΔΦ/Δt, כי אותו שטף עובר בליבה דרך שני הסלילים — ולכן המתח על כל סליל יחסי למספר הליפופים שלו.',
-     done:function(s){return s.ac&&Math.abs(s.V1-230)<=6&&Math.abs(s.V2-5)<=0.5;}},
-    {text:'בנו שנאי מעלה מתח שמכפיל את המתח — ובדקו מה קרה לזרם בראשוני לעומת הזרם במשני.',
-     hint:'בחרו '+_skM('N₂ = 2N₁')+' והשוו את I₁ ל־I₂.',
+     done:function(s){return s.ac&&simNear(s.V1,230,6)&&simNear(+s.V2.toFixed(1),5,0.2);}},   // V₂ as it is shown
+    {text:'בנו שנאי מעלה מתח שמכפיל את המתח (עד 5%) — ובדקו מה קרה לזרם בראשוני לעומת הזרם במשני.',
+     hint:'בחרו '+_skM('N₂ = 2N₁')+' (למשל N₁ = 500, ו־N₂ ליד 1000) והשוו את I₁ ל־I₂.',
      why:'בשנאי אידיאלי ההספק נשמר: V₁I₁ = V₂I₂. מתח כפול במשני — ובראשוני זורם זרם כפול מזה שבמשני. שנאי אינו ״מגביר חשמל״.',
-     done:function(s){return s.ac&&Math.abs(s.r-2)<=0.1;}},
+     done:function(s){return s.ac&&simNear(s.r,2,0.1);}},
     {text:'חברו זרם ישר וחכו: מה המתח במשני אחרי רגע החיבור?',
      hint:'לחצו על הכפתור ״זרם חילופין״ כדי לעבור לסוללה, וצפו בנורה ובגרף.',
      why:'זרם קבוע יוצר שטף קבוע: ΔΦ/Δt = 0, ולכן במשני אין מתח — רק ההבהוב ברגע החיבור, כשהשטף עולה. שנאי עובד רק בזרם חילופין.',
@@ -33948,7 +33948,8 @@ MAG_SIMS['mag-transformer']=function(canvas){
     if(!magAlive(id,_g))return;
     var dt=pT?Math.min(0.05,(ts-pT)/1000):0;pT=ts;t+=dt;
     var V1=magV('mgt-V1',230),N1=magV('mgt-N1',1150),N2=magV('mgt-N2',60),R=magV('mgt-R',6),VL=magV('mgt-VL',20)*1e3;
-    var r=N2/N1,V2=V1*r,I2=V2/R,I1=I2*r,P=V2*I2,fv=0.6,TAU=0.35;
+    // the mains' 50 Hz drawn at 0.5 Hz: a crest takes 2 s to cross a period on the scope
+    var r=N2/N1,V2=V1*r,I2=V2/R,I1=I2*r,P=V2*I2,fv=0.5,TAU=0.35;
     var phi,v1,v2;                                     // relative flux and instantaneous voltages
     if(ac){phi=Math.sin(2*Math.PI*fv*t);v1=Math.SQRT2*V1*Math.cos(2*Math.PI*fv*t);v2=v1*r;}
     else{var q=t-tsw;phi=1-Math.exp(-q/TAU);v1=V1;v2=V1*r*Math.exp(-q/TAU);}
