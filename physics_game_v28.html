@@ -37651,14 +37651,17 @@ function simDcCap(canvas){
      hint:'חכו כחמישה קבועי זמן.',
      why:'הקבל טעון: '+dcM('I_C = 0')+', ולכן ב־R₁ זורם רק הזרם של R₂ — מחלק מתח פשוט — והמתח על הקבל שווה למתח על R₂: '+dcM('V_C = ε·R₂/(R₁+R₂)')+'. במצב מתמיד מוחקים את ענף הקבל ופותרים את מה שנשאר.',
      done:function(s){return s.closed&&s.fill>=0.99&&Math.abs(s.Ic)<0.01*s.I0;}},
-    {text:'קבעו את המעגל כך שקבוע הזמן של הטעינה יהיה שנייה אחת (בדיוק של 10%).',
+    // (2 s, not 1 s: R₁ one step down from its opening 4 kΩ gave 1.03 s)
+    {text:'קבעו את המעגל כך שקבוע הזמן של הטעינה יהיה 2 שניות (בדיוק של 10%).',
      hint:'בטעינה הקבל ״רואה״ את R₁ ואת R₂ במקביל.',
      why:dcM('τ = RC')+', ו־R היא ההתנגדות שהקבל רואה מהדקיו — כאן '+dcM('(R₁∥R₂)C')+'. אחרי '+dcM('τ')+' אחד הקבל עבר 63% מהדרך, ואחרי '+dcM('5τ')+' הוא למעשה מלא.',
-     done:function(s){return Math.abs(s.tauC-1)<=0.1;}},
+     done:function(s){return simNear(s.tauC,2,0.2);}},
     {text:'טענו את הקבל כמעט עד הסוף, ואז פתחו את המפסק. לאן זורם הזרם עכשיו?',
      hint:'הסתכלו על עקומת הזרם — מעל האפס או מתחתיו?',
      why:'הקבל נפרק דרך R₂: הזרם בענפו מתהפך, '+dcM('V_C = V_0·e^(−t/R₂C)')+', וכל האנרגיה '+dcM('½CV²')+' שנאגרה הופכת לחום ב־R₂.',
      done:function(s){return s.dropped;}}]});
+  // how full the capacitor is, for the tests
+  canvas._probe=function(){var vf=Vs()*R2()/(R1()+R2());return {closed:closed,fill:vf>0?Vc/vf:0,t:tt};};
   var last=0;
   function draw(ts){
     if(_simGen[id]!==_g)return;if(_simStop[id])return;
@@ -37682,7 +37685,7 @@ function simDcCap(canvas){
     bat.emf=v;eR1.R=r1;eR2.R=r2;eC.vc=Vc;eS.on=closed;
     bd.solve();
     bd.bg();
-    bd.drawCircuit(dt);
+    bd.drawCircuit(dcFollowDt(bd,W,dt));
     var cyT=my-7, cyB=my+7;
     simText(ctx,v.toFixed(1)+' V',L+22,my+30,'#f87171',10.5,'left',true);
     simText(ctx,(r1/1000).toFixed(0)+' kΩ',x1,T-20,'#e2e8f0',10.5,'center',true);

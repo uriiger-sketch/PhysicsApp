@@ -4,6 +4,7 @@
 
 // the circuit engine's board (dcBoard) tells where its parts are: cv._dc
 const SLOT = i => `(W,H,q,cv)=>{const t=cv._dc.items.filter(i=>i.t==='tap')[${i}].tp;return [t.x,t.y];}`;
+const P = "document.getElementById('sim-canvas')._probe()";   // what the sim tells of itself
 const ANSWER = n => ['click', `.sk-predict .sk-opt:nth-of-type(${n})`];   // an option of the question under the canvas
 // the real voltmeter's graph: the error against log₁₀(R_V / 1 kΩ) from −1 to 4,
 // across W − 74 px from x = 52 (H = 460); its handle dragged from 10 kΩ to `e`
@@ -42,4 +43,14 @@ module.exports = [
     { steps: [['tap', PART('K')], ANSWER(2)], band: { open: 'a switch, predicted first' } },
     // V within 1% of 0.9ε: R from 8.2 to 9.9 Ω at r = 1 Ω, 18 of the slider's 239 positions
     { steps: [['set', 'emf-R', 9]], band: { slider: 'emf-R', values: [8.2, 9.9] } }] },
+
+  { sim: 'dc-real.dc-capacitor', missions: [
+    // τ = (4 ∥ 8 kΩ)·470 μF = 1.25 s: the steady state (99% and the branch current under 1%) in about 6 s
+    { steps: [['click', 'cap-sw'], ['until', P + '.fill>=0.995', 25]], band: { open: 'a procedure: the switch closed, and a wait' } },
+    // τ = 2 s within 10%: (4 ∥ 8 kΩ)·C with C from 680 to 820 μF, 15 of the slider's 196 positions
+    // (R₁ from 8 to 11 kΩ does it too, on a slider of 20)
+    { steps: [['set', 'cap-C', 750]], band: { slider: 'cap-C', values: [680, 820] } },
+    // charged past 90%, then opened: V_C falls below 90% of where it was, through R₂ (τ = 3.8 s)
+    { steps: [['click', 'cap-sw'], ['until', P + '.fill>=0.95', 25], ['click', 'cap-sw'], ['wait', 1]],
+      band: { open: 'a procedure: charged past 90% (any moment after 2.3τ), then the switch opened' } }] },
 ];
