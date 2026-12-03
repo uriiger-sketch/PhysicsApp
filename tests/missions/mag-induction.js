@@ -9,6 +9,11 @@
 const ANSWER = n => ['click', `.sk-predict .sk-opt:nth-of-type(${n})`];
 // a mission of the simulation on the screen is finished (to wait for a slow approach)
 const DONE = (key, i) => `state.missions&&state.missions['${key}']&&state.missions['${key}']['${i}']`;
+// the generator's coil (__probe: its angle θ), and two turns of a finger round it
+// (a phone: the axis at (max(0.26 W, RP + 70), 0.22 H), the coil RP across)
+const GTH = "((document.getElementById('sim-canvas')._probe().th%(2*Math.PI))+2*Math.PI)%(2*Math.PI)";
+const CRANK = '(W,H)=>{const RP=Math.min(70,W*0.11),CX=Math.max(W*0.26,RP+70),CY=H*0.22,r=RP+10,P=[];' +
+  'for(let i=0;i<=48;i++){const a=i/24*2*Math.PI;P.push([CX+r*Math.cos(a),CY-r*Math.sin(a)]);}return P;}';
 const FD = cm => `(W,H)=>{const s=W/0.42,X0=W*0.58,x0=X0+Math.max(Math.max(-0.33,(10-X0)/s+0.04),-0.19)*s;return [[x0,110],[X0+${cm}*s/100,110]];}`;
 
 module.exports = [
@@ -47,4 +52,14 @@ module.exports = [
     // at 1 T, v_t = 0.4 m/s and the time constant 0.8 s: within 2% of v_t after about 3 s
     { steps: [['set', 'mgv-B', 1], ['click', 'mgv-go'], ['until', DONE('mag-induction.mag-motional', 1), 15]],
       band: { open: 'a procedure: the force on, and a wait until v is within 2% of v_t (Fv and I²R then agree to 2%)' } }] },
+
+  { sim: 'mag-induction.mag-generator', missions: [
+    // |ε| ≥ 0.9 ε_max for θ within 25.8° of 90° or 270°: at the defaults (1 Hz) 0.143 s of the
+    // sim's clock twice a turn, 0.57 s each at its opening pace of ¼. Here at 0.2 Hz, as the hint
+    // says (0.72 s, 0.89 … 1.61 s after θ = 0): paused 1 … 1.4 s after θ = 0
+    { steps: [['set', 'mgg-f', 0.2], ['until', GTH + '<0.1', 15], ['wait', 1.2], ['click', 'mgg-go']], band: { time: 2, window: [1, 1.4] } },
+    // two turns of a finger in about a second: ω ≈ 12 rad/s, and ε = NBAω·sinθ peaks at 12 V
+    { steps: [['drag', CRANK]], band: { open: 'a threshold: |ε| > 5 V -- ω above 5 rad/s at the defaults (0.8 turns a second), turned by hand' } },
+    // ε_max = NBA·2πf = 10.05 V at N = 160 (a slider of 20 positions; 150 and 170 give 9.42 and 10.68 V)
+    { steps: [['set', 'mgg-N', 160]], band: { slider: 'mgg-N', values: [160, 160] } }] },
 ];

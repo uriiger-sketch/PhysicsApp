@@ -11496,7 +11496,7 @@ var SIM_PACE={
   // magnetism -- fields and forces
   'mag-lorentz':1,'mag-circle':1,'mag-motor':0.25,
   // magnetism -- induction
-  'mag-faraday':0.5,'mag-lenz':0.25,'mag-motional':1,'mag-generator':0.5,'mag-transformer':1
+  'mag-faraday':0.5,'mag-lenz':0.25,'mag-motional':1,'mag-generator':0.25,'mag-transformer':1
 };
 function simPace(type){var k=SIM_PACE[type];return (k===0.5||k===0.25)?k:1;}
 // The speed buttons appear once the canvas moves by itself -- a picture that
@@ -33796,7 +33796,7 @@ MAG_SIMS['mag-generator']=function(canvas){
   var AR=0.05, th=0, run=true, rings=true, pT=null, hist=[], ph=0, hand=false, wHand=0, lastA=null, hold=0, ranSeen=false;
   var RP=Math.min(70,W*0.11), CX=Math.max(W*0.26,RP+70), CY=H*0.22;   // the N pole whole on a phone
   var kit=simKit(canvas,{missions:[
-    {text:'עצרו (⏸) ברגע שבו הכא״מ מרבי. מה מצב הכריכה ומה השטף ברגע הזה?',
+    {text:'עצרו (⏸) ברגע שבו הכא״מ מרבי (לפחות 90% מהשיא). מה מצב הכריכה ומה השטף ברגע הזה?',
      hint:'הפעילו בתדירות נמוכה ולחצו ״עצרו״ כשהגרף של ε בשיאו.',
      why:'הכא״מ הוא קצב השינוי של השטף: הוא מרבי כשהשטף עובר דרך אפס — מישור הכריכה מקביל לקווי השדה, והצלעות חותכות אותם הכי מהר.',
      done:function(s){return s.paused&&s.ran&&Math.abs(Math.sin(s.th))>0.9;}},
@@ -33804,8 +33804,8 @@ MAG_SIMS['mag-generator']=function(canvas){
      hint:'גררו את הכריכה במעגל סביב הציר. '+_skM('ε = NBAω·sinθ'),
      why:'ε ∝ ω: סיבוב מהיר פי 2 נותן כא״מ גדול פי 2 (ותדירות כפולה). הגנרטור ממיר את העבודה שאתם עושים בסיבוב לאנרגיה חשמלית.',
      done:function(s){return s.hand&&Math.abs(s.e)>5;}},
-    {text:'כווננו את הגנרטור כך שהכא״מ המרבי יהיה 10 V.',
-     hint:_skM('εₘₐₓ = NBAω = NBA·2πf')+' — שנו את f, את B או את N.',
+    {text:'כווננו את הגנרטור כך שהכא״מ המרבי יהיה 10 V (עד 0.3 V).',
+     hint:_skM('εₘₐₓ = NBAω = NBA·2πf')+' — שנו את N, את B או את f (הנוח ביותר: N).',
      why:'εₘₐₓ = NBAω: כל אחד מהגורמים מגדיל את המתח באותו יחס. בתחנת כוח f קבוע (50 Hz), ולכן משנים את השדה — את זרם העירור של האלקטרומגנט.',
      done:function(s){return !s.hand&&Math.abs(s.Em-10)<0.3;}}]});
   var model=magModeler(kit), gate=magPredictor(kit,canvas);
@@ -33826,9 +33826,13 @@ MAG_SIMS['mag-generator']=function(canvas){
   magKeys(canvas,{key:function(k,d){if(k==='left'||k==='right'){var v=k==='left'?1:-1;if(d){hold=v;if(!hand){hand=true;run=false;hist=[];setGo();}}else if(hold===v)hold=0;}
     else if(k==='blur')hold=0;else if(k==='enter'&&d)magBtnPress('mgg-go');}});
   var thPrev=0;
+  canvas._probe=function(){return {th:th,run:run,hand:hand};};   // for tests/missions
   function draw(ts){
     if(!magAlive(id,_g))return;
-    var dt=pT?Math.min(0.05,(ts-pT)/1000):0;pT=ts;
+    // turned by hand, the clock is never slowed: a slowed clock's frame counts
+    // its real length, so ω (and the emf) is the hand's own; the motor keeps it
+    var kc=_clk.on?_clk.k:1,dS=pT?(ts-pT)/1000:0;pT=ts;
+    var dt=Math.min(0.05,hand?dS/kc:dS);
     var f=magV('mgg-f',1),B=magV('mgg-B',0.2),N=magV('mgg-N',100),w=2*Math.PI*f,Em=N*B*AR*w,Pm=N*B*AR;
     var fv=Math.min(f,1),slow=f/fv,e,wNow;
     if(run){th+=2*Math.PI*fv*dt;ph+=fv*dt;ranSeen=true;wNow=w;e=Em*Math.sin(th);}
@@ -33862,7 +33866,10 @@ MAG_SIMS['mag-generator']=function(canvas){
     var EmS=hand?Pm*Math.abs(wHand):Em;
     simText(ctx,'ε_max = NBAω = '+EmS.toFixed(1)+' V   ·   ε_rms = '+(EmS/Math.SQRT2).toFixed(1)+' V',W/2,ry+15,'#e2e8f0',10.5,'center',true);
     simText(ctx,'ε(t) = '+magFx(out,1)+' V   ·   ω = '+magFx(wNow,1)+' rad/s',W/2,ry+33,'#fbbf24',10,'center',true);
-    simText(ctx,hand?'אתם מסובבים: ω שלכם':run?(slow>1.01?'הדמיה בהילוך איטי ×'+slow.toFixed(0):'מהירות אמיתית'):'מושהה — גררו את הכריכה כדי לסובב אותה ביד',W/2,ry+50,'#64748b',9,'center');
+    // what the eye sees against real time: the picture's own slowing (it turns
+    // at most once a second) times the clock's (½ or ¼ at the bar's buttons)
+    var slT=slow/kc;
+    simText(ctx,hand?'אתם מסובבים: ω שלכם':run?(slT>1.01?'הדמיה בהילוך איטי ×'+(slT<10&&Math.abs(slT-Math.round(slT))>0.05?slT.toFixed(1):slT.toFixed(0)):'מהירות אמיתית'):'מושהה — גררו את הכריכה כדי לסובב אותה ביד',W/2,ry+50,'#64748b',9,'center');
     // Φ(t) and ε(t): two periods in real milliseconds — or, by hand, the last 2 s
     var gx=44,gw=W-60,g1=H*(W<600?0.52:0.56),g2=H*0.78,gh=H*0.17,Tp=1/f;
     [[g1,'NΦ(t) = NBA·cosθ',1,'#818cf8',Pm,'Wb',1],[g2,rings?'ε(t) = NBAω·sinθ':'המוצא אחרי מחליף הכיוון: |ε(t)|',2,'#f87171',Esc,'V',Esc]].forEach(function(G){
