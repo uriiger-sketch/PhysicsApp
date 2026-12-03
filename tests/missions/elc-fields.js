@@ -72,4 +72,14 @@ module.exports = [
       band: { slider: 'cnd-Q', values: [0, 0], exact: 'a neutral conductor is Q = 0: ±0.5 μC is a charged one (33 positions)' } },
     // E at the tip = k|Q|/(0.16 R²): at R = 25 cm the discharge starts at 3.33 μC -- below it calm (3 μC), then above it
     { steps: [['click', 'cnd-mode'], ['set', 'cnd-Q', 3], ['wait', 0.2], ['set', 'cnd-Q', 3.5]], band: { slider: 'cnd-Q', values: [3.5, 8] } }] },
+
+  { sim: 'elc-motion.elc-deflection', missions: [
+    // on the screen Ys = (qVL/mdv₀²)(D + L/2) = 0.188 mm per volt at v₀ = 2×10⁷ m/s, L = 10 cm:
+    // 35 ± 3 mm from 170.5 to 202.5 V (the defaults land at 18.8 mm, one notch of any slider at most 24.5)
+    { steps: [['set', 'df-V', 190]], band: { slider: 'df-V', values: [180, 200] } },
+    // 300 V and 12 cm hit the plate (y = 23.7 mm > d/2); then only v₀, up
+    { steps: [['set', 'df-V', 300], ['set', 'df-L', 12], ['wait', 0.2], ['set', 'df-v0', 2.5]],
+      band: { open: 'a procedure: a hit, then any faster v₀ that clears the plate (2.25 … 5)' } },
+    // tan α = qVL/(mdv₀²) = 0.110 per 100 V: 10 ± 0.75° from 148 to 173 V
+    { steps: [['set', 'df-V', 160]], band: { slider: 'df-V', values: [150, 170] } }] },
 ];

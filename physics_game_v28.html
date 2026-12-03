@@ -18759,14 +18759,16 @@ function simElcDeflect(canvas){
   var id=canvas.id,_g=_simGen[id];
   const H=490; const {ctx,W,dpr}=setupCanvas(canvas,H);
   var LTR=document.documentElement.dir==='ltr';
-  var isElectron=true, t0=0, dragL=false, touched=false, hitAt=null, rescued=false;
+  var isElectron=true, t0=0, tR=0, dragL=false, touched=false, hitAt=null, rescued=false;
   var pb=document.getElementById('btn-df-part');
   if(pb)pb.addEventListener('click',function(){isElectron=!isElectron;t0=0;hitAt=null;
     pb.textContent=isElectron?'🔁 החליפו לפרוטון':'🔁 החליפו לאלקטרון';});
   function gV(){var e=document.getElementById('inp-df-V');return e?parseFloat(e.value):100;}
   function gv0(){var e=document.getElementById('inp-df-v0');return e?parseFloat(e.value)*1e7:2e7;}
   function gL(){var e=document.getElementById('inp-df-L');return e?parseFloat(e.value)/100:0.10;}
-  const d_m=0.04, e_c=1.6e-19, m_e=9.1e-31, m_p=1.673e-27, YT=0.025;   // the target: 25 mm up the screen
+  // the target: 35 mm up the screen -- from the defaults (18.8 mm) no single
+  // notch of a slider reaches it, and it is not where the beam leaves at 10°
+  const d_m=0.04, e_c=1.6e-19, m_e=9.1e-31, m_p=1.673e-27, YT=0.035;
   var X0=W*0.08, PPMx=(W*0.52)/0.14, CY=H*0.40, PPMy=(H*0.30)/d_m, SX=W*0.90;
   function plateEnd(){return X0+gL()*PPMx;}
   simDrag(canvas,dpr,{
@@ -18780,15 +18782,15 @@ function simElcDeflect(canvas){
     {text:'פגעו עם האלקטרון במטרה שעל המסך',
      hint:'הנקודה על המסך היא הסטייה ביציאה ועוד '+_skM('tan α')+' כפול המרחק עד המסך. שנו את המתח או את '+_skM('v₀')+' — ושימו לב לאיזה כיוון כל אחד מזיז אותה.',
      why:'שני חלקים: פרבולה בין הלוחות, '+_skM('y = qVL²/(2mdv₀²)')+', וקו ישר אחריהם בזווית '+_skM('tan α = qVL/(mdv₀²)')+'. הקו הישר, כשממשיכים אותו לאחור, חוצה את הציר בדיוק ב־'+_skM('L/2')+'.',
-     done:function(s){return s.el&&!s.hit&&Math.abs(s.Ys-YT)<=0.003;}},
+     done:function(s){return s.el&&!s.hit&&simNear(s.Ys,YT,0.003);}},
     {text:'גרמו לאלקטרון לפגוע בלוח — ואז הצילו אותו בשינוי המהירות בלבד',
-     hint:'העלו את המתח עד שהאלקטרון פוגע בלוח. עכשיו שנו רק את '+_skM('v₀')+': להאט או להאיץ?',
+     hint:'העלו את המתח והאריכו את הלוחות עד שהאלקטרון פוגע בלוח. עכשיו שנו רק את '+_skM('v₀')+': להאט או להאיץ?',
      why:'אלקטרון מהיר שוהה פחות זמן בין הלוחות: '+_skM('y = ½a(L/v₀)² ∝ 1/v₀²')+'. הכוח לא השתנה — רק הזמן שבו הוא פועל.',
      done:function(s){return s.rescued;}},
-    {text:'קבעו זווית יציאה של '+_skM('10°')+', ובדקו אותה מול '+_skM('tan α = qVL/(mdv₀²)'),
+    {text:'קבעו זווית יציאה של '+_skM('10°')+' (עד '+_skM('0.75°')+'), ובדקו אותה מול '+_skM('tan α = qVL/(mdv₀²)'),
      hint:'הזווית גדלה עם '+_skM('V')+' ועם '+_skM('L')+', וקטנה כמו '+_skM('1/v₀²')+'. גררו את קצה הלוחות כדי לשנות את '+_skM('L')+'.',
      why:_skM('tan α = v_y/v₀')+': המהירות האנכית שנצברה, '+_skM('v_y = at = (qV/md)(L/v₀)')+', חלקי המהירות האופקית — בדיוק כמו בזריקה אופקית.',
-     done:function(s){return s.el&&!s.hit&&Math.abs(s.ang-10)<=0.75;}}
+     done:function(s){return s.el&&!s.hit&&simNear(s.ang,10,0.75);}}
   ]});
   kit.predict({q:'מכפילים את מהירות הכניסה '+_skM('v₀')+' (המתח והלוחות כמו קודם). הסטייה ביציאה מהלוחות:',
     opts:['גדלה פי 2','קטנה פי 2','קטנה פי 4'],correct:2,
@@ -18796,7 +18798,10 @@ function simElcDeflect(canvas){
   var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
   function draw(ts){
     if(_simGen[id]!==_g||_simStop[id])return;
-    t0+=0.5*simTick(_fk,ts);
+    // the crossing takes nanoseconds, so the beam has no clock to keep: its
+    // phase runs at 0.4 a second and a pass is 1.6 of it -- 4 s from the gun
+    // to the screen, 0.2 W/s
+    var dt=simTick(_fk,ts);t0+=0.4*dt;tR+=dt;
     var V=gV(), v0=gv0(), L=gL();
     var m=isElectron?m_e:m_p, sgn=isElectron?1:-1;   // electron pulled to + plate (up)
     var E=V/d_m, a=e_c*E/m;
@@ -18819,7 +18824,7 @@ function simElcDeflect(canvas){
     ctx.save();ctx.strokeStyle='rgba(226,232,240,.35)';ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(pR,pTop);ctx.lineTo(pR,pBot);ctx.stroke();ctx.restore();
     elcFocus(ctx,kb,0,pR,pBot+4,19);
     slTxt(ctx,'L = '+(L*100).toFixed(0)+' cm',(pL+pR)/2,pBot+22,'#94a3b8',11,'center');
-    if(!touched&&t0<9)simText(ctx,'↔ גררו את קצה הלוחות',pR,pBot+44,'#fbbf24',10,'center');
+    if(!touched&&tR<9)simText(ctx,'↔ גררו את קצה הלוחות',pR,pBot+44,'#fbbf24',10,'center');
     // the honest note: the gap is drawn stretched
     var str=PPMy/PPMx;
     if(str>1.1)simText(ctx,'הסולם האנכי מוגדל פי '+str.toFixed(1),LTR?W-8:8,16,'#7d8da6',9.5,LTR?'right':'left');
@@ -18827,7 +18832,7 @@ function simElcDeflect(canvas){
     ctx.strokeStyle='#475569';ctx.lineWidth=3;
     ctx.beginPath();ctx.moveTo(SX,CY-H*0.30);ctx.lineTo(SX,CY+H*0.30);ctx.stroke();
     simText(ctx,'מסך',SX+2,CY+H*0.30+16,'#7d8da6',11,'center');
-    var tyY=CY-YT*PPMy, onT=isElectron&&!hit&&Math.abs(Ys-YT)<0.0015;
+    var tyY=CY-YT*PPMy, onT=isElectron&&!hit&&simNear(Ys,YT,0.003);   // green: the mission's own 3 mm
     ctx.save();ctx.strokeStyle=onT?'#34d399':'#f472b6';ctx.lineWidth=2;
     [9,5].forEach(function(r){ctx.beginPath();ctx.arc(SX,tyY,r,0,6.2832);ctx.stroke();});ctx.restore();
     simText(ctx,'מטרה',SX-14,tyY-12,onT?'#34d399':'#f472b6',10,'right');
