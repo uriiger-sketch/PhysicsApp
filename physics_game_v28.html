@@ -32201,11 +32201,13 @@ MAG_SIMS['mag-magnets']=function(canvas){
     {text:'מקמו את המצפן מול הקוטב S של המגנט, כך שהקצה האדום (N) של המחט יצביע אל המגנט.',
      hint:'גררו את המצפן אל הציר, משמאל לקוטב S. לאן מצביעים שם קווי השדה?',
      why:'מחוץ למגנט השדה נכנס לקוטב S, והקצה הצפוני של המחט מצביע בכיוון השדה — אל S. לכן הקוטב המגנטי שליד הקוטב הצפוני הגאוגרפי של כדור הארץ, שאליו פונה המחט, הוא בעצם קוטב דרומי.',
-     done:function(s){return s.atS&&Math.cos(s.dir)>0.95;}},
+     done:function(s){return s.atS&&!s.drag&&Math.cos(s.dir)>0.95;}},
     {text:'הוסיפו את שדה כדור הארץ ומצאו נקודה ניטרלית — מקום שבו המחט אינה מתכוונת.',
-     hint:'חפשו כ־17 cm ממרכז המגנט, באלכסון, היכן ששדה המגנט מצביע דרומה — נגד שדה כדור הארץ. מגנט חלש יותר מקרב את הנקודה.',
+     hint:'חפשו כ־17 cm ממרכז המגנט, באלכסון, היכן ששדה המגנט מצביע דרומה — נגד שדה כדור הארץ. מגנט חלש יותר מקרב את הנקודה. מצפן שמשחררים קרוב לנקודה כזאת נצמד אליה.',
      why:'השדות מתחברים כווקטורים: בנקודה הזאת שדה המגנט שווה בגודלו לרכיב האופקי של שדה כדור הארץ והפוך לו בכיוון — והשדה הכולל במישור המצפן אפס.',
-     done:function(s){return s.earth&&s.B<4e-6;}}]});
+     // what the compass shows there: the warning, the needle that does not
+     // orient (|B| < 2 μT, the fields cancelling) -- with the compass let go
+     done:function(s){return s.earth&&s.neutral&&!s.drag;}}]});
   var model=magModeler(kit), gate=magPredictor(kit,canvas);
   var askCut=gate({q:'אתם עומדים לחתוך את המגנט באמצע. מה תקבלו?',
     opts:['חתיכה שהיא N בלבד וחתיכה שהיא S בלבד','שני מגנטים שלמים — לכל אחד N ו־S','שתי חתיכות שאינן מגנטיות'],correct:1,
@@ -32217,6 +32219,20 @@ MAG_SIMS['mag-magnets']=function(canvas){
   // a compass cannot sit inside a magnet: keep it on the bars' surface
   var clampC=function(){comp=[Math.max(-xMax+0.01,Math.min(xMax-0.01,comp[0])),Math.max(yMin+0.01,Math.min(yMax-0.01,comp[1]))];
     bars().forEach(function(b){if(Math.abs(comp[0]-b[0])<b[1]/2+0.012&&Math.abs(comp[1])<0.022)comp[1]=comp[1]<0?-0.022:0.022;});};
+  // Where the fields cancel, |B| falls below 2 μT within 2–3 px of the point
+  // (a phone at m = 1 A·m²): no finger lands there. A compass let go within
+  // 12 px of a neutral point (8.5 px of a phone's screen) settles on it --
+  // the zero of B found by Newton's method from where it was let go -- and
+  // reads B = 0 there; one moved by the arrow keys, within half a step.
+  function settleC(rpx){
+    var P=poles(),x=comp[0],y=comp[1],e=1e-6,i,b;
+    for(i=0;i<40;i++){b=Bf(x,y,P);var bx=Bf(x+e,y,P),by=Bf(x,y+e,P),a11=(bx[0]-b[0])/e,a12=(by[0]-b[0])/e,a21=(bx[1]-b[1])/e,a22=(by[1]-b[1])/e,det=a11*a22-a12*a21;
+      if(!det)return;var dx=(b[0]*a22-b[1]*a12)/det,dy=(a11*b[1]-a21*b[0])/det,L=Math.hypot(dx,dy);
+      if(L>0.01){dx*=0.01/L;dy*=0.01/L;}x-=dx;y-=dy;if(L<1e-12)break;}
+    b=Bf(x,y,P);if(!(Math.hypot(b[0],b[1])<1e-9)||Math.hypot(x-comp[0],y-comp[1])*s>rpx)return;
+    if(Math.abs(x)>xMax-0.01||y<yMin+0.01||y>yMax-0.01)return;
+    if(bars().some(function(q){return Math.abs(x-q[0])<q[1]/2+0.012&&Math.abs(y)<0.022;}))return;
+    comp=[x,y];}
   simDrag(canvas,dpr,{
     hit:function(p){var c=toS(comp[0],comp[1]);return Math.hypot(p.x-c[0],p.y-c[1])<26||!!mode&&Math.abs(p.x-toS(m2x,0)[0])<LEN*s/2+6&&Math.abs(p.y-Hc)<22;},
     down:function(p){var c=toS(comp[0],comp[1]);
@@ -32228,7 +32244,7 @@ MAG_SIMS['mag-magnets']=function(canvas){
       if(drag==='c')comp=[w[0],w[1]];
       if(drag==='m')m2x=Math.max(LEN+0.04,Math.min(xMax-LEN/2-0.01,w[0]));
       clampC();},
-    up:function(){drag=null;}});
+    up:function(){if(drag==='c')settleC(12);drag=null;}});
   // the keyboard: the arrows move the compass; with a second magnet on the
   // bench, Space/Enter hands them to the magnet (← → only) and back
   var kSel='c',kOn=false;
@@ -32238,7 +32254,7 @@ MAG_SIMS['mag-magnets']=function(canvas){
     if(kSel==='m'&&!mode)kSel='c';
     if(kSel==='m'){if(k==='left'||k==='right'){m2x=Math.max(LEN+0.04,Math.min(xMax-LEN/2-0.01,m2x+(k==='left'?-0.004:0.004)));clampC();}return;}
     var st=0.003,dd={left:[-st,0],right:[st,0],up:[0,st],down:[0,-st]}[k];
-    if(dd){comp=[comp[0]+dd[0],comp[1]+dd[1]];clampC();}}});
+    if(dd){comp=[comp[0]+dd[0],comp[1]+dd[1]];clampC();settleC(st/2*s);}}});
   function draw(){
     if(!magAlive(id,_g))return;
     var P=poles(),F=function(x,y){return Bf(x,y,P);};
@@ -32289,7 +32305,7 @@ MAG_SIMS['mag-magnets']=function(canvas){
     if(earth)model('במצפן, כחיבור וקטורי: שדה המגנט '+kit.m((Bmag*1e6).toFixed(1)+' μT')+' ועוד הרכיב האופקי של שדה כדור הארץ, '+kit.m('30.0 μT')+' צפונה ⇒ '+kit.m('|B| = '+(Bm*1e6).toFixed(1)+' μT'));
     else model('במצפן: '+kit.m('|B| = '+(Bm*1e6).toFixed(1)+' μT')+', בזווית '+kit.m(((dir*180/Math.PI+360)%360).toFixed(0)+'°')+' נגד כיוון השעון מהכיוון ימינה — ולשם מצביע הקצה הצפוני של המחט');
     var bs=bars(),left=bs[0],xS=left[0]-left[1]/2;
-    kit.check({cut:cut,earth:earth,B:Bm,dir:dir,atS:comp[0]<xS-0.004&&Math.abs(comp[1])<0.02&&comp[0]>xS-0.08});
+    kit.check({cut:cut,earth:earth,B:Bm,dir:dir,neutral:neutral,drag:!!drag,atS:comp[0]<xS-0.004&&Math.abs(comp[1])<0.02&&comp[0]>xS-0.08});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
