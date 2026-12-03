@@ -51772,7 +51772,7 @@ details.src summary{cursor:pointer;font:600 11px/1.6 var(--k-f-body);letter-spac
       <div class="ctrl">
         <button class="iconbtn" id="play" type="button" aria-label="${TX.play}"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playicon" fill="currentColor" d="M7 4.5v15l13-7.5z"/></svg></button>
         <div class="scrub" dir="ltr"><div class="band" id="band"></div><input type="range" id="scrub" min="0" max="100000" step="1" value="0" aria-label="${TX.aTime}"></div>
-        <button class="pill" id="speed" type="button" dir="ltr" aria-label="${TX.aSpeed}">×1</button>
+        <button class="pill" id="speed" type="button" dir="ltr" aria-label="${TX.aSpeed}">×0.5</button>
         <button class="pill" id="logmode" type="button" dir="ltr" aria-pressed="false" title="${TX.tLog}">log t</button>
       </div>
       <div class="chips" id="chips" dir="ltr"></div>
@@ -52401,7 +52401,9 @@ const stageEl=$('stagewrap'), glc=$('gl'), ov=$('ov'), octx=ctx.g2d(ov);
 const chart=$('chart'), cctx=ctx.g2d(chart);
 const scrub=$('scrub');
 [15,20,25].forEach(M=>initModel(M)); let model=MODELS[15];
-let mode='stage', u=0, playing=false, speed=1, tab='rt', S=null;
+// it plays at ×0.5 (×1, ×2, ×4 a tap away): the whole life in 150 s, every stage's name on the
+// screen for 1.6 s or more (0.8 s at ×1) and the bounce for 6 s
+let mode='stage', u=0, playing=false, speed=0.5, tab='rt', S=null;
 let lastKey='', lastSlowT=0;
 
 /* ---------- particles ---------- */
@@ -52432,11 +52434,14 @@ function targetCounts(c){
   raw.sort((a,b)=>b.n-a.n); j=0; while(tot>NP){ const o=raw[j%raw.length]; if(o.n>1){o.n--;tot--;} j++; }
   const out={}; raw.forEach(o=>out[o.k]=o.n); return out;
 }
+// nuclei change species at up to 300 a second (5 a frame at 60 Hz), on every screen alike
+let convAcc=0;
 function updateParticles(c,dtr,conv,tnow,T){
   const tgt=targetCounts(c), cur={}; SPK.forEach(k=>cur[k]=0); parts.forEach(p=>cur[p.sp]++);
-  let budget=Math.max(2,Math.round(NP*0.03));
   const def=SPK.filter(k=>tgt[k]>cur[k]);
-  if(def.length){ for(const p of parts){ if(budget<=0) break; if(cur[p.sp]>tgt[p.sp]){ const d=def.find(k=>cur[k]<tgt[k]); if(!d) break; cur[p.sp]--; cur[d]++; p.sp=d; p.fl=1; spawnGlyph(p); budget--; } } }
+  if(!def.length) convAcc=0;
+  else{ convAcc=Math.min(convAcc+dtr*NP*1.8,NP*0.09);
+    for(const p of parts){ if(convAcc<1) break; if(cur[p.sp]>tgt[p.sp]){ const d=def.find(k=>cur[k]<tgt[k]); if(!d) break; cur[p.sp]--; cur[d]++; p.sp=d; p.fl=1; spawnGlyph(p); convAcc--; } } }
   const vth=reduceMotion?0.02:(0.09+0.16*clamp((L10(T)-7.4)/3)); const flow=conv&&!reduceMotion?0.32:0;
   const ph=tnow*0.18, cp=Math.cos(ph), sp=Math.sin(ph), gam=2.0, h=1e-3;
   const psi=(x,y)=>{ const e=Math.max(0,1-x*x-y*y); return e*e*(2*x*y*cp+(x*x-y*y)*sp); }; // zero normal flow at the core edge
@@ -52505,7 +52510,7 @@ function drawStar(c,W,S,tnow,alpha){
 }
 
 /* ---------- core view (log radius) ---------- */
-function drawCore(c,W,S,tnow,alpha){
+function drawCore(c,W,S,tnow,alpha,dtr){
   c.save(); c.globalAlpha=alpha;
   const m=model, cx=W/2, cy=W*0.515, R0=W*0.44; const Lmin=L10(4), Lmax=L10(m.Rkm);
   const rl=r=>R0*clamp((L10(Math.max(r,4))-Lmin)/(Lmax-Lmin),0,1.2);
@@ -52520,7 +52525,7 @@ function drawCore(c,W,S,tnow,alpha){
     const ric=rl(S.rIC); const g=c.createRadialGradient(cx,cy,0,cx,cy,ric); g.addColorStop(0,'rgba(255,200,150,.55)'); g.addColorStop(1,'rgba(211,107,64,.25)'); c.fillStyle=g; c.beginPath(); c.arc(cx,cy,ric,0,Math.PI*2); c.fill();
     c.strokeStyle='rgba(255,255,255,.5)'; c.setLineDash([3,4]); c.beginPath(); c.arc(cx,cy,ric,0,Math.PI*2); c.stroke(); c.setLineDash([]);
     if(S.trapped){ c.strokeStyle=rgbs(hex2rgb('#71d4ff'),.8); c.beginPath(); c.arc(cx,cy,rl(S.rIC*2.2),0,Math.PI*2); c.stroke(); }
-    drawInfall(c,cx,cy,rl,S.rIC,m.rad.si*1.4,tnow,0.6+S.sColl);
+    drawInfall(c,cx,cy,rl,S.rIC,m.rad.si*1.4,dtr,0.6+S.sColl);
   } else {
     // shocked interior
     const Rs=S.Rs; const rsP=rl(Rs);
@@ -52539,17 +52544,17 @@ function drawCore(c,W,S,tnow,alpha){
         for(let j=0;j<9;j++){ const a=j*0.7+tnow*0.6*(j%2?1:-1); const rr=lerp(rl(S.Rgain||S.Rpns),rsP,0.55+0.25*Math.sin(tnow*2+j)); const x=cx+rr*Math.cos(a), y=cy+rr*Math.sin(a); const sz=(rsP-rl(S.Rpns))*0.28;
           const pg=c.createRadialGradient(x,y,0,x,y,sz); pg.addColorStop(0,'rgba(255,245,220,.35)'); pg.addColorStop(1,'rgba(255,245,220,0)'); c.fillStyle=pg; c.beginPath(); c.arc(x,y,sz,0,Math.PI*2); c.fill(); } }
       if(S.Rgain){ c.strokeStyle='rgba(255,255,255,.45)'; c.setLineDash([3,4]); c.beginPath(); c.arc(cx,cy,rl(S.Rgain),0,Math.PI*2); c.stroke(); c.setLineDash([]); }
-      drawInfall(c,cx,cy,rl,Rs,m.rad.si*1.4,tnow,1);
+      drawInfall(c,cx,cy,rl,Rs,m.rad.si*1.4,dtr,1);
     }
     // proto-neutron star
     const rp=rl(S.Rpns); const ng=c.createRadialGradient(cx,cy,0,cx,cy,rp); ng.addColorStop(0,'#ffffff'); ng.addColorStop(.6,'#cfe8ff'); ng.addColorStop(1,'#8fb4e0'); c.fillStyle=ng; c.beginPath(); c.arc(cx,cy,rp,0,Math.PI*2); c.fill();
     // shock
     c.lineWidth=Math.max(2,W*0.006); c.strokeStyle='rgba(255,236,190,.95)'; c.shadowColor='rgba(255,210,140,.9)'; c.shadowBlur=W*0.02;
     if(Rs<m.Rkm*1.01){ shockPath(c,cx,cy,rl,Rs,S,tnow); c.stroke(); } c.shadowBlur=0;
-    // neutrino streaks
+    // neutrino streaks, by the frame's time: under a quarter of the view's width a second
     const ln=L10(S.Lnu); const nStreak=Math.round(clamp((ln-50)/3.6)*streaks.length);
     if(nStreak>0&&!reduceMotion){ const nu=hex2rgb('#71d4ff'); const r0=rp, rmax=R0*0.95;
-      for(let j=0;j<nStreak;j++){ const s=streaks[j]; s.x+=0.012*s.v; if(s.x>1) {s.x=0; s.a=Math.random()*Math.PI*2;}
+      for(let j=0;j<nStreak;j++){ const s=streaks[j]; s.x+=0.43*s.v*dtr; if(s.x>1) {s.x=0; s.a=Math.random()*Math.PI*2;}
         const r=lerp(r0,rmax,s.x), r2=r+W*0.03; c.strokeStyle=rgbs(nu,0.55*(1-s.x)); c.lineWidth=1.2; c.beginPath(); c.moveTo(cx+r*Math.cos(s.a),cy+r*Math.sin(s.a)); c.lineTo(cx+r2*Math.cos(s.a),cy+r2*Math.sin(s.a)); c.stroke(); } }
     if(S.key==='breakout'){ const x=(S.dt-m.tBo)/HOUR; const a=Math.exp(-x*1.5); const bg=c.createRadialGradient(cx,cy,rl(m.Rkm)*0.9,cx,cy,rl(m.Rkm)*1.12); bg.addColorStop(0,`rgba(190,210,255,${0.9*a})`); bg.addColorStop(1,'rgba(190,210,255,0)'); c.fillStyle=bg; c.beginPath(); c.arc(cx,cy,rl(m.Rkm)*1.14,0,Math.PI*2); c.fill(); }
   }
@@ -52577,9 +52582,9 @@ function shockPath(c,cx,cy,rl,Rs,S,tnow){
     const r=rl(Rs*d); const x=cx+r*Math.cos(th), y=cy+r*Math.sin(th); j?c.lineTo(x,y):c.moveTo(x,y); }
   c.closePath();
 }
-function drawInfall(c,cx,cy,rl,rin,rout,tnow,spd){
+function drawInfall(c,cx,cy,rl,rin,rout,dtr,spd){
   if(reduceMotion) return; c.fillStyle='rgba(230,235,245,.55)';
-  for(const p of infall){ p.x-=0.004*spd; if(p.x<0){p.x=1;p.a=Math.random()*Math.PI*2;} const r=Math.pow(10,lerp(L10(rin),L10(rout),p.x)); const rr=rl(r);
+  for(const p of infall){ p.x-=0.24*spd*dtr; if(p.x<0){p.x=1;p.a=Math.random()*Math.PI*2;} const r=Math.pow(10,lerp(L10(rin),L10(rout),p.x)); const rr=rl(r);
     c.beginPath(); c.arc(cx+rr*Math.cos(p.a),cy+rr*Math.sin(p.a),1.3,0,Math.PI*2); c.fill(); }
 }
 
@@ -52891,11 +52896,12 @@ function drawOverlay(S,tnow,dtr){
       c.fillStyle=g.t.startsWith('ν')?`rgba(140,220,255,${g.life})`:`rgba(255,235,190,${g.life})`; c.fillText(g.t,ctr[0]+g.x*rcs*0.92,ctr[1]+g.y*rcs*0.92); }
     c.textAlign='left';
   }
-  // neutrino streaks: density follows L_nu / L_gamma before collapse, L_nu after
+  // neutrino streaks: density follows L_nu / L_gamma before collapse, L_nu after; a symbol of
+  // the flux, not of its speed, so they drift out at under a quarter of the view's width a second
   const nfrac=star?clamp((L10(S.Lnu/S.Lg)+0.3)/5.5):clamp((L10(S.Lnu)-49.5)/4);
   const n=Math.round(nfrac*streaks.length);
   if(n>0&&!reduceMotion){ const r0=Math.max(rcs,4), r1=R1*1.25;
-    for(let j=0;j<n;j++){ const s=streaks[j]; s.x+=dtr*(0.55+0.5*s.v); if(s.x>1){ s.x=0; s.a=Math.random()*Math.PI*2; }
+    for(let j=0;j<n;j++){ const s=streaks[j]; s.x+=dtr*(0.33+0.3*s.v); if(s.x>1){ s.x=0; s.a=Math.random()*Math.PI*2; }
       const r=lerp(r0,r1,s.x), r2=r+6+10*s.v; c.strokeStyle=`rgba(120,210,255,${0.55*(1-s.x)})`; c.lineWidth=1.1; c.beginPath();
       c.moveTo(ctr[0]+r*Math.cos(s.a),ctr[1]+r*Math.sin(s.a)); c.lineTo(ctr[0]+r2*Math.cos(s.a),ctr[1]+r2*Math.sin(s.a)); c.stroke(); } }
   if(!star&&S.key==='bounce'){ const a=Math.exp(-S.dt/0.006); if(a>0.02){ const g=c.createRadialGradient(ctr[0],ctr[1],0,ctr[0],ctr[1],R1); g.addColorStop(0,`rgba(255,255,255,${0.8*a})`); g.addColorStop(1,'rgba(255,255,255,0)'); c.fillStyle=g; c.fillRect(0,0,VW,VH); } }
@@ -52926,7 +52932,7 @@ function drawOverlay(S,tnow,dtr){
 function draw2DFallback(S,tnow,dtr){
   const W=Math.min(VW,VH); octx.fillStyle='#03050a'; octx.fillRect(0,0,VW,VH);
   octx.save(); octx.translate((VW-W)/2,(VH-W)/2);
-  if(S.view==='star'){ if(S.layers) drawStar(octx,W,S,tnow,1); } else drawCore(octx,W,S,tnow,1);
+  if(S.view==='star'){ if(S.layers) drawStar(octx,W,S,tnow,1); } else drawCore(octx,W,S,tnow,1,dtr);
   octx.restore();
 }
 function sizeView(){
@@ -53009,7 +53015,7 @@ function refresh(force){
 }
 let lastT=performance.now();
 function frame(t){
-  const dtr=Math.min(0.05,(t-lastT)/1000); lastT=t;
+  const dtr=Math.max(0,Math.min(0.05,(t-lastT)/1000)); lastT=t;
   if(playing){ u+=dtr*speed/75; if(u>=1){ u=1; setPlaying(false); } refresh(false); }
   if(S&&VW>0){
     if(S.view!==curView){ curView=S.view; fade=0; } fade=Math.min(1,fade+dtr*3);
