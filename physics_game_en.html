@@ -414,6 +414,11 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
 .sl-slider{display:flex;align-items:center;gap:8px;font-size:.8rem;color:var(--muted);}
 .sl-slider input{width:120px;}
 .sl-slider span{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums;min-width:3.6em;direction:ltr;}
+/* − and + beside a slider for a measured length (slNudge); on a narrow phone
+   the slider gives way to them */
+.sl-slider .sl-nudge{padding:0;min-width:34px;min-height:34px;font-size:1rem;line-height:1;flex:none;touch-action:manipulation;}
+.sl-slider{min-width:0;} .sl-slider input{flex:0 1 120px;min-width:64px;}
+.sl-slider span[id$=v]{white-space:nowrap;}
 .sl-zoom{display:inline-flex;gap:4px;margin-inline-start:auto;}
 .sl-zoom button{padding:7px 9px;font-size:.8rem;}
 .anim-ctrl{display:flex;align-items:center;gap:8px;padding:7px 14px;background:rgba(255,255,255,.02);border-top:1px solid var(--border);flex-wrap:wrap;}
@@ -1492,8 +1497,15 @@ var APP_LANGS=[
   {code:'he',name:'עברית',file:'physics_game_v28.html'},
   {code:'en',name:'English',file:'physics_game_en.html'}
 ];
-var APP_VERSION='28.53';
+var APP_VERSION='28.54';
 var APP_CHANGELOG=[
+  {v:'28.54',d:'2026-12-04',notes:[
+    `Enrichment labs: the Cherenkov cone, the black-hole merger and the countdown to core collapse open at half speed, so the captions stay on the screen long enough to read (every faster speed is still there). β in the Cherenkov cone can now be typed, and in the core collapse the nuclei and the neutrinos no longer run twice as fast on 120 Hz screens`,
+    `“Which Way Am I Moving?”: the story opens at half speed, with a 🐢 button, and stops at the end of every chapter until you press “Continue”; the chapter on adding the arrows is twice as long. The circuit bench: the time constant of a circuit you built always lasts 2–5 seconds on the screen, and a battery’s internal resistance moves in steps that also reach 0.5 Ω`,
+    `Sensor labs: − and + buttons beside the three sliders of a length measured with a ruler, so they can be set to the millimetre`,
+    `Missions: a prediction question that is itself the mission (the speed of light, the plane mirror, the prism) completes it at once; the seconds pendulum asks you to set L yourselves; in static friction the truck’s acceleration reaches 9.5 m/s² and the mass goes up to 9 kg, so every mission can be done at every μₛ; on the energy track friction reaches 0.5 and the cart stops within seconds; in the motor the coil is “at rest” once its swing has died to 20°, and the arrow keys turn it; in the parallel wires the currents start at 20 A`,
+    `Circuits: the charges in the wires never cross more than a fifth of the diagram’s width a second, on a phone too, and the switch and the probes move at the same pace on every screen. The spring’s drag hint shows until the first touch, and the descriptions of Kepler and of escape speed say that their times are at normal speed`,
+  ]},
   {v:'28.53',d:'2026-12-03',notes:[
     `DC circuits — every mission was replayed on a phone screen, at the ends of its range, and the wording states the allowed deviation. Probes take a node even when released a finger’s width away, the bridge snaps to the dial’s best setting, the real voltmeter snaps to half the voltage, and answering a prediction question no longer completes a mission in the learner’s place (the meters, the parallel branches, the switches, the EMF)`,
     `Circuits: the charges in the wires move slowly enough to follow, even at the largest current, and the walker around the loop advances by the time that has passed (on 120 Hz screens it ran twice as fast). The energy meter in the power simulation runs 60 times as fast — the caption says so and the clock shows the meter’s minutes — so a watt-hour builds up in a few seconds and E = P·t still holds`,
@@ -6647,7 +6659,7 @@ const CONTENT={
       <p>The orbit is a very elongated ellipse: at perihelion the comet is closer to the Sun than Venus, ${M('0.59\\,\\text{AU}')}, and at aphelion it is farther from it than Neptune, ${M('35\\,\\text{AU}')}. By the law of areas it sweeps past the Sun 60 times faster than it moves at the far end — which is why it is visible for only a few months in each revolution. The next visit: 2061.</p>`
     }
   },
-  sim:{type:'kepler',title:`Kepler’s laws`,desc:`A planet orbits the Sun in an elliptical orbit. Change the semi-major axis a and the eccentricity e (how elongated the ellipse is). The two colored triangles are the areas the planet sweeps out in a tenth of the period, near the Sun and far from it — and they are equal. Time is sped up: one year lasts 4 seconds.`},
+  sim:{type:'kepler',title:`Kepler’s laws`,desc:`A planet orbits the Sun in an elliptical orbit. Change the semi-major axis a and the eccentricity e (how elongated the ellipse is). The two colored triangles are the areas the planet sweeps out in a tenth of the period, near the Sun and far from it — and they are equal. Time is sped up: at normal speed (1×) one year lasts 4 seconds.`},
   example:{title:`Moons of Jupiter`,text:`The moon Io orbits Jupiter at a radius of ${M('4.2\\times10^{5}\\,\\text{km}')} and completes one revolution in ${M('1.77')} days. The moon Ganymede orbits at a radius of ${M('1.07\\times10^{6}\\,\\text{km}')}.`,steps:[
     {q:`By what factor is Ganymede’s orbit radius larger?`,a:`${M('\\dfrac{1.07\\times10^{6}}{4.2\\times10^{5}}\\approx2.55')}`},
     {q:`What is Ganymede’s period?`,a:`Both orbit the same central body, so ${M('T^2\\propto a^3')}: ${M('T=1.77\\times2.55^{3/2}\\approx7.2')} days.`},
@@ -6741,7 +6753,7 @@ const CONTENT={
       <p>An object compressed to below this radius is a <b>black hole</b>: not even light gets out of it. For the Sun ${M('r_s\\approx3\\,\\text{km}')}; for Earth — less than one centimeter.</p>`
     }
   },
-  sim:{type:'grav-escape',title:`Escape speed`,desc:`Launch an object vertically from the surface of a planet, with no air. The graph on the right is the energy per unit mass: the curve is the potential energy −GM/r, and the horizontal line is the total energy, which is conserved. The object turns back where the two meet — and if the line is not below zero, it does not return. Time is sped up: by a factor of 900 near the surface, and more as the object moves away.`},
+  sim:{type:'grav-escape',title:`Escape speed`,desc:`Launch an object vertically from the surface of a planet, with no air. The graph on the right is the energy per unit mass: the curve is the potential energy −GM/r, and the horizontal line is the total energy, which is conserved. The object turns back where the two meet — and if the line is not below zero, it does not return. Time is sped up: at normal speed (1×), by a factor of 900 near the surface, and more as the object moves away.`},
   example:{title:`The escape speed from Earth`,text:`Use ${M('GM=3.98\\times10^{14}\\,\\text{m}^3/\\text{s}^2')} and ${M('R=6.37\\times10^{6}\\,\\text{m}')}.`,steps:[
     {q:`What is the escape speed from Earth’s surface?`,a:`${M('v_{esc}=\\sqrt{\\dfrac{2GM}{R}}=\\sqrt{\\dfrac{2\\times3.98\\times10^{14}}{6.37\\times10^{6}}}\\approx1.12\\times10^{4}\\,\\text{m/s}')} — 11.2 km/s.`},
     {q:`And what is the speed of a satellite orbiting just above the surface?`,a:`${M('v=\\sqrt{\\dfrac{GM}{R}}\\approx7.9\\,\\text{km/s}')} — smaller than the escape speed by a factor of ${M('\\sqrt2')}.`},
@@ -11667,10 +11679,16 @@ function simSyncSlider(id,val,dec){
 //                       returns true when it used the key
 //   kit.label(text)     what a screen reader says the canvas shows
 //   kit.say(text)       say something to a screen reader, once
+//   kit.arm()           counts as the learner's touch of the sim. Only for a
+//                       sim whose mission IS answering its prediction: called
+//                       from the prediction's callback, the answer finishes
+//                       the mission at once (not at the next touch). The kit
+//                       itself never calls it
 //
 // A mission is solved only after the learner has touched the sim (a state
 // that is true when it opens is not an achievement) -- opening a hint or
-// answering a prediction is not touching it -- is kept per section in the
+// answering a prediction is not touching it, unless the sim says so with
+// kit.arm() -- is kept per section in the
 // saved state, the same in every language, and gives 10 XP once. Solved, it
 // shows why it worked; when all are solved the list folds to one line.
 var _skN=0;
@@ -11682,7 +11700,7 @@ function simKit(canvas,spec){
   var armed=false,lastModel=null,uid=++_skN,sayT=null,mShape=null,mWid=0,mTall=0;
   var noop=function(){};
   var api={check:noop,model:noop,predict:noop,m:_skM,el:null,say:function(t){_say(t);},
-    solved:function(){return false;},tabs:function(){return {set:noop,get:noop,el:null};},keys:noop,label:noop};
+    solved:function(){return false;},tabs:function(){return {set:noop,get:noop,el:null};},keys:noop,label:noop,arm:noop};
   if(!host)return api;
   // a restart builds the sim again: one panel, one mode bar, one set of listeners
   [].forEach.call(host.querySelectorAll('.sk-panel,.sk-tabs'),function(o){o.remove();});
@@ -11802,6 +11820,7 @@ function simKit(canvas,spec){
     }
   };
   api.solved=function(i){return i>=0&&i<ms.length&&isDone(i);};
+  api.arm=function(){armed=true;};
   api.model=function(html){
     if(html===lastModel)return;lastModel=html;
     // a docked canvas is fitted to leave this line room under it: the
@@ -15825,8 +15844,11 @@ function simEnergy(canvas){
      hint:`Without friction: release the cart from the end of the track, at a height of ${_skM('4 m')}, and read its top speed. Change a hill (not the valleys) and release again from the end. Another height works too: once the track has changed, the cart is caught at the height it was last released from.`,
      why:`${_skM('v = √(2gΔh)')}: only the difference in height sets the speed — not the shape of the track, nor its length. What the shape changes is the time.`,
      done:function(s){return s.sameBottom;}},
+    // released from 2.88 m, the cart is at rest 2.5 s (of the sim) after it at
+    // μ = 0.4 or 0.5, 3.1 s at 0.3, 4.3 s at 0.2, 8.8 s at 0.1 and 17.6 s at
+    // 0.05: the slider reaches 0.5 (it ended at 0.1), and the hint says why
     {text:`Add friction and let the cart stop — where did the energy go?`,
-     hint:`Raise the coefficient of friction above zero, release the cart, and wait.`,
+     hint:`Raise the friction coefficient, release the cart and wait. The larger ${_skM('μ')}, the sooner the cart stops: at ${_skM('μ = 0.4')}, within a few seconds.`,
      why:`The energy was not “used up”: everything missing from the mechanical energy became heat, ${_skM('Q = mgh₀ − mgh')}. The sum ${_skM('Eₚ + Eₖ + Q')} stays constant all the way.`,
      done:function(s){return s.restQ;}}]});
   var model=_mbModel(kit);
@@ -16238,7 +16260,7 @@ function simSpring(canvas){
       ctx.save();ctx.fillStyle='#fbbf24';ctx.beginPath();ctx.arc(X0,RY-2,3.5,0,6.2832);ctx.fill();ctx.restore();}
     simText(ctx,'x = '+_mbS(x,3)+' m',X0,RY+24,'#fbbf24',9,'center',true);
     if(dragging)simText(ctx,`A = ${A.toFixed(2)} m — release`,X0,FY-BH-52,'#c4b5fd',9,'center',true);
-    else if(clock<0.01)simText(ctx,`✋ Drag the block to choose an amplitude`,W/2,FY-BH-70,'#fbbf24',9.5,'center',true);
+    else if(!userA)simText(ctx,`✋ Drag the block to choose an amplitude`,W/2,FY-BH-70,'#fbbf24',9.5,'center',true);   // until the block is first taken (it moves from the start)
 
     // ── energy strip
     var EY=RY+36;
@@ -17243,6 +17265,7 @@ function simStaticFriction(canvas){
   // truck scene
   var vt=0, xt=0, vc=0, srel=0, stick=true, wall=0, slipT=0, slipFwdT=0, Ae=0, ac=0;
   var BED=4, CR=0.8;                            // bed length and crate size, m
+  var AMAX=9.5;                                 // the truck's slider: ±9.5 m/s²
   var pts={}, ptsKey='';
   function mu(){return _mbV('sft-mu',0.55);} function M(){return _mbV('sft-mass',3);}
   function Fp(){return _mbV('sft-F',0);} function At(){return _mbV('sft-a',0);}
@@ -17263,10 +17286,10 @@ function simStaticFriction(canvas){
      hint:`While the crate slides, friction drops to ${km('μₖN')}. A push exactly equal to it gives zero net force. When you let go of the slider or the hand near that value (within ${km('2 N')}), the push snaps to it.`,
      why:`While sliding, friction is ${km('μₖN')} — less than the ${km('μₛN')} needed to start. A push equal to ${km('μₖN')} gives ${km('ΣF = 0')}, so the velocity is constant: no force is needed “to keep moving”, only to balance friction.`,
      done:function(s){return s.scene==='push'&&s.steady;}},
-    {text:`On the truck: find the largest acceleration at which the crate still rides along without slipping (within ${km('0.4 m/s²')})`,
+    {text:`On the truck: find the largest acceleration at which the crate still rides along without slipping (within ${km('0.5 m/s²')})`,
      hint:`The only force that accelerates the crate is friction: ${km('ma ≤ μₛmg')}. What acceleration is that?`,
      why:`Static friction pulls the crate forward — in the direction of motion! — and gives it the truck’s acceleration: ${km('f = ma ≤ μₛmg')}, so ${km('a ≤ μₛg')}. The mass cancels: a heavy crate and a light one slip at the same acceleration.`,
-     // from either side again (stepTruck): within 0.4 m/s² of μₛg
+     // from either side again (stepTruck): within 0.5 m/s² of μₛg
      done:function(s){return s.scene==='truck'&&s.edge;}},
     {text:`Brake hard until the crate slides forward on the bed`,
      hint:`Move the truck-acceleration slider to a large negative value while the truck is moving.`,
@@ -17329,7 +17352,7 @@ function simStaticFriction(canvas){
     down:function(p){if(p.x>SW||p.y>SH)return;dragged=true;byKey=false;drag={x:p.x,v0:scene==='push'?Fp():At()};},
     move:function(p){if(!drag)return;
       if(scene==='push')simSyncSlider('sft-F',Math.max(0,Math.min(80,drag.v0+(p.x-drag.x)*0.4)),1);
-      else simSyncSlider('sft-a',Math.max(-6,Math.min(6,drag.v0+(p.x-drag.x)*0.03)),1);},
+      else simSyncSlider('sft-a',Math.max(-AMAX,Math.min(AMAX,drag.v0+(p.x-drag.x)*0.03)),1);},
     up:function(){if(drag)settle();drag=null;}
   });
   _mbKeys(canvas,{
@@ -17345,8 +17368,14 @@ function simStaticFriction(canvas){
   // μₛN counts, and so does the push that has just broken the crate loose,
   // within 2.5 N over it -- ten positions of the slider's 161, where "at rest,
   // within 1 N under it" was two (a pixel or two of a phone's track, and a
-  // hair further the crate was off). On the truck: within 0.4 m/s² of μₛg.
-  var TOPX=2.5, EDGEX=0.4, topHit=false, edgeHit=false;
+  // hair further the crate was off). On the truck: within 0.5 m/s² of μₛg --
+  // ten or eleven positions of the slider's 191, whatever μₛ. The truck's
+  // slider reaches 9.5 m/s² either way, past the highest μₛg (0.9 × 9.8 =
+  // 8.82) and its band: at ±6 the crate never slipped from μₛ = 0.65 up.
+  // The mass stops at 9 kg: μₛ·m·g is then at most 0.9 × 9 × 9.8 = 79.4 N,
+  // within the push's 80 N, so the crate can be broken loose -- and both push
+  // missions done -- at every μₛ and every mass (at 15 kg it needed 132 N).
+  var TOPX=2.5, EDGEX=0.5, topHit=false, edgeHit=false;
   function stepPush(dt){
     var n=M()*g, cs=mu()*n, ck=KMU*mu()*n, F=Fp();
     if(!sliding){
@@ -17513,7 +17542,7 @@ function simStaticFriction(canvas){
       var xa=Math.abs(m*Ae), fsT=cs, fkT=ck;
       var pk2=Math.round(xa*2)/2; if(Ae!==0&&!wall)pts[pk2]={f:fv2,k:slip};
       ctx.restore();
-      graph(xa,wall?0:fv2,Math.max(30,Math.ceil(m*6/10)*10),fsT,fkT,'m·a (N)',slip);
+      graph(xa,wall?0:fv2,Math.max(30,Math.ceil(m*AMAX/10)*10),fsT,fkT,'m·a (N)',slip);
       var mg=mu()*g;
       if(wall)model(`The crate leans on the side of the bed: now it pushes the crate too, and friction is no longer the only force accelerating it.`);
       else if(slip)model((vc<vt?`The crate slides backward on the bed, so kinetic friction points forward: `:`The crate slides forward on the bed, so kinetic friction points backward: `)+kit.m('fₖ = μₖmg = '+fkT.toFixed(1)+' N'));
@@ -18185,6 +18214,10 @@ function simPendulum(canvas){
   var thetaHist=[], timeHist=[], clock=0, trailP=[];
   var Eref=null, lastKey=null;
   var cross=[], Tmeas=null, meas=[], ampAtRelease=0.4;
+  // the seconds pendulum is built, not found: the sim opens at 1 m and
+  // 9.8 m/s² (T = 2.007 s), so its mission counts only once the learner has
+  // set L (moved it from the length it opened at, then tuned it)
+  var Lopen=null, Lmine=false;
 
   var PIV_X=W/2, PIV_Y=W<560?96:78;              // below the readout card (taller on a phone)
   var GY=H-116;                                    // top of the bottom row
@@ -18222,10 +18255,10 @@ function simPendulum(canvas){
      hint:`Drag the bob to larger angles and follow the dot on the ${_skM('T/T₀')} curve.`,
      why:`The approximation ${_skM('sinθ ≈ θ')} fits small angles only. At large angles the restoring force is smaller than the approximation says, so the pendulum is slower: at ${_skM('θ₀ ≈ 70°')} the period is 10% longer, and at ${_skM('15°')} only 0.4%.`,
      done:function(s){return s.rel&&s.dev>=8&&s.dev<=12;}},
-    {text:`Build a “seconds pendulum”: a period of ${_skM('2.00 s')} (within ${_skM('0.03 s')}) on Earth, at a small amplitude (up to ${_skM('10°')})`,
-     hint:`${_skM('L = gT²/4π²')}: with ${_skM('g = 9.8 m/s²')} and ${_skM('T = 2 s')} it comes out at almost a meter.`,
+    {text:`Build a “seconds pendulum”: set the length ${_skM('L')} yourselves for a period of ${_skM('2.00 s')} (within ${_skM('0.03 s')}) on Earth, at a small amplitude (up to ${_skM('10°')})`,
+     hint:`${_skM('L = gT²/4π²')}: with ${_skM('g = 9.8 m/s²')} and ${_skM('T = 2 s')} it comes out at almost a meter. Move ${_skM('L')}, watch how ${_skM('T')} changes, and tune it to the right length.`,
      why:`${_skM('T₀ = 2π√(L/g)')}: a length of about a meter makes each swing — half an oscillation — last one second; that is why such a pendulum was used in clocks, and it can be used to measure g.`,
-     done:function(s){return s.rel&&s.amp<0.18&&simNear(s.g,9.8,0.3)&&simNear(s.T,2,0.03);}}]});
+     done:function(s){return s.Lmine&&s.rel&&s.amp<0.18&&simNear(s.g,9.8,0.3)&&simNear(s.T,2,0.03);}}]});
   var model=_mbModel(kit);
   kit.predict({q:`A pendulum swings with a small amplitude. Its bob is replaced by one 2 times as heavy. The period:`,
     opts:[`Increases by a factor of 2`,`Does not change`,`Decreases by a factor of 2`],correct:1,
@@ -18237,6 +18270,7 @@ function simPendulum(canvas){
     if(!pT)pT=ts; var dt=Math.min((ts-pT)/1000,0.04); pT=ts;
     t+=dt;
     L=getL(); g=getG(); b=getB(); M=getM();
+    if(Lopen===null)Lopen=L;else if(L!==Lopen)Lmine=true;
     var key=L+'|'+g+'|'+M+'|'+b;
     if(lastKey!==null&&key!==lastKey){Eref=null;trailP=[];clearMeas();}
     lastKey=key;
@@ -18367,7 +18401,7 @@ function simPendulum(canvas){
     var f0=kit.m('T₀ = 2π√(L/g) = 2π√('+L.toFixed(1)+'/'+g.toFixed(1)+') = '+T0.toFixed(3)+' s');
     if(Tmeas!==null)model(`The stopwatch measured ${kit.m('T = '+Tmeas.toFixed(3)+' s')}. The small-angle approximation: ${f0}; the exact calculation at amplitude ${kit.m('θ₀ = '+ad.toFixed(1)+'°')}: ${kit.m('T = '+Ttrue.toFixed(3)+' s')}`);
     else model(`The small-angle approximation: ${f0}; the exact calculation at amplitude ${kit.m('θ₀ = '+ad.toFixed(1)+'°')}: ${kit.m('T = '+Ttrue.toFixed(3)+' s')}`);
-    kit.check({massSame:massSame,rel:!dragging,dev:dev,amp:amp,g:g,T:Ttrue});
+    kit.check({massSame:massSame,rel:!dragging,dev:dev,amp:amp,g:g,T:Ttrue,Lmine:Lmine});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
@@ -21554,7 +21588,7 @@ function simOptRefrIndex(canvas){
   kit.predict({q:`Light passes from air into glass: its speed drops and its wavelength shortens. And what happens to its frequency?`,
     opts:[`Decreases — the light turns redder`,`Does not change — the color is kept`,`Increases — the light turns bluer`],correct:1,
     why:`The number of crests arriving at the boundary each second equals the number leaving it: they have nowhere to pile up. So ${_skM('f')} is kept, and ${_skM('λ = v/f')} shrinks along with ${_skM('v')}. Look at the diagram: the two counters flash together.`},
-    function(){predicted=true;});
+    function(){predicted=true;kit.arm();});   // the first mission is this answer: it finishes now
   function draw(ts){
     if(_simStop[id])return;
     // (reduced motion: one still picture, the vacuum front four fifths of the way)
@@ -21797,7 +21831,7 @@ function simOptPlaneMirror(canvas){
   kit.predict({q:`You stand ${_skM('1.5 m')} in front of a plane mirror. Where is your image?`,
     opts:[`On the mirror’s surface`,`${_skM('1.5 m')} behind the mirror — ${_skM('3 m')} from you`,`${_skM('3 m')} behind the mirror`],correct:1,
     why:`The reflected rays seem to come from a point behind the mirror, symmetric to the object: ${_skM('dᵢ = −dₒ = −1.5 m')}. The eye (or a camera) must focus at a distance of ${_skM('1.5 + 1.5 = 3 m')}.`},
-    function(){predicted=true;});
+    function(){predicted=true;kit.arm();});   // the first mission is this answer: it finishes now
   function person(x,alpha,dashed,col){         // a stick figure 1.80 m tall standing at x
     var seg=function(h1,h2,x1,x2,lw){ctx.beginPath();ctx.lineWidth=lw;ctx.moveTo(x+x1,Y(h1));ctx.lineTo(x+x2,Y(h2));ctx.stroke();};
     ctx.save();ctx.globalAlpha=alpha;ctx.strokeStyle=col;if(dashed)ctx.setLineDash([5,4]);
@@ -22453,7 +22487,7 @@ function simOptPrism(canvas){
   kit.predict({q:`White light enters a glass prism. Which color leaves with the greatest deviation?`,
     opts:[`Red — it has the longest wavelength`,`Green — in the middle of the spectrum`,`Violet — it has the largest refractive index`,`All deviate equally`],correct:2,
     why:`In glass, ${_skM('n')} grows as ${_skM('λ')} shrinks (Cauchy’s formula), so violet bends most. Look at the fan of colors leaving the second face.`},
-    function(){predicted=true;});
+    function(){predicted=true;kit.arm();});   // the first mission is this answer: it finishes now
   var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
   function draw(ts){
     if(_simStop[id])return;
@@ -33209,14 +33243,18 @@ MAG_SIMS['mag-parallel']=function(canvas){
     {text:`Send a current 3 times as large through one wire as through the other (2.7 to 3.3 times). Which wire feels the larger force?`,
      hint:`Compare the two red arrows.`,
      why:`The forces are equal in magnitude — Newton’s third law: F/L = μ₀I₁I₂/2πd is symmetric in I₁ and I₂. The field of the stronger wire at the weaker one is 3 times as large, but the current it acts on is smaller by a factor of 3.`,
-     done:function(s){var a=Math.abs(s.I1),b=Math.abs(s.I2);return a>0&&b>0&&(simNear(a/b,3,0.3)||simNear(b/a,3,0.3));}}]});
+     // a choice, not a pass: the currents open at 20 A and 20 A (at 10 A, a
+     // slider pulled to its ±30 A stop was 3:1, and with −30 A repelled too),
+     // and the ratio is kept a moment -- a slider swept past 7 A is not
+     done:function(s){return s.r3>=0.4;}}]});
+  var r3=null;   // since when (the sim's clock, s) the currents stand at 3:1
   var model=magModeler(kit);
   kit.predict({q:`One wire carries 10 A and the other 30 A, in the same direction. Which wire feels the larger force?`,
     opts:[`The 30 A wire`,`The 10 A wire`,`The forces are equal in magnitude`],correct:2,
     why:`This is an action–reaction pair: F/L = μ₀I₁I₂/2πd is the same for both wires, and the forces are opposite in direction.`});
   function draw(){
     if(!magAlive(id,_g))return;
-    var I1=magV('mgq-I1',10),I2=magV('mgq-I2',10),d=magV('mgq-d',5)/100,x1=-d/2,x2=d/2;
+    var I1=magV('mgq-I1',20),I2=magV('mgq-I2',20),d=magV('mgq-d',5)/100,x1=-d/2,x2=d/2;
     var k=I1+'|'+I2+'|'+d;
     if(k!==key){key=k;var xr=W/2/s,yr=cy/s,lv=[],lo=1e9,hi=-1e9,st=4;
       var psi=function(x,y){return I1*Math.log(Math.max(1e-4,Math.hypot(x-x1,y)))+I2*Math.log(Math.max(1e-4,Math.hypot(x-x2,y)));};
@@ -33263,12 +33301,14 @@ MAG_SIMS['mag-parallel']=function(canvas){
       if(W<600){simText(ctx,t12,W/2,y0+62,'#64748b',9,'center');simText(ctx,t21,W/2,y0+77,'#64748b',9,'center');}
       else simText(ctx,t12+'   ·   '+t21,W/2,y0+64,'#64748b',9,'center');}
     model(kit.m('F/L = μ₀I₁I₂/2πd = 2×10⁻⁷ × '+Math.abs(I1).toFixed(0)+' × '+Math.abs(I2).toFixed(0)+'/'+d.toFixed(3)+' = '+sciTxt(Math.abs(FL))+' N/m')+(!I1||!I2?'':att?` — attraction, on each of the wires`:` — repulsion, on each of the wires`));
-    kit.check({I1:I1,I2:I2,FL:FL});
+    var ra=Math.abs(I1),rb=Math.abs(I2),now=simNow()/1000;
+    if(ra>0&&rb>0&&(simNear(ra/rb,3,0.3)||simNear(rb/ra,3,0.3))){if(r3===null)r3=now;}else r3=null;
+    kit.check({I1:I1,I2:I2,FL:FL,r3:r3===null?0:now-r3});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
 };
-MAG_CTRL['mag-parallel']=function(){return rng('mgq-I1',-30,30,10,1,`Current I₁ (+ out of page)`,' A')+rng('mgq-I2',-30,30,10,1,`Current I₂ (+ out of page)`,' A')+rng('mgq-d',2,20,5,0.5,`Distance d`,' cm');};
+MAG_CTRL['mag-parallel']=function(){return rng('mgq-I1',-30,30,20,1,`Current I₁ (+ out of page)`,' A')+rng('mgq-I2',-30,30,20,1,`Current I₂ (+ out of page)`,' A')+rng('mgq-d',2,20,5,0.5,`Distance d`,' cm');};
 
 // ── mag-force.mag-motor ───────────────────────────────────────────────────
 // End-on view of the coil. Side at +(w/2)(cosφ,sinφ) carries s·I out of the
@@ -33284,18 +33324,21 @@ MAG_SIMS['mag-motor']=function(canvas){
   // the coil visibly rocks about equilibrium; with it, it settles near 3 rev/s
   var phi=0, om=0, pT=null, comm=true, drag=false, AW=0.04, AL=0.05, J=2e-4, BF=3e-4, CQ=4e-5;
   var CX=W*0.36, CY=H*0.34, RP=Math.min(84,W*0.13), PE=W<600?40:70;   // pole extension
-  var restT=0, holdT=0, predicted=false;
+  var amp=180, holdT=0, predicted=false, keyHeld=false;
   var kit=simKit(canvas,{missions:[
     {text:`Drag the coil to the position where the torque on it is greatest, and hold it there.`,
-     hint:`Drag the coil and watch the value of τ and the point on the graph. A coil dragged close to that position locks onto it.`,
+     hint:`Drag the coil (or hold an arrow key down) and watch the value of τ and the point on the graph. A coil brought close to that position locks onto it.`,
      why:`τ = NBIA·sinθ is greatest at θ = 90°: the plane of the coil is parallel to the field lines, and the vertical forces on the sides act with the longest lever arm.`,
      // τ = τmax as the readout shows it (θ = 90°), held there a quarter of a
      // second -- a turn of the finger that only sweeps past it does not count
      done:function(s){return s.drag&&s.tq>0.9999&&s.hold>=0.25;}},
-    {text:`Disconnect the commutator and wait for the coil to stop. Which way does n̂ point when it is at rest?`,
+    {text:`Disconnect the commutator and wait for the coil's swing to die down (within ${_skM('20°')} either side). Around which direction of n̂ does it come to rest?`,
      hint:`Press “Commutator: on” to disconnect it, and wait a few seconds.`,
      why:`Without a commutator the current in the coil is steady, and the torque turns n̂ toward B: the coil rocks about θ = 0 and comes to rest there — where the torque is zero. Only the commutator, reversing the current every half turn, keeps the torque in one direction.`,
-     done:function(s){return !s.comm&&s.rest>=0.3&&s.th<8;}},
+     // the swing died down to 20° either side of θ = 0, 1.0–1.3 s of the sim
+     // after the commutator is cut at the defaults (4–5 s on the screen at
+     // ¼); to a standstill it is 3.7 s more (15 s): the damping is the motor's
+     done:function(s){return !s.comm&&!s.drag&&s.amp<20;}},
     {text:`Speed the motor up to at least 300 rpm.`,
      hint:`Increase the current, the field, or the number of turns: ${_skM('τ = NBIA·sinθ')}`,
      why:`A larger torque speeds the coil up until friction, which grows with speed, balances it on average: ${_skM('τ ∝ NBIA')}, so each of the factors raises the final speed. (In the simulation the current is held constant. In a real motor, connected to a battery, the speed is limited mainly by the back emf: the spinning coil is also a generator, and the voltage induced in it reduces the current.)`,
@@ -33309,11 +33352,17 @@ MAG_SIMS['mag-motor']=function(canvas){
   // exactly τmax only at φ = 0 or 180°: a coil dragged within 12° of either
   // (10 px at its ends on a phone) settles there while it is held -- until
   // that mission is done.
-  simDrag(canvas,dpr,{hit:function(p){return Math.hypot(p.x-CX,p.y-CY)<RP+30;},down:function(p){drag=Math.hypot(p.x-CX,p.y-CY)<RP+30;},move:function(p){if(drag){phi=Math.atan2(CY-p.y,p.x-CX);om=0;
-    if(!kit.solved(0)&&Math.abs(Math.sin(phi))<Math.sin(12*Math.PI/180))phi=Math.cos(phi)>0?0:Math.PI;}},up:function(){drag=false;}});
-  canvas._probe=function(){return {CX:CX,CY:CY,RP:RP,phi:phi,rpm:Math.abs(om*60/6.2832),comm:comm,rest:restT};};
-  // ← → turn the coil by 5° (and stop it)
-  magKeys(canvas,{key:function(k,d){if(!d)return;if(k==='left'||k==='right'){phi+=(k==='left'?5:-5)*Math.PI/180;om=0;}else if(k==='enter')magBtnPress('mgo-comm');}});
+  function snap(){if(!kit.solved(0)&&Math.abs(Math.sin(phi))<Math.sin(12*Math.PI/180))phi=Math.cos(phi)>0?0:Math.PI;}
+  simDrag(canvas,dpr,{hit:function(p){return Math.hypot(p.x-CX,p.y-CY)<RP+30;},down:function(p){drag=Math.hypot(p.x-CX,p.y-CY)<RP+30;},move:function(p){if(drag){phi=Math.atan2(CY-p.y,p.x-CX);om=0;snap();}},up:function(){drag=false;}});
+  canvas._probe=function(){return {CX:CX,CY:CY,RP:RP,phi:phi,rpm:Math.abs(om*60/6.2832),comm:comm,amp:amp};};
+  // ← → turn the coil by 5° and hold it while the key is down, as a finger
+  // would (the same lock near the peak torque): the first mission from the
+  // keyboard too. Let go of the key, and the coil is free again
+  magKeys(canvas,{key:function(k,d){
+    if(k==='left'||k==='right'){if(!d){if(keyHeld){keyHeld=false;drag=false;}return;}
+      keyHeld=true;drag=true;phi+=(k==='left'?5:-5)*Math.PI/180;om=0;snap();}
+    else if(k==='blur'){if(keyHeld){keyHeld=false;drag=false;}}
+    else if(d&&k==='enter')magBtnPress('mgo-comm');}});
   function draw(ts){
     if(!magAlive(id,_g))return;
     var dt=pT?Math.min(0.04,(ts-pT)/1000):0;pT=ts;
@@ -33375,11 +33424,13 @@ MAG_SIMS['mag-motor']=function(canvas){
     // while it spins, θ changes too fast to read: then the peak torque
     if(drag||Math.abs(om)<0.5)model(kit.m('τ = NBIA·sinθ = '+N.toFixed(0)+' × '+B.toFixed(2)+' × '+I.toFixed(1)+' × 0.0020 × sin '+th.toFixed(0)+'° = '+magNum(Math.abs(tau),4)+' N·m'));
     else model(`${kit.m('τ = NBIA·sinθ')}, and at its peak ${kit.m('τₘₐₓ = NBIA = '+N.toFixed(0)+' × '+B.toFixed(2)+' × '+I.toFixed(1)+' × 0.0020 = '+tmax.toFixed(4)+' N·m')}`);
-    // at rest: under 0.5 rad/s (5 rpm, a sway of 2° at most) for 0.3 s; at
-    // 0.05 rad/s for 1.2 s it took 7.4 s of the sim's time, half a minute at ¼
-    restT=Math.abs(om)<0.5&&!drag?restT+dt:0;
+    // the swing's amplitude without the commutator: the angle from B at which
+    // all of its energy, ½Jω² + τmax(1 − cos θ), would be potential (no
+    // torque, no swing: 180°)
+    var Esw=0.5*J*om*om+tmax*(1-nx);
+    amp=!comm&&tmax>0&&Esw<2*tmax?Math.acos(1-Esw/tmax)*180/Math.PI:180;
     holdT=drag&&tmax&&Math.abs(tau)/tmax>0.9999?holdT+dt:0;
-    kit.check({drag:drag,tq:tmax?Math.abs(tau)/tmax:0,hold:holdT,comm:comm,rest:restT,th:th,rpm:Math.abs(om*60/6.2832)});
+    kit.check({drag:drag,tq:tmax?Math.abs(tau)/tmax:0,hold:holdT,comm:comm,amp:amp,th:th,rpm:Math.abs(om*60/6.2832)});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
@@ -35786,6 +35837,10 @@ function dcNum(v,d){var t=(Math.abs(v)<0.5*Math.pow(10,-d)?0:v).toFixed(d);retur
 // that spacing and enter and leave at its ends, so arms of different lengths
 // meeting at a junction carry charge at one spacing and balance exactly.
 var _dcFlowQ=typeof WeakMap==='function'?new WeakMap():null;
+// The circuits' ceiling for their charge dots, px/s: a motion with no clock
+// of its own drifts at 0.2 of the canvas's width a second at most -- 150 px/s
+// on a desktop, ≈ 73 on a phone (W ≈ 364), where 150 crossed 0.4 of it
+function dcDotMax(W){return Math.min(150,0.2*W);}
 function dcFlowI(ctx,pts,t,I,col,k,open){
   var len=0,i,seg=[]; for(i=1;i<pts.length;i++){var d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push(d);len+=d;}
   if(len<1||!(Math.abs(I)>1e-12))return;
@@ -36205,11 +36260,13 @@ function dcBoard(canvas,ctx,W,H,dpr,spec){
     ctx.strokeStyle=PC(v);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();};
   var glowOf=function(P){return 1-Math.exp(-Math.max(0,P)/B.P0);};
   B.glow=function(id){return glowOf(B.pow(id));};
-  // the charges: evenly spaced on every element, moving with its current
+  // the charges: evenly spaced on every element, moving with its current at
+  // B.k px/s per ampere, the busiest element at dcDotMax(W) at most (every
+  // other in proportion)
   var SP=18;
   var dots=function(dt){
     var mx=0;B.I.forEach(function(x){if(Math.abs(x)<1e3)mx=Math.max(mx,Math.abs(x));});
-    var k=Math.min(B.k,200/Math.max(1e-9,mx)),seen={};
+    var k=Math.min(B.k,dcDotMax(W)/Math.max(1e-9,mx)),seen={};
     // one phase per chain, advanced by the chain's current: the charge that
     // passes any point per second is then proportional to I everywhere
     els.forEach(function(e,ix){var c=cf(ix);if(seen[c])return;seen[c]=1;
@@ -36228,6 +36285,12 @@ function dcBoard(canvas,ctx,W,H,dpr,spec){
       ctx.moveTo(cx-ux*5-uy*5,cy-uy*5+ux*5);ctx.lineTo(cx+ux*3,cy+uy*3);ctx.lineTo(cx-ux*5+uy*5,cy-uy*5-ux*5);
       ctx.stroke();ctx.restore();});
   };
+  // The switch blade and a probe let go ease to where they belong by the
+  // frame's own time: a fixed share of the way each frame (0.35, 0.3) ran
+  // twice as fast on a 120 Hz screen. τ keeps the feel they had at 60 Hz,
+  // 1 − e^(−1/60τ) = 0.35 and 0.3; one tick a frame (drawCircuit, drawMeter)
+  var swClk={t:0},prClk={t:0},swK=1;
+  var easeK=function(clk,tau){var d=simTick(clk,simNow());return RM?1:1-Math.exp(-d/tau);};
   var body=function(e){
     var va=B.V[e.a],vb=B.V[e.b],h=e.bl/2,vm=B.vmax(),I=B.I[els.indexOf(e)];
     ctx.save();ctx.translate(e.mx,e.my);ctx.rotate(Math.atan2(e.uy,e.ux));
@@ -36272,7 +36335,7 @@ function dcBoard(canvas,ctx,W,H,dpr,spec){
       ctx.beginPath();ctx.moveTo(0,6);ctx.lineTo(Math.cos(na)*14,6+Math.sin(na)*14);ctx.stroke();
       ctx.fillStyle='#e2e8f0';ctx.beginPath();ctx.arc(0,6,2,0,6.2832);ctx.fill();
     }else if(e.k==='sw'){
-      var tgt=e.on?0:1;e.ang+= (tgt-e.ang)*(RM?1:0.35);if(Math.abs(e.ang-tgt)<0.01)e.ang=tgt;
+      var tgt=e.on?0:1;e.ang+= (tgt-e.ang)*swK;if(Math.abs(e.ang-tgt)<0.01)e.ang=tgt;
       var th=e.ang*0.62*(e.flip?-1:1),ca=PC(va),cb=PC(vb);
       ctx.fillStyle='#050d1a';ctx.fillRect(-h+2,-5,2*h-4,10);
       ctx.lineCap='round';ctx.strokeStyle=ca;ctx.lineWidth=4;
@@ -36311,7 +36374,7 @@ function dcBoard(canvas,ctx,W,H,dpr,spec){
         if(dg[2])late.push(function(){rdBox(px,py);});else rdBox(px,py);}}
   };
   B.drawCircuit=function(dt){
-    var vm=B.vmax();setBoxes=[];origPrev=origNow;origNow=[];late=[];
+    var vm=B.vmax();setBoxes=[];origPrev=origNow;origNow=[];late=[];swK=easeK(swClk,0.0387);
     ctx.save();ctx.lineCap='round';ctx.lineWidth=4;
     els.forEach(function(e){var A=pts[e.a],Bp=pts[e.b];
       if(e.hidden)return;
@@ -36361,7 +36424,8 @@ function dcBoard(canvas,ctx,W,H,dpr,spec){
     if(!M)return;
     var r=B.reading(),live=r!==null;
     // a probe let go off the circuit glides back to its holder
-    probes.forEach(function(p){if(p.home&&!p.at){p.x+=(p.dock[0]-p.x)*(RM?1:0.3);p.y+=(p.dock[1]-p.y)*(RM?1:0.3);
+    var pk=easeK(prClk,0.0467);
+    probes.forEach(function(p){if(p.home&&!p.at){p.x+=(p.dock[0]-p.x)*pk;p.y+=(p.dock[1]-p.y)*pk;
       if(Math.hypot(p.x-p.dock[0],p.y-p.dock[1])<0.6){p.x=p.dock[0];p.y=p.dock[1];p.home=false;}}});
     ctx.save();ctx.fillStyle='#0b1324';ctx.strokeStyle='#334155';ctx.lineWidth=1.5;
     ctx.beginPath();ctx.roundRect(M.x,M.y,M.w,M.h,10);ctx.fill();ctx.stroke();
@@ -36553,10 +36617,10 @@ function simDcLoop(canvas){
     ctx.beginPath();ctx.rect(L,T,Rt-L,B-T);ctx.stroke();ctx.restore();
     dcRes(ctx,W*0.36,T,56,24,r1.toFixed(0)+' Ω','#38bdf8',0);
     dcRes(ctx,W*0.64,T,56,24,r2.toFixed(0)+' Ω','#a78bfa',0);
-    // speed ∝ I (20 px/s per ampere, up to the circuits' ceiling of 150 px/s:
+    // speed ∝ I (20 px/s per ampere, up to the circuits' ceiling, dcDotMax:
     // 36 V over 2 Ω drove them at 240 px/s), conventional current: clockwise
     // when I > 0
-    if(Math.abs(I)>1e-3)dcFlowI(ctx,[[L,B],[L,T],[Rt,T],[Rt,B],[L,B]],tf,I,'#fbbf24',Math.min(20,150/Math.abs(I)));
+    if(Math.abs(I)>1e-3)dcFlowI(ctx,[[L,B],[L,T],[Rt,T],[Rt,B],[L,B]],tf,I,'#fbbf24',Math.min(20,dcDotMax(W)/Math.abs(I)));
     dcBatt(ctx,L,(T+B)/2,'');
     simText(ctx,e1.toFixed(1)+' V',L+20,(T+B)/2+4,'#f87171',10.5,'left',true);
     // the second source sits on the right rail and can be turned round. Aiding
@@ -36724,7 +36788,7 @@ function simDcTwoLoop(canvas){
     bd.bg();
     ctx.save();ctx.strokeStyle='rgba(251,191,36,.45)';ctx.lineWidth=1.3;ctx.setLineDash([3,4]);
     ctx.beginPath();ctx.arc(Rt,my,30,0,6.2832);ctx.stroke();ctx.restore();     // the second cell can be tapped
-    bd.drawCircuit(dcFollowDt(bd,dt));
+    bd.drawCircuit(dt);
     bd.text('ε₁ = '+e1.toFixed(1)+' V',L+30,my+30,'#f87171',10.5,'left',true);
     // a short arrow on the rail: the way this source pushes charge round its loop
     simArrow(ctx,Rt-34,my+(flip>0?11:-11),Rt-34,my+(flip>0?-11:11),flip>0?'#34d399':'#ef4444',2.2,8);
@@ -36880,7 +36944,7 @@ function simDcBridge(canvas){
     var exact=Math.abs(r3-r3s)<1e-9, nulled=reach&&Math.abs(r3-r3s)<=0.5+1e-9;
     eG.zero=nulled?1:2e-6;               // the needle (and its ring) read "null" at the dial's best
     bd.bg();
-    bd.drawCircuit(dcFollowDt(bd,dt));
+    bd.drawCircuit(dt);
     bd.text('R₁ '+r1.toFixed(0)+' Ω',xl-18,yu+4,'#fbbf24',10,'right',true);
     bd.text('R₃ '+r3.toFixed(0)+' Ω',xl-18,yd+4,'#38bdf8',10,'right',true);
     bd.text('R₂ '+r2.toFixed(0)+' Ω',Rr+18,yu+4,'#a78bfa',10,'left',true);
@@ -37016,10 +37080,6 @@ function simDcSeries(canvas){
     bat.emf=e;eR1.R=r1;eR2.R=r2;eR3.R=r3;
     bd.solve();
     var I=bd.cur('R1'),v1=bd.dv('R1'),v2=bd.dv('R2'),v3=has3?bd.dv('R3'):0,v=bd.reading();
-    // the charges: 60 px/s per ampere (1 A at the defaults), and 150 px/s at
-    // most (0.18 of a desktop's width a second) -- 24 V on 2 Ω ran at the
-    // board's own cap of 200
-    bd.k=Math.min(60,150/Math.max(1e-9,Math.abs(I)));
     bd.bg();
     // the empty places for the ammeter, and for R₃
     slots.forEach(function(s){if(s===at)return;var q=s==='mA'?[xA,T]:s==='mB'?[xB,T]:[xC,Bt];
@@ -37127,10 +37187,6 @@ function simDcParallel(canvas){
     var on=[1,2,3].map(function(k){return bd.el('S'+k).on;}),I=bd.cur('mT');
     var Ik=[1,2,3].map(function(k){return bd.cur('L'+k);}),Pk=[1,2,3].map(function(k){return bd.pow('L'+k);});
     var Vt=bd.V[bd.idx.ri],v=bd.reading();
-    // the charges: 21 px/s per ampere (4 A in the main line at the defaults:
-    // 0.1 of a desktop's width a second -- at 34 it was 0.16), and 150 px/s at
-    // most -- 24 V on three 1 Ω bulbs ran at the board's cap of 200
-    bd.k=Math.min(21,150/Math.max(1e-9,Math.abs(I)));
     if(pend){if(r>0&&pend.P.some(function(p0,i){return p0!==null&&i!==pend.k-1&&p0>0&&Pk[i]<0.98*p0;}))dimmed=true;pend=null;}
     // the voltage across a lit bulb, per branch, for "the same on every branch"
     [1,2,3].forEach(function(k){if(on[k-1]&&bd.across('la'+k,'lb'+k)&&v!==null)meas[k]=v;else if(!on[k-1])delete meas[k];});
@@ -37237,9 +37293,6 @@ function simDcMixed(canvas){
     bd.solve();
     var I=bd.cur('R1'),I2=bd.cur('R2'),I3=bd.cur('R3'),v1=bd.dv('R1'),v23=bd.V[bd.idx.j1]-bd.V[bd.idx.q1],v=bd.reading();
     var r23=r2*r3/(r2+r3),f=function(x){return x.toFixed(2);};
-    // the charges: 50 px/s per ampere (1.5 A at the defaults), and 150 px/s at
-    // most -- 24 V on R₁ = 1 Ω with the pair shorted ran at the board's cap of 200
-    bd.k=Math.min(50,150/Math.max(1e-9,Math.abs(I)));
     bd.bg();
     // ② the pair seen as one resistor: a dashed box with its equivalent on it
     if(stage===1&&!S.on){ctx.save();ctx.strokeStyle='rgba(244,114,182,.75)';ctx.setLineDash([5,4]);ctx.lineWidth=1.6;
@@ -37357,9 +37410,6 @@ function simDcSwitch(canvas){
     bat.emf=e;bat.r=r;eA.R=ra;eB.R=rb;
     bd.solve();
     var I=bd.cur('A'),PA=bd.pow('A'),PB=bd.pow('B'),v=bd.reading();
-    // the charges: 40 px/s per ampere (1 A at the defaults), and 150 px/s at
-    // most -- 24 V on a 1 Ω bulb A with B shorted ran at the board's cap of 200
-    bd.k=Math.min(40,150/Math.max(1e-9,Math.abs(I)));
     bd.bg();
     bd.drawCircuit(dt);
     // names and powers: the glow is the power, the number says how much
@@ -37389,18 +37439,6 @@ function simDcSwitch(canvas){
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
-}
-
-// The time handed to a board's charges (dcBoard's drawCircuit) in the sims of
-// real components and of Kirchhoff's laws, so that they can be followed. The
-// board runs its fastest charge at k·I, up to 200 px/s: on a phone (W ≈ 364)
-// over half the canvas a second. Scaled, the fastest charge stays under
-// 150 px/s -- the ceiling of every circuit sim, 0.18 of a desktop's canvas a
-// second -- and every branch keeps its speed in proportion to its current.
-function dcFollowDt(bd,dt){
-  var mx=0;bd.I.forEach(function(x){if(Math.abs(x)<1e3)mx=Math.max(mx,Math.abs(x));});
-  var v=Math.min(bd.k,200/Math.max(1e-9,mx))*mx;
-  return dt*Math.min(1,150/Math.max(1e-9,v));
 }
 
 // SECTION: dc-real.dc-meters
@@ -37500,7 +37538,7 @@ function simDcMeters(canvas){
       ctx.setLineDash([]);ctx.fillStyle='#050d1a';ctx.beginPath();ctx.arc(x2,Tb,14,0,6.2832);ctx.fill();
       ctx.setLineDash([4,4]);ctx.beginPath();ctx.arc(x2,Tb,14,0,6.2832);ctx.stroke();}
     ctx.restore();
-    bd.drawCircuit(dcFollowDt(bd,dt));
+    bd.drawCircuit(dt);
     if(pos!=='s')simText(ctx,'?',xs,T+4,'rgba(251,191,36,.85)',11,'center',true);
     if(pos!=='p')simText(ctx,'?',x2,Tb+4,'rgba(251,191,36,.85)',11,'center',true);
     simText(ctx,'R₁ = '+r1.toFixed(0)+' Ω',x1,T-20,'#e2e8f0',10.5,'center',true);
@@ -37714,7 +37752,7 @@ function simDcEmf(canvas){
     // everything inside the dashed box is sealed inside the real battery
     ctx.save();ctx.strokeStyle='rgba(248,113,113,.5)';ctx.setLineDash([5,4]);ctx.lineWidth=1.3;
     ctx.strokeRect(L-24,my-58,48,96);ctx.restore();
-    bd.drawCircuit(dcFollowDt(bd,dt));
+    bd.drawCircuit(dt);
     simText(ctx,`The real battery`,L,Bt+16,'#f87171',9.5,'center',true);
     simText(ctx,'ε = '+E.toFixed(1)+' V',L-28,my+22,'#f87171',10.5,'right',true);
     simText(ctx,'r = '+r.toFixed(1)+' Ω',L-28,my-20,'#fca5a5',10.5,'right',true);
@@ -37846,7 +37884,7 @@ function simDcCap(canvas){
     bat.emf=v;eR1.R=r1;eR2.R=r2;eC.vc=Vc;eS.on=closed;
     bd.solve();
     bd.bg();
-    bd.drawCircuit(dcFollowDt(bd,dt));
+    bd.drawCircuit(dt);
     var cyT=my-7, cyB=my+7;
     simText(ctx,v.toFixed(1)+' V',L+22,my+30,'#f87171',10.5,'left',true);
     simText(ctx,(r1/1000).toFixed(0)+' kΩ',x1,T-20,'#e2e8f0',10.5,'center',true);
@@ -38132,9 +38170,9 @@ function simDcOhm(canvas){
     var cy=88, bx=W*0.24, rx=W*0.76, cmp=(bx+rx)/2;   // below the drag badge
     ctx.save();ctx.strokeStyle='#64748b';ctx.lineWidth=2.2;
     ctx.beginPath();ctx.rect(bx,cy-26,rx-bx,52);ctx.stroke();ctx.restore();
-    // ∝ I up to 3.75 A, then 150 px/s at most (0.18 of a desktop's width a
-    // second): 6 A at 40 px/s per ampere ran at the helper's own cap of 240
-    dcFlowI(ctx,[[bx,cy+26],[bx,cy-26],[rx,cy-26],[rx,cy+26],[bx,cy+26]],simNow()/1000,I,'#fbbf24',Math.min(40,150/Math.abs(I)));
+    // ∝ I, then the circuits' ceiling (dcDotMax: 150 px/s on a desktop, from
+    // 3.75 A): 6 A at 40 px/s per ampere ran at the helper's own cap of 240
+    dcFlowI(ctx,[[bx,cy+26],[bx,cy-26],[rx,cy-26],[rx,cy+26],[bx,cy+26]],simNow()/1000,I,'#fbbf24',Math.min(40,dcDotMax(W)/Math.abs(I)));
     ctx.save();ctx.fillStyle=lamp?'rgba(251,191,36,'+Math.min(.85,I*0.35)+')':'rgba(148,163,184,.15)';
     ctx.strokeStyle=lamp?'#fbbf24':'#94a3b8';ctx.lineWidth=2;
     ctx.beginPath();ctx.rect(cmp-32,cy-26-15,64,30);ctx.fill();ctx.stroke();ctx.restore();
@@ -38229,9 +38267,9 @@ function simDcPower(canvas){
     var cy=92, bx=W*0.24, rx=W*0.76, cmp=(bx+rx)/2;   // below the drag badge
     ctx.save();ctx.strokeStyle='#64748b';ctx.lineWidth=2.2;
     ctx.beginPath();ctx.rect(bx,cy-26,rx-bx,52);ctx.stroke();ctx.restore();
-    // ∝ I up to 7.5 A, then 150 px/s at most (0.18 of a desktop's width a
-    // second): 12 A at 20 px/s per ampere ran at the helper's own cap of 240
-    dcFlowI(ctx,[[bx,cy+26],[bx,cy-26],[rx,cy-26],[rx,cy+26],[bx,cy+26]],ts/1000,I,'#fbbf24',Math.min(20,150/Math.abs(I)));
+    // ∝ I, then the circuits' ceiling (dcDotMax: 150 px/s on a desktop, from
+    // 7.5 A): 12 A at 20 px/s per ampere ran at the helper's own cap of 240
+    dcFlowI(ctx,[[bx,cy+26],[bx,cy-26],[rx,cy-26],[rx,cy+26],[bx,cy+26]],ts/1000,I,'#fbbf24',Math.min(20,dcDotMax(W)/Math.abs(I)));
     var glow=Math.min(.9,P/60);
     ctx.save();ctx.fillStyle='rgba(249,115,22,'+glow+')';ctx.strokeStyle='#fb923c';ctx.lineWidth=2;
     ctx.beginPath();ctx.rect(cmp-34,cy-26-16,68,32);ctx.fill();ctx.stroke();ctx.restore();
@@ -40141,6 +40179,13 @@ function slPeriod(){
 // ── which sections a phone can honestly measure ──────────────────────────
 // Kept only where the phone measures the quantity the section teaches, and
 // where the measurement survives contact with a real device.
+// A length measured with a ruler or a tape is entered to the millimetre (to
+// the centimetre for a pendulum): 170-190 steps on a 120 px slider, which a
+// finger cannot pick on a phone. The slider sets it roughly; − and + beside
+// it move it one step at a time, as the arrow keys do (initSensorLab).
+function slNudge(id,d){
+  return '<button type="button" class="sl-sec sl-nudge" data-for="'+id+'" data-d="'+d+'" aria-label="'+(d<0?`Decrease`:`Increase`)+'">'+(d<0?'−':'+')+'</button>';
+}
 var SENSOR_LABS={
 
  'kinematics.acceleration':{t:'motion-trial',h:338,
@@ -40227,7 +40272,7 @@ var SENSOR_LABS={
    pred:`Before you measure: will the balance point be exactly at the middle of the phone? Think about where the battery sits — the heaviest part of the device.`,
    note:`An object on a pivot is in equilibrium when <b>the sum of the torques is zero</b>: each ${M('m_i')} contributes ${M('m_i g x_i')}, and the sum is zero exactly when the pivot is under ${M('x_{cm}')}. That is the <b>laboratory definition</b> of the center of mass.<br><br>Here the accelerometer serves only as a <b>level</b>. On a round pencil the equilibrium is almost <b>neutral</b> (the pencil’s radius is close to half the phone’s thickness): the phone rests level only when the center of mass is right above the line of contact, and a shift of a few millimeters tips it to one side — which is why the level is so sensitive. And if it turns out not to be in the middle — that’s right: the battery pulls it to one side.`,
    chips:[['tl',`Tilt`,'°'],['wb',`Jitter`,'°'],['f','x_cm/L','%'],['n',`Measurements`,'']],
-   ctrl:`<button class="sl-sec" id="sl-axl">Lengthwise</button><button class="sl-sec" id="sl-axw">Widthwise</button><span class="sl-slider">Distance from edge <input id="sl-d" type="range" min="1" max="20" step="0.1" value="7.5"><span id="sl-dv">7.5 cm</span></span><span class="sl-slider"><span id="sl-lenl" style="color:inherit;font-weight:inherit;min-width:0">Phone length</span> <input id="sl-len" type="range" min="5" max="22" step="0.1" value="15.0"><span id="sl-lenv">15.0 cm</span></span><button class="sl-sec" id="sl-rec">➕ Record</button><button class="sl-sec" id="sl-clr">🗑 Clear</button>`},
+   ctrl:`<button class="sl-sec" id="sl-axl">Lengthwise</button><button class="sl-sec" id="sl-axw">Widthwise</button><span class="sl-slider">Distance from edge ${slNudge('sl-d',-1)}<input id="sl-d" type="range" min="1" max="20" step="0.1" value="7.5">${slNudge('sl-d',1)}<span id="sl-dv">7.5 cm</span></span><span class="sl-slider"><span id="sl-lenl" style="color:inherit;font-weight:inherit;min-width:0">Phone length</span> ${slNudge('sl-len',-1)}<input id="sl-len" type="range" min="5" max="22" step="0.1" value="15.0">${slNudge('sl-len',1)}<span id="sl-lenv">15.0 cm</span></span><button class="sl-sec" id="sl-rec">➕ Record</button><button class="sl-sec" id="sl-clr">🗑 Clear</button>`},
 
  'planar.circular':{t:'spin-fit',h:306,minHz:25,
    ttl:`Measure ${M('a_c=\\omega^2 r')} — and get r from the slope`,
@@ -40250,7 +40295,7 @@ var SENSOR_LABS={
    pred:`Before the second measurement: if you double the length of the string, by what factor will the period grow? (Hint: it does not double.)`,
    note:`A single point is not an experiment — it cannot tell a correct law from a systematic error. ${M('T^2=(4\\pi^2/g)L')} is a <b>straight line through the origin</b>, so several lengths both test the form of the law and give ${M('g')} from the slope. A clean straight line with ${M('g')} far from 9.81 means L was not measured to the center of mass. The period grows with the amplitude, by about ${M('\\theta_0^2/16')}: 0.4% at 15° and 0.8% at 20° — which lowers ${M('g')} by twice that. Keep the swing small; above about 20° the app warns you.`,
    chips:[['T',`Measured T`,'s'],['g',`g from slope`,'m/s²'],['r2','R²',''],['n',`Points`,'']],
-   ctrl:`<span class="sl-slider">L <input id="sl-L" type="range" min="0.1" max="2" step="0.01" value="0.50"><span id="sl-Lv">0.50 m</span></span><button class="sl-sec" id="sl-rec">➕ Record point</button><button class="sl-sec" id="sl-clr">🗑 Clear</button>`}
+   ctrl:`<span class="sl-slider">L ${slNudge('sl-L',-1)}<input id="sl-L" type="range" min="0.1" max="2" step="0.01" value="0.50">${slNudge('sl-L',1)}<span id="sl-Lv">0.50 m</span></span><button class="sl-sec" id="sl-rec">➕ Record point</button><button class="sl-sec" id="sl-clr">🗑 Clear</button>`}
 };
 
 function sensorLabCard(key){
@@ -41774,6 +41819,12 @@ function initSensorLab(key){
    ['sl-d','sl-dv',' cm',1],['sl-len','sl-lenv',' cm',1]].forEach(function(a){
     var i=document.getElementById(a[0]),o=document.getElementById(a[1]);
     if(i&&o)i.addEventListener('input',function(){o.textContent=parseFloat(i.value).toFixed(a[3])+a[2];});});
+  // − and + beside a slider (slNudge): one step, within its range
+  [].forEach.call(document.querySelectorAll('.sl-ctrl .sl-nudge'),function(b){
+    var i=document.getElementById(b.getAttribute('data-for'));if(!i)return;
+    b.addEventListener('click',function(){
+      try{if(+b.getAttribute('data-d')>0)i.stepUp();else i.stepDown();}catch(e){return;}
+      i.dispatchEvent(new Event('input',{bubbles:true}));});});
 
   if(L.t==='motion-trial'||L.t==='avg-inst'){
     var mark=function(){['x','y','z'].forEach(function(c,i){
@@ -41969,14 +42020,14 @@ function buildSim(sim){
   else if(sim.type==='grav-escape')extra=C(rng('ge-v',0.5,13,6,0.1,`Launch speed v₀`,' km/s')+btn('ge-go',`🚀 Launch`)+btn('ge-reset',`↺ Reset`,'btn-secondary'));
   else if(sim.type==='power')extra=C(rng('pw-m',20,200,50,10,`Crate mass m`,' kg')+rng('pw-P',200,2000,500,20,`Crane power P`,' W')+btn('pw-go',`▶ Lift`)+btn('pw-reset',`↺ Reset`,'btn-secondary'));
   else if(sim.type==='energy-potential')extra=C(rng('ep-m',0.5,8,2,0.5,`Mass m`,' kg')+rng('ep-g',1.6,25,9.8,0.2,'g',' m/s²')+btn('ep-elastic',`🟢 Show elastic energy`,'btn-secondary')+btn('ep-reset',`↺ Reset`,'btn-secondary'));
-  else if(sim.type==='energy')extra=C(rng('energy-m',0.5,4,1,0.5,`Mass m`,' kg')+rng('energy-mu',0,0.1,0,0.005,`Coefficient of friction μ`,'')+btn('energy-reset',`↺ Reset`,'btn-secondary')+btn('energy-shape',`〰 Original track`,'btn-secondary'));
+  else if(sim.type==='energy')extra=C(rng('energy-m',0.5,4,1,0.5,`Mass m`,' kg')+rng('energy-mu',0,0.5,0,0.01,`Coefficient of friction μ`,'')+btn('energy-reset',`↺ Reset`,'btn-secondary')+btn('energy-shape',`〰 Original track`,'btn-secondary'));
   else if(sim.type==='shm-def')extra=C(rng('shm-A',2,13,8,0.5,`Amplitude A`,' cm')+rng('shm-T',0.5,5,2,0.1,`Period T`,' s')+btn('shm-pause',`⏸ Pause`,'btn-primary')+btn('shm-reset',`↺ Reset`,'btn-secondary'));
   else if(sim.type==='vec-ops')extra=C(rng('vo-scalar',-3,3,2,0.5,`Scalar c`)+btn('vo-add','A+B')+btn('vo-sub','A−B','btn-secondary')+btn('vo-scalar','c·A','btn-secondary')+btn('vo-dot','A·B','btn-secondary')+btn('vo-reset',`↺ Reset`,'btn-secondary'));
   else if(sim.type==='vec-components')extra=C(rng('vc-mag',0.5,4,2.8,0.1,`Magnitude |A|`)+rng('vc-ang',0,360,32,1,`Angle θ`,'°')+btn('vc-ref',`📐 Angle measured from the x-axis`,'btn-secondary')+btn('vc-reset',`↺ Reset`,'btn-secondary'));
   else if(sim.type==='spring')extra=C(rng('spring-k',10,400,50,1,`Spring constant k`,' N/m')+rng('spring-m',0.5,8,1,0.1,`Mass m`,' kg')+btn('spring-reset',`↺ Reset`,'btn-secondary'));
   else if(sim.type==='gravity-force')extra=C(rng('gf-m',1,200,70,1,`Mass m`,' kg'));
   else if(sim.type==='spring-force')extra=C(rng('sf-k',5,200,40,5,`Spring constant k`,' N/m')+rng('sf-m',0.1,2,0.4,0.05,`Mass m`,' kg')+rng('sf-damp',0,2,0.8,0.1,`Damping b`)+btn('sf-reset',`↺ Reset`,'btn-secondary')+btn('sf-fmode',`📐 Show F = −kx (with sign)`,'btn-secondary'));
-  else if(sim.type==='static-friction')extra=C(rng('sft-mu',0.1,0.9,0.55,0.05,'μ_s')+rng('sft-mass',1,15,3,0.5,`Mass m`,' kg')+rng('sft-F',0,80,0,0.5,`Push F`,' N')+rng('sft-a',-6,6,0,0.1,`Truck acceleration a`,' m/s²')+btn('sft-scene',`🚚 Crate on a truck`,'btn-secondary')+btn('sft-reset',`↺ Reset`,'btn-secondary'));
+  else if(sim.type==='static-friction')extra=C(rng('sft-mu',0.1,0.9,0.55,0.05,'μ_s')+rng('sft-mass',1,9,3,0.5,`Mass m`,' kg')+rng('sft-F',0,80,0,0.5,`Push F`,' N')+rng('sft-a',-9.5,9.5,0,0.1,`Truck acceleration a`,' m/s²')+btn('sft-scene',`🚚 Crate on a truck`,'btn-secondary')+btn('sft-reset',`↺ Reset`,'btn-secondary'));
   else if(sim.type==='kinetic-friction')extra=C(rng('kf-v0',2,20,10,1,`Speed v₀`,' m/s')+rng('kf-mass',1,15,5,0.5,`Mass m`,' kg')+rng('kf-mu',0.1,0.8,0.38,0.02,'μ_k')+btn('kf-launch',`▶ Launch!`,'btn-primary')+btn('kf-reset',`↺ Reset`,'btn-secondary'));
   else if(sim.type==='friction-combined')extra=C(rng('fc-theta',5,70,20,1,`Angle θ`,'°')+rng('fc-F',0,80,0,2,`Force F`,' N')+rng('fc-mu',0.05,0.8,0.45,0.05,'μ')+rng('fc-m',0.5,10,5,0.5,`Mass m`,' kg')+btn('fc-reset',`↺ Reset`,'btn-secondary'));
   else if(sim.type==='pendulum')extra=C(rng('pend-L',0.3,3,1,0.1,`Length L`,' m')+rng('pend-g',1.6,25,9.8,0.2,'g',' m/s²')+rng('pend-m',0.2,5,1,0.2,`Bob mass m`,' kg')+rng('pend-damp',0,0.1,0,0.005,`Damping b`,' 1/s')+btn('pend-reset',`↺ Reset`,'btn-secondary'));
@@ -42817,6 +42868,10 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 .ctl > label,.ctl > .lbl{font-family:var(--f-label);font-size:10px;letter-spacing:.04em;color:var(--mute);display:flex;justify-content:space-between;gap:8px;}
 .wrap[lang=he] .ctl > label,.wrap[lang=he] .ctl > .lbl{font-size:12px;letter-spacing:0;}
 .ctl output{color:var(--amber);font-family:var(--f-mono);font-variant-numeric:tabular-nums;letter-spacing:0;direction:ltr;}
+.ctl > .lbl{align-items:center;}
+/* β typed in: an exact value (0.95, or a step at a time across the threshold), beside the slider */
+.num{width:10ch;font:500 12.5px var(--f-mono);color:var(--amber);background:var(--panel);border:1px solid var(--rule);border-radius:3px;padding:2px 6px;text-align:right;direction:ltr;font-variant-numeric:tabular-nums;letter-spacing:0;}
+.num:hover{border-color:var(--cher-soft);}
 .seg{display:flex;border:1px solid var(--rule);border-radius:4px;overflow:hidden;}
 .seg button{flex:1;font:500 12px var(--f-body);color:var(--mute);background:var(--panel);border:0;border-inline-end:1px solid var(--rule);padding:5px 4px;cursor:pointer;min-height:32px;}
 .seg button:last-child{border-inline-end:0;}
@@ -42862,7 +42917,7 @@ td.p{font-family:var(--f-body);font-size:13px;}
 .tbl{overflow-x:auto;border:1px solid var(--rule);border-radius:6px;background:var(--deep);}
 footer{color:var(--mute);font-size:11.5px;max-width:80ch;}
 .wrap[lang=he] footer{font-size:12px;line-height:1.65;}
-@media (pointer:coarse){.btn,.seg button,select{min-height:40px;}.key{padding:8px 12px;}.toggles label{padding:6px 0;}}
+@media (pointer:coarse){.btn,.seg button,select{min-height:40px;}.key{padding:8px 12px;}.toggles label{padding:6px 0;}.num{min-height:36px;font-size:16px;width:11ch;}}
 `;
   const dirAttr=ctx.rtl?'rtl':'ltr';
   root.innerHTML='<style>'+ctx.css+CSS+'</style>'+`
@@ -42918,7 +42973,7 @@ footer{color:var(--mute);font-size:11.5px;max-width:80ch;}
         <p class="hint" id="modeHint"></p>
       </div>
       <div class="ctl">
-        <label for="beta"><span id="betaLbl"></span><output id="betaOut">0.950</output></label>
+        <div class="lbl"><label for="beta" id="betaLbl"></label><input type="text" class="num" id="betaNum" inputmode="decimal" enterkeyhint="done" autocomplete="off" spellcheck="false" value="0.950" aria-labelledby="betaLbl" aria-describedby="betaHint"></div>
         <input type="range" id="beta" min="0" max="1000" step="1" value="237" aria-describedby="betaHint">
         <p class="hint" id="betaHint">${T.betaHint}</p>
       </div>
@@ -42941,8 +42996,8 @@ footer{color:var(--mute);font-size:11.5px;max-width:80ch;}
         <span class="lbl" id="lSpeed">${T.playback}</span>
         <div class="seg" id="segSpeed" dir="ltr" role="group" aria-labelledby="lSpeed">
           <button type="button" data-v="0.25" aria-pressed="false">¼×</button>
-          <button type="button" data-v="0.5" aria-pressed="false">½×</button>
-          <button type="button" data-v="1" aria-pressed="true">1×</button>
+          <button type="button" data-v="0.5" aria-pressed="true">½×</button>
+          <button type="button" data-v="1" aria-pressed="false">1×</button>
           <button type="button" data-v="2" aria-pressed="false">2×</button>
         </div>
       </div>
@@ -43016,7 +43071,9 @@ footer{color:var(--mute);font-size:11.5px;max-width:80ch;}
   // long: in the table; of: inside a sentence ("the slowing down of an electron")
   const PARTS={e:{name:"e⁻",long:`Electron`,of:`for an electron`,m:ME},mu:{name:"μ⁻",long:`Muon`,of:`for a muon`,m:105.6583755},p:{name:"p",long:`Proton`,of:`for a proton`,m:938.27208816}};
 
-  const S={mode:"accel",part:"e",med:"water",B:0.95,speed:1,t:0,playing:true,hold:0,shells:true,rays:true,labels:true};
+  // speed ½: a pass of the sequence takes 20 s, and the moment the threshold is
+  // crossed (its caption included) stays on the screen long enough to be read
+  const S={mode:"accel",part:"e",med:"water",B:0.95,speed:0.5,t:0,playing:true,hold:0,shells:true,rays:true,labels:true};
   let P=null; // profile
   const reduce=ctx.reduced;
   const $=id=>root.getElementById(id);
@@ -43339,7 +43396,21 @@ footer{color:var(--mute);font-size:11.5px;max-width:80ch;}
   $("medium").addEventListener("change",e=>{S.med=e.target.value;rebuild(true);});
   const BX0=-Math.log10(0.7),BX1=5;
   const u2b=u=>1-Math.pow(10,-(BX0+(BX1-BX0)*u/1000));
-  $("beta").addEventListener("input",e=>{S.B=u2b(+e.target.value);$("betaOut").textContent=fb(S.B);rebuild(true);});
+  const b2u=b=>Math.max(0,Math.min(1000,Math.round(1000*(-Math.log10(1-b)-BX0)/(BX1-BX0))));
+  // β from the slider, or typed in exactly (a comma for the point too); the
+  // slider follows a typed value. ↑ ↓ in the field step by the last digit shown.
+  const bNum=$("betaNum"),BMIN=1-Math.pow(10,-BX0),BMAX=1-Math.pow(10,-BX1);
+  function setBeta(b,fromSlider){S.B=Math.min(BMAX,Math.max(BMIN,b));bNum.value=fb(S.B);if(!fromSlider)$("beta").value=b2u(S.B);rebuild(true);}
+  $("beta").addEventListener("input",e=>setBeta(u2b(+e.target.value),true));
+  bNum.addEventListener("change",()=>{if(bNum.value===fb(S.B))return;
+    const v=parseFloat(String(bNum.value).trim().replace(",","."));
+    if(isFinite(v))setBeta(v,false);else bNum.value=fb(S.B);});
+  bNum.addEventListener("keydown",e=>{
+    if(e.key==="Enter"){bNum.dispatchEvent(new Event("change"));return;}
+    if(e.key!=="ArrowUp"&&e.key!=="ArrowDown")return;
+    e.preventDefault();
+    const st=Math.pow(10,-(fb(S.B).length-2))*(e.shiftKey?10:1),k=Math.round(S.B/st)+(e.key==="ArrowUp"?1:-1);
+    setBeta(+(k*st).toFixed(8),false);});
   ["Shells","Rays","Labels"].forEach(k=>$("t"+k).addEventListener("change",e=>{S[k.toLowerCase()]=e.target.checked;draw();}));
   // drag to scrub
   let drag=null;
@@ -43352,7 +43423,8 @@ footer{color:var(--mute);font-size:11.5px;max-width:80ch;}
   // loop
   let last=performance.now();
   function frame(now){
-    const dt=Math.min(0.05,(now-last)/1000);last=now;
+    // the frame's own time (a first frame stamped before the lab opened adds nothing)
+    const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;
     if(S.playing){
       if(S.t>=P.T){S.hold+=dt;if(S.hold>1.4){S.t=0;S.hold=0;}}
       else S.t=Math.min(P.T,S.t+dt*S.speed*P.T/10);
@@ -43588,8 +43660,8 @@ td{font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:right;
         </div>
         <select id="speed" dir="ltr" aria-label="${TX.aSpeed}">
           <option value="0.25">0.25×</option>
-          <option value="0.5">0.5×</option>
-          <option value="1" selected>1×</option>
+          <option value="0.5" selected>0.5×</option>
+          <option value="1">1×</option>
           <option value="2">2×</option>
           <option value="4">4×</option>
         </select>
@@ -43940,7 +44012,10 @@ td{font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:right;
   const DLmap = u => 30*Math.pow(8000/30, u/1000), DLinv = D => 1000*Math.log(D/30)/Math.log(8000/30);
 
   /* ---------- state ---------- */
-  let model=null, params={...PRESETS.gw250114}, sCur=0, tCur=0, playing=false, speed=1, lastT=null;
+  // It opens at 0.5×: the whole signal in 76 s, one orbit on the screen 6.4 s at the start
+  // and 4.1 s just before the plunge, the plunge and the merger 7.4 s together (at 1× the
+  // late inspiral turned in 2 s, and the plunge's caption lasted 1.2 s)
+  let model=null, params={...PRESETS.gw250114}, sCur=0, tCur=0, playing=false, speed=0.5, lastT=null;
   let az=-0.5, el=0.92;
   const T_FULL = 38; // seconds of wall time for the whole signal at 1×
   const reduceMotion = ctx.reduced;
@@ -46072,13 +46147,15 @@ kbd{font:500 12px var(--mono);padding:2px 6px;border:1px solid var(--line-2);bor
       this.emit('speed');
     },
     setAuto(on) { this.auto = !!on; if (on) this.autoscale(); this.emit('speed'); },
-    // choose the speed so that the transient now under way has its time constant last about two seconds on screen
+    // choose the speed so that the transient now under way has its time constant last two seconds or more on
+    // screen (2 to 5 s: the 1-2-5 step at or below τ/2), so a charge is followed for some 6 s or more to 95%;
+    // the + button runs it faster
     autoscale() {
       let f = null;
       try { f = this.eng.forecast(12); } catch (e) { f = null; }
       this.lastForecast = f;
       if (!this.auto || !f || !f.active || !isNum(f.tau) || !(f.tau > 0)) return;
-      const s = clamp(nice125(f.tau / 2, 0), SPEED_MIN, SPEED_MAX);
+      const s = clamp(nice125(f.tau / 2, -1), SPEED_MIN, SPEED_MAX);
       if (s !== this.speed) { this.speed = s; this.emit('speed'); }
     },
     scales() {
@@ -46214,7 +46291,7 @@ kbd{font:500 12px var(--mono);padding:2px 6px;border:1px solid var(--line-2);bor
       if (Opts.flow) this.flow(ctx, st, dt, z);
       ctx.restore();
 
-      this.overlay(ctx, st, z, colAt);
+      this.overlay(ctx, st, z, colAt, dt);
     },
 
     grid(ctx, W, H, z) {
@@ -46333,10 +46410,11 @@ kbd{font:500 12px var(--mono);padding:2px 6px;border:1px solid var(--line-2);bor
       ctx.fillStyle = col; ctx.fillText(s, x, y);
     },
 
-    overlay(ctx, st, z, colAt) {
+    overlay(ctx, st, z, colAt, dt) {
       const T = Theme, fName = '600 12px ' + T.sans, fVal = '500 11px ' + T.mono, small = z < 0.62;
-      // animate switch levers
-      Board.parts.forEach(p => { if (p.type !== 'switch') return; const target = p.closed ? 0 : 1; let a = this.lever.get(p.id); if (a === undefined) a = target; a += (target - a) * (reducedMotion() ? 1 : 0.35); if (Math.abs(target - a) < 0.01) a = target; this.lever.set(p.id, a); });
+      // animate switch levers: from the frame's own time (a time constant of 40 ms), so a lever swings as fast on a 120 Hz screen as on a 60 Hz one
+      const kLever = reducedMotion() ? 1 : 1 - Math.exp(-Math.max(0, dt || 0) / 0.04);
+      Board.parts.forEach(p => { if (p.type !== 'switch') return; const target = p.closed ? 0 : 1; let a = this.lever.get(p.id); if (a === undefined) a = target; a += (target - a) * kLever; if (Math.abs(target - a) < 0.01) a = target; this.lever.set(p.id, a); });
       // labels, polarity marks
       Board.parts.forEach(p => {
         const g = partGeom(p), cs = st.comp[p.id], sel = this.sel && this.sel.type === 'part' && this.sel.id === p.id;
@@ -46730,7 +46808,9 @@ kbd{font:500 12px var(--mono);padding:2px 6px;border:1px solid var(--line-2);bor
     C:   { sym: V('C'), name: `Capacitance`, unit: 'F', min: 1e-12, max: 10, step: (x, d) => ladderStep(x, d, E6) },
     V0:  { sym: V('V') + '<sub>0</sub>', name: `Voltage now and after Reset`, unit: 'V', min: -1000, max: 1000, step: (x, d) => +(x + d * (Math.abs(x + d * 0.01) < 12 ? 0.5 : 1)).toFixed(3) },
     emf: { sym: 'ε', name: `emf`, unit: 'V', min: 0, max: 1000, step: (x, d) => +(x + d * (x + d * 0.01 < 12 ? 0.5 : x < 30 ? 1 : 5)).toFixed(3) },
-    r:   { sym: V('r'), name: `Internal resistance`, unit: 'Ω', min: 0, max: 1e6, step: (x, d) => x <= 0 ? (d > 0 ? 0.1 : 0) : (d < 0 && x <= 0.0101 ? 0 : ladderStep(x, d, E6)) },
+    // a battery's internal resistance is no part from a catalogue: it steps 0, 0.1, 0.2, 0.5, 1, 2 Ω …, so the
+    // round values a task asks for (0.5 Ω) are a few taps away
+    r:   { sym: V('r'), name: `Internal resistance`, unit: 'Ω', min: 0, max: 1e6, step: (x, d) => x <= 0 ? (d > 0 ? 0.1 : 0) : (d < 0 && x <= 0.0101 ? 0 : ladderStep(x, d, [1, 2, 5])) },
     Is:  { sym: V('I') + '<sub>s</sub>', name: `Saturation current`, unit: 'A', min: 1e-16, max: 1e-3, step: (x, d) => ladderStep(x, d, [1, 2, 5]) },
     n:   { sym: V('n'), name: `Ideality factor`, unit: '', min: 0.5, max: 4, step: (x, d) => +(x + d * 0.1).toFixed(2) },
     T:   { sym: V('T'), name: `Temperature`, unit: 'K', min: 100, max: 600, step: (x, d) => Math.round(x + d * 10) },
@@ -47698,7 +47778,8 @@ function _xlabWhichWay(root,ctx){
     lede:`Five motions, one vector. Every arrow is computed for your chosen place and instant from an ephemeris, the WGS‑84 Earth, Galactic astrometry, and Planck’s measurement of the cosmic microwave background dipole.`,
     aAnim:`Animation`,aCanvas:`Animated diagram of your velocity components`,
     hint:`drag to rotate`,
-    play:`Play`,pause:`Pause`,replay:`Replay`,
+    play:`Play`,pause:`Pause`,replay:`Replay`,next:`Continue`,
+    spT:`Playback speed`,sp1:`Normal speed`,sp2:`Half speed`,sp4:`Quarter speed`,
     aTimeline:`Animation timeline`,aChapters:`Chapters`,
     hPlace:`Place &amp; instant`,
     lPlace:`Place`,lLat:`Latitude °`,lLon:`Longitude °`,lDate:`Local date`,lTime:`Local time`,
@@ -47783,6 +47864,8 @@ h1{font-family:var(--f-display);font-weight:700;font-size:clamp(28px,5vw,46px);l
 .scrub input:focus-visible ~ .knob{box-shadow:0 0 0 4px var(--accent);}
 .clock{font-family:var(--f-mono);font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:82px;text-align:right;direction:ltr;}
 .wrap[dir=rtl] .clock{text-align:left;}
+.btn.pace{padding:8px 10px;gap:4px;justify-content:center;font-family:var(--f-mono);font-size:13px;flex:none;}
+@media (max-width:440px){.transport{gap:8px;}}
 .chips{position:relative;display:flex;gap:6px;overflow-x:auto;max-width:560px;width:100%;margin:0 auto;padding:3px 3px 6px;scrollbar-width:thin;}
 .chip{flex:none;appearance:none;border:1px solid var(--line);background:transparent;color:var(--muted);font:500 12.5px var(--f-body);padding:6px 11px;border-radius:99px;cursor:pointer;display:inline-flex;gap:6px;align-items:center;}
 .wrap[lang=he] .chip{font-size:13px;}
@@ -47903,6 +47986,7 @@ td.dir .dk{display:none;}
           <div class="knob" id="scrubKnob"></div>
         </div>
         <span class="clock" id="clock">0:00 / 0:00</span>
+        <button class="btn pace" id="pace" type="button" title="${TX.spT}"></button>
       </div>
       <nav class="chips" id="chips" aria-label="${TX.aChapters}"></nav>
     </section>
@@ -48430,7 +48514,7 @@ const CH = [
   { id: 'stars', label: `Among stars`, dur: 7, color: COL.pec, cam: true },
   { id: 'galaxy', label: `Galaxy`, dur: 7.5, color: COL.gal },
   { id: 'cmb', label: `Galaxy vs CMB`, dur: 7.5, color: COL.mw },
-  { id: 'sum', label: `Add the arrows`, dur: 8, color: '#ffffff', cam: true },
+  { id: 'sum', label: `Add the arrows`, dur: 16, color: '#ffffff', cam: true },
   { id: 'final', label: `Against the CMB`, dur: 7, color: COL.orbit },
   { id: 'precess', label: `The vector in 3D`, dur: 15, color: '#ffffff', cam: true },
 ];
@@ -48439,6 +48523,20 @@ const TOTAL = acc;
 const cams = { intro: { yaw: -0.35, pitch: 0.28 }, stars: { yaw: 0.55, pitch: 0.78 }, sum: { yaw: -0.35, pitch: 0.3 }, precess: { yaw: 0.6, pitch: 0.35 } };
 let storyT = CH[0].dur * 0.7, playing = false, curCh = -1;
 const chAt = t => { for (let i = CH.length - 1; i >= 0; i--) if (t >= CH[i].t0) return i; return 0; };
+// The story's pace. As written (1×) a chapter builds up in 6 to 8 s, its camera sweeps at up to half the
+// stage's width a second, the vector's daily loop takes 2.5 s, its labels arrive a second or two before
+// the next chapter takes over -- and its caption, 250 to 700 characters, is gone long before it is read.
+// So the story opens at half its speed (½×: nothing faster than about a quarter of the stage's width a
+// second but the camera's own zooms and turns, now 2 to 3 s each; every loop of the vector 5 s or more),
+// and it rests at the end of every chapter, on the chapter's last frame, until ▶ (or Space) goes on.
+// "Adding the arrows" is written twice as long as it was (16 s): its galaxy and CMB arrows grow across
+// half the stage, and in 8 s they did so in a second. The 🐢 button beside the clock steps
+// 1× → ½× → ¼×. The clock reads the story's own seconds at any pace.
+const PACES = [[1, '1×', TX.sp1], [0.5, '½×', TX.sp2], [0.25, '¼×', TX.sp4]];
+let pace = 0.5;
+const REST = 1e-3;                                   // a rest is this far before the chapter's end: still its own frame and caption
+const chEnd = i => CH[i].t0 + CH[i].dur - REST;
+const atRest = () => { const i = chAt(storyT); return i < CH.length - 1 && Math.abs(storyT - chEnd(i)) < 0.01; };
 
 // ---------- canvas ----------
 const stage = $('stage'), cv = $('cv'), mainCtx = g2d(cv);
@@ -51259,9 +51357,14 @@ const mmss = t => `${Math.floor(t / 60)}:${pad(Math.floor(t % 60))}`;
 function syncScrub() {
   const f = storyT / TOTAL; scrubIn.value = storyT; scrubFill.style.width = (f * 100) + '%'; scrubKnob.style.left = (f * 100) + '%';
   clockEl.textContent = `${mmss(storyT)} / ${mmss(TOTAL)}`;
+  if (!playing) setPlaying(false);                   // the button's word follows the place: play, go on, or play again
 }
-function setPlaying(on) { playing = on; playBtn.textContent = on ? TX.pause : (storyT >= TOTAL - 0.01 ? TX.replay : TX.play); playBtn.setAttribute('aria-pressed', on); }
+function setPlaying(on) { playing = on; playBtn.textContent = on ? TX.pause : (storyT >= TOTAL - 0.01 ? TX.replay : atRest() ? TX.next : TX.play); playBtn.setAttribute('aria-pressed', on); }
 playBtn.addEventListener('click', () => { if (!playing && storyT >= TOTAL - 0.01) storyT = 0; setPlaying(!playing); });
+const paceBtn = $('pace');
+function syncPace() { const q = PACES.find(x => x[0] === pace) || PACES[0]; paceBtn.innerHTML = '<span aria-hidden="true">🐢</span><span dir="ltr">' + q[1] + '</span>'; paceBtn.setAttribute('aria-label', q[2]); }
+paceBtn.addEventListener('click', () => { const i = PACES.findIndex(x => x[0] === pace); pace = PACES[(i + 1) % PACES.length][0]; syncPace(); });
+syncPace();
 scrubIn.addEventListener('input', () => { storyT = +scrubIn.value; syncScrub(); draw(); });
 scrubIn.addEventListener('pointerdown', () => { wasPlaying = playing; setPlaying(false); });
 let wasPlaying = false;
@@ -51399,8 +51502,11 @@ function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (S.live) { liveAcc += dt; if (liveAcc > 1) { liveAcc = 0; S.ms = Date.now(); recompute(); if (root.activeElement !== timeEl && root.activeElement !== dateEl) syncDateTime(); } }
   if (playing) {
-    storyT += dt; if (storyT >= TOTAL) { storyT = TOTAL; setPlaying(false); }
-    const c = CH[chAt(storyT)]; if (c.cam && !drag && !reduced) cams[c.id].yaw += dt * (c.id === 'intro' ? 0.05 : 0.14);
+    // the story's time at its pace; a rest at the end of each chapter (see PACES)
+    const i0 = chAt(storyT), t0 = storyT; storyT += dt * pace;
+    if (storyT >= TOTAL) { storyT = TOTAL; setPlaying(false); }
+    else if (i0 < CH.length - 1 && t0 < chEnd(i0) && storyT >= chEnd(i0)) { storyT = chEnd(i0); setPlaying(false); }
+    const c = CH[chAt(storyT)]; if (c.cam && !drag && !reduced) cams[c.id].yaw += dt * pace * (c.id === 'intro' ? 0.05 : 0.14);
     syncScrub();
   }
   draw();
@@ -51698,7 +51804,7 @@ details.src summary{cursor:pointer;font:600 11px/1.6 var(--k-f-body);letter-spac
       <div class="ctrl">
         <button class="iconbtn" id="play" type="button" aria-label="${TX.play}"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playicon" fill="currentColor" d="M7 4.5v15l13-7.5z"/></svg></button>
         <div class="scrub" dir="ltr"><div class="band" id="band"></div><input type="range" id="scrub" min="0" max="100000" step="1" value="0" aria-label="${TX.aTime}"></div>
-        <button class="pill" id="speed" type="button" dir="ltr" aria-label="${TX.aSpeed}">×1</button>
+        <button class="pill" id="speed" type="button" dir="ltr" aria-label="${TX.aSpeed}">×0.5</button>
         <button class="pill" id="logmode" type="button" dir="ltr" aria-pressed="false" title="${TX.tLog}">log t</button>
       </div>
       <div class="chips" id="chips" dir="ltr"></div>
@@ -52327,7 +52433,9 @@ const stageEl=$('stagewrap'), glc=$('gl'), ov=$('ov'), octx=ctx.g2d(ov);
 const chart=$('chart'), cctx=ctx.g2d(chart);
 const scrub=$('scrub');
 [15,20,25].forEach(M=>initModel(M)); let model=MODELS[15];
-let mode='stage', u=0, playing=false, speed=1, tab='rt', S=null;
+// it plays at ×0.5 (×1, ×2, ×4 a tap away): the whole life in 150 s, every stage's name on the
+// screen for 1.6 s or more (0.8 s at ×1) and the bounce for 6 s
+let mode='stage', u=0, playing=false, speed=0.5, tab='rt', S=null;
 let lastKey='', lastSlowT=0;
 
 /* ---------- particles ---------- */
@@ -52358,11 +52466,14 @@ function targetCounts(c){
   raw.sort((a,b)=>b.n-a.n); j=0; while(tot>NP){ const o=raw[j%raw.length]; if(o.n>1){o.n--;tot--;} j++; }
   const out={}; raw.forEach(o=>out[o.k]=o.n); return out;
 }
+// nuclei change species at up to 300 a second (5 a frame at 60 Hz), on every screen alike
+let convAcc=0;
 function updateParticles(c,dtr,conv,tnow,T){
   const tgt=targetCounts(c), cur={}; SPK.forEach(k=>cur[k]=0); parts.forEach(p=>cur[p.sp]++);
-  let budget=Math.max(2,Math.round(NP*0.03));
   const def=SPK.filter(k=>tgt[k]>cur[k]);
-  if(def.length){ for(const p of parts){ if(budget<=0) break; if(cur[p.sp]>tgt[p.sp]){ const d=def.find(k=>cur[k]<tgt[k]); if(!d) break; cur[p.sp]--; cur[d]++; p.sp=d; p.fl=1; spawnGlyph(p); budget--; } } }
+  if(!def.length) convAcc=0;
+  else{ convAcc=Math.min(convAcc+dtr*NP*1.8,NP*0.09);
+    for(const p of parts){ if(convAcc<1) break; if(cur[p.sp]>tgt[p.sp]){ const d=def.find(k=>cur[k]<tgt[k]); if(!d) break; cur[p.sp]--; cur[d]++; p.sp=d; p.fl=1; spawnGlyph(p); convAcc--; } } }
   const vth=reduceMotion?0.02:(0.09+0.16*clamp((L10(T)-7.4)/3)); const flow=conv&&!reduceMotion?0.32:0;
   const ph=tnow*0.18, cp=Math.cos(ph), sp=Math.sin(ph), gam=2.0, h=1e-3;
   const psi=(x,y)=>{ const e=Math.max(0,1-x*x-y*y); return e*e*(2*x*y*cp+(x*x-y*y)*sp); }; // zero normal flow at the core edge
@@ -52431,7 +52542,7 @@ function drawStar(c,W,S,tnow,alpha){
 }
 
 /* ---------- core view (log radius) ---------- */
-function drawCore(c,W,S,tnow,alpha){
+function drawCore(c,W,S,tnow,alpha,dtr){
   c.save(); c.globalAlpha=alpha;
   const m=model, cx=W/2, cy=W*0.515, R0=W*0.44; const Lmin=L10(4), Lmax=L10(m.Rkm);
   const rl=r=>R0*clamp((L10(Math.max(r,4))-Lmin)/(Lmax-Lmin),0,1.2);
@@ -52446,7 +52557,7 @@ function drawCore(c,W,S,tnow,alpha){
     const ric=rl(S.rIC); const g=c.createRadialGradient(cx,cy,0,cx,cy,ric); g.addColorStop(0,'rgba(255,200,150,.55)'); g.addColorStop(1,'rgba(211,107,64,.25)'); c.fillStyle=g; c.beginPath(); c.arc(cx,cy,ric,0,Math.PI*2); c.fill();
     c.strokeStyle='rgba(255,255,255,.5)'; c.setLineDash([3,4]); c.beginPath(); c.arc(cx,cy,ric,0,Math.PI*2); c.stroke(); c.setLineDash([]);
     if(S.trapped){ c.strokeStyle=rgbs(hex2rgb('#71d4ff'),.8); c.beginPath(); c.arc(cx,cy,rl(S.rIC*2.2),0,Math.PI*2); c.stroke(); }
-    drawInfall(c,cx,cy,rl,S.rIC,m.rad.si*1.4,tnow,0.6+S.sColl);
+    drawInfall(c,cx,cy,rl,S.rIC,m.rad.si*1.4,dtr,0.6+S.sColl);
   } else {
     // shocked interior
     const Rs=S.Rs; const rsP=rl(Rs);
@@ -52465,17 +52576,17 @@ function drawCore(c,W,S,tnow,alpha){
         for(let j=0;j<9;j++){ const a=j*0.7+tnow*0.6*(j%2?1:-1); const rr=lerp(rl(S.Rgain||S.Rpns),rsP,0.55+0.25*Math.sin(tnow*2+j)); const x=cx+rr*Math.cos(a), y=cy+rr*Math.sin(a); const sz=(rsP-rl(S.Rpns))*0.28;
           const pg=c.createRadialGradient(x,y,0,x,y,sz); pg.addColorStop(0,'rgba(255,245,220,.35)'); pg.addColorStop(1,'rgba(255,245,220,0)'); c.fillStyle=pg; c.beginPath(); c.arc(x,y,sz,0,Math.PI*2); c.fill(); } }
       if(S.Rgain){ c.strokeStyle='rgba(255,255,255,.45)'; c.setLineDash([3,4]); c.beginPath(); c.arc(cx,cy,rl(S.Rgain),0,Math.PI*2); c.stroke(); c.setLineDash([]); }
-      drawInfall(c,cx,cy,rl,Rs,m.rad.si*1.4,tnow,1);
+      drawInfall(c,cx,cy,rl,Rs,m.rad.si*1.4,dtr,1);
     }
     // proto-neutron star
     const rp=rl(S.Rpns); const ng=c.createRadialGradient(cx,cy,0,cx,cy,rp); ng.addColorStop(0,'#ffffff'); ng.addColorStop(.6,'#cfe8ff'); ng.addColorStop(1,'#8fb4e0'); c.fillStyle=ng; c.beginPath(); c.arc(cx,cy,rp,0,Math.PI*2); c.fill();
     // shock
     c.lineWidth=Math.max(2,W*0.006); c.strokeStyle='rgba(255,236,190,.95)'; c.shadowColor='rgba(255,210,140,.9)'; c.shadowBlur=W*0.02;
     if(Rs<m.Rkm*1.01){ shockPath(c,cx,cy,rl,Rs,S,tnow); c.stroke(); } c.shadowBlur=0;
-    // neutrino streaks
+    // neutrino streaks, by the frame's time: under a quarter of the view's width a second
     const ln=L10(S.Lnu); const nStreak=Math.round(clamp((ln-50)/3.6)*streaks.length);
     if(nStreak>0&&!reduceMotion){ const nu=hex2rgb('#71d4ff'); const r0=rp, rmax=R0*0.95;
-      for(let j=0;j<nStreak;j++){ const s=streaks[j]; s.x+=0.012*s.v; if(s.x>1) {s.x=0; s.a=Math.random()*Math.PI*2;}
+      for(let j=0;j<nStreak;j++){ const s=streaks[j]; s.x+=0.43*s.v*dtr; if(s.x>1) {s.x=0; s.a=Math.random()*Math.PI*2;}
         const r=lerp(r0,rmax,s.x), r2=r+W*0.03; c.strokeStyle=rgbs(nu,0.55*(1-s.x)); c.lineWidth=1.2; c.beginPath(); c.moveTo(cx+r*Math.cos(s.a),cy+r*Math.sin(s.a)); c.lineTo(cx+r2*Math.cos(s.a),cy+r2*Math.sin(s.a)); c.stroke(); } }
     if(S.key==='breakout'){ const x=(S.dt-m.tBo)/HOUR; const a=Math.exp(-x*1.5); const bg=c.createRadialGradient(cx,cy,rl(m.Rkm)*0.9,cx,cy,rl(m.Rkm)*1.12); bg.addColorStop(0,`rgba(190,210,255,${0.9*a})`); bg.addColorStop(1,'rgba(190,210,255,0)'); c.fillStyle=bg; c.beginPath(); c.arc(cx,cy,rl(m.Rkm)*1.14,0,Math.PI*2); c.fill(); }
   }
@@ -52503,9 +52614,9 @@ function shockPath(c,cx,cy,rl,Rs,S,tnow){
     const r=rl(Rs*d); const x=cx+r*Math.cos(th), y=cy+r*Math.sin(th); j?c.lineTo(x,y):c.moveTo(x,y); }
   c.closePath();
 }
-function drawInfall(c,cx,cy,rl,rin,rout,tnow,spd){
+function drawInfall(c,cx,cy,rl,rin,rout,dtr,spd){
   if(reduceMotion) return; c.fillStyle='rgba(230,235,245,.55)';
-  for(const p of infall){ p.x-=0.004*spd; if(p.x<0){p.x=1;p.a=Math.random()*Math.PI*2;} const r=Math.pow(10,lerp(L10(rin),L10(rout),p.x)); const rr=rl(r);
+  for(const p of infall){ p.x-=0.24*spd*dtr; if(p.x<0){p.x=1;p.a=Math.random()*Math.PI*2;} const r=Math.pow(10,lerp(L10(rin),L10(rout),p.x)); const rr=rl(r);
     c.beginPath(); c.arc(cx+rr*Math.cos(p.a),cy+rr*Math.sin(p.a),1.3,0,Math.PI*2); c.fill(); }
 }
 
@@ -52817,11 +52928,12 @@ function drawOverlay(S,tnow,dtr){
       c.fillStyle=g.t.startsWith('ν')?`rgba(140,220,255,${g.life})`:`rgba(255,235,190,${g.life})`; c.fillText(g.t,ctr[0]+g.x*rcs*0.92,ctr[1]+g.y*rcs*0.92); }
     c.textAlign='left';
   }
-  // neutrino streaks: density follows L_nu / L_gamma before collapse, L_nu after
+  // neutrino streaks: density follows L_nu / L_gamma before collapse, L_nu after; a symbol of
+  // the flux, not of its speed, so they drift out at under a quarter of the view's width a second
   const nfrac=star?clamp((L10(S.Lnu/S.Lg)+0.3)/5.5):clamp((L10(S.Lnu)-49.5)/4);
   const n=Math.round(nfrac*streaks.length);
   if(n>0&&!reduceMotion){ const r0=Math.max(rcs,4), r1=R1*1.25;
-    for(let j=0;j<n;j++){ const s=streaks[j]; s.x+=dtr*(0.55+0.5*s.v); if(s.x>1){ s.x=0; s.a=Math.random()*Math.PI*2; }
+    for(let j=0;j<n;j++){ const s=streaks[j]; s.x+=dtr*(0.33+0.3*s.v); if(s.x>1){ s.x=0; s.a=Math.random()*Math.PI*2; }
       const r=lerp(r0,r1,s.x), r2=r+6+10*s.v; c.strokeStyle=`rgba(120,210,255,${0.55*(1-s.x)})`; c.lineWidth=1.1; c.beginPath();
       c.moveTo(ctr[0]+r*Math.cos(s.a),ctr[1]+r*Math.sin(s.a)); c.lineTo(ctr[0]+r2*Math.cos(s.a),ctr[1]+r2*Math.sin(s.a)); c.stroke(); } }
   if(!star&&S.key==='bounce'){ const a=Math.exp(-S.dt/0.006); if(a>0.02){ const g=c.createRadialGradient(ctr[0],ctr[1],0,ctr[0],ctr[1],R1); g.addColorStop(0,`rgba(255,255,255,${0.8*a})`); g.addColorStop(1,'rgba(255,255,255,0)'); c.fillStyle=g; c.fillRect(0,0,VW,VH); } }
@@ -52852,7 +52964,7 @@ function drawOverlay(S,tnow,dtr){
 function draw2DFallback(S,tnow,dtr){
   const W=Math.min(VW,VH); octx.fillStyle='#03050a'; octx.fillRect(0,0,VW,VH);
   octx.save(); octx.translate((VW-W)/2,(VH-W)/2);
-  if(S.view==='star'){ if(S.layers) drawStar(octx,W,S,tnow,1); } else drawCore(octx,W,S,tnow,1);
+  if(S.view==='star'){ if(S.layers) drawStar(octx,W,S,tnow,1); } else drawCore(octx,W,S,tnow,1,dtr);
   octx.restore();
 }
 function sizeView(){
@@ -52935,7 +53047,7 @@ function refresh(force){
 }
 let lastT=performance.now();
 function frame(t){
-  const dtr=Math.min(0.05,(t-lastT)/1000); lastT=t;
+  const dtr=Math.max(0,Math.min(0.05,(t-lastT)/1000)); lastT=t;
   if(playing){ u+=dtr*speed/75; if(u>=1){ u=1; setPlaying(false); } refresh(false); }
   if(S&&VW>0){
     if(S.view!==curView){ curView=S.view; fade=0; } fade=Math.min(1,fade+dtr*3);
