@@ -42867,6 +42867,10 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 .ctl > label,.ctl > .lbl{font-family:var(--f-label);font-size:10px;letter-spacing:.04em;color:var(--mute);display:flex;justify-content:space-between;gap:8px;}
 .wrap[lang=he] .ctl > label,.wrap[lang=he] .ctl > .lbl{font-size:12px;letter-spacing:0;}
 .ctl output{color:var(--amber);font-family:var(--f-mono);font-variant-numeric:tabular-nums;letter-spacing:0;direction:ltr;}
+.ctl > .lbl{align-items:center;}
+/* β typed in: an exact value (0.95, or a step at a time across the threshold), beside the slider */
+.num{width:10ch;font:500 12.5px var(--f-mono);color:var(--amber);background:var(--panel);border:1px solid var(--rule);border-radius:3px;padding:2px 6px;text-align:right;direction:ltr;font-variant-numeric:tabular-nums;letter-spacing:0;}
+.num:hover{border-color:var(--cher-soft);}
 .seg{display:flex;border:1px solid var(--rule);border-radius:4px;overflow:hidden;}
 .seg button{flex:1;font:500 12px var(--f-body);color:var(--mute);background:var(--panel);border:0;border-inline-end:1px solid var(--rule);padding:5px 4px;cursor:pointer;min-height:32px;}
 .seg button:last-child{border-inline-end:0;}
@@ -42912,7 +42916,7 @@ td.p{font-family:var(--f-body);font-size:13px;}
 .tbl{overflow-x:auto;border:1px solid var(--rule);border-radius:6px;background:var(--deep);}
 footer{color:var(--mute);font-size:11.5px;max-width:80ch;}
 .wrap[lang=he] footer{font-size:12px;line-height:1.65;}
-@media (pointer:coarse){.btn,.seg button,select{min-height:40px;}.key{padding:8px 12px;}.toggles label{padding:6px 0;}}
+@media (pointer:coarse){.btn,.seg button,select{min-height:40px;}.key{padding:8px 12px;}.toggles label{padding:6px 0;}.num{min-height:36px;font-size:16px;width:11ch;}}
 `;
   const dirAttr=ctx.rtl?'rtl':'ltr';
   root.innerHTML='<style>'+ctx.css+CSS+'</style>'+`
@@ -42968,7 +42972,7 @@ footer{color:var(--mute);font-size:11.5px;max-width:80ch;}
         <p class="hint" id="modeHint"></p>
       </div>
       <div class="ctl">
-        <label for="beta"><span id="betaLbl"></span><output id="betaOut">0.950</output></label>
+        <div class="lbl"><label for="beta" id="betaLbl"></label><input type="text" class="num" id="betaNum" inputmode="decimal" enterkeyhint="done" autocomplete="off" spellcheck="false" value="0.950" aria-labelledby="betaLbl" aria-describedby="betaHint"></div>
         <input type="range" id="beta" min="0" max="1000" step="1" value="237" aria-describedby="betaHint">
         <p class="hint" id="betaHint">${T.betaHint}</p>
       </div>
@@ -42991,8 +42995,8 @@ footer{color:var(--mute);font-size:11.5px;max-width:80ch;}
         <span class="lbl" id="lSpeed">${T.playback}</span>
         <div class="seg" id="segSpeed" dir="ltr" role="group" aria-labelledby="lSpeed">
           <button type="button" data-v="0.25" aria-pressed="false">¼×</button>
-          <button type="button" data-v="0.5" aria-pressed="false">½×</button>
-          <button type="button" data-v="1" aria-pressed="true">1×</button>
+          <button type="button" data-v="0.5" aria-pressed="true">½×</button>
+          <button type="button" data-v="1" aria-pressed="false">1×</button>
           <button type="button" data-v="2" aria-pressed="false">2×</button>
         </div>
       </div>
@@ -43066,7 +43070,9 @@ footer{color:var(--mute);font-size:11.5px;max-width:80ch;}
   // long: in the table; of: inside a sentence ("the slowing down of an electron")
   const PARTS={e:{name:"e⁻",long:'אלקטרון',of:'של אלקטרון',m:ME},mu:{name:"μ⁻",long:'מיואון',of:'של מיואון',m:105.6583755},p:{name:"p",long:'פרוטון',of:'של פרוטון',m:938.27208816}};
 
-  const S={mode:"accel",part:"e",med:"water",B:0.95,speed:1,t:0,playing:true,hold:0,shells:true,rays:true,labels:true};
+  // speed ½: a pass of the sequence takes 20 s, and the moment the threshold is
+  // crossed (its caption included) stays on the screen long enough to be read
+  const S={mode:"accel",part:"e",med:"water",B:0.95,speed:0.5,t:0,playing:true,hold:0,shells:true,rays:true,labels:true};
   let P=null; // profile
   const reduce=ctx.reduced;
   const $=id=>root.getElementById(id);
@@ -43389,7 +43395,21 @@ footer{color:var(--mute);font-size:11.5px;max-width:80ch;}
   $("medium").addEventListener("change",e=>{S.med=e.target.value;rebuild(true);});
   const BX0=-Math.log10(0.7),BX1=5;
   const u2b=u=>1-Math.pow(10,-(BX0+(BX1-BX0)*u/1000));
-  $("beta").addEventListener("input",e=>{S.B=u2b(+e.target.value);$("betaOut").textContent=fb(S.B);rebuild(true);});
+  const b2u=b=>Math.max(0,Math.min(1000,Math.round(1000*(-Math.log10(1-b)-BX0)/(BX1-BX0))));
+  // β from the slider, or typed in exactly (a comma for the point too); the
+  // slider follows a typed value. ↑ ↓ in the field step by the last digit shown.
+  const bNum=$("betaNum"),BMIN=1-Math.pow(10,-BX0),BMAX=1-Math.pow(10,-BX1);
+  function setBeta(b,fromSlider){S.B=Math.min(BMAX,Math.max(BMIN,b));bNum.value=fb(S.B);if(!fromSlider)$("beta").value=b2u(S.B);rebuild(true);}
+  $("beta").addEventListener("input",e=>setBeta(u2b(+e.target.value),true));
+  bNum.addEventListener("change",()=>{if(bNum.value===fb(S.B))return;
+    const v=parseFloat(String(bNum.value).trim().replace(",","."));
+    if(isFinite(v))setBeta(v,false);else bNum.value=fb(S.B);});
+  bNum.addEventListener("keydown",e=>{
+    if(e.key==="Enter"){bNum.dispatchEvent(new Event("change"));return;}
+    if(e.key!=="ArrowUp"&&e.key!=="ArrowDown")return;
+    e.preventDefault();
+    const st=Math.pow(10,-(fb(S.B).length-2))*(e.shiftKey?10:1),k=Math.round(S.B/st)+(e.key==="ArrowUp"?1:-1);
+    setBeta(+(k*st).toFixed(8),false);});
   ["Shells","Rays","Labels"].forEach(k=>$("t"+k).addEventListener("change",e=>{S[k.toLowerCase()]=e.target.checked;draw();}));
   // drag to scrub
   let drag=null;
@@ -43402,7 +43422,8 @@ footer{color:var(--mute);font-size:11.5px;max-width:80ch;}
   // loop
   let last=performance.now();
   function frame(now){
-    const dt=Math.min(0.05,(now-last)/1000);last=now;
+    // the frame's own time (a first frame stamped before the lab opened adds nothing)
+    const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;
     if(S.playing){
       if(S.t>=P.T){S.hold+=dt;if(S.hold>1.4){S.t=0;S.hold=0;}}
       else S.t=Math.min(P.T,S.t+dt*S.speed*P.T/10);
