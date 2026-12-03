@@ -37168,7 +37168,10 @@ function simDcSwitch(canvas){
   var m=Math.max(22,(W-660)/2),L=m+26,R=W-m-70,T=wide?84:78,Bt=wide?272:232,my=(T+Bt)/2,xb=R+52;
   var xs=L+(R-L)*0.27,xa=L+(R-L)*0.64;
   var Mw=Math.min(170,W*0.42),M={x:W/2-Mw/2,y:Bt+34,w:Mw,h:54};
-  var predicted=false,toast=0,eps0=V(),r0=rr();
+  // want2: the learner tapped S₂ before predicting -- answering then closes
+  // it (and S₁) for them; answered first, S₂ is theirs to close (an answer
+  // alone closed both, and the first touch after finished "brighten A")
+  var predicted=false,toast=0,eps0=V(),r0=rr(),want2=false;
   var bd=dcBoard(canvas,ctx,W,H,dpr,{
     gnd:'n',k:40,P0:6,probes:M,
     aria:'מעגל: סוללה, מפסק S₁, נורות A ו־B בטור, ומפסק S₂ שמקצר את B. Tab עובר בין המפסקים והגשושים, Enter מפעיל, החיצים מזיזים גשוש.',
@@ -37188,7 +37191,7 @@ function simDcSwitch(canvas){
        {k:'w',p:['s2b','k2','j2']}],
     // shorting B is the experiment the prediction is about: ask first
     onToggle:function(e){
-      if(e.id==='S2'&&!e.on&&!predicted){toast=2.6;
+      if(e.id==='S2'&&!e.on&&!predicted){toast=2.6;want2=true;
         var q=kit.el&&kit.el.querySelector('.sk-predict');
         if(q){q.style.transition='box-shadow .3s';q.style.boxShadow='0 0 0 3px var(--gold)';
           setTimeout(function(){q.style.boxShadow='';},1300);}
@@ -37218,7 +37221,7 @@ function simDcSwitch(canvas){
   kit.predict({q:'לפני שתסגרו את S₂ — חוט שמקצר את נורה B: מה יקרה לנורה A?',
     opts:['תאיר חזק יותר','תאיר חלש יותר','לא תשתנה','תכבה'],correct:0,
     why:'B יוצאת מהמסלול, וההתנגדות בלולאה קטנה ל־'+dcM('R_A+r')+'. לכן הזרם גדל — וכולו עובר דרך A, שמקבלת עכשיו את כל הכא״מ (פחות הירידה '+dcM('I·r')+' בתוך הסוללה, אם יש לה התנגדות פנימית). הסתכלו על הנורות.'},
-    function(){predicted=true;S1.on=true;S2.on=true;bd.touched=true;});
+    function(){predicted=true;if(want2){S1.on=true;S2.on=true;}bd.touched=true;});
   var last=0;
   function draw(ts){
     if(_simGen[id]!==_g)return;if(_simStop[id])return;
@@ -37227,6 +37230,9 @@ function simDcSwitch(canvas){
     bat.emf=e;bat.r=r;eA.R=ra;eB.R=rb;
     bd.solve();
     var I=bd.cur('A'),PA=bd.pow('A'),PB=bd.pow('B'),v=bd.reading();
+    // the charges: 40 px/s per ampere (1 A at the defaults), and 150 px/s at
+    // most -- 24 V on a 1 Ω bulb A with B shorted ran at the board's cap of 200
+    bd.k=Math.min(40,150/Math.max(1e-9,Math.abs(I)));
     bd.bg();
     bd.drawCircuit(dt);
     // names and powers: the glow is the power, the number says how much

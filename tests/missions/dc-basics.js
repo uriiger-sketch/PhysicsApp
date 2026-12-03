@@ -72,4 +72,15 @@ module.exports = [
     { steps: [['set', 'mix-R1', 2]], band: { slider: 'mix-R1', values: [2, 2] } },
     // the question answered closes S; then the probes across R₁
     { steps: [ANSWER(1), ['drag', PROBE(0, 'tl', 'r1a')], ['drag', PROBE(1, 'r1b', 'j1')]], band: { drag: 2, r: 6 } }] },
+
+  { sim: 'dc-network.dc-switch', missions: [
+    // S₁ opened; red on the + terminal's wire, black on the wire from S₁ to A
+    { steps: [['tap', AT('s1a', 's1b')], ['drag', PROBE(0, 'tl', 's1a')], ['drag', PROBE(1, 's1b', 'a1')]], band: { drag: 2, r: 6 } },
+    // S₁ opened; the probes on either side of A
+    { steps: [['tap', AT('s1a', 's1b')], ['drag', PROBE(0, 's1b', 'a1')], ['drag', PROBE(1, 'a2', 'tr')]], band: { drag: 2, r: 6 } },
+    // S₂ tapped (it waits for the question), the question answered: B shorted, A at 36 W against 4 W.
+    // (B's resistance down to 6 Ω or less does it too: 6 of its slider's 20 positions)
+    { steps: [['tap', AT('s2a', 's2b')], ANSWER(1)], band: { drag: 0, r: 6 } },
+    // B shorted as in #3, then the probes on either side of B: 0 V, and 3 A in the loop
+    { steps: [['tap', AT('s2a', 's2b')], ANSWER(1), ['drag', PROBE(0, 'a2', 'tr')], ['drag', PROBE(1, 'br', 'bl')]], band: { drag: 3, r: 6 } }] },
 ];
