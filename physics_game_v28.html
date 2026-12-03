@@ -9902,7 +9902,7 @@ const DC_CONTENT={
       <p>לכן נורת LED נותנת אותה כמות אור בשישית עד שמינית מההספק — ונשארת כמעט קרה.</p>
     </div>`,
   },
-  sim:{type:'dc-power',desc:'שנו מתח והתנגדות. שלוש הנוסחאות מחושבות זו לצד זו ותמיד מסכימות, ומד האנרגיה צובר ג׳אולים בזמן אמת — ולצדם אותה אנרגיה בקילוואט־שעה: ראו כמה קטן המספר.'},
+  sim:{type:'dc-power',desc:'שנו מתח והתנגדות. שלוש הנוסחאות מחושבות זו לצד זו ותמיד מסכימות, ומד האנרגיה צובר ג׳אולים בשעון מהיר פי 60, דקה בכל שנייה — ולצדם אותה אנרגיה בקילוואט־שעה: ראו כמה קטן המספר.'},
   example:{title:'קומקום חשמלי',text:`קומקום שהספקו ${M('2000\\,\\text{W}')}, ברשת של ${M('230\\,\\text{V}')}.`,steps:[
     {q:'מה הזרם?',a:`${M('I=\\dfrac PV\\approx8.7\\,\\text{A}')}`},
     {q:'מה ההתנגדות?',a:`${M('R=\\dfrac{V^2}{P}\\approx26.5\\,\\Omega')}`},
@@ -37991,16 +37991,21 @@ function simDcOhm(canvas){
 // SECTION: dc-basics.dc-power
 // PEDAGOGY: the three forms of the power law side by side, all fed from the
 // same two sliders, so they are seen to agree rather than asserted to. The
-// energy meter runs in real time and converts to kWh, where the number finally
-// becomes small enough to recognise from an electricity bill.
+// energy meter converts to kWh, where the number finally becomes small enough
+// to recognise from an electricity bill. Its clock runs sixty times as fast as
+// the sim's, and says so: a watt-hour at the opening 24 W is 150 s, which the
+// meter fills in 2.5 s of the screen (in real time it took two and a half
+// minutes, and 12.5 s at the sliders' best).
 function simDcPower(canvas){
   var id=canvas.id, _g=_simGen[id];
   const H=400; const {ctx,W,dpr}=setupCanvas(canvas,H);
-  var t0=null, E=0, run=true;
+  var t0=null, E=0, tm=0, run=true, FAST=60, fromReset=false;   // tm: the meter's own seconds
   function Vv(){var e=document.getElementById('inp-pw-V');return e?parseFloat(e.value):12;}
   function Rv(){var e=document.getElementById('inp-pw-R');return e?parseFloat(e.value):6;}
   var rb=document.getElementById('btn-pw-reset');
-  if(rb)rb.addEventListener('click',function(){E=0;});
+  // the watt-hour is counted from the learner's reset, not from the opening
+  // (where any touch after 2.5 s would have finished it)
+  if(rb)rb.addEventListener('click',function(){E=0;tm=0;fromReset=true;});
   var pb=document.getElementById('btn-pw-run');
   if(pb)pb.addEventListener('click',function(){run=!run;pb.textContent=run?'⏸ עצרו':'▶ הפעילו';});
   function set(p){simSyncSlider('pw-V',1+23*Math.max(0,Math.min(1,(p.x-W*0.12)/(W*0.76))),1);}
@@ -38011,11 +38016,13 @@ function simDcPower(canvas){
      hint:'השאירו את R כפי שהוא, והביאו את V לפי שניים מערכו בהתחלה.',
      why:dcM('P = V²/R')+': מתח כפול מכפיל גם את הזרם — ולכן ההספק גדל פי ארבעה, לא פי שניים.',
      done:function(s){return Math.abs(s.R-R0)<1e-9&&Math.abs(s.V-2*V0)<0.01;}},
-    {text:'גרמו לנגד לפזר '+dcM('36 W')+'.',
+    {text:'גרמו לנגד לפזר '+dcM('36 W')+' (בסטייה של עד '+dcM('2.5 W')+').',
      hint:'בחרו התנגדות שעבורה '+dcM('V = √(P·R)')+' יוצא מתח שאפשר לכוון — למשל '+dcM('9 Ω')+' — ואז כוונו את המתח.',
      why:'כל שלוש הצורות נותנות אותו מספר: '+dcM('P = V·I = I²R = V²/R')+'. למשל '+dcM('12 V')+' על '+dcM('4 Ω')+': '+dcM('3 A · 12 V = 36 W')+'.',
-     done:function(s){return simNear(s.P,36,1.5);}},
-    {text:'צברו ואט־שעה אחת של אנרגיה.',
+     // V moves in steps of 0.5 V and P = V²/R: on the hint's 9 Ω, 17.5 … 18.5 V
+     // gives 34.0 … 38.0 W, 3 of the slider's 47 positions (within 1.5 W it was 1)
+     done:function(s){return simNear(s.P,36,2.5);}},
+    {text:'אפסו את מונה האנרגיה, וצברו ואט־שעה אחת.',
      hint:'הפס מתמלא בכל ואט־שעה. הספק גדול יותר ממלא אותו מהר יותר.',
      why:dcM('1 Wh = 1 W · 3600 s = 3600 J')+', וקילוואט־שעה היא '+dcM('3.6 MJ')+' — היחידה שבחשבון החשמל: הספק כפול זמן.',
      done:function(s){return s.E>=3600;}}]});
@@ -38023,14 +38030,16 @@ function simDcPower(canvas){
     if(_simGen[id]!==_g)return;if(_simStop[id])return;
     var dt=t0?Math.min((ts-t0)/1000,0.05):0;t0=ts;
     var V=Vv(), R=Rv(), I=V/R, P=V*I;
-    if(run)E+=P*dt;
+    if(run){E+=P*dt*FAST;tm+=dt*FAST;}
     var bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#020810');bg.addColorStop(1,'#04101e');
     ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
     // the resistor, glowing with the power it dissipates
     var cy=92, bx=W*0.24, rx=W*0.76, cmp=(bx+rx)/2;   // below the drag badge
     ctx.save();ctx.strokeStyle='#64748b';ctx.lineWidth=2.2;
     ctx.beginPath();ctx.rect(bx,cy-26,rx-bx,52);ctx.stroke();ctx.restore();
-    dcFlowI(ctx,[[bx,cy+26],[bx,cy-26],[rx,cy-26],[rx,cy+26],[bx,cy+26]],ts/1000,I,'#fbbf24',20);   // ∝ I: 12 A at most
+    // ∝ I up to 7.5 A, then 150 px/s at most (0.18 of a desktop's width a
+    // second): 12 A at 20 px/s per ampere ran at the helper's own cap of 240
+    dcFlowI(ctx,[[bx,cy+26],[bx,cy-26],[rx,cy-26],[rx,cy+26],[bx,cy+26]],ts/1000,I,'#fbbf24',Math.min(20,150/Math.abs(I)));
     var glow=Math.min(.9,P/60);
     ctx.save();ctx.fillStyle='rgba(249,115,22,'+glow+')';ctx.strokeStyle='#fb923c';ctx.lineWidth=2;
     ctx.beginPath();ctx.rect(cmp-34,cy-26-16,68,32);ctx.fill();ctx.stroke();ctx.restore();
@@ -38052,7 +38061,8 @@ function simDcPower(canvas){
     simText(ctx,'שלוש הצורות — אותו מספר, תמיד',W/2,cy2+74,'#34d399',11,'center',true);
     // the energy meter
     var my=H*0.72;
-    simText(ctx,'אנרגיה שנצברה מאז האיפוס',W/2,my,'#94a3b8',10,'center');
+    simText(ctx,'השעון של המונה מהיר פי 60 — שנייה על המסך היא דקה',W/2,my-18,'#7d8da6',9.5,'center');
+    simText(ctx,'אנרגיה שנצברה מאז האיפוס, ב־'+(tm/60).toFixed(1)+' דקות בשעון המונה',W/2,my,'#94a3b8',10,'center');
     simText(ctx,E.toFixed(0)+' J   =   '+(E/3600).toFixed(4)+' Wh   =   '+sciTxt(E/3.6e6)+' kWh',
       W/2,my+22,'#fbbf24',13.5,'center',true);
     var bw=Math.min(320,W*0.66), bx2=W/2-bw/2;
@@ -38061,7 +38071,7 @@ function simDcPower(canvas){
     ctx.fillRect(bx2+1,my+35,Math.max(1,(bw-2)*Math.min(1,(E%3600)/3600)),10);ctx.restore();
     dcCap(ctx,'הפס מתמלא בכל ואט־שעה — וקילוואט־שעה אחת בחשבון החשמל היא 3.6 מיליון ג׳אול',
       W/2,my+66,'#7d8da6',9.5);
-    kit.check({V:V,R:R,P:P,E:E});
+    kit.check({V:V,R:R,P:P,E:fromReset?E:0});
     kit.model('שלוש צורות, אותו הספק: '+dcM('P = V·I = '+V.toFixed(1)+'·'+I.toFixed(2)+' = '+P.toFixed(2)+' W')+'<br>'+dcM('= I²R = V²/R = '+V.toFixed(1)+'²/'+R.toFixed(0)+' = '+(V*V/R).toFixed(2)+' W'));
     requestAnimationFrame(draw);
   }

@@ -674,11 +674,12 @@ const div=document.createElement('div');div.style.cssText='position:absolute;lef
   await go('dc-basics','dc-power');
   await sets({'inp-pw-R':6,'inp-pw-V':24});await sets({'inp-pw-V':12,'inp-pw-R':4});
   t('power: P = V·I = V²/R = 36 W in the model line',(await model()).includes('P = V·I = 12.0·3.00 = 36.00 W'),await model());
-  // 288 W fills a watt-hour in 12.5 s of the sim's clock (a busy machine's
-  // clock runs slower: frames are capped at 50 ms)
-  await sets({'inp-pw-V':24,'inp-pw-R':2});
+  // 288 W fills a watt-hour in 12.5 s of the meter's clock, 60 times as fast
+  // as the sim's, counted from the learner's reset (a busy machine's clock
+  // runs slower: frames are capped at 50 ms)
+  await sets({'inp-pw-V':24,'inp-pw-R':2});await p.click('#btn-pw-reset');
   for(let k=0;k<45&&(await kitCount())!=='3/3';k++)await p.waitForTimeout(1000);
-  t('power: all three missions solved (×4 for ×2 the voltage, 36 W, one watt-hour)',(await kitCount())==='3/3',await kitCount());
+  t('power: all three missions solved (×4 for ×2 the voltage, 36 W, one watt-hour from a reset)',(await kitCount())==='3/3',await kitCount());
 
   // nothing on any DC simulation prints NaN or Infinity, at either end of every slider
   for(const ch of await p.evaluate(()=>DC_CHAPTERS.map(c=>[c.id,c.sections.map(s2=>s2.id)])))
