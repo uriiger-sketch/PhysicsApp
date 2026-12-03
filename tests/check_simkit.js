@@ -148,11 +148,25 @@ const t = (name, ok, info) => { n++; if (!ok) fail++; console.log(`   ${ok ? 'PA
       out.xpFinal = state.xp - xp0;
       out.listeners = typeof host._skArm === 'function';
       delete state.missions['kit.__check__']; saveState(); host.remove();
+      // a sim whose mission IS the prediction's answer opts in: kit.arm() from
+      // its callback counts as the touch, and the answer finishes it at once
+      state.section = '__arm__';
+      const h2 = document.createElement('div'); h2.className = 'sim-container';
+      h2.innerHTML = '<div class="sim-canvas-wrap"><canvas width="300" height="100"></canvas></div>';
+      document.getElementById('app').appendChild(h2);
+      const xpA = state.xp; let answered = false;
+      const k2 = simKit(h2.querySelector('canvas'), { missions: [{ text: 'P', why: 'W', done: s => s.answered }] });
+      k2.predict({ q: 'Q?', opts: ['a', 'b'], correct: 0, why: 'W' }, () => { answered = true; k2.arm(); });
+      k2.check({ answered }); out.armBefore = k2.solved(0);
+      h2.querySelectorAll('.sk-opt')[1].click(); k2.check({ answered });
+      out.armSolved = k2.solved(0) && state.xp - xpA === 10;
+      state.xp = xpA; delete state.missions['kit.__arm__']; saveState(); h2.remove();
       return out;
     });
     t('kit: one panel with its missions, the first marked next', r.panels === 1 && r.items === 2 && r.nextFirst, JSON.stringify(r));
     t('kit: a mission true from the start is not solved before the learner touches the sim', !r.beforeTouch);
     t('kit: a hint opens (aria-expanded) and, like a prediction, is not a touch of the sim', r.hintOpen && !r.afterHintAndPredict && r.predictRole === 'group');
+    t('kit: kit.arm() (a sim whose mission is answering its prediction opts in, from the callback) arms it: the answer finishes the mission at once', !r.armBefore && r.armSolved, r.armBefore + ' ' + r.armSolved);
     t('kit: the prediction marks the right answer and the wrong choice, with a sign as well as a colour', r.marks === '-RW' && r.signs === '-✓✗' && r.answerShown, r.marks + ' ' + r.signs);
     t('kit: the prediction calls back once with (choice, correct)', JSON.stringify(r.cb) === '[2,false]' && r.cbAgain, JSON.stringify(r.cb));
     t('kit: after a touch, the mission is solved once: 10 XP, its reason shown, the next one marked', r.solved0 && !r.solved1 && r.xpAfterOne === 10 && r.why0 && !r.why1 && r.nextSecond, JSON.stringify(r));

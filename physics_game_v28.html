@@ -11672,10 +11672,16 @@ function simSyncSlider(id,val,dec){
 //                       returns true when it used the key
 //   kit.label(text)     what a screen reader says the canvas shows
 //   kit.say(text)       say something to a screen reader, once
+//   kit.arm()           counts as the learner's touch of the sim. Only for a
+//                       sim whose mission IS answering its prediction: called
+//                       from the prediction's callback, the answer finishes
+//                       the mission at once (not at the next touch). The kit
+//                       itself never calls it
 //
 // A mission is solved only after the learner has touched the sim (a state
 // that is true when it opens is not an achievement) -- opening a hint or
-// answering a prediction is not touching it -- is kept per section in the
+// answering a prediction is not touching it, unless the sim says so with
+// kit.arm() -- is kept per section in the
 // saved state, the same in every language, and gives 10 XP once. Solved, it
 // shows why it worked; when all are solved the list folds to one line.
 var _skN=0;
@@ -11687,7 +11693,7 @@ function simKit(canvas,spec){
   var armed=false,lastModel=null,uid=++_skN,sayT=null,mShape=null,mWid=0,mTall=0;
   var noop=function(){};
   var api={check:noop,model:noop,predict:noop,m:_skM,el:null,say:function(t){_say(t);},
-    solved:function(){return false;},tabs:function(){return {set:noop,get:noop,el:null};},keys:noop,label:noop};
+    solved:function(){return false;},tabs:function(){return {set:noop,get:noop,el:null};},keys:noop,label:noop,arm:noop};
   if(!host)return api;
   // a restart builds the sim again: one panel, one mode bar, one set of listeners
   [].forEach.call(host.querySelectorAll('.sk-panel,.sk-tabs'),function(o){o.remove();});
@@ -11807,6 +11813,7 @@ function simKit(canvas,spec){
     }
   };
   api.solved=function(i){return i>=0&&i<ms.length&&isDone(i);};
+  api.arm=function(){armed=true;};
   api.model=function(html){
     if(html===lastModel)return;lastModel=html;
     // a docked canvas is fitted to leave this line room under it: the
@@ -21564,7 +21571,7 @@ function simOptRefrIndex(canvas){
   kit.predict({q:'אור עובר מאוויר לזכוכית: מהירותו קטנה ואורך הגל מתקצר. ומה קורה לתדירות?',
     opts:['קטנה — האור נעשה אדום יותר','אינה משתנה — הצבע נשמר','גדלה — האור נעשה כחול יותר'],correct:1,
     why:'מספר הפסגות שנכנסות לגבול בשנייה שווה למספר שיוצאות ממנו: אין להן איפה להיערם. לכן '+_skM('f')+' נשמרת, ו־'+_skM('λ = v/f')+' מתקצר יחד עם '+_skM('v')+'. ראו בתרשים: שני המונים מהבהבים יחד.'},
-    function(){predicted=true;});
+    function(){predicted=true;kit.arm();});   // the first mission is this answer: it finishes now
   function draw(ts){
     if(_simStop[id])return;
     // (reduced motion: one still picture, the vacuum front four fifths of the way)
@@ -21807,7 +21814,7 @@ function simOptPlaneMirror(canvas){
   kit.predict({q:'אתם עומדים '+_skM('1.5 m')+' לפני מראה מישורית. היכן נמצאת התמונה שלכם?',
     opts:['על פני המראה',_skM('1.5 m')+' מאחורי המראה — '+_skM('3 m')+' מכם',_skM('3 m')+' מאחורי המראה'],correct:1,
     why:'הקרניים המוחזרות נראות כאילו יצאו מנקודה שמאחורי המראה, סימטרית לעצם: '+_skM('dᵢ = −dₒ = −1.5 m')+'. העין (או המצלמה) צריכה להתמקד למרחק '+_skM('1.5 + 1.5 = 3 m')+'.'},
-    function(){predicted=true;});
+    function(){predicted=true;kit.arm();});   // the first mission is this answer: it finishes now
   function person(x,alpha,dashed,col){         // a stick figure 1.80 m tall standing at x
     var seg=function(h1,h2,x1,x2,lw){ctx.beginPath();ctx.lineWidth=lw;ctx.moveTo(x+x1,Y(h1));ctx.lineTo(x+x2,Y(h2));ctx.stroke();};
     ctx.save();ctx.globalAlpha=alpha;ctx.strokeStyle=col;if(dashed)ctx.setLineDash([5,4]);
@@ -22463,7 +22470,7 @@ function simOptPrism(canvas){
   kit.predict({q:'אור לבן נכנס לפריזמה מזכוכית. איזה צבע ייצא בסטייה הגדולה ביותר?',
     opts:['אדום — יש לו אורך הגל הארוך ביותר','ירוק — באמצע הספקטרום','סגול — מדד השבירה שלו הגדול ביותר','כולם באותה סטייה'],correct:2,
     why:'בזכוכית '+_skM('n')+' גדל ככל ש־'+_skM('λ')+' קטן (נוסחת קושי), ולכן הסגול נשבר הכי הרבה. ראו בתרשים את המניפה שיוצאת מהפאה השנייה.'},
-    function(){predicted=true;});
+    function(){predicted=true;kit.arm();});   // the first mission is this answer: it finishes now
   var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
   function draw(ts){
     if(_simStop[id])return;

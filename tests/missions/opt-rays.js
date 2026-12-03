@@ -31,7 +31,7 @@ module.exports = [
     { steps: [['set', 'emw-wl', 700], ['wait', 0.3], ['set', 'emw-wl', 400]], band: { slider: 'emw-wl', values: [380, 405] } }] },
 
   { sim: 'opt-light.light-speed', missions: [
-    { steps: [ANSWER(2), ['set', 'ri-n', 1.33]], band: { open: 'a question answered, then any touch of the sim' } },
+    { steps: [ANSWER(2)], band: { open: 'a question answered: the answer itself finishes it (kit.arm)' } },
     // v = c/n within 3% of (2/3)c: c/1.46 = 0.685c, c/1.54 = 0.649c
     { steps: [['set', 'ri-n', 1.5]], band: { slider: 'ri-n', values: [1.46, 1.54] } },
     // λ = λ₀/n within 3% of 400 nm: 600/1.46 = 411 nm, 600/1.54 = 390 nm
@@ -72,7 +72,7 @@ module.exports = [
 
   { sim: 'opt-reflection.plane-mirror', missions: [
     // (the kit is armed by a touch of the sim, not by the question: the next touch finishes it)
-    { steps: [ANSWER(2), ['set', 'pm-dist', 2.2]], band: { open: 'a question answered, then any touch of the sim' } },
+    { steps: [ANSWER(2)], band: { open: 'a question answered: the answer itself finishes it (kit.arm)' } },
     // the whole body, 1.80 m, in a mirror from 0.84 to 1.74 m -- and up to 8 cm longer: the bottom edge from 0.76 m
     { steps: [['set', 'pm-top', 1.74], ['set', 'pm-bot', 0.84]], band: { slider: 'pm-bot', values: [0.76, 0.84] } },
     // the person walked 1.5 m or more with the mirror untouched (from 2 m to 0.5 m)
@@ -127,7 +127,7 @@ module.exports = [
     { steps: [['set', 'tir-n1', 2.42], ['set', 'tir-th', 25]], band: { slider: 'tir-th', values: [24.2, 28.9] } }] },
 
   { sim: 'opt-refraction.prism', missions: [
-    { steps: [ANSWER(3), ['set', 'prism-ang', 56]], band: { open: 'a question answered, then any touch of the sim' } },
+    { steps: [ANSWER(3)], band: { open: 'a question answered: the answer itself finishes it (kit.arm)' } },
     // red's minimum deviation at θ = 53.6° (θ₂ = 30°), within 2°, once δ was seen on both sides (θ ≤ 47°, θ ≥ 60°)
     { steps: [['set', 'prism-ang', 45], ['set', 'prism-ang', 62], ['set', 'prism-ang', 54]], band: { slider: 'prism-ang', values: [52, 55] } },
     // violet trapped (θ < 39.2°), red out (θ > 36.3°): the dispersion of flint gives three degrees, of a slider from 30° to 85°
