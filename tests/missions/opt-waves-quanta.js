@@ -77,4 +77,13 @@ module.exports = [
       band: { slider: 'pol-angle', values: [60, 60], exact: 'a quarter is cos²60°: at 55° a third passes, at 65° under a fifth' } },
     // the middle polarizer goes in at 45° once the question is answered: turned away, then back within 5°
     { steps: [['click', 'pol-mid'], ANSWER(2), ['set', 'pol-mid', 20], ['wait', 0.2], ['set', 'pol-mid', 45]], band: { slider: 'pol-mid', values: [40, 50] } }] },
+
+  { sim: 'opt-modern.doppler', missions: [
+    // λ = 550·√((1 − β)/(1 + β)) ≤ 420 nm from β = 0.263: 27% of c and up
+    { steps: [['set', 'dop-v', 30]], band: { slider: 'dop-v', values: [27, 80] } },
+    // z ≈ β within 5% at the left observer, the star receding from it: 1% to 9% of c
+    // (it opens at 15%, off by 7.7%)
+    { steps: [['set', 'dop-v', 5]], band: { slider: 'dop-v', values: [1, 9] } },
+    // the classical z = β misses the relativistic one by more than 10% from β = 0.19
+    { steps: [['set', 'dop-v', 30]], band: { slider: 'dop-v', values: [19, 80] } }] },
 ];

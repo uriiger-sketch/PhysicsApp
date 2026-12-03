@@ -23472,7 +23472,9 @@ function simOptDoppler(canvas){
   // The wave speed on the canvas is c.
   var CPX=130;
   var xL=W*0.12,xR=W*0.88,srcX=W/2,srcY=H/2;
-  function getB(){var e=document.getElementById('inp-dop-v');return e?parseFloat(e.value)/100:0.1;}
+  // it opens at 15% of c: z ≈ β is still off by 7.7% there (mission 2 wants under 5%), the
+  // classical formula by less than 10% (mission 3 wants more)
+  function getB(){var e=document.getElementById('inp-dop-v');return e?parseFloat(e.value)/100:0.15;}
   function getWL(){var e=document.getElementById('inp-dop-wl');return e?parseFloat(e.value):550;}
   // ── Direct manipulation: pick up the star and throw it -- the hand's speed
   // when it lets go is the star's β (direction included) ──
@@ -23501,14 +23503,15 @@ function simOptDoppler(canvas){
   // relativistic (the source's clock runs slow by γ) and classical (moving source, air-like medium at rest)
   function relA(b){return Math.sqrt((1-b)/(1+b));}   // approaching
   var kit=simKit(canvas,{missions:[
-    {text:'גרמו לצופה הימני לראות אור סגול (λ ≤ 420 nm) ממקור ירוק (λ₀ = 550 nm)',
+    {text:'גרמו לצופה הימני לראות אור סגול (λ ≤ 420 nm) ממקור ירוק (λ₀ = 550 nm, עד 10 nm)',
      hint:'המקור צריך לנוע לעבר הצופה הימני, מהר. זרקו את הכוכב ימינה, או הגדילו את v.',
      why:_skM('λ = λ₀√((1 − β)/(1 + β)) ≤ 420 nm')+' כאשר '+_skM('β ≥ 0.263')+': יותר מרבע ממהירות האור. כוכבים וגלקסיות קרובים נעים לאט בהרבה, ולכן ההסחות שלהם זעירות — ומודדים אותן לפי קווי הספקטרום, לא לפי הצבע.',
      done:function(s){return simNear(s.l0,550,10)&&s.lR<=420;}},
-    {text:'גלקסיה מתרחקת: מצאו את המהירות שבה הצופה השמאלי מודד הסחה לאדום z בין 0.01 ל־0.03',
+    {text:'גלקסיה מתרחקת: האטו את הכוכב עד שההסחה לאדום z שמודד הצופה השמאלי תשווה ל־v/c (בסטייה של עד 5%)',
      hint:_skM('z = (λ − λ₀)/λ₀')+'. במהירויות קטנות '+_skM('z ≈ v/c')+'.',
      why:'כש־'+_skM('v ≪ c')+', '+_skM('z ≈ β')+': '+_skM('z = 0.010')+' פירושו '+_skM('v ≈ 0.01c = 3000 km/s')+'. כך מדד האבל את מהירויות ההתרחקות של הגלקסיות.',
-     done:function(s){return s.zL>=0.005&&s.zL<=0.0325;}},
+     // z ≈ β within 5%: from 1% to 9% of c (the slider moves in steps of 1%)
+     done:function(s){return s.zL>0&&s.err<0.05;}},
     {text:'הגדילו את המהירות עד שהנוסחה הקלאסית טועה ביותר מ־10% בהסחה',
      hint:'השוו בשורת המודל את ההסחה היחסותית לקלאסית, '+_skM('z = β')+', אצל הצופה שהמקור מתרחק ממנו.',
      why:'הנוסחה היחסותית כוללת את התארכות הזמן של שעון המקור: '+_skM('λ = γλ₀(1 ± β)')+'. ב־'+_skM('β ≈ 0.19')+' הפער כבר 10%, ובמהירויות קטנות שתי הנוסחאות כמעט זהות.',
@@ -41698,7 +41701,7 @@ function buildSim(sim){
   else if(sim.type==='opt-diffraction')extra=C(rng('diff-a',0.03,1,0.1,0.01,'רוחב סדק a',' mm')+rng('diff-lambda',380,700,500,10,'אורך גל λ',' nm'));
   else if(sim.type==='opt-em-spectrum')extra=C(rng('ems-pos',0,100,45,0.1,'מיקום בספקטרום','%'));
   else if(sim.type==='opt-polarization')extra=C(rng('pol-angle',0,180,45,5,'זווית המנתח','°')+rng('pol-mid',0,180,45,1,'זווית המקטב האמצעי','°')+rng('pol-i0',20,100,80,5,'עוצמה ראשונית I₀','%')+btn('pol-mid','➕ הכניסו מקטב באמצע','btn-secondary'));
-  else if(sim.type==='opt-doppler')extra=C(rng('dop-v',-80,80,10,1,'מהירות המקור v/c (+ ימינה)','%')+rng('dop-wl',400,700,550,5,'אורך גל מקורי λ₀',' nm'));
+  else if(sim.type==='opt-doppler')extra=C(rng('dop-v',-80,80,15,1,'מהירות המקור v/c (+ ימינה)','%')+rng('dop-wl',400,700,550,5,'אורך גל מקורי λ₀',' nm'));
   else if(sim.type==='opt-laser')extra=C(rng('laser-pump',0,100,60,5,'עוצמת שאיבה','%')+'<div class="range-wrap"><label>סוג לייזר:</label><select id="inp-laser-type" aria-label="סוג לייזר" style="background:var(--chip);color:var(--text);border:1px solid var(--border);border-radius:8px;min-height:44px;min-width:44px;padding:8px 12px;font-size:.9rem;font-family:inherit;cursor:pointer"><option value="633">He-Ne (633 nm)</option><option value="514">Ar⁺ (514 nm)</option><option value="1064">Nd:YAG (1064 nm)</option></select></div>');
   // colour mixing: the lamps' R, G, B (the three spotlights, or the one lamp
   // over the objects); a pure 580 nm lamp to match; the lamp's colour presets
