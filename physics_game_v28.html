@@ -36341,12 +36341,13 @@ function dcBoard(canvas,ctx,W,H,dpr,spec){
 function simDcJunction(canvas){
   var id=canvas.id, _g=_simGen[id];
   const H=400; const {ctx,W,dpr}=setupCanvas(canvas,H);
-  var t=0, NX=0, NY=0, ARM=0, ARMV=0;
+  var t=0, NX=0, NY=0, ARM=0, ARMV=0, held=false;   // held: a finger on an arm -- a current it only passes is not a choice
   function I1(){var e=document.getElementById('inp-jn-I1');return e?parseFloat(e.value):3;}
   function I2(){var e=document.getElementById('inp-jn-I2');return e?parseFloat(e.value):2;}
   function I3(){var e=document.getElementById('inp-jn-I3');return e?parseFloat(e.value):4;}
   function set(p){
     if(!ARM)return;
+    held=true;
     var dx=p.x-NX, dy=p.y-NY;
     if(Math.abs(dx)>Math.abs(dy)){                       // horizontal arms
       if(dx<-20)simSyncSlider('jn-I1',(NX-p.x)/ARM*6,1);
@@ -36354,20 +36355,22 @@ function simDcJunction(canvas){
     }else if(dy<-20)simSyncSlider('jn-I2',(NY-p.y)/ARMV*6,1);
   }
   simDrag(canvas,dpr,{hit:function(p){if(!ARM)return false;var dx=p.x-NX,dy=p.y-NY;
-    return Math.abs(dy)<28&&Math.abs(dx)>14&&Math.abs(dx)<ARM+30||Math.abs(dx)<28&&dy<-14&&-dy<ARMV+30;},down:set,move:set});
+    return Math.abs(dy)<28&&Math.abs(dx)>14&&Math.abs(dx)<ARM+30||Math.abs(dx)<28&&dy<-14&&-dy<ARMV+30;},down:set,move:set,up:function(){held=false;}});
   var kit=simKit(canvas,{missions:[
     {text:'הפכו את I₄ לשלילי, וקראו מה פירוש הדבר.',
      hint:'הגדילו את הזרם היוצא I₃ מעבר לסכום הנכנסים.',
      why:'I₄ נקבע מהחוק: '+dcM('I₄ = I₁ + I₂ − I₃')+'. ערך שלילי אינו טעות — הוא אומר שהזרם בענף הרביעי זורם הפוך לחץ שבחרנו: הוא נכנס לצומת.',
      done:function(s){return s.i4<-0.05;}},
-    {text:'כוונו את הזרמים כך שבענף הרביעי כמעט לא יעבור זרם (עד 0.15 A).',
+    // the sliders move in steps of 0.1 A: ±0.2 A is five steps of I₃, as the readout shows it
+    {text:'כוונו את הזרמים כך שבענף הרביעי כמעט לא יעבור זרם (עד 0.2 A).',
      hint:'מה צריך להיות היחס בין הנכנסים לבין I₃?',
      why:'כש־'+dcM('I₁ + I₂ = I₃')+' כל מה שנכנס יוצא בענף השלישי, והענף הרביעי מיותר: '+dcM('I₄ = 0')+'.',
-     done:function(s){return Math.abs(s.i4)<0.16;}},
-    {text:'קבעו I₁ = I₂ = 3 A, ומצאו את I₃ שבו I₄ = 2 A.',
+     done:function(s){return !s.held&&simNear(s.i4,0,0.2);}},
+    // (I₄ = 4 A, not 2 A: with I₂ raised to 3 A, I₃'s opening 4 A already gave 2 A)
+    {text:'קבעו I₁ = I₂ = 3 A, ומצאו את I₃ שבו I₄ = 4 A (כל זרם בסטייה של עד 0.2 A).',
      hint:'נכנס = יוצא.',
-     why:'נכנס = יוצא: '+dcM('3 + 3 = I₃ + 2')+', ולכן '+dcM('I₃ = 4 A')+'. החוק הוא שימור מטען: מטען אינו מצטבר בצומת ואינו נוצר בו.',
-     done:function(s){return Math.abs(s.i1-3)<0.16&&Math.abs(s.i2-3)<0.16&&Math.abs(s.i4-2)<0.16;}}]});
+     why:'נכנס = יוצא: '+dcM('3 + 3 = I₃ + 4')+', ולכן '+dcM('I₃ = 2 A')+'. החוק הוא שימור מטען: מטען אינו מצטבר בצומת ואינו נוצר בו.',
+     done:function(s){return !s.held&&simNear(s.i1,3,0.2)&&simNear(s.i2,3,0.2)&&simNear(s.i4,4,0.2);}}]});
   var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
   function draw(ts){
     if(_simGen[id]!==_g)return;if(_simStop[id])return;
@@ -36417,7 +36420,7 @@ function simDcJunction(canvas){
       :'I₄ שלילי — החץ הפוך: הענף הרביעי דווקא מכניס '+Math.abs(i4).toFixed(1)+' A',
       W/2,y+50,i4>=0?'#64748b':'#ef4444',11,i4<0,true);
     simText(ctx,'גררו לכיוון אחד הענפים כדי לשנות את הזרם בו',W/2,H-12,'#7d8da6',9.5,'center');
-    kit.check({i1:i1,i2:i2,i4:i4});
+    kit.check({i1:i1,i2:i2,i4:i4,held:held});
     kit.model('חוק הצמתים, '+dcM('ΣI_in = ΣI_out')+':<br>'+dcM('I₄ = I₁ + I₂ − I₃ = '+i1.toFixed(1)+' + '+i2.toFixed(1)+' − '+i3.toFixed(1)+' = '+dcNum(i4,1)+' A'));
     requestAnimationFrame(draw);
   }
@@ -36432,7 +36435,14 @@ function simDcJunction(canvas){
 function simDcLoop(canvas){
   var id=canvas.id, _g=_simGen[id];
   const H=440; const {ctx,W,dpr}=setupCanvas(canvas,H);
-  var u=0, dir=1, aid=true, tf=0, tl=0;   // tf: the charges' own clock, in seconds
+  // tf: the charges' own clock, in seconds; wi, lt: the walker's leg and the
+  // time it has spent on it
+  var dir=1, aid=true, tf=0, wi=0, lt=0, clk={t:0};
+  // The walker crosses wire at 0.18 of the canvas a second and each element in
+  // TE seconds, while the ladder ramps. (It took a quarter of a lap for every
+  // leg, whatever its length, at 0.0035 of a lap a frame: twice as fast on a
+  // 120 Hz screen, and the long bottom wire went by at 2 widths a second.)
+  var WV=0.18*W, TE=0.8;
   function E1(){var e=document.getElementById('inp-lp-E1');return e?parseFloat(e.value):12;}
   function E2(){var e=document.getElementById('inp-lp-E2');return e?parseFloat(e.value):0;}
   function R1(){var e=document.getElementById('inp-lp-R1');return e?parseFloat(e.value):4;}
@@ -36456,12 +36466,11 @@ function simDcLoop(canvas){
      hint:'הכפתור ״הליכה״ הופך את כיוון ההליכה.',
      why:'כל עלייה הופכת לירידה וכל ירידה לעלייה — הסולם מתהפך, אבל הסכום עדיין '+dcM('ΣΔV = 0')+'. המסקנה אינה תלויה בכיוון שבחרנו ללכת.',
      done:function(s){return s.dir<0;}}]});
-  function draw(){
+  function draw(ts){
     if(_simGen[id]!==_g)return;if(_simStop[id])return;
     var e1=E1(), e2=E2()*(aid?1:-1), r1=R1(), r2=R2();
     var Enet=e1+e2, I=Enet/(r1+r2);
-    u=(u+0.0035)%1;
-    var now=simNow()/1000; tf+=tl?Math.min(0.05,now-tl):0; tl=now;
+    var dt=simTick(clk,ts); tf+=dt;
     var bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#020810');bg.addColorStop(1,'#04101e');
     ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
     var L=W*0.12,Rt=W*0.88,T=H*0.13,B=H*0.36;
@@ -36469,8 +36478,10 @@ function simDcLoop(canvas){
     ctx.beginPath();ctx.rect(L,T,Rt-L,B-T);ctx.stroke();ctx.restore();
     dcRes(ctx,W*0.36,T,56,24,r1.toFixed(0)+' Ω','#38bdf8',0);
     dcRes(ctx,W*0.64,T,56,24,r2.toFixed(0)+' Ω','#a78bfa',0);
-    // speed ∝ I (20 px/s per ampere), conventional current: clockwise when I > 0
-    if(Math.abs(I)>1e-3)dcFlowI(ctx,[[L,B],[L,T],[Rt,T],[Rt,B],[L,B]],tf,I,'#fbbf24',20);
+    // speed ∝ I (20 px/s per ampere, up to the circuits' ceiling of 150 px/s:
+    // 36 V over 2 Ω drove them at 240 px/s), conventional current: clockwise
+    // when I > 0
+    if(Math.abs(I)>1e-3)dcFlowI(ctx,[[L,B],[L,T],[Rt,T],[Rt,B],[L,B]],tf,I,'#fbbf24',Math.min(20,150/Math.abs(I)));
     dcBatt(ctx,L,(T+B)/2,'');
     simText(ctx,e1.toFixed(1)+' V',L+20,(T+B)/2+4,'#f87171',10.5,'left',true);
     // the second source sits on the right rail and can be turned round. Aiding
@@ -36509,32 +36520,44 @@ function simDcLoop(canvas){
       vv+=legs[k2][1]; x0+=w2;
     }
     // the walker dot rides the ladder -- and the same walker goes round the
-    // circuit itself, one equal-time leg per element, so the two stay in step
-    var wi=Math.min(3,Math.floor(u*4)), wf=(u*4)%1, vs=0;
-    for(var k3=0;k3<wi;k3++)vs+=legs[k3][1];
-    var wv=vs+legs[wi][1]*Math.max(0,Math.min(1,(wf-0.28)/0.44));
-    ctx.save();ctx.fillStyle='#fbbf24';ctx.beginPath();
-    ctx.arc(GX+GW*u,Y(wv),5.5,0,6.2832);ctx.fill();ctx.restore();
+    // circuit itself, one leg per element, so the two stay in step
     var xm=W*0.50, paths=dir>0
       ?[[[L,B],[L,T]],[[L,T],[xm,T]],[[xm,T],[Rt,T]],[[Rt,T],[Rt,B],[L,B]]]
       :[[[L,B],[Rt,B],[Rt,T]],[[Rt,T],[xm,T]],[[xm,T],[L,T]],[[L,T],[L,B]]];
-    var pl=paths[wi],sl=[],st=0,q2;
-    for(q2=1;q2<pl.length;q2++){sl.push(Math.hypot(pl[q2][0]-pl[q2-1][0],pl[q2][1]-pl[q2-1][1]));st+=sl[q2-1];}
     // Each leg is walked so that its element is crossed exactly while the
-    // ladder ramps (28-72 % of the leg's time), and the bare wire before and
-    // after it while the ladder is flat. Spread evenly along the leg, the
+    // ladder ramps (28-72 % of the leg on the ladder), and the bare wire before
+    // and after it while the ladder is flat. Spread evenly along the leg, the
     // walker passed the second cell at 7 % of its leg and dropped the
     // potential on plain wire, long after the element.
     var EL=dir>0?[[L,(T+B)/2,8],[W*0.36,T,28],[W*0.64,T,28],[Rt,(T+B)/2,8]]
                 :[[Rt,(T+B)/2,8],[W*0.64,T,28],[W*0.36,T,28],[L,(T+B)/2,8]];
-    var el=EL[wi],sc=st/2,acc=0;
-    for(q2=1;q2<pl.length;q2++){var p0=pl[q2-1],p1=pl[q2];
-      if(Math.abs((p1[0]-p0[0])*(el[1]-p0[1])-(p1[1]-p0[1])*(el[0]-p0[0]))<1&&
-         el[0]>=Math.min(p0[0],p1[0])-1&&el[0]<=Math.max(p0[0],p1[0])+1&&
-         el[1]>=Math.min(p0[1],p1[1])-1&&el[1]<=Math.max(p0[1],p1[1])+1){sc=acc+Math.hypot(el[0]-p0[0],el[1]-p0[1]);break;}
-      acc+=sl[q2-1];}
-    var hw=el[2],bare=E2()<0.05&&wi===(dir>0?3:0);      // no second cell: that leg is plain wire
-    var dd=bare?wf*st:(wf<0.28?wf/0.28*(sc-hw):(wf<0.72?sc-hw+(wf-0.28)/0.44*2*hw:sc+hw+(wf-0.72)/0.28*(st-sc-hw))),m2=0;
+    var leg=function(k){
+      var pl=paths[k],sl=[],st=0,q2;
+      for(q2=1;q2<pl.length;q2++){sl.push(Math.hypot(pl[q2][0]-pl[q2-1][0],pl[q2][1]-pl[q2-1][1]));st+=sl[q2-1];}
+      var el=EL[k],sc=st/2,acc=0;
+      for(q2=1;q2<pl.length;q2++){var p0=pl[q2-1],p1=pl[q2];
+        if(Math.abs((p1[0]-p0[0])*(el[1]-p0[1])-(p1[1]-p0[1])*(el[0]-p0[0]))<1&&
+           el[0]>=Math.min(p0[0],p1[0])-1&&el[0]<=Math.max(p0[0],p1[0])+1&&
+           el[1]>=Math.min(p0[1],p1[1])-1&&el[1]<=Math.max(p0[1],p1[1])+1){sc=acc+Math.hypot(el[0]-p0[0],el[1]-p0[1]);break;}
+        acc+=sl[q2-1];}
+      var hw=el[2],bare=E2()<0.05&&k===(dir>0?3:0);      // no second cell: that leg is plain wire
+      var a=Math.max(0,sc-hw),b=Math.max(0,st-sc-hw);
+      return {pl:pl,sl:sl,st:st,hw:hw,a:a,b:b,bare:bare,T:bare?st/WV:(a+b)/WV+TE};};
+    var g=leg(wi);lt+=dt;
+    for(var n9=0;n9<8&&lt>=g.T;n9++){lt-=g.T;wi=(wi+1)%4;g=leg(wi);}
+    lt=Math.min(lt,g.T);
+    // dd: how far along the leg; wf: how far along its quarter of the ladder
+    var ta=g.a/WV,dd,wf;
+    if(g.bare){dd=lt*WV;wf=dd/g.st;}
+    else if(lt<ta){dd=lt*WV;wf=0.28*lt/ta;}
+    else if(lt<ta+TE){var qe=(lt-ta)/TE;dd=g.a+2*g.hw*qe;wf=0.28+0.44*qe;}
+    else{dd=g.a+2*g.hw+(lt-ta-TE)*WV;wf=0.72+0.28*Math.min(1,g.b>0?(dd-g.a-2*g.hw)/g.b:1);}
+    var vs=0;
+    for(var k3=0;k3<wi;k3++)vs+=legs[k3][1];
+    var wv=vs+legs[wi][1]*Math.max(0,Math.min(1,(wf-0.28)/0.44));
+    ctx.save();ctx.fillStyle='#fbbf24';ctx.beginPath();
+    ctx.arc(GX+GW*(wi+wf)/4,Y(wv),5.5,0,6.2832);ctx.fill();ctx.restore();
+    var pl=g.pl,sl=g.sl,m2=0;dd=Math.min(dd,g.st);
     while(m2<sl.length-1&&dd>sl[m2]){dd-=sl[m2];m2++;}
     var fr=sl[m2]?dd/sl[m2]:0, wx=pl[m2][0]+(pl[m2+1][0]-pl[m2][0])*fr, wy=pl[m2][1]+(pl[m2+1][1]-pl[m2][1])*fr;
     ctx.save();ctx.fillStyle='#f8fafc';ctx.strokeStyle='#0f172a';ctx.lineWidth=2.5;
@@ -36608,7 +36631,8 @@ function simDcTwoLoop(canvas){
     {text:'אפסו את הזרם בענף המשותף R₃ (עד 0.05 A).',
      hint:'הפכו את הסוללה השנייה. מתי שתי הסוללות דוחפות סביב הלולאה החיצונית זרם שווה?',
      why:dcM('I₃ = I₁ + I₂')+' מתאפס כשהסוללות דוחפות באותו כיוון סביב הלולאה החיצונית ו־'+dcM('ε₁/R₁ = |ε₂|/R₂')+': אז כל הזרם מסתובב בלולאה החיצונית, והצמתים אינם שולחים דבר לענף המשותף.',
-     done:function(s){return Math.abs(s.i3)<0.06&&Math.abs(s.i1)>0.05;}},
+     // within 0.05 A, as the text says and the readout (to 0.01 A) shows: at the opening resistors, ε₂ one step (0.5 V) either side of 12 V
+     done:function(s){return simNear(s.i3,0,0.05)&&Math.abs(s.i1)>0.05;}},
     {text:'גרמו לסוללה הראשונה להיטען.',
      hint:'הסוללה השנייה צריכה להיות חזקה מספיק כדי ״לנצח״.',
      why:'כש־ε₂ גדולה מספיק, '+dcM('I₁ < 0')+': הזרם נכנס לסוללה 1 בקוטב ה־+, והיא קולטת הספק ('+dcM('ε₁·I₁ < 0')+'). מאזן ההספקים עדיין מתקיים — מה שסופק שווה למה שהתפזר ונקלט.',
@@ -36626,7 +36650,7 @@ function simDcTwoLoop(canvas){
     bd.bg();
     ctx.save();ctx.strokeStyle='rgba(251,191,36,.45)';ctx.lineWidth=1.3;ctx.setLineDash([3,4]);
     ctx.beginPath();ctx.arc(Rt,my,30,0,6.2832);ctx.stroke();ctx.restore();     // the second cell can be tapped
-    bd.drawCircuit(dt);
+    bd.drawCircuit(dcFollowDt(bd,dt));
     bd.text('ε₁ = '+e1.toFixed(1)+' V',L+30,my+30,'#f87171',10.5,'left',true);
     // a short arrow on the rail: the way this source pushes charge round its loop
     simArrow(ctx,Rt-34,my+(flip>0?11:-11),Rt-34,my+(flip>0?-11:11),flip>0?'#34d399':'#ef4444',2.2,8);
@@ -36718,10 +36742,19 @@ function simDcBridge(canvas){
   var yu=(T+mid)/2,yd=(mid+B)/2;
   var GX=W*0.10,GW=W*0.80,GY=B+44,y2=GY+52;
   var Mw=Math.min(170,W*0.42),M={x:W/2-Mw/2,y:y2+56,w:Mw,h:54};
-  // the dial the learner turns: a press on its strip sets R₃
+  // the dial the learner turns: a press on its strip sets R₃. Its ohm is a
+  // pixel on a phone (295 Ω across 0.8 W) and the null is one setting of it:
+  // let go within 11 px of the balance and the dial settles on the setting
+  // nearest it, as a real dial is brought to the null by the needle. A
+  // setting the finger only passes on its way is not a balance (dialing).
+  var dialing=false;
   function onDial(p){return Math.abs(p.y-GY-6)<=26;}
-  function dial(p){if(!onDial(p))return false;
+  function dial(p){if(!onDial(p))return false;dialing=true;
     simSyncSlider('br-R3',5+295*Math.max(0,Math.min(1,(p.x-GX)/GW)),0);bd.touched=true;}
+  function dialUp(){if(!dialing)return;dialing=false;
+    var s=Rx()*R1()/R2();
+    if(s>=4.5&&s<=300.5&&Math.abs(R3()-s)*GW/295<=11)simSyncSlider('br-R3',Math.max(5,Math.min(300,Math.round(s))),0);}
+  ['mouseup','mouseleave','touchend','touchcancel'].forEach(function(t){canvas.addEventListener(t,dialUp);});
   var bd=dcBoard(canvas,ctx,W,H,dpr,{
     gnd:'n',k:1500,P0:0.3,probes:M,press:dial,pressAt:onDial,
     aria:'גשר ויטסטון: סוללה, זרועות היחס R₁ ו־R₂, הנגד המכויל R₃, הנגד הלא ידוע Rₓ וגלוונומטר ביניהם. גררו את החוגה של R₃; Tab עובר בין הגשושים, והחיצים מזיזים אותם.',
@@ -36742,11 +36775,11 @@ function simDcBridge(canvas){
     {text:'אזנו את הגשר.',
      hint:'גררו את החוגה של R₃ עד שהמחוג מתאפס.',
      why:'כשהגשר מאוזן, שני הצמתים שבקצות הגלוונומטר באותו פוטנציאל, ולכן '+dcM('I_G = 0')+' ו־'+dcM('R₁/R₂ = R₃/Rₓ')+'. כך קוראים את Rₓ מתוך יחס של שלושה נגדים ידועים.',
-     done:function(s){return s.nulled;}},
+     done:function(s){return s.nulled&&!s.dialing;}},
     {text:'כשהגשר מאוזן, מדדו בגשושים את המתח בין שני קצות הגלוונומטר.',
      hint:'גשוש אחד בצומת שבין R₁ ל־R₃, השני בצומת שבין R₂ ל־Rₓ.',
      why:'אפס (או מתח זעיר, כשהאיזון המדויק נופל בין שתי שנתות של החוגה): שני הצמתים באותו פוטנציאל — ולכן לשניהם אותו צבע, ואין מה שיניע זרם בגלוונומטר. האיזון הוא שוויון פוטנציאלים.',
-     done:function(s){return s.nulled&&s.acrossG&&Math.abs(s.vp)<=s.vTol;}},
+     done:function(s){return s.nulled&&!s.dialing&&s.acrossG&&Math.abs(s.vp)<=s.vTol;}},
     {text:'כשהגשר מאוזן, שנו את מתח המקור. האם האיזון נשמר?',
      hint:'הזיזו את מחוון מתח המקור והסתכלו על המחוג.',
      why:'נקודת האיזון '+dcM('R₁/R₂ = R₃/Rₓ')+' אינה תלויה במתח: שני מחלקי המתח מחלקים כל מתח באותו יחס. לכן גשר מודד התנגדות בלי תלות בסוללה ובדיוק שלה.',
@@ -36754,7 +36787,7 @@ function simDcBridge(canvas){
     {text:'בחרו Rₓ = 600 Ω ואזנו את הגשר.',
      hint:dcM('R₃ = Rₓ·R₁/R₂')+'.',
      why:dcM('R₃ = Rₓ·R₁/R₂ = 600·150/450 = 200 Ω')+' (עם זרועות היחס האלה). כשהאיזון יוצא מחוץ לתחום החוגה, משנים את זרועות היחס R₁/R₂ — כמו בגשר אמיתי.',
-     done:function(s){return s.rx===600&&s.nulled;}}]});
+     done:function(s){return s.rx===600&&s.nulled&&!s.dialing;}}]});
   var last=0;
   function draw(ts){
     if(_simGen[id]!==_g)return;if(_simStop[id])return;
@@ -36769,10 +36802,12 @@ function simDcBridge(canvas){
     // when the needle changes sign between two neighbouring settings, so the
     // null is the dial setting nearest R₃* -- and the residue is the dial's error.
     var r3s=rx*r1/r2, reach=r3s>=4.5&&r3s<=300.5;
-    var exact=Math.abs(r3-r3s)<1e-9, nulled=reach&&Math.abs(r3-r3s)<=Math.max(0.5,0.02*r3s)+1e-9;
+    // (only the dial's best: 2% of R₃* let 81 Ω pass for 80 Ω, the needle read
+    // 0.1 mA and the canvas said "balanced as far as the dial allows")
+    var exact=Math.abs(r3-r3s)<1e-9, nulled=reach&&Math.abs(r3-r3s)<=0.5+1e-9;
     eG.zero=nulled?1:2e-6;               // the needle (and its ring) read "null" at the dial's best
     bd.bg();
-    bd.drawCircuit(dt);
+    bd.drawCircuit(dcFollowDt(bd,dt));
     bd.text('R₁ '+r1.toFixed(0)+' Ω',xl-18,yu+4,'#fbbf24',10,'right',true);
     bd.text('R₃ '+r3.toFixed(0)+' Ω',xl-18,yd+4,'#38bdf8',10,'right',true);
     bd.text('R₂ '+r2.toFixed(0)+' Ω',Rr+18,yu+4,'#a78bfa',10,'left',true);
@@ -36817,7 +36852,7 @@ function simDcBridge(canvas){
     // of R₃ is worth, ε·R₁·0.5 Ω/(R₁+R₃)² -- 12 mV at Rₓ = 250 Ω, 9 V -- so
     // "zero" is read to that, never tighter than 5 mV
     var vTol=Math.max(0.005,1.1*v*r1*0.5/((r1+r3)*(r1+r3)));
-    kit.check({nulled:nulled,v:v,vNull:vNull,rx:rx,vp:vp===null?NaN:vp,vTol:vTol,acrossG:bd.across('A','Bn')});
+    kit.check({nulled:nulled,dialing:dialing,v:v,vNull:vNull,rx:rx,vp:vp===null?NaN:vp,vTol:vTol,acrossG:bd.across('A','Bn')});
     kit.model('איזון: '+dcM('I_G = 0 ⇔ R₁/R₂ = R₃/Rₓ')+'<br>'+dcM('R₁/R₂ = '+(r1/r2).toFixed(3)+', R₃/Rₓ = '+(r3/rx).toFixed(3))+'<br>'+dcM('I_G = '+dcNum(Ig*1000,3)+' mA'));
     requestAnimationFrame(draw);
   }
@@ -37289,6 +37324,18 @@ function simDcSwitch(canvas){
   requestAnimationFrame(draw);
 }
 
+// The time handed to a board's charges (dcBoard's drawCircuit) in the sims of
+// real components and of Kirchhoff's laws, so that they can be followed. The
+// board runs its fastest charge at k·I, up to 200 px/s: on a phone (W ≈ 364)
+// over half the canvas a second. Scaled, the fastest charge stays under
+// 150 px/s -- the ceiling of every circuit sim, 0.18 of a desktop's canvas a
+// second -- and every branch keeps its speed in proportion to its current.
+function dcFollowDt(bd,dt){
+  var mx=0;bd.I.forEach(function(x){if(Math.abs(x)<1e3)mx=Math.max(mx,Math.abs(x));});
+  var v=Math.min(bd.k,200/Math.max(1e-9,mx))*mx;
+  return dt*Math.min(1,150/Math.max(1e-9,v));
+}
+
 // SECTION: dc-real.dc-meters
 // PEDAGOGY: one meter, two places, two kinds -- four wirings, two of them
 // wrong. The learner puts the meter in the path or across R₂ and switches it
@@ -37309,7 +37356,10 @@ function simDcMeters(canvas){
   var x1=L+(R-L)*0.25,xs=L+(R-L)*0.47,xj=L+(R-L)*0.62,x2=L+(R-L)*0.80;
   // the meter starts out of the circuit: where it goes is the learner's first
   // decision (wired in series from the start, mission 1 was done before it was set)
-  var type='A',pos=null,predicted=false,toast=0,tried={};
+  // pend: the learner asked for the voltmeter in series before predicting --
+  // the answer then wires it; an answer alone wires nothing (mission 4 is
+  // the learner's doing, not the question's)
+  var type='A',pos=null,predicted=false,pend=false,toast=0,tried={};
   var bd=dcBoard(canvas,ctx,W,H,dpr,{
     gnd:'n',k:40,P0:8,
     aria:'מעגל: סוללה, R₁ ו־R₂ בטור, ומכשיר מדידה אחד שאפשר לחבר בטור או על R₂, כאמפרמטר או כוולטמטר. Tab עובר בין שני המקומות, Enter מחליף.',
@@ -37330,10 +37380,10 @@ function simDcMeters(canvas){
   var mode=function(){for(var i=0;i<4;i++)if(ORDER[i][0]===type&&ORDER[i][1]===pos)return i;return -1;};   // -1: not connected yet
   function set(t,p){
     // the voltmeter in series is the prediction's subject: ask first
-    if(t==='V'&&p==='s'&&!predicted){toast=2.6;var q=kit.el&&kit.el.querySelector('.sk-predict');
+    if(t==='V'&&p==='s'&&!predicted){toast=2.6;pend=true;var q=kit.el&&kit.el.querySelector('.sk-predict');
       if(q){q.style.transition='box-shadow .3s';q.style.boxShadow='0 0 0 3px var(--gold)';setTimeout(function(){q.style.boxShadow='';},1300);}
       return;}
-    type=t;pos=p;tried[t+p]=1;bd.touched=true;
+    type=t;pos=p;pend=false;tried[t+p]=1;bd.touched=true;
     var ms=bd.el('ms'),mp=bd.el('mp'),k=t==='A'?'amm':'vm';
     ms.k=k;ms.R=t==='A'?0:RV;ms.ghost=p!=='s';
     mp.k=p==='p'?k:'sw';mp.on=false;mp.R=t==='A'?0:RV;mp.hidden=p!=='p';
@@ -37362,7 +37412,7 @@ function simDcMeters(canvas){
   kit.predict({q:'אם נחבר את הוולטמטר בטור, במקום האמפרמטר — מה הוא יראה?',
     opts:['אפס, כי כמעט אין זרם','את המתח על R₂','כמעט את כל הכא״מ'],correct:2,
     why:'בלי זרם אין ירידת מתח על הנגדים, ולכן כל הכא״מ נופל על הוולטמטר — הנגד הגדול במסלול. בדיוק כמו המתח על מפסק פתוח.'},
-    function(){predicted=true;set('V','s');});
+    function(){predicted=true;if(pend)set('V','s');});
   var VERD=['✓ נכון — הזרם עובר דרכו, והתנגדותו האפסית אינה משנה דבר',
     '✗ קצר! ההתנגדות האפסית עוקפת את R₂ — הזרם קפץ, והמכשיר בסכנה',
     '✓ נכון — הוא מגשר על R₂, ואינו לוקח זרם',
@@ -37383,7 +37433,7 @@ function simDcMeters(canvas){
       ctx.setLineDash([]);ctx.fillStyle='#050d1a';ctx.beginPath();ctx.arc(x2,Tb,14,0,6.2832);ctx.fill();
       ctx.setLineDash([4,4]);ctx.beginPath();ctx.arc(x2,Tb,14,0,6.2832);ctx.stroke();}
     ctx.restore();
-    bd.drawCircuit(dt);
+    bd.drawCircuit(dcFollowDt(bd,dt));
     if(pos!=='s')simText(ctx,'?',xs,T+4,'rgba(251,191,36,.85)',11,'center',true);
     if(pos!=='p')simText(ctx,'?',x2,Tb+4,'rgba(251,191,36,.85)',11,'center',true);
     simText(ctx,'R₁ = '+r1.toFixed(0)+' Ω',x1,T-20,'#e2e8f0',10.5,'center',true);
@@ -37427,9 +37477,17 @@ function simDcRealMeter(canvas){
   function V(){var e=document.getElementById('inp-rm-V');return e?parseFloat(e.value):12;}
   function Rk(){var e=document.getElementById('inp-rm-R');return e?parseFloat(e.value):10;}
   function RvExp(){var e=document.getElementById('inp-rm-RV');return e?parseFloat(e.value):1;}
-  function set(p){if(GW>0&&p.y>GY-34)simSyncSlider('rm-RV',-1+5*Math.max(0,Math.min(1,(p.x-GX)/GW)),2);}
+  var held=false;     // a finger on the graph: a value it only passes is not a choice
+  function set(p){if(GW>0&&p.y>GY-34){held=true;simSyncSlider('rm-RV',-1+5*Math.max(0,Math.min(1,(p.x-GX)/GW)),2);}}
+  // Let go within 11 px of the meter that halves the reading (R_V = R/2, an
+  // error of 50%), and the handle settles on the slider's step nearest it: on
+  // a logarithmic axis a step is 12% of R_V and about 3% of error, too fine a
+  // target for a finger
+  function up(){if(!held)return;held=false;
+    var e0=Math.log(Rk()/2)/Math.LN10;
+    if(GW>0&&Math.abs(RvExp()-e0)*GW/5<=11)simSyncSlider('rm-RV',e0,2);}
   var rmIn=function(p){return GW>0&&p.y>GY-34&&p.y<GY+GH+30&&p.x>GX-20&&p.x<GX+GW+20;};
-  simDrag(canvas,dpr,{hit:function(p){return rmIn(p)&&Math.abs(p.x-(GX+GW*(RvExp()+1)/5))<26;},pad:rmIn,down:set,move:set});
+  simDrag(canvas,dpr,{hit:function(p){return rmIn(p)&&Math.abs(p.x-(GX+GW*(RvExp()+1)/5))<26;},pad:rmIn,down:set,move:set,up:up});
   // with two equal resistors the error is δ = 1/(1+2·R_V/R): the meter sees
   // the divider's Thevenin resistance R/2, which is where "×50" comes from
   var kit=simKit(canvas,{missions:[
@@ -37437,14 +37495,14 @@ function simDcRealMeter(canvas){
      hint:'גררו על הגרף ימינה — אל התנגדות גדולה יותר.',
      why:'במחלק הזה '+dcM('δ = 1/(1 + 2R_V/R)')+': השגיאה יורדת מתחת ל־1% כש־'+dcM('R_V > 50R')+'. מכאן כלל האצבע ״פי מאה״ — עם מרווח ביטחון.',
      done:function(s){return s.err<1;}},
-    {text:'מצאו וולטמטר שמראה רק חצי מהמתח האמיתי.',
-     hint:'השגיאה צריכה להיות 50%. האם התנגדות המכשיר גדולה או קטנה מהנגד?',
+    {text:'מצאו וולטמטר שמראה רק חצי מהמתח האמיתי (שגיאה בין 46% ל־54%).',
+     hint:'השגיאה צריכה להיות 50%. האם התנגדות המכשיר גדולה או קטנה מהנגד? גררו את הנקודה על הגרף אל קו ה־50%.',
      why:'כש־'+dcM('R_V = R/2')+' הצירוף הוא '+dcM('R∥R_V = R/3')+', ומחלק המתח נותן רבע ממתח המקור במקום חצי. וולטמטר כזה משנה את המעגל יותר משהוא מודד אותו.',
-     done:function(s){return Math.abs(s.err-50)<=4;}},
-    {text:'השאירו את הוולטמטר על '+dcM('10 kΩ')+', ושנו את הנגדים כך שהשגיאה תרד מתחת ל־5%.',
+     done:function(s){return !s.held&&Math.abs(s.err-50)<=4;}},
+    {text:'השאירו את הוולטמטר על '+dcM('10 kΩ')+' (עד '+dcM('1.3 kΩ')+'), ושנו את הנגדים כך שהשגיאה תרד מתחת ל־10%.',
      hint:'מה קובע את השגיאה: התנגדות המכשיר לבדה, או היחס בינה לבין הנגדים?',
      why:'השגיאה תלויה ביחס '+dcM('R_V/R')+', לא בכל אחד לבדו: אותו מכשיר מדויק על נגדים קטנים, ומטעה על נגדים גדולים.',
-     done:function(s){return Math.abs(s.rvk-10)<=1.3&&s.err<5;}}]});
+     done:function(s){return Math.abs(s.rvk-10)<=1.3&&s.err<10;}}]});
   function draw(){
     if(_simGen[id]!==_g)return;if(_simStop[id])return;
     var v=V(), R=Rk()*1000, RV=Math.pow(10,RvExp())*1000;
@@ -37501,7 +37559,7 @@ function simDcRealMeter(canvas){
     dcCap(ctx,RV>=100*R?'התנגדות הוולטמטר גדולה פי 100 ומעלה מהנגד הנמדד — השגיאה מתחת לאחוז'
       :'הוולטמטר לוקח לעצמו חלק מהזרם, ולכן מוריד את המתח שבא למדוד',
       W/2,H-10,RV>=100*R?'#34d399':'#fbbf24',11);
-    kit.check({err:err,rvk:RV/1000});
+    kit.check({err:err,rvk:RV/1000,held:held});
     var kf=function(x){return x>=1e6?(x/1e6).toFixed(2)+' MΩ':(x/1000).toFixed(x<1e4?2:1)+' kΩ';};
     kit.model('הוולטמטר במקביל ל־R₂: '+dcM('R∥R_V = '+kf(Rp))+'<br>הקריאה: '+dcM('V = ε·(R∥R_V)/(R + R∥R_V) = '+Vmeas.toFixed(2)+' V')+
       ', לעומת '+dcM(Vtrue.toFixed(2)+' V')+' — '+dcM('δ = '+err.toFixed(1)+' %'));
@@ -37526,7 +37584,10 @@ function simDcEmf(canvas){
   function rr(){var e=document.getElementById('inp-emf-r');return e?parseFloat(e.value):1;}
   function RR(){var e=document.getElementById('inp-emf-R');return e?parseFloat(e.value):3;}
   var m=Math.max(22,(W-640)/2),L=m+66,T=60,Bt=186,my=(T+Bt)/2,xA=L+56,R=W-m-20,xs=(xA+R)/2;
-  var predicted=false,toast=0;
+  // pendK: the short asked for before the prediction -- the answer then closes
+  // it; an answer alone shorts nothing (mission 3 is the learner's doing).
+  // held: a finger on the line -- a load it only passes is not a choice
+  var predicted=false,pendK=false,held=false,toast=0;
   var bd=dcBoard(canvas,ctx,W,H,dpr,{
     gnd:'n',k:16,P0:20,vmax:function(){return Em();},
     aria:'סוללה אמיתית — כא״מ והתנגדות פנימית — עם עומס R, מפסק S לעומס ומפסק שמקצר את ההדקים. Tab עובר בין המפסקים, Enter מפעיל.',
@@ -37537,7 +37598,8 @@ function simDcEmf(canvas){
        {k:'res',a:'la',b:'lb',R:RR(),id:'R',col:'#7dd3fc'},{k:'w',p:['lb','br','tb','bl','n']},
        {k:'w',p:['ta','ka']},{k:'sw',a:'ka',b:'kb',on:false,id:'K',name:'קצר'},{k:'w',p:['kb','tb']}],
     onToggle:function(e){
-      if(e.id==='K'&&!e.on&&!predicted){toast=2.6;var q=kit.el&&kit.el.querySelector('.sk-predict');
+      if(e.id!=='K')pendK=false;
+      if(e.id==='K'&&!e.on&&!predicted){toast=2.6;pendK=true;var q=kit.el&&kit.el.querySelector('.sk-predict');
         if(q){q.style.transition='box-shadow .3s';q.style.boxShadow='0 0 0 3px var(--gold)';setTimeout(function(){q.style.boxShadow='';},1300);}
         return false;}}
   });
@@ -37547,31 +37609,33 @@ function simDcEmf(canvas){
     if(GW<=0||p.y<GY-30||p.y>GY+GH+24)return;
     var Imax=Em()/Math.max(0.05,rr());
     var I=Math.max(Imax*0.02,Math.min(Imax*0.985,(p.x-GX)/GW*Imax));
-    S.on=true;K.on=false;bd.touched=true;
+    S.on=true;K.on=false;bd.touched=true;held=true;pendK=false;
     simSyncSlider('emf-R',Em()/I-rr(),1);
   }
-  simDrag(canvas,dpr,{hit:function(){return false;},pad:function(p){return GW>0&&p.y>=GY-30&&p.y<=GY+GH+24&&p.x>GX-20&&p.x<GX+GW+20;},down:set,move:set});
+  simDrag(canvas,dpr,{hit:function(){return false;},pad:function(p){return GW>0&&p.y>=GY-30&&p.y<=GY+GH+24&&p.x>GX-20&&p.x<GX+GW+20;},down:set,move:set,up:function(){held=false;}});
   var kit=simKit(canvas,{missions:[
     {text:'פתחו את מפסק העומס S. מה מתח ההדקים עכשיו?',
      hint:'כמה זרם עובר בסוללה כשהמעגל פתוח?',
      why:'בלי זרם אין ירידה '+dcM('I·r')+': מתח ההדקים הוא הכא״מ עצמו, '+dcM('V = ε')+'. כך מודדים כא״מ — וולטמטר על סוללה שאינה מספקת זרם.',
      done:function(s){return s.open&&Math.abs(s.V-s.E)<0.01;}},
-    {text:'מצאו את העומס שמקבל מהסוללה את ההספק הגדול ביותר.',
+    {text:'מצאו את העומס שמקבל מהסוללה את ההספק הגדול ביותר (בדיוק של 2%).',
      hint:'גררו לאורך הישר ועקבו אחרי ההספק בעומס, '+dcM('P = I²R')+', בשורת המודל: הוא גדל ואז קטן. (רוחב החלק הכחול של הפס הוא החלק היחסי, לא ההספק עצמו.)',
      why:dcM('P = ε²R/(R+r)²')+' מרבי כש־'+dcM('R = r')+': העומס מקבל אז חצי מהאנרגיה, והחצי השני מתבזבז בסוללה — הנצילות רק 50%.',
-     done:function(s){return s.load&&Math.abs(s.R-s.r)<=0.25*s.r+1e-9;}},
+     // P/P_max = 4Rr/(R+r)² ≥ 0.98: R from 0.75r to 1.33r
+     done:function(s){return s.load&&!s.held&&s.P>=0.98*s.E*s.E/(4*s.r);}},
     {text:'קצרו את הסוללה, וקראו את מתח ההדקים ואת הזרם.',
      hint:'בלולאה נשארת רק התנגדות אחת.',
      why:'נשארת רק '+dcM('r')+': '+dcM('I = ε/r')+' — גדול, אך סופי — ו־'+dcM('V = ε − I·r = 0')+'. כל ההספק '+dcM('ε²/r')+' מחמם את הסוללה עצמה; לכן קצר מסוכן.',
      done:function(s){return s.short;}},
-    {text:'קבעו עומס שבו מתח ההדקים הוא 90% מהכא״מ.',
+    {text:'קבעו עומס שבו מתח ההדקים הוא 90% מהכא״מ (בדיוק של 1%).',
      hint:dcM('V/ε = R/(R+r)')+'. מה צריך להיות היחס בין R ל־r?',
      why:dcM('V/ε = R/(R+r) = 0.9')+' כש־'+dcM('R = 9r')+': ככל שהעומס גדול יותר לעומת r, מתח ההדקים קרוב יותר לכא״מ.',
-     done:function(s){return s.load&&Math.abs(s.V/s.E-0.9)<0.005;}}]});
+     // V within 1% of 0.9ε: R from 8.2r to 10r
+     done:function(s){return s.load&&!s.held&&Math.abs(s.V-0.9*s.E)<=0.009*s.E;}}]});
   kit.predict({q:'לפני שתקצרו את הסוללה — חוט ישירות בין ההדקים: מה יקרה לזרם דרך הסוללה?',
     opts:['יהיה אינסופי','יהיה גדול, ומוגבל רק על ידי r','יתאפס'],correct:1,
     why:'ההתנגדות היחידה שנשארת בלולאה היא '+dcM('r')+', ולכן '+dcM('I = ε/r')+' — גדול, אך סופי. ומתח ההדקים צונח ל־'+dcM('V = ε − I·r = 0')+'. (הנגד שבמעגל, שהחוט עוקף אותו, כבר אינו נושא זרם.)'},
-    function(){predicted=true;K.on=true;bd.touched=true;});
+    function(){predicted=true;if(pendK){K.on=true;bd.touched=true;}});
   var last=0;
   function draw(ts){
     if(_simGen[id]!==_g)return;if(_simStop[id])return;
@@ -37584,7 +37648,7 @@ function simDcEmf(canvas){
     // everything inside the dashed box is sealed inside the real battery
     ctx.save();ctx.strokeStyle='rgba(248,113,113,.5)';ctx.setLineDash([5,4]);ctx.lineWidth=1.3;
     ctx.strokeRect(L-24,my-58,48,96);ctx.restore();
-    bd.drawCircuit(dt);
+    bd.drawCircuit(dcFollowDt(bd,dt));
     simText(ctx,'הסוללה האמיתית',L,Bt+16,'#f87171',9.5,'center',true);
     simText(ctx,'ε = '+E.toFixed(1)+' V',L-28,my+22,'#f87171',10.5,'right',true);
     simText(ctx,'r = '+r.toFixed(1)+' Ω',L-28,my-20,'#fca5a5',10.5,'right',true);
@@ -37635,7 +37699,7 @@ function simDcEmf(canvas){
     // "the real battery" written under the circuit
     if(toast>0){toast-=dt;dcToast(ctx,W,Bt+15);}
     bd.drawFocus();
-    kit.check({open:!S.on&&!K.on,short:K.on,load:S.on&&!K.on,V:Vt,E:E,R:Rl,r:r});
+    kit.check({open:!S.on&&!K.on,short:K.on,load:S.on&&!K.on,V:Vt,E:E,R:Rl,r:r,P:Pl,held:held});
     var f=function(x){return x.toFixed(2);};
     kit.model(K.on?'הסוללה מקוצרת: '+dcM('I = ε/r = '+E.toFixed(1)+'/'+r.toFixed(1)+' = '+f(I)+' A')+'<br>'+dcM('V = ε − I·r = '+E.toFixed(1)+' − '+f(I)+'·'+r.toFixed(1)+' = '+f(Math.abs(Vt))+' V')
       :!S.on?'המעגל פתוח: '+dcM('I = 0')+', ולכן '+dcM('V = ε − 0·r = ε = '+E.toFixed(1)+' V')
@@ -37683,14 +37747,17 @@ function simDcCap(canvas){
      hint:'חכו כחמישה קבועי זמן.',
      why:'הקבל טעון: '+dcM('I_C = 0')+', ולכן ב־R₁ זורם רק הזרם של R₂ — מחלק מתח פשוט — והמתח על הקבל שווה למתח על R₂: '+dcM('V_C = ε·R₂/(R₁+R₂)')+'. במצב מתמיד מוחקים את ענף הקבל ופותרים את מה שנשאר.',
      done:function(s){return s.closed&&s.fill>=0.99&&Math.abs(s.Ic)<0.01*s.I0;}},
-    {text:'קבעו את המעגל כך שקבוע הזמן של הטעינה יהיה שנייה אחת (בדיוק של 10%).',
+    // (2 s, not 1 s: R₁ one step down from its opening 4 kΩ gave 1.03 s)
+    {text:'קבעו את המעגל כך שקבוע הזמן של הטעינה יהיה 2 שניות (בדיוק של 10%).',
      hint:'בטעינה הקבל ״רואה״ את R₁ ואת R₂ במקביל.',
      why:dcM('τ = RC')+', ו־R היא ההתנגדות שהקבל רואה מהדקיו — כאן '+dcM('(R₁∥R₂)C')+'. אחרי '+dcM('τ')+' אחד הקבל עבר 63% מהדרך, ואחרי '+dcM('5τ')+' הוא למעשה מלא.',
-     done:function(s){return Math.abs(s.tauC-1)<=0.1;}},
+     done:function(s){return simNear(s.tauC,2,0.2);}},
     {text:'טענו את הקבל כמעט עד הסוף, ואז פתחו את המפסק. לאן זורם הזרם עכשיו?',
      hint:'הסתכלו על עקומת הזרם — מעל האפס או מתחתיו?',
      why:'הקבל נפרק דרך R₂: הזרם בענפו מתהפך, '+dcM('V_C = V_0·e^(−t/R₂C)')+', וכל האנרגיה '+dcM('½CV²')+' שנאגרה הופכת לחום ב־R₂.',
      done:function(s){return s.dropped;}}]});
+  // how full the capacitor is, for the tests
+  canvas._probe=function(){var vf=Vs()*R2()/(R1()+R2());return {closed:closed,fill:vf>0?Vc/vf:0,t:tt};};
   var last=0;
   function draw(ts){
     if(_simGen[id]!==_g)return;if(_simStop[id])return;
@@ -37714,7 +37781,7 @@ function simDcCap(canvas){
     bat.emf=v;eR1.R=r1;eR2.R=r2;eC.vc=Vc;eS.on=closed;
     bd.solve();
     bd.bg();
-    bd.drawCircuit(dt);
+    bd.drawCircuit(dcFollowDt(bd,dt));
     var cyT=my-7, cyB=my+7;
     simText(ctx,v.toFixed(1)+' V',L+22,my+30,'#f87171',10.5,'left',true);
     simText(ctx,(r1/1000).toFixed(0)+' kΩ',x1,T-20,'#e2e8f0',10.5,'center',true);

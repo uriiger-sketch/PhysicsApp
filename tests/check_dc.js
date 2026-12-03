@@ -298,12 +298,15 @@ const t=(name,cond,detail)=>(cond?ok:bad).push(name+(detail?' — '+detail:''));
     t(se+': a drag sets the voltage', (await val(id))!==v0, `${v0} → ${await val(id)}`);
   }
   // realmeter + emf + cap, already interactive: confirm they still respond
-  await go('dc-real','dc-realmeters'); bx=await box();
+  // (go() keeps the page's scroll: in English the meters' clicks above leave
+  // it some 700 px down, and the emf canvas opened above the screen -- a drag
+  // there touched nothing. Each canvas is brought into view and measured again)
+  await go('dc-real','dc-realmeters'); await inView(); bx=await box();
   let v0=await val('inp-rm-RV');
   await p.mouse.move(bx.x+bx.w*0.2, bx.y+bx.h*0.72); await p.mouse.down(); await p.mouse.move(bx.x+bx.w*0.8, bx.y+bx.h*0.72); await p.mouse.up();
   await p.waitForTimeout(300);
   t('realmeter: the graph drag still works', (await val('inp-rm-RV'))!==v0, `${v0} → ${await val('inp-rm-RV')}`);
-  await go('dc-real','dc-emf'); bx=await box();
+  await go('dc-real','dc-emf'); await inView(); bx=await box();
   v0=await val('inp-emf-R');
   await p.mouse.move(bx.x+bx.w*0.2, bx.y+bx.h*0.68); await p.mouse.down(); await p.mouse.move(bx.x+bx.w*0.7, bx.y+bx.h*0.68); await p.mouse.up();
   await p.waitForTimeout(300);
@@ -603,10 +606,11 @@ const div=document.createElement('div');div.style.cssText='position:absolute;lef
   tx=await grab();
   vc=num((tx.find(s2=>/^\d+\.\d\d V$/.test(s2))||'NaN'));
   t('capacitor: discharged through R₂',near(vc,0),vc+' V');
-  await setS('inp-cap-R1',4);await setS('inp-cap-R2',4);await setS('inp-cap-C',500);await p.waitForTimeout(150);
+  // (the mission's time constant is 2 s: 2 kΩ · 1000 μF)
+  await setS('inp-cap-R1',4);await setS('inp-cap-R2',4);await setS('inp-cap-C',1000);await p.waitForTimeout(150);
   await p.click('#btn-cap-sw');await p.waitForTimeout(150);
   {const mm=await p.evaluate(()=>document.querySelector('#app .sk-model').textContent.replace(/\u00a0/g,' '));
-   t('capacitor: charging, the model line has τ = (R₁∥R₂)·C = 2 kΩ · 500 μF = 1.00 s',mm.includes('τ = (R₁∥R₂)·C = 1.00 s'),mm);}
+   t('capacitor: charging, the model line has τ = (R₁∥R₂)·C = 2 kΩ · 1000 μF = 2.00 s',mm.includes('τ = (R₁∥R₂)·C = 2.00 s'),mm);}
   t('capacitor: all three missions solved by doing them',(await kitCount())==='3/3',await kitCount());
 
   // real voltmeter: 10 kΩ across 10 kΩ of a 12 V divider reads 4 V, 33.3 %
@@ -629,8 +633,8 @@ const div=document.createElement('div');div.style.cssText='position:absolute;lef
   await go('dc-kirchhoff','dc-junction');
   await sets({'inp-jn-I1':3,'inp-jn-I2':2,'inp-jn-I3':6});
   t('junction: I₄ = I₁ + I₂ − I₃ in the model line',(await model()).includes('I₄ = I₁ + I₂ − I₃ = 3.0 + 2.0 − 6.0 = −1.0 A'),await model());
-  await sets({'inp-jn-I3':5});await sets({'inp-jn-I2':3,'inp-jn-I3':4});
-  t('junction: all three missions solved (I₄ < 0, I₄ = 0, I₄ = 2 A from 3 + 3)',(await kitCount())==='3/3',await kitCount());
+  await sets({'inp-jn-I3':5});await sets({'inp-jn-I2':3,'inp-jn-I3':2});
+  t('junction: all three missions solved (I₄ < 0, I₄ = 0, I₄ = 4 A from 3 + 3)',(await kitCount())==='3/3',await kitCount());
   await go('dc-kirchhoff','dc-loop');
   await sets({'inp-lp-E1':12,'inp-lp-E2':12,'inp-lp-R1':4,'inp-lp-R2':8});await p.click('#btn-lp-aid');await p.waitForTimeout(150);
   await sets({'inp-lp-E1':6});
