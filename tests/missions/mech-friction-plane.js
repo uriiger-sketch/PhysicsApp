@@ -46,10 +46,12 @@ const RECIPES = [
     // sliding; μₖN = 12.13 N: a slider let go of from 10 to 14 N settles on 12.0 N, and the speed holds for 1 s
     { steps: [['set', 'sft-F', 22], ['wait', 0.4], ['set', 'sft-F', 12], ['until', Q + '.steady>1.05', 20]],
       band: { slider: 'sft-F', values: [10, 14] } },
-    // μₛg = 5.39 m/s²: riding along from 5.0, or just slipping up to 5.7
-    { steps: [['click', 'sft-scene'], ['set', 'sft-a', 5.2], ['wait', 0.3]], band: { slider: 'sft-a', values: [5, 5.7] } },
-    { steps: [['click', 'sft-scene'], ['set', 'sft-a', 3], ['wait', 1.5], ['set', 'sft-a', -6], ['until', Q + '.slipFwd>0.45', 20]],
-      band: { open: 'a threshold: any braking harder than μₛg (5.4 … 6 m/s²) while the truck moves' } }] },
+    // at the roughest floor, μₛ = 0.9 (the truck's slider ended at 6 m/s², and from μₛ = 0.65 up the crate
+    // never slipped): μₛg = 8.82 m/s² (within 0.5), riding along from 8.4, or just slipping up to 9.3 --
+    // 10 of the slider's 191 (at the opening μₛ = 0.55, 4.9 … 5.8: 10 too)
+    { steps: [['set', 'sft-mu', 0.9], ['click', 'sft-scene'], ['set', 'sft-a', 8.6], ['wait', 0.3]], band: { slider: 'sft-a', values: [8.4, 9.3] } },
+    { steps: [['set', 'sft-mu', 0.9], ['click', 'sft-scene'], ['set', 'sft-a', 3], ['wait', 1.5], ['set', 'sft-a', -9.5], ['until', Q + '.slipFwd>0.45', 20]],
+      band: { open: 'a threshold: any braking harder than μₛg (0.98 … 8.82 m/s², by μₛ) up to the slider\'s 9.5, while the truck moves' } }] },
 
   { sim: 'forces2.kinetic-friction', missions: [
     // 6 m/s, then 12 m/s on the same floor: 4.8 m and 19.3 m

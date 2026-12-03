@@ -17260,6 +17260,7 @@ function simStaticFriction(canvas){
   // truck scene
   var vt=0, xt=0, vc=0, srel=0, stick=true, wall=0, slipT=0, slipFwdT=0, Ae=0, ac=0;
   var BED=4, CR=0.8;                            // bed length and crate size, m
+  var AMAX=9.5;                                 // the truck's slider: ±9.5 m/s²
   var pts={}, ptsKey='';
   function mu(){return _mbV('sft-mu',0.55);} function M(){return _mbV('sft-mass',3);}
   function Fp(){return _mbV('sft-F',0);} function At(){return _mbV('sft-a',0);}
@@ -17280,10 +17281,10 @@ function simStaticFriction(canvas){
      hint:'כשהארגז מחליק החיכוך קטן ל־'+km('μₖN')+'. דחיפה שווה לו בדיוק נותנת שקול אפס. כשמשחררים את המחוון או את היד קרוב לערך הזה (עד '+km('2 N')+'), הדחיפה נצמדת אליו.',
      why:'בהחלקה החיכוך הוא '+km('μₖN')+' — קטן מ־'+km('μₛN')+' שנדרש כדי להתחיל. דחיפה שווה ל־'+km('μₖN')+' נותנת '+km('ΣF = 0')+', ולכן מהירות קבועה: לא צריך כוח ״כדי לנוע״, רק כדי לאזן את החיכוך.',
      done:function(s){return s.scene==='push'&&s.steady;}},
-    {text:'במשאית: מצאו את התאוצה הגדולה ביותר שבה הארגז עוד נוסע איתה בלי להחליק (עד '+km('0.4 m/s²')+')',
+    {text:'במשאית: מצאו את התאוצה הגדולה ביותר שבה הארגז עוד נוסע איתה בלי להחליק (עד '+km('0.5 m/s²')+')',
      hint:'הכוח היחיד שמאיץ את הארגז הוא החיכוך: '+km('ma ≤ μₛmg')+'. איזו תאוצה זו?',
      why:'החיכוך הסטטי מושך את הארגז קדימה — בכיוון התנועה! — ונותן לו את תאוצת המשאית: '+km('f = ma ≤ μₛmg')+', ולכן '+km('a ≤ μₛg')+'. המסה מצטמצמת: ארגז כבד וקל מחליקים באותה תאוצה.',
-     // from either side again (stepTruck): within 0.4 m/s² of μₛg
+     // from either side again (stepTruck): within 0.5 m/s² of μₛg
      done:function(s){return s.scene==='truck'&&s.edge;}},
     {text:'בלמו בחוזקה, עד שהארגז מחליק קדימה על המשטח',
      hint:'הזיזו את המחוון של תאוצת המשאית לערך שלילי גדול, בזמן שהמשאית נוסעת.',
@@ -17346,7 +17347,7 @@ function simStaticFriction(canvas){
     down:function(p){if(p.x>SW||p.y>SH)return;dragged=true;byKey=false;drag={x:p.x,v0:scene==='push'?Fp():At()};},
     move:function(p){if(!drag)return;
       if(scene==='push')simSyncSlider('sft-F',Math.max(0,Math.min(80,drag.v0+(p.x-drag.x)*0.4)),1);
-      else simSyncSlider('sft-a',Math.max(-6,Math.min(6,drag.v0+(p.x-drag.x)*0.03)),1);},
+      else simSyncSlider('sft-a',Math.max(-AMAX,Math.min(AMAX,drag.v0+(p.x-drag.x)*0.03)),1);},
     up:function(){if(drag)settle();drag=null;}
   });
   _mbKeys(canvas,{
@@ -17362,8 +17363,11 @@ function simStaticFriction(canvas){
   // μₛN counts, and so does the push that has just broken the crate loose,
   // within 2.5 N over it -- ten positions of the slider's 161, where "at rest,
   // within 1 N under it" was two (a pixel or two of a phone's track, and a
-  // hair further the crate was off). On the truck: within 0.4 m/s² of μₛg.
-  var TOPX=2.5, EDGEX=0.4, topHit=false, edgeHit=false;
+  // hair further the crate was off). On the truck: within 0.5 m/s² of μₛg --
+  // ten or eleven positions of the slider's 191, whatever μₛ. The truck's
+  // slider reaches 9.5 m/s² either way, past the highest μₛg (0.9 × 9.8 =
+  // 8.82) and its band: at ±6 the crate never slipped from μₛ = 0.65 up.
+  var TOPX=2.5, EDGEX=0.5, topHit=false, edgeHit=false;
   function stepPush(dt){
     var n=M()*g, cs=mu()*n, ck=KMU*mu()*n, F=Fp();
     if(!sliding){
@@ -17530,7 +17534,7 @@ function simStaticFriction(canvas){
       var xa=Math.abs(m*Ae), fsT=cs, fkT=ck;
       var pk2=Math.round(xa*2)/2; if(Ae!==0&&!wall)pts[pk2]={f:fv2,k:slip};
       ctx.restore();
-      graph(xa,wall?0:fv2,Math.max(30,Math.ceil(m*6/10)*10),fsT,fkT,'m·a (N)',slip);
+      graph(xa,wall?0:fv2,Math.max(30,Math.ceil(m*AMAX/10)*10),fsT,fkT,'m·a (N)',slip);
       var mg=mu()*g;
       if(wall)model('הארגז נשען על הדופן: עכשיו גם היא דוחפת אותו, והחיכוך כבר אינו הכוח היחיד שמאיץ אותו.');
       else if(slip)model((vc<vt?'הארגז מחליק אחורה על המשטח, ולכן החיכוך הקינטי מכוון קדימה: ':'הארגז מחליק קדימה על המשטח, ולכן החיכוך הקינטי מכוון אחורה: ')+kit.m('fₖ = μₖmg = '+fkT.toFixed(1)+' N'));
@@ -42030,7 +42034,7 @@ function buildSim(sim){
   else if(sim.type==='spring')extra=C(rng('spring-k',10,400,50,1,'קבוע הקפיץ k',' N/m')+rng('spring-m',0.5,8,1,0.1,'מסה m',' kg')+btn('spring-reset','↺ איפוס','btn-secondary'));
   else if(sim.type==='gravity-force')extra=C(rng('gf-m',1,200,70,1,'מסה m',' kg'));
   else if(sim.type==='spring-force')extra=C(rng('sf-k',5,200,40,5,'קבוע הקפיץ k',' N/m')+rng('sf-m',0.1,2,0.4,0.05,'מסה m',' kg')+rng('sf-damp',0,2,0.8,0.1,'ריסון b')+btn('sf-reset','↺ איפוס','btn-secondary')+btn('sf-fmode','📐 הציגו F = −kx (עם סימן)','btn-secondary'));
-  else if(sim.type==='static-friction')extra=C(rng('sft-mu',0.1,0.9,0.55,0.05,'μ_s')+rng('sft-mass',1,15,3,0.5,'מסה m',' kg')+rng('sft-F',0,80,0,0.5,'דחיפה F',' N')+rng('sft-a',-6,6,0,0.1,'תאוצת המשאית a',' m/s²')+btn('sft-scene','🚚 ארגז על משאית','btn-secondary')+btn('sft-reset','↺ איפוס','btn-secondary'));
+  else if(sim.type==='static-friction')extra=C(rng('sft-mu',0.1,0.9,0.55,0.05,'μ_s')+rng('sft-mass',1,15,3,0.5,'מסה m',' kg')+rng('sft-F',0,80,0,0.5,'דחיפה F',' N')+rng('sft-a',-9.5,9.5,0,0.1,'תאוצת המשאית a',' m/s²')+btn('sft-scene','🚚 ארגז על משאית','btn-secondary')+btn('sft-reset','↺ איפוס','btn-secondary'));
   else if(sim.type==='kinetic-friction')extra=C(rng('kf-v0',2,20,10,1,'מהירות v₀',' m/s')+rng('kf-mass',1,15,5,0.5,'מסה m',' kg')+rng('kf-mu',0.1,0.8,0.38,0.02,'μ_k')+btn('kf-launch','▶ שגרו!','btn-primary')+btn('kf-reset','↺ איפוס','btn-secondary'));
   else if(sim.type==='friction-combined')extra=C(rng('fc-theta',5,70,20,1,'זווית θ','°')+rng('fc-F',0,80,0,2,'כוח F',' N')+rng('fc-mu',0.05,0.8,0.45,0.05,'μ')+rng('fc-m',0.5,10,5,0.5,'מסה m',' kg')+btn('fc-reset','↺ איפוס','btn-secondary'));
   else if(sim.type==='pendulum')extra=C(rng('pend-L',0.3,3,1,0.1,'אורך L',' m')+rng('pend-g',1.6,25,9.8,0.2,'g',' m/s²')+rng('pend-m',0.2,5,1,0.2,'מסת המשקולת m',' kg')+rng('pend-damp',0,0.1,0,0.005,'ריסון b',' 1/s')+btn('pend-reset','↺ איפוס','btn-secondary'));
