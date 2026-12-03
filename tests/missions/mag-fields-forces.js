@@ -13,6 +13,8 @@ const PROBE = WR(0.11, 0);
 // answer; then a tap on the diagram deals the next
 const RIGHT = `(W,H,q)=>q.chips[q.CHD.findIndex(c=>c+''===q.ch.B+'')]`;
 const NEXT = ['tap', 'W=>[W*0.5,60]'];
+// the loop's axis: x metres at (W/2 + x·s, 155), s = min(0.94 W/0.30, 139/0.105); the probe opens at 2 cm
+const AX = x => `W*0.5+(${x})*Math.min(W*0.94/0.3,139/0.105),155`;
 
 module.exports = [
   { sim: 'mag-field.mag-magnets', missions: [
@@ -33,4 +35,11 @@ module.exports = [
     // I₁ = I₂ = 20 A the same way, at −4 and +7 cm: B = 0 half-way, at 1.5 cm; let go
     // within 12 px of it, the probe settles there (under 2 μT is 0.8 mm around it)
     { steps: [['click', 'mgw-two'], ['set', 'mgw-I2', 20], ['drag', `W=>[[${PROBE}],[${WR(0.015, 0)}]]`]], band: { drag: 2, r: 6 } }] },
+
+  { sim: 'mag-field.mag-loop', missions: [
+    // B = μ₀NI/2R = 2 ± 0.08 mT at 2 A and 5 cm: N from 77 to 82 (1.94 … 2.06 mT)
+    { steps: [['set', 'mgl-N', 80]], band: { slider: 'mgl-N', values: [77, 82] } },
+    // half the centre's field at x = 0.766 R = 3.83 cm; let go within 12 px of it, the
+    // probe settles there (50 ± 2 % is 1.6 px either side)
+    { steps: [['drag', `W=>[[${AX(0.02)}],[${AX(0.05 * Math.sqrt(Math.pow(2, 2 / 3) - 1))}]]`]], band: { drag: 0, r: 6 } }] },
 ];
