@@ -62,4 +62,12 @@ module.exports = [
     { steps: [['set', 'jn-I3', 5]], band: { slider: 'jn-I3', values: [4.8, 5.2] } },
     // I₁ = I₂ = 3 A, I₄ = 4 A (each within 0.2 A): I₃ from 1.8 to 2.2 A
     { steps: [['set', 'jn-I2', 3], ['set', 'jn-I3', 2]], band: { slider: 'jn-I3', values: [1.8, 2.2] } }] },
+
+  { sim: 'dc-kirchhoff.dc-loop', missions: [
+    // turned to oppose, ε₂ raised to ε₁'s 12 V: I = 0 exactly, the top of ε₂'s slider of 25 positions
+    // (half a volt off is 0.04 A, still flowing: the statement is I = 0)
+    { steps: [['click', 'lp-aid'], ['set', 'lp-E2', 12]], band: { slider: 'lp-E2', values: [12, 12] } },
+    // I = (ε₁ − ε₂)/12 Ω < −0.05 A: ε₁ ≤ 11 V against ε₂ = 12 V
+    { steps: [['click', 'lp-aid'], ['set', 'lp-E2', 12], ['set', 'lp-E1', 6]], band: { slider: 'lp-E1', values: [2, 11] } },
+    { steps: [['click', 'lp-dir']], band: { open: 'a button: the walk the other way round' } }] },
 ];
