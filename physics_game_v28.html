@@ -38482,7 +38482,7 @@ function simElcUpair(canvas){
   const S=NAR?40:60, X0=30, PXC=(W-2*X0)/S, cy=H*0.30, SLOW=10, MU=0.005;  // MU: reduced mass (10 g each); shown 10 times slower
   var LTR=document.documentElement.dir==='ltr';
   var x1=W/2-15*PXC, x2=W/2+15*PXC, dragC=null, dOff=0, touched=false, t=0;
-  var released=false, U0=0, qRel=0, Uscale=1, Kmax=0, rMax=0, rKey='';
+  var released=false, U0=0, qRel=0, Uscale=1, Kmax=0, rest=[], rKey='';
   function Q1(){var e=document.getElementById('inp-up-q1');return e?parseFloat(e.value):2;}
   function Q2(){var e=document.getElementById('inp-up-q2');return e?parseFloat(e.value):3;}
   function rad(q){return 11+Math.abs(q)*1.6;}
@@ -38493,10 +38493,10 @@ function simElcUpair(canvas){
   // together: in both, U turns into kinetic energy and U + E_k stays put.
   if(rb)rb.addEventListener('click',function(){
     if(Q1()*Q2()===0)return;
-    // the pair flies apart symmetrically: centred on the ruler, it has room
-    // on both sides (r, U and the physics do not change)
-    var sh=W/2-(x1+x2)/2;x1+=sh;x2+=sh;
-    released=true; U0=Uof(rOf()); qRel=Q1()*Q2(); Kmax=0;
+    // a like pair flies apart symmetrically: centred on the ruler, it has
+    // room on both sides (r, U and the physics do not change)
+    if(Q1()*Q2()>0){var sh=W/2-(x1+x2)/2;x1+=sh;x2+=sh;}
+    released=true; rest=[]; U0=Uof(rOf()); qRel=Q1()*Q2(); Kmax=0;
     // one scale for the bars for the whole flight: U0 apart, U at contact together
     Uscale=Math.max(Math.abs(U0),qRel<0?Math.abs(Uof((rad(Q1())+rad(Q2()))/PXC/100)):0)||1;
   });
@@ -38506,11 +38506,14 @@ function simElcUpair(canvas){
       if(Math.hypot(p.x-x1,p.y-cy)<rad(Q1())+14)dragC=1;else if(Math.hypot(p.x-x2,p.y-cy)<rad(Q2())+14)dragC=2;
       if(dragC){touched=true;released=false;U0=0;dOff=(dragC===1?x1:x2)-p.x;}},
     move:function(p){if(dragC)place(dragC,p.x+dOff);},
-    up:function(){if(dragC)halfSnap(dragC,12);dragC=null;}});
-  // Let go within 12 px of half the farthest distance (rMax/2) and the charge
-  // settles on it: the readings are then exactly those of r/2
+    up:function(){if(dragC){halfSnap(dragC,12);if(rest.length<24)rest.push(rOf());}dragC=null;}});
+  // "Half the distance": half of a distance of 20 cm or more at which the pair
+  // stood since its charges were set or it was last released (where it opened
+  // or landed, where a drag left it). Let go within 12 px of such a half and
+  // the charge settles on it: the readings are then exactly those of r/2.
+  function halfOf(r){var b=null;rest.forEach(function(q){if(q>=0.2&&(b===null||Math.abs(r-q/2)<Math.abs(r-b/2)))b=q;});return b;}
   function halfSnap(i,px){
-    if(released||rMax<0.2)return;var d=rMax/2*100*PXC;
+    var q=released?null:halfOf(rOf());if(q===null)return;var d=q/2*100*PXC;
     if(Math.abs((x2-x1)-d)>px)return;
     if(i===1)place(1,x2-d);else place(2,x1+d);
     if(Math.abs((x2-x1)-d)>0.01)place(i===1?2:1,i===1?x1+d:x2-d);}
@@ -38563,8 +38566,8 @@ function simElcUpair(canvas){
     }
     var r_m=rOf(), U=Uof(r_m), F=ELC_K*Math.abs(q1*q2)*1e-12/(r_m*r_m), K2=Math.max(0,U0-U);
     if(released||U0)Kmax=Math.max(Kmax,K2);
-    var ky=q1+'|'+q2;if(ky!==rKey){rKey=ky;rMax=0;}
-    if(!released)rMax=Math.max(rMax,r_m);
+    var ky=q1+'|'+q2;if(ky!==rKey){rKey=ky;rest=[r_m];}
+    if(!released&&!rest.length)rest=[r_m];
     var bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#020810');bg.addColorStop(1,'#04101e');
     ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
     // ruler
@@ -38626,7 +38629,8 @@ function simElcUpair(canvas){
       'F = '+F.toFixed(3)+' N   (∝ 1/r²)',
       attract?'הפרדה לאינסוף עולה '+Math.abs(U).toFixed(3)+' J':'שחרור ייתן '+U.toFixed(3)+' J']);
     kit.model('אנרגיית הזוג: '+_skM('U = kq₁q₂/r = 9×10⁹ × ('+elcSg(q1,1)+'×10⁻⁶)('+elcSg(q2,1)+'×10⁻⁶) / '+r_m.toFixed(3)+' = '+(U>0?'+':'')+elcSg(U,3)+' J')+' · הכוח: '+_skM('F = k|q₁q₂|/r² = '+F.toFixed(3)+' N'));
-    kit.check({qq:q1*q2,halved:rMax>=0.2&&Math.abs(r_m-rMax/2)<1e-6&&!released&&!dragC,rel:released||U0!==0,fly:released,K:Kmax,U0:U0});
+    var hq=halfOf(r_m);
+    kit.check({qq:q1*q2,halved:hq!==null&&Math.abs(r_m-hq/2)<1e-6&&!released&&!dragC,rel:released||U0!==0,fly:released,K:Kmax,U0:U0});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
