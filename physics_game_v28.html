@@ -11494,7 +11494,7 @@ var SIM_PACE={
   // circuits -- real components, Kirchhoff's laws
   'dc-meters':1,'dc-emf':1,'dc-cap':1,'dc-junction':1,'dc-loop':1,'dc-twoloop':1,'dc-bridge':1,
   // magnetism -- fields and forces
-  'mag-lorentz':1,'mag-circle':1,'mag-motor':0.25,
+  'mag-lorentz':1,'mag-circle':1,'mag-spectro':1,'mag-wireforce':0.25,'mag-motor':0.25,
   // magnetism -- induction
   'mag-faraday':0.5,'mag-lenz':0.25,'mag-motional':1,'mag-generator':0.25,'mag-transformer':1
 };
@@ -32201,11 +32201,13 @@ MAG_SIMS['mag-magnets']=function(canvas){
     {text:'מקמו את המצפן מול הקוטב S של המגנט, כך שהקצה האדום (N) של המחט יצביע אל המגנט.',
      hint:'גררו את המצפן אל הציר, משמאל לקוטב S. לאן מצביעים שם קווי השדה?',
      why:'מחוץ למגנט השדה נכנס לקוטב S, והקצה הצפוני של המחט מצביע בכיוון השדה — אל S. לכן הקוטב המגנטי שליד הקוטב הצפוני הגאוגרפי של כדור הארץ, שאליו פונה המחט, הוא בעצם קוטב דרומי.',
-     done:function(s){return s.atS&&Math.cos(s.dir)>0.95;}},
+     done:function(s){return s.atS&&!s.drag&&Math.cos(s.dir)>0.95;}},
     {text:'הוסיפו את שדה כדור הארץ ומצאו נקודה ניטרלית — מקום שבו המחט אינה מתכוונת.',
-     hint:'חפשו כ־17 cm ממרכז המגנט, באלכסון, היכן ששדה המגנט מצביע דרומה — נגד שדה כדור הארץ. מגנט חלש יותר מקרב את הנקודה.',
+     hint:'חפשו כ־17 cm ממרכז המגנט, באלכסון, היכן ששדה המגנט מצביע דרומה — נגד שדה כדור הארץ. מגנט חלש יותר מקרב את הנקודה. מצפן שמשחררים קרוב לנקודה כזאת נצמד אליה.',
      why:'השדות מתחברים כווקטורים: בנקודה הזאת שדה המגנט שווה בגודלו לרכיב האופקי של שדה כדור הארץ והפוך לו בכיוון — והשדה הכולל במישור המצפן אפס.',
-     done:function(s){return s.earth&&s.B<4e-6;}}]});
+     // what the compass shows there: the warning, the needle that does not
+     // orient (|B| < 2 μT, the fields cancelling) -- with the compass let go
+     done:function(s){return s.earth&&s.neutral&&!s.drag;}}]});
   var model=magModeler(kit), gate=magPredictor(kit,canvas);
   var askCut=gate({q:'אתם עומדים לחתוך את המגנט באמצע. מה תקבלו?',
     opts:['חתיכה שהיא N בלבד וחתיכה שהיא S בלבד','שני מגנטים שלמים — לכל אחד N ו־S','שתי חתיכות שאינן מגנטיות'],correct:1,
@@ -32217,6 +32219,20 @@ MAG_SIMS['mag-magnets']=function(canvas){
   // a compass cannot sit inside a magnet: keep it on the bars' surface
   var clampC=function(){comp=[Math.max(-xMax+0.01,Math.min(xMax-0.01,comp[0])),Math.max(yMin+0.01,Math.min(yMax-0.01,comp[1]))];
     bars().forEach(function(b){if(Math.abs(comp[0]-b[0])<b[1]/2+0.012&&Math.abs(comp[1])<0.022)comp[1]=comp[1]<0?-0.022:0.022;});};
+  // Where the fields cancel, |B| falls below 2 μT within 2–3 px of the point
+  // (a phone at m = 1 A·m²): no finger lands there. A compass let go within
+  // 12 px of a neutral point (8.5 px of a phone's screen) settles on it --
+  // the zero of B found by Newton's method from where it was let go -- and
+  // reads B = 0 there; one moved by the arrow keys, within half a step.
+  function settleC(rpx){
+    var P=poles(),x=comp[0],y=comp[1],e=1e-6,i,b;
+    for(i=0;i<40;i++){b=Bf(x,y,P);var bx=Bf(x+e,y,P),by=Bf(x,y+e,P),a11=(bx[0]-b[0])/e,a12=(by[0]-b[0])/e,a21=(bx[1]-b[1])/e,a22=(by[1]-b[1])/e,det=a11*a22-a12*a21;
+      if(!det)return;var dx=(b[0]*a22-b[1]*a12)/det,dy=(a11*b[1]-a21*b[0])/det,L=Math.hypot(dx,dy);
+      if(L>0.01){dx*=0.01/L;dy*=0.01/L;}x-=dx;y-=dy;if(L<1e-12)break;}
+    b=Bf(x,y,P);if(!(Math.hypot(b[0],b[1])<1e-9)||Math.hypot(x-comp[0],y-comp[1])*s>rpx)return;
+    if(Math.abs(x)>xMax-0.01||y<yMin+0.01||y>yMax-0.01)return;
+    if(bars().some(function(q){return Math.abs(x-q[0])<q[1]/2+0.012&&Math.abs(y)<0.022;}))return;
+    comp=[x,y];}
   simDrag(canvas,dpr,{
     hit:function(p){var c=toS(comp[0],comp[1]);return Math.hypot(p.x-c[0],p.y-c[1])<26||!!mode&&Math.abs(p.x-toS(m2x,0)[0])<LEN*s/2+6&&Math.abs(p.y-Hc)<22;},
     down:function(p){var c=toS(comp[0],comp[1]);
@@ -32228,7 +32244,7 @@ MAG_SIMS['mag-magnets']=function(canvas){
       if(drag==='c')comp=[w[0],w[1]];
       if(drag==='m')m2x=Math.max(LEN+0.04,Math.min(xMax-LEN/2-0.01,w[0]));
       clampC();},
-    up:function(){drag=null;}});
+    up:function(){if(drag==='c')settleC(12);drag=null;}});
   // the keyboard: the arrows move the compass; with a second magnet on the
   // bench, Space/Enter hands them to the magnet (← → only) and back
   var kSel='c',kOn=false;
@@ -32238,7 +32254,7 @@ MAG_SIMS['mag-magnets']=function(canvas){
     if(kSel==='m'&&!mode)kSel='c';
     if(kSel==='m'){if(k==='left'||k==='right'){m2x=Math.max(LEN+0.04,Math.min(xMax-LEN/2-0.01,m2x+(k==='left'?-0.004:0.004)));clampC();}return;}
     var st=0.003,dd={left:[-st,0],right:[st,0],up:[0,st],down:[0,-st]}[k];
-    if(dd){comp=[comp[0]+dd[0],comp[1]+dd[1]];clampC();}}});
+    if(dd){comp=[comp[0]+dd[0],comp[1]+dd[1]];clampC();settleC(st/2*s);}}});
   function draw(){
     if(!magAlive(id,_g))return;
     var P=poles(),F=function(x,y){return Bf(x,y,P);};
@@ -32289,7 +32305,7 @@ MAG_SIMS['mag-magnets']=function(canvas){
     if(earth)model('במצפן, כחיבור וקטורי: שדה המגנט '+kit.m((Bmag*1e6).toFixed(1)+' μT')+' ועוד הרכיב האופקי של שדה כדור הארץ, '+kit.m('30.0 μT')+' צפונה ⇒ '+kit.m('|B| = '+(Bm*1e6).toFixed(1)+' μT'));
     else model('במצפן: '+kit.m('|B| = '+(Bm*1e6).toFixed(1)+' μT')+', בזווית '+kit.m(((dir*180/Math.PI+360)%360).toFixed(0)+'°')+' נגד כיוון השעון מהכיוון ימינה — ולשם מצביע הקצה הצפוני של המחט');
     var bs=bars(),left=bs[0],xS=left[0]-left[1]/2;
-    kit.check({cut:cut,earth:earth,B:Bm,dir:dir,atS:comp[0]<xS-0.004&&Math.abs(comp[1])<0.02&&comp[0]>xS-0.08});
+    kit.check({cut:cut,earth:earth,B:Bm,dir:dir,neutral:neutral,drag:!!drag,atS:comp[0]<xS-0.004&&Math.abs(comp[1])<0.02&&comp[0]>xS-0.08});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
@@ -32308,7 +32324,9 @@ MAG_SIMS['mag-wire']=function(canvas){
   var id=canvas.id,_g=_simGen[id];
   const H=480; const {ctx,W,dpr}=setupCanvas(canvas,H);
   var PH=W<600, TOP=H*0.60, s=W/0.30, cy=TOP*0.5;
-  var dir=1, two=false, w2=[0.07,0], probe=[0.045,0], drag=null, segs=null, key='', mode=0, ch=null, streak=0;
+  // the probe opens 11 cm east of the wire: nowhere near 100 μT (B = 36 μT;
+  // no current up to 30 A reaches 98 μT there), clear of the second wire
+  var dir=1, two=false, w2=[0.07,0], probe=[0.11,0], drag=null, segs=null, key='', mode=0, ch=null, streak=0;
   var X1=function(){return two?-0.04:0;};
   var toS=function(x,y){return [W/2+x*s,cy-y*s];}, toW=function(px,py){return [(px-W/2)/s,(cy-py)/s];};
   function wires(){var L=[[X1(),0,dir*magV('mgw-I',20)]];if(two)L.push([w2[0],w2[1],magV('mgw-I2',-20)]);return L;}
@@ -32319,16 +32337,17 @@ MAG_SIMS['mag-wire']=function(canvas){
      hint:'לחצו ״אתגר כלל יד ימין״. כוונו את האגודל לכיוון הזרם (⊙ — אליכם): האצבעות המתכופפות מראות את כיוון השדה.',
      why:'השדה מקיף את התיל — אינו מצביע אליו ולא ממנו. זרם שיוצא מהדף (⊙) מוקף בשדה נגד כיוון השעון; זרם שנכנס (⊗) — עם כיוון השעון.',
      done:function(s){return s.streak>=3;}},
-    {text:'מצאו נקודה שבה השדה של התיל הוא 100 μT.',
-     hint:'גררו את הגשש קרוב יותר או רחוק יותר מהתיל. '+_skM('r = μ₀I/2πB'),
+    {text:'מצאו נקודה שבה השדה של התיל הוא 100 μT (בסטייה של עד 2 μT).',
+     hint:'גררו את הגשש קרוב יותר או רחוק יותר מהתיל: '+_skM('r = μ₀I/2πB')+'. גשש שמשחררים קרוב למעגל שבו B = 100 μT נצמד אליו.',
      why:'B = μ₀I/2πr: ב־20 A השדה הוא 100 μT במרחק 4 cm — ובמרחק כפול, 8 cm, הוא קטן פי 2. על כל המעגל הזה סביב התיל לשדה אותו גודל.',
-     done:function(s){return !s.two&&s.mode===0&&Math.abs(s.B-100e-6)<=8e-6;}},
+     done:function(s){return !s.two&&s.mode===0&&!s.drag&&Math.abs(s.B-100e-6)<=2e-6;}},
     {text:'הוסיפו תיל שני ומצאו נקודה שבה השדות של שני התילים מבטלים זה את זה.',
-     hint:'כשהזרמים בכיוונים הפוכים ושווים, אין נקודה כזאת. הפכו את סימן I₂, וחפשו בין התילים.',
+     hint:'כשהזרמים בכיוונים הפוכים ושווים, אין נקודה כזאת. הפכו את סימן I₂, וחפשו בין התילים. גשש שמשחררים קרוב לנקודה כזאת נצמד אליה.',
      why:'השדות מתחברים כווקטורים: בין שני זרמים באותו כיוון, השדות של שני התילים מצביעים לצדדים מנוגדים — ובנקודה שבה גודליהם שווים, השדה הכולל אפס.',
      // a real cancellation: each wire's own field there is at least 10 μT (two
-     // currents of 0 A give B = 0 everywhere, and that is no null point)
-     done:function(s){return s.two&&s.mode===0&&s.B<5e-6&&s.B1>=10e-6&&s.B2>=10e-6;}}]});
+     // currents of 0 A give B = 0 everywhere, and that is no null point), and
+     // what is left of their sum under 2 μT -- the probe let go there
+     done:function(s){return s.two&&s.mode===0&&!s.drag&&s.B<2e-6&&s.B1>=10e-6&&s.B2>=10e-6;}}]});
   var model=magModeler(kit), gate=magPredictor(kit,canvas);
   var askFlip=gate({q:'אתם עומדים להפוך את כיוון הזרם. מה יקרה למחטי המצפנים סביב התיל?',
     opts:['לא ישתנו — השדה תלוי רק בגודל הזרם','כולן יסתובבו לכיוון ההפוך','יצביעו אל התיל'],correct:1,
@@ -32342,8 +32361,23 @@ MAG_SIMS['mag-wire']=function(canvas){
   magBtn('mgw-dir',function(b){askFlip(function(){dir=-dir;b.textContent=dir>0?'⊙ הזרם יוצא מהדף':'⊗ הזרם נכנס לדף';});});
   magBtn('mgw-two',function(b){two=!two;b.textContent=two?'➖ הסירו את התיל השני':'➕ תיל שני';});
   magBtn('mgw-rhr',function(){if(mode){setMode(0);}else{setMode(1);deal();}});
+  // B falls as 1/r: at 4 cm, 100 ± 2 μT is a ring 1.6 mm wide (2 px of a
+  // phone), and two fields cancel to under 2 μT less than a millimetre from
+  // their null point. A probe let go within 12 px (8.5 px of a phone's
+  // screen) of the 100 μT circle -- one wire, until that mission is done --
+  // or of the null point of two wires settles on it: r = μ₀I/2π·(100 μT), or
+  // z₀ = (I₁z₂ + I₂z₁)/(I₁ + I₂), where Σ I/(z − zₖ) = 0 and B = 0 exactly;
+  // one moved by the arrow keys, within ¾ of a step.
+  function snapProbe(rpx){var Ls=wires(),R=rpx/s;
+    if(!two){var I=Math.abs(Ls[0][2]),r0=2e-7*I/100e-6,dx=probe[0]-Ls[0][0],dy=probe[1]-Ls[0][1],r=Math.hypot(dx,dy);
+      if(I>0&&r>0&&!kit.solved(1)&&Math.abs(r-r0)<=R)probe=[Ls[0][0]+dx*r0/r,Ls[0][1]+dy*r0/r];return;}
+    var a=Ls[0][2],b=Ls[1][2];if(!a||!b||a+b===0)return;
+    var z=[(a*Ls[1][0]+b*Ls[0][0])/(a+b),(a*Ls[1][1]+b*Ls[0][1])/(a+b)];
+    if(Math.hypot(probe[0]-z[0],probe[1]-z[1])<=R)probe=z;}
+  canvas._probe=function(){return {mode:mode,ch:ch,streak:streak,CHD:CHD,chips:[0,1,2,3].map(chipXY),probe:probe.slice(),s:s,cy:cy};};
   simDrag(canvas,dpr,{
-    hit:function(p){if(mode){for(var i=0;i<4;i++){var c=chipXY(i);if(Math.hypot(p.x-c[0],p.y-c[1])<c[2]+4)return true;}return false;}
+    // in the challenge the chips answer, and once answered a tap anywhere deals the next
+    hit:function(p){if(mode){if(ch&&ch.pick>=0)return true;for(var i=0;i<4;i++){var c=chipXY(i);if(Math.hypot(p.x-c[0],p.y-c[1])<c[2]+4)return true;}return false;}
     var q2=toS(w2[0],w2[1]),q=toS(probe[0],probe[1]);return two&&Math.hypot(p.x-q2[0],p.y-q2[1])<20||Math.hypot(p.x-q[0],p.y-q[1])<26;},
     down:function(p){
       if(mode){for(var i=0;i<4;i++){var c=chipXY(i);if(Math.hypot(p.x-c[0],p.y-c[1])<c[2]+4){pick(i);return;}}
@@ -32353,12 +32387,12 @@ MAG_SIMS['mag-wire']=function(canvas){
     move:function(p){if(mode||p.y>TOP-6)return;var w=toW(p.x,p.y);
       if(drag==='w')w2=[Math.max(-0.12,Math.min(0.14,w[0])),Math.max(-0.08,Math.min(0.08,w[1]))];
       else if(drag==='p')probe=w;},
-    up:function(){drag=null;}});
+    up:function(){if(drag==='p')snapProbe(12);drag=null;}});
   // arrows move the probe 2 mm; in the challenge they answer
   magKeys(canvas,{key:function(k,d){if(!d)return;
     if(mode){var m={up:0,down:1,left:2,right:3}[k];if(m!==undefined)pick(m);else if(k==='enter')deal();return;}
     var st=0.002,dd={left:[-st,0],right:[st,0],up:[0,st],down:[0,-st]}[k];
-    if(dd)probe=[Math.max(-W/2/s,Math.min(W/2/s,probe[0]+dd[0])),Math.max(-cy/s,Math.min(cy/s,probe[1]+dd[1]))];}});
+    if(dd){probe=[Math.max(-W/2/s,Math.min(W/2/s,probe[0]+dd[0])),Math.max(-cy/s,Math.min(cy/s,probe[1]+dd[1]))];snapProbe(0.75*st*s);}}});
   function chips(){
     for(var i=0;i<4;i++){var c=chipXY(i),sel=ch.pick===i,right=ch.pick>=0&&CHD[i]+''===ch.B+'';
       ctx.save();ctx.fillStyle=right?'rgba(16,185,129,.28)':sel?'rgba(239,68,68,.25)':'rgba(30,41,59,.95)';ctx.strokeStyle=right?'#10b981':sel?'#ef4444':'#475569';ctx.lineWidth=2;
@@ -32443,7 +32477,7 @@ MAG_SIMS['mag-wire']=function(canvas){
     if(r1<=rmax){var Br=2e-7*I1/r1;if(Br<=Bmax)simCircle(ctx,X(r1),Y(Br),5,'#34d399','#fff',1.5);}
     if(two)model('חיבור וקטורי, '+kit.m('B = B₁ + B₂')+': '+kit.m('B₁ = '+(B1*1e6).toFixed(1)+' μT')+', '+kit.m('B₂ = '+(Math.hypot(Bi[1][0],Bi[1][1])*1e6).toFixed(1)+' μT')+' — ובסכום הווקטורי '+kit.m('|B| = '+(pn*1e6).toFixed(1)+' μT'));
     else model(kit.m('B = μ₀I/2πr = (4π×10⁻⁷ × '+I1.toFixed(0)+')/(2π × '+r1.toFixed(3)+') = '+(B1*1e6).toFixed(1)+' μT'));
-    kit.check({streak:streak,mode:mode,two:two,B:pn,B1:B1,B2:two?Math.hypot(Bi[1][0],Bi[1][1]):0});
+    kit.check({streak:streak,mode:mode,two:two,B:pn,B1:B1,B2:two?Math.hypot(Bi[1][0],Bi[1][1]):0,drag:!!drag});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
@@ -32457,24 +32491,36 @@ MAG_CTRL['mag-wire']=function(){return rng('mgw-I',0,30,20,1,'זרם I₁',' A')
 MAG_SIMS['mag-loop']=function(canvas){
   var id=canvas.id,_g=_simGen[id];
   const H=500; const {ctx,W,dpr}=setupCanvas(canvas,H);
-  var TOP=H*0.62, cy=TOP*0.5, s=Math.min(W*0.94/0.30,(cy-16)/0.105), dir=1, px0=0.03, drag=false, L=null, key='';
+  // the probe opens at 2 cm (80 % of the centre's field): at 3 cm it lay 9 px
+  // from the half-field point, inside the snap below, and one tap finished its mission
+  var TOP=H*0.62, cy=TOP*0.5, s=Math.min(W*0.94/0.30,(cy-16)/0.105), dir=1, px0=0.02, drag=false, L=null, key='';
   var toS=function(u,v){return [W/2+u*s,cy-v*s];};
   var kit=simKit(canvas,{missions:[
-    {text:'כווננו את הכריכה כך שהשדה במרכזה יהיה 2 mT.',
+    {text:'כווננו את הכריכה כך שהשדה במרכזה יהיה 2 mT (בסטייה של עד 0.08 mT).',
      hint:_skM('B = μ₀NI/2R')+' — יותר ליפופים, יותר זרם או רדיוס קטן יותר.',
      why:'השדה במרכז יחסי ל־N ול־I, והפוך ל־R: כל ליפוף תורם μ₀I/2R, וכל קטעי הכריכה תורמים במרכז באותו כיוון.',
-     done:function(s){return Math.abs(s.B0-2e-3)<=0.06e-3;}},
-    {text:'מצאו על הציר את הנקודה שבה השדה הוא חצי מהשדה במרכז.',
-     hint:'גררו את הגשש לאורך הציר (או הזיזו אותו במקשי החצים) וצפו בנקודה על הגרף.',
+     // ±4 %: N from 77 to 82 at 2 A and 5 cm (6 of its 100 positions), I from 3.1 to 3.3 A
+     done:function(s){return Math.abs(s.B0-2e-3)<=0.08e-3;}},
+    {text:'מצאו על הציר את הנקודה שבה השדה הוא חצי מהשדה במרכז (בסטייה של עד 2% מהשדה במרכז).',
+     hint:'גררו את הגשש לאורך הציר (או הזיזו אותו במקשי החצים) וצפו בנקודה על הגרף. גשש שמשחררים קרוב לנקודה הזאת נצמד אליה.',
      why:'B(x) = μ₀NIR²/2(R²+x²)³ᐟ²: חצי מהשדה במרחק 0.77R. רחוק יותר השדה יורד כ־‎1/x³ — כמו השדה של מגנט, כי כריכה היא מגנט.',
-     done:function(s){return Math.abs(s.ratio-0.5)<=0.04;}}]});
+     // the probe placed by hand and let go (not a radius turned under it)
+     done:function(s){return s.placed&&!s.drag&&Math.abs(s.ratio-0.5)<=0.02;}}]});
   var model=magModeler(kit), gate=magPredictor(kit,canvas);
   var askDir=gate({q:'אתם עומדים להפוך את כיוון הזרם בכריכה. הפאה הצפונית (N) שלה…',
     opts:['נשארת מימין','עוברת לשמאל','נעלמת — השדות מתבטלים'],correct:1,
     why:'כלל יד ימין לכריכה: האצבעות לכיוון הזרם, האגודל מראה את השדה בפנים ואת הפאה N. זרם הפוך — שדה הפוך, והפאה N עוברת לצד השני.'});
   magBtn('mgl-dir',function(b){askDir(function(){dir=-dir;});});
-  simDrag(canvas,dpr,{hit:function(p){return Math.abs(p.x-(W/2+px0*s))<28&&Math.abs(p.y-cy)<40;},down:function(p){drag=true;px0=(p.x-W/2)/s;},move:function(p){px0=Math.max(-0.15,Math.min(0.15,(p.x-W/2)/s));},up:function(){drag=false;}});
-  magKeys(canvas,{key:function(k,d){if(!d)return;if(k==='left'||k==='right')px0=Math.max(-0.15,Math.min(0.15,px0+(k==='left'?-0.002:0.002)));else if(k==='enter')magBtnPress('mgl-dir');}});
+  // B/B(0) = (1 + x²/R²)^−3/2 falls fastest there: on a phone at R = 5 cm,
+  // 50 ± 2 % is 1.6 px of the axis either side. A probe let go within 12 px
+  // (8.5 px of a phone's screen) of x = ±R·√(2^⅔ − 1) = ±0.766 R, where B is
+  // half the centre's, settles on it -- until that mission is done; one
+  // moved by the arrow keys, within ¾ of a step.
+  var placed=false;
+  function snapX(rpx){if(kit.solved(1))return;var xh=magV('mgl-R',5)/100*Math.sqrt(Math.pow(2,2/3)-1);
+    [xh,-xh].forEach(function(x){if(Math.abs(px0-x)*s<=rpx)px0=x;});}
+  simDrag(canvas,dpr,{hit:function(p){return Math.abs(p.x-(W/2+px0*s))<28&&Math.abs(p.y-cy)<40;},down:function(p){drag=true;placed=true;px0=(p.x-W/2)/s;},move:function(p){px0=Math.max(-0.15,Math.min(0.15,(p.x-W/2)/s));},up:function(){snapX(12);drag=false;}});
+  magKeys(canvas,{key:function(k,d){if(!d)return;if(k==='left'||k==='right'){px0=Math.max(-0.15,Math.min(0.15,px0+(k==='left'?-0.002:0.002)));placed=true;snapX(0.0015*s);}else if(k==='enter')magBtnPress('mgl-dir');}});
   function draw(){
     if(!magAlive(id,_g))return;
     var N=magV('mgl-N',50),I=magV('mgl-I',2),R=magV('mgl-R',5)/100;
@@ -32522,7 +32568,7 @@ MAG_SIMS['mag-loop']=function(canvas){
     simText(ctx,'x (cm)',X(0.125),gy+gh+12,'#64748b',8.5,'center');
     simText(ctx,magFmtB(Bx(0)),X(0)-6,Y(Bx(0))+2,'#fbbf24',9,'right',true);
     model(kit.m('B = μ₀NI/2R = (4π×10⁻⁷ × '+N.toFixed(0)+' × '+I.toFixed(1)+')/(2 × '+R.toFixed(3)+') = '+magFmtB(Bx(0)))+' · '+kit.m('B('+(px0*100).toFixed(1)+' cm) = '+magFmtB(Bx(px0))+' = '+(Bx(px0)/Bx(0)*100).toFixed(0)+'%')+' מהשדה במרכז');
-    kit.check({B0:Bx(0),ratio:Bx(px0)/Bx(0)});
+    kit.check({B0:Bx(0),ratio:Bx(px0)/Bx(0),placed:placed,drag:drag});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
@@ -32540,9 +32586,10 @@ MAG_SIMS['mag-solenoid']=function(canvas){
   magKeys(canvas,{key:function(k,d){if(!d)return;var st=0.002,dd={left:[-st,0],right:[st,0],up:[0,st],down:[0,-st]}[k];
     if(dd)probe=[Math.max(-0.25,Math.min(0.25,probe[0]+dd[0])),Math.max(-cy/s,Math.min(cy/s,probe[1]+dd[1]))];}});
   var kit=simKit(canvas,{missions:[
-    {text:'כווננו את הסליל כך שהשדה במרכזו יהיה 1.00 mT.',
+    {text:'כווננו את הסליל כך שהשדה במרכזו יהיה 1 mT (בסטייה של עד 0.03 mT).',
      hint:_skM('B ≈ μ₀nI')+', ו־'+_skM('n = N/L')+' — מספר הליפופים לכל מטר.',
      why:'B ≈ μ₀nI בסליל ארוך: מה שקובע הוא צפיפות הליפופים n ולא מספרם. אורך כפול עם אותם ליפופים מקטין את μ₀nI פי 2; בסליל קצר השדה המדויק במרכז יורד קצת פחות — השוו לקריאה ״% מהאידיאלי״.',
+     // ±3 %: at 4 A and 16 cm, N from 33 to 35 (3 of its 37 positions)
      done:function(s){return Math.abs(s.Bc-1e-3)<0.03e-3;}},
     // uniform = near μ₀nI at the centre (the percentage shown, to 0.1 %) AND
     // no ripple from turn to turn: a sparse coil with a turn at its centre
@@ -32634,9 +32681,10 @@ MAG_SIMS['mag-lorentz']=function(canvas){
      why:'הכוח ניצב למהירות בכל רגע, ולכן ההספק שלו F·v = 0 והעבודה שלו אפס: הכוח המגנטי מסובב את המהירות, אבל לא משנה את גודלה ולא את האנרגיה הקינטית.',
      done:function(s){return s.turned>=6.2832;}},
     {text:'במצב ״שדה במישור הדף״: מצאו כיוון תנועה שבו אין כוח על המטען — אף שהוא נע.',
-     hint:'עברו למצב ״שדה במישור הדף״ וגררו את חץ המהירות. מתי הכוח מתאפס?',
+     hint:'עברו למצב ״שדה במישור הדף״ וגררו את חץ המהירות. מתי הכוח מתאפס? חץ שמשחררים קרוב לכיוון השדה נצמד אליו.',
      why:'F = qvB·sinθ: מטען שנע לאורך קווי השדה אינו מרגיש כוח. הכוח המגנטי לעולם אינו פועל לאורך השדה — הוא ניצב גם לשדה וגם למהירות.',
-     done:function(s){return s.mode===1&&s.sin<0.087;}},
+     // F = 0 as the sketch shows it (|sinθ| < 0.02), with the arrow let go
+     done:function(s){return s.mode===1&&!s.drag&&s.sin<0.02;}},
     {text:'פתרו נכון 3 אתגרי כלל יד ימין ברצף.',
      hint:'לחצו ״אתגר כלל יד ימין״. ישרו את האצבעות לכיוון v, כופפו אותן לכיוון B — והאגודל מראה את F על מטען חיובי.',
      why:'F = qv×B: הכוח ניצב למישור שבו נמצאים v ו־B, וכלל יד ימין בוחר לאיזה צד. על מטען שלילי הכוח הפוך.',
@@ -32669,9 +32717,15 @@ MAG_SIMS['mag-lorentz']=function(canvas){
   magBtn('mgz-Bdir',function(b){if(mode===1)bxs=-bxs;else bz=-bz;land();b.textContent=bLabel();});
   magBtn('mgz-go',function(){askGo(function(){if(mode!==0)return;P=P0.slice();trail=[];turned=0;fly=true;});});
   magBtn('mgz-rhr',function(){if(mode!==2){mode=2;land();setLbl('mgz-mode','🧭 חזרה לשיגור');showGo();}deal();});
+  // F = qvB·sinθ is zero only along B, and the sketch says F = 0 within 1.1°
+  // of it: 1 px of the arrow's tip. An arrow let go with its tip within 12 px
+  // of the field's line (8.5 px of a phone's screen) settles on it -- until
+  // that mission is done; the arrow keys turn it in steps of 5°, onto it.
+  function snapV(){if(kit.solved(1))return;var a=th*Math.PI/180;if(aLen()*Math.abs(Math.sin(a))<=12)th=Math.cos(a)>0?0:180;}
+  canvas._probe=function(){return {mode:mode,th:th,CX1:CX1,CY1:CY1,Lv:aLen(),turned:turned,fly:fly,ch:ch,CH:CH,chips:[0,1,2,3,4,5,6].map(chipXY)};};
   simDrag(canvas,dpr,{
-    // the challenge's chips; the arrow's tip and the charge; the field is a strip v is aimed in
-    hit:function(p){if(mode===2){for(var i=0;i<7;i++){var c=chipXY(i);if(Math.hypot(p.x-c[0],p.y-c[1])<c[2]+4)return true;}return false;}
+    // the challenge's chips (once answered, a tap anywhere deals the next); the arrow's tip and the charge; the field is a strip v is aimed in
+    hit:function(p){if(mode===2){if(ch&&ch.pick>=0)return true;for(var i=0;i<7;i++){var c=chipXY(i);if(Math.hypot(p.x-c[0],p.y-c[1])<c[2]+4)return true;}return false;}
     return mode===0&&(Math.hypot(p.x-P[0]-Math.cos(ang)*aLen(),p.y-P[1]+Math.sin(ang)*aLen())<28||Math.hypot(p.x-P[0],p.y-P[1])<24);},
     pad:function(p){return mode!==2&&p.y<H-24&&!(mode===1&&p.y>H*0.56);},
     down:function(p){
@@ -32686,7 +32740,7 @@ MAG_SIMS['mag-lorentz']=function(canvas){
         else if(drag==='v'){var dx=p.x-P[0],dy=P[1]-p.y;if(Math.hypot(dx,dy)>8){ang=Math.atan2(dy,dx);simSyncSlider('mgz-v',(Math.hypot(dx,dy)-30)/14,1);}}}
       else if(mode===1&&drag){var dx2=p.x-CX1,dy2=CY1-p.y;if(Math.hypot(dx2,dy2)>8){th=((Math.atan2(dy2,dx2)*180/Math.PI)+360)%360;
         simSyncSlider('mgz-v',(Math.hypot(dx2,dy2)-30)/14,1);}}},
-    up:function(){drag=null;}});
+    up:function(){if(mode===1&&drag)snapV();drag=null;}});
   // ← → turn v by 5°, ↑ ↓ change its size; Enter launches (or deals the next challenge)
   magKeys(canvas,{chars:{o:4,x:5,'0':6},key:function(k,d){if(!d)return;
     if(mode===2){if(typeof k==='number')pick(k);else if(k==='up')pick(0);else if(k==='down')pick(1);else if(k==='left')pick(2);else if(k==='right')pick(3);else if(k==='enter')deal();return;}
@@ -32820,7 +32874,7 @@ MAG_SIMS['mag-lorentz']=function(canvas){
       if(done)simText(ctx,'הקישו על התרשים לאתגר הבא',W/2,H-94,'#94a3b8',9.5,'center');
       model('הכלל: '+kit.m('F = qv × B')+' — ישרו את האצבעות לכיוון v וכופפו אותן לכיוון B: האגודל מראה את F על מטען חיובי; על מטען שלילי הכוח הפוך.');
     }
-    kit.check({turned:fly?turned:0,fly:fly,qs:qs,bz:bz,mode:mode,sin:Math.abs(Math.sin(th*Math.PI/180)),streak:streak});
+    kit.check({turned:fly?turned:0,fly:fly,qs:qs,bz:bz,mode:mode,sin:Math.abs(Math.sin(th*Math.PI/180)),streak:streak,drag:!!drag});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
@@ -32839,10 +32893,15 @@ MAG_SIMS['mag-circle']=function(canvas){
   const H=PH?520:480; const {ctx,W,dpr}=setupCanvas(canvas,H);
   var PARTS=[{n:'פרוטון',m:MAG_MP,q:1,c:'#fbbf24'},{n:'דאוטרון ²H⁺',m:2*MAG_MP,q:1,c:'#f472b6'},{n:'חלקיק α',m:6.64e-27,q:2,c:'#34d399'},{n:'יון ¹²C⁺',m:12*MAG_U,q:1,c:'#60a5fa'}];
   var pi=0, bz=-1, shots=[], marks=[], X0=PH?W*0.22:W*0.2, tv=0, pT=null, Tvis=2.6;
-  var SPAN=0.42, sc=(H-(PH?96:64))/SPAN, D=0.24, last=null, hits={}, pairDone=false;   // px per metre: 42 cm of the edge in view
+  var SPAN=0.42, sc=(H-(PH?96:64))/SPAN, D=0.24, last=null, hits={}, pairDone=false, nLanded=0;   // px per metre: 42 cm of the edge in view
+  // The detector is 5 cm wide (±2.5 cm about its centre, as drawn): a landing
+  // inside it is a hit, the readout says so, and so do the missions. At 1 cm
+  // it took B within 2.5 % (3 of the slider's 191 positions); at 5 cm the
+  // proton hits from 0.240 to 0.290 T (11 positions), the α from 0.475 to 0.575 T.
+  var DW=0.025;
   var up=function(){return bz<0;}, yE=function(){return up()?H-30:30;};   // positive charges turn up when B is into the page
   var kit=simKit(canvas,{missions:[
-    {text:'כוונו את הפרוטון אל הגלאי: בחרו שדה B שבו הוא נוחת במטרה.',
+    {text:'כוונו את הפרוטון אל הגלאי: בחרו שדה B שבו הוא נוחת בתוכו (הגלאי רחב 5 cm — עד 2.5 cm ממרכזו).',
      hint:'נקודת הנחיתה במרחק '+_skM('2r = 2mv/qB')+' מהכניסה. גלאי רחוק — דרוש שדה חלש יותר.',
      why:'r = mv/qB: שדה חזק יותר מכופף את המסלול יותר, והמעגל קטן יותר. כש־m, v ו־q קבועים, לכל B יש נקודת נחיתה אחת; ולהפך — כש־v ו־B ידועים, נקודת הנחיתה נותנת את m/q. כך פועל ספקטרומטר מסות.',
      done:function(s){return !!s.hits[0];}},
@@ -32868,6 +32927,7 @@ MAG_SIMS['mag-circle']=function(canvas){
     if(vs.length===1)last={v:vs[0],pi:pi};
   }
   magBtn('mgr-fire',function(){fire([magV('mgr-v',3)*1e6]);});
+  canvas._probe=function(){return {D:D,hits:hits,pair:pairDone,shots:shots.length,landed:nLanded};};
   magBtn('mgr-pair',function(){askPair(function(){pi=0;var b=document.getElementById('btn-mgr-p');if(b)b.textContent='⚛ '+PARTS[0].n;var v=magV('mgr-v',3)*1e6;fire([v,2*v]);});});
   // the gun is tapped to fire; ↑ ↓ trim B by 0.005 T, Enter fires
   simDrag(canvas,dpr,{hit:function(p){return p.x<X0&&Math.abs(p.y-yE())<34;},down:function(p){if(p.x<X0&&Math.abs(p.y-yE())<34)magBtnPress('mgr-fire');}});
@@ -32888,9 +32948,10 @@ MAG_SIMS['mag-circle']=function(canvas){
     simText(ctx,'cm',X0-13,yAt(0.05)+3,'#64748b',8.5,'right');
     // the detector, D from the entry
     var yD=yAt(D);
-    ctx.save();ctx.fillStyle='rgba(251,191,36,.18)';ctx.fillRect(X0-4,yD-0.006*sc,22,0.012*sc);ctx.strokeStyle='#fbbf24';ctx.lineWidth=2;
-    ctx.beginPath();ctx.moveTo(X0+18,yD-0.006*sc);ctx.lineTo(X0-4,yD-0.006*sc);ctx.moveTo(X0+18,yD+0.006*sc);ctx.lineTo(X0-4,yD+0.006*sc);ctx.stroke();ctx.restore();
-    simText(ctx,'🎯 '+(D*100).toFixed(0)+' cm',X0+24,yD+(U?-0.006*sc-6:0.006*sc+14),'#fbbf24',10.5,'left',true);
+    ctx.save();ctx.fillStyle='rgba(251,191,36,.18)';ctx.fillRect(X0-4,yD-DW*sc,22,2*DW*sc);ctx.strokeStyle='#fbbf24';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(X0+18,yD-DW*sc);ctx.lineTo(X0-4,yD-DW*sc);ctx.moveTo(X0+18,yD+DW*sc);ctx.lineTo(X0-4,yD+DW*sc);ctx.stroke();
+    ctx.lineWidth=1;ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(X0-4,yD);ctx.lineTo(X0+18,yD);ctx.stroke();ctx.restore();
+    simText(ctx,'🎯 '+(D*100).toFixed(0)+' cm',X0+24,yD+(U?-DW*sc-6:DW*sc+14),'#fbbf24',10.5,'left',true);
     // the gun
     ctx.save();ctx.fillStyle='#334155';ctx.fillRect(8,yE0-9,X0*0.55,18);ctx.restore();
     simHandle(ctx,8+X0*0.3,yE0,'#94a3b8',15);
@@ -32903,13 +32964,14 @@ MAG_SIMS['mag-circle']=function(canvas){
       else if(tin<s.T/2){var ph=tin/(s.T/2)*Math.PI;x=cxs+rp*Math.sin(ph);y=cys-dir*rp*Math.cos(ph);}
       else{landed++;var out=(tin-s.T/2)*vis;x=X0-out*(rp*Math.PI/Tvis);y=yE0+dir*2*rp;
         if(!marks.some(function(m){return m.s===s;})){marks.push({s:s,y:y});
-          if(shots.length===1&&Math.abs(2*s.r-D)<=0.025)hits[s.pi]={v:s.v,D:D};}}
+          if(shots.length===1&&Math.abs(2*s.r-D)<=DW)hits[s.pi]={v:s.v,D:D};}}
       var path=[];for(var k=0;k<=60;k++){var ph2=Math.min(Math.PI,(te<tPre?0:Math.min(1,tin/(s.T/2)))*Math.PI)*k/60;
         path.push([cxs+rp*Math.sin(ph2),cys-dir*rp*Math.cos(ph2)]);}
       if(te>=tPre)magPoly(ctx,path,s.col,2.2);
       if(x>-10)simCircle(ctx,x,y,6,s.col,'#fff',1.2);
       q0=s;});
     if(shots.length>1&&landed===shots.length)pairDone=true;
+    nLanded=landed;
     marks.forEach(function(m){var inView=2*m.s.r<=SPAN+0.005;
       if(!inView)return;
       ctx.save();ctx.strokeStyle=m.s.col;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(X0-14,m.y);ctx.lineTo(X0+6,m.y);ctx.stroke();ctx.restore();
@@ -32917,7 +32979,7 @@ MAG_SIMS['mag-circle']=function(canvas){
     // the outcome of the last single shot, and the clock
     var pw=PH?W-X0-12:Math.min(W-X0-24,330),px=W-pw-8,py=U?8:H-62;
     ctx.save();ctx.fillStyle='rgba(2,8,16,.85)';ctx.beginPath();ctx.roundRect(px,py,pw,54,6);ctx.fill();ctx.restore();
-    if(q0){var tin2=Math.max(0,(tv-q0.t0-0.35)/(Tvis/(q0.T/2))),hit=Math.abs(2*q0.r-D)<=0.006,far=2*q0.r>SPAN+0.005;
+    if(q0){var tin2=Math.max(0,(tv-q0.t0-0.35)/(Tvis/(q0.T/2))),hit=Math.abs(2*q0.r-D)<=DW,far=2*q0.r>SPAN+0.005;
       var res=shots.length>1?'המהיר עובר מעגל כפול — ויוצא באותו רגע בדיוק':
         landed?(hit?'🎯 פגיעה! 2r = '+(2*q0.r*100).toFixed(1)+' cm':far?'הנחיתה מחוץ לתמונה: 2r = '+(2*q0.r*100).toFixed(0)+' cm':'החטאה: 2r = '+(2*q0.r*100).toFixed(1)+' cm, והגלאי ב־'+(D*100).toFixed(0)+' cm'):'בדרך…';
       magFitText(ctx,res,px+pw/2,py+20,landed&&shots.length===1?(hit?'#34d399':'#f87171'):'#e2e8f0',PH?10:11,'center',true,pw-12);
@@ -32950,14 +33012,17 @@ MAG_SIMS['mag-spectro']=function(canvas){
   var sx=(xs1-xs0)/LS, sy=30/GAP, sS=(yE-DT-10)/0.86, V0=4e5;
   var ions=[], hits=[], run=false, started=false, pT=null, acc=0, K1=1.2/5e-7, K2=2.0/2e-6;
   var kit=simKit(canvas,{missions:[
-    {text:'כווננו את הבורר כך שיעברו בו רק יונים במהירות '+_skM('5.0×10⁵ m/s')+'.',
+    {text:'כווננו את הבורר כך שיעברו בו רק יונים במהירות '+_skM('5.0×10⁵ m/s')+' (בסטייה של עד '+_skM('0.2×10⁵ m/s')+').',
      hint:'בבורר '+_skM('v = E/B')+' — שנו את E או את B.',
      why:'בבורר הכוח החשמלי qE והכוח המגנטי qvB מנוגדים. רק במהירות שבה הם שווים, v = E/B, היון ממשיך ישר אל הסדק — והתנאי אינו תלוי לא במסה ולא במטען: כל היונים במהירות הזאת עוברים.',
-     done:function(s){return Math.abs(s.vs-5e5)<=0.15e5;}},
+     // ±4 %: E from 4.8 to 5.2 ×10⁴ V/m at B = 0.1 T (5 of its 71 positions)
+     done:function(s){return simNear(s.vs,5e5,0.2e5);}},
     {text:'הפרידו בין ¹²C ל־¹⁴C: לפחות 10 cm ביניהם על הגלאי.',
-     hint:'ההפרש '+_skM('Δ(2r) = 2Δm·v/qB′')+' — מהירות גבוהה יותר, או B′‎ חלש יותר.',
+     hint:'ההפרש '+_skM('Δ(2r) = 2Δm·v/qB′')+' — מהירות גבוהה יותר, או B′‎ חלש יותר. הפעילו את האלומה כדי לראות אותו על הגלאי.',
      why:'r = mv/qB′‎: באותה מהירות ובאותו שדה, הרדיוס יחסי למסה. ההפרש בין האיזוטופים גדל עם v וקטן עם B′‎ — כך מכוונים ספקטרומטר להפרדה טובה.',
-     done:function(s){return !s.none&&s.sep>=0.1;}}]});
+     // seen on the detector: the beam on (the 5.0×10⁵ m/s of the first
+     // mission already separates them by 10.4 cm, with nothing shown)
+     done:function(s){return !s.none&&s.run&&s.sep>=0.1;}}]});
   var model=magModeler(kit), gate=magPredictor(kit,canvas);
   var askRun=gate({q:'שלושת האיזוטופים של הפחמן עוברים יחד את הבורר, באותה מהירות. מי מהם ינחת הכי רחוק על הגלאי?',
     opts:['¹²C — הקל ביותר','¹⁴C — הכבד ביותר','כולם באותו מקום — המהירות שלהם שווה'],correct:1,
@@ -33022,7 +33087,7 @@ MAG_SIMS['mag-spectro']=function(canvas){
     if(!started)dcCap(ctx,'לחצו ״הפעילו את האלומה״',Xd+(W-Xd)/2,H*0.5,'#94a3b8',ph?10:11);
     var d2=function(a){return 2*a*MAG_U*vs/(MAG_E*B2);};
     model(kit.m('v = E/B = '+(E/1e4).toFixed(1)+'×10⁴/'+B.toFixed(3)+' = '+(vs/1e5).toFixed(2)+'×10⁵ m/s')+' · '+kit.m('2r = 2mv/qB′: ¹²C → '+(d2(12)*100).toFixed(1)+' cm, ¹⁴C → '+(d2(14)*100).toFixed(1)+' cm'));
-    kit.check({vs:vs,none:none,sep:d2(14)-d2(12)});
+    kit.check({vs:vs,none:none,sep:d2(14)-d2(12),run:run});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
@@ -33051,9 +33116,11 @@ MAG_SIMS['mag-wireforce']=function(canvas){
      hint:'שנו את הזווית θ בין התיל לשדה (במבט מהצד).',
      why:'F = BIL·sinθ: תיל שמקביל לקווי השדה אינו מרגיש כוח. רק רכיב השדה הניצב לתיל דוחף אותו.',
      done:function(s){return s.on&&Math.abs(s.I)>0&&s.B>0&&s.sin<0.01;}},
-    {text:'כווננו את הנדנדה כך שתתייצב בזווית של 30°.',
-     hint:_skM('tanφ = BIL·sinθ/mg')+', ו־'+_skM('tan 30° ≈ 0.58')+'.',
+    {text:'כווננו את הנדנדה כך שתתייצב בזווית של 30° (בסטייה של עד 2°).',
+     hint:_skM('tanφ = BIL·sinθ/mg')+', ו־'+_skM('tan 30° ≈ 0.58')+'. כווננו את השדה B.',
      why:'בשיווי משקל שלושה כוחות מתאזנים: המתיחות בחוט מאזנת את הכוח המגנטי האופקי ואת המשקל, ולכן tanφ = F/mg.',
+     // ±2°: B = 0.55 or 0.60 T at the other defaults (2 of its 21 positions);
+     // I, in steps of 0.5 A, moves φ by 4°, so the hint names B
      done:function(s){return s.on&&Math.abs(s.phEq-30)<=2;}}]});
   var model=magModeler(kit), gate=magPredictor(kit,canvas);
   var askOn=gate({q:'סוגרים את המעגל: בתיל זורם זרם שיוצא מהדף, והקוטב N מעליו. לאן יידחף התיל?',
@@ -33063,6 +33130,7 @@ MAG_SIMS['mag-wireforce']=function(canvas){
     if(!on&&magV('mgf-I',2)>0&&flip>0)askOn(go);else go();});
   magBtn('mgf-flip',function(b){flip=-flip;b.textContent=flip>0?'🔄 הפכו את המגנט (N למעלה)':'🔄 הפכו את המגנט (S למעלה)';});
   magKeys(canvas,{key:function(k,d){if(d&&k==='enter')magBtnPress('mgf-on');}});
+  canvas._probe=function(){return {phi:phi,on:on};};
   function draw(ts){
     if(!magAlive(id,_g))return;
     var dt=pT?Math.min(0.04,(ts-pT)/1000):0;pT=ts;
@@ -33138,14 +33206,15 @@ MAG_SIMS['mag-parallel']=function(canvas){
      hint:'שנו את הסימן של אחד הזרמים.',
      why:'זרמים באותו כיוון נמשכים, וזרמים בכיוונים הפוכים נדחים — ההפך מ״דומים דוחים״ של מטענים: השדה של כל תיל במקום התיל השני, וכלל יד ימין, קובעים את כיוון הכוח.',
      done:function(s){return s.I1*s.I2<0;}},
-    {text:'כווננו את התילים כך שהכוח ליחידת אורך יהיה '+_skM('1.2×10⁻³ N/m')+'.',
+    {text:'כווננו את התילים כך שהכוח ליחידת אורך יהיה '+_skM('1.2×10⁻³ N/m')+' (בדיוק של 5%).',
      hint:_skM('F/L = μ₀I₁I₂/2πd = 2×10⁻⁷·I₁I₂/d'),
      why:'הכוח יחסי למכפלת הזרמים והפוך למרחק: זרם כפול — כוח כפול; מרחק כפול — חצי מהכוח.',
-     done:function(s){return Math.abs(Math.abs(s.FL)-1.2e-3)<=0.06e-3;}},
-    {text:'הזרימו בתיל אחד זרם גדול פי 3 מבשני. על איזה תיל פועל כוח גדול יותר?',
+     // ±5 %: 10 A and 29 or 30 A at 5 cm; or 20 A and 20 A at d = 6.5 or 7 cm (2 of its 37 positions)
+     done:function(s){return simNear(Math.abs(s.FL),1.2e-3,0.06e-3);}},
+    {text:'הזרימו בתיל אחד זרם גדול פי 3 מבשני (פי 2.7 עד 3.3). על איזה תיל פועל כוח גדול יותר?',
      hint:'השוו את שני החצים האדומים.',
      why:'הכוחות שווים בגודלם — החוק השלישי של ניוטון: F/L = μ₀I₁I₂/2πd סימטרית ב־I₁ וב־I₂. השדה של התיל החזק במקום החלש גדול פי 3, אבל הזרם שעליו הוא פועל קטן פי 3.',
-     done:function(s){var a=Math.abs(s.I1),b=Math.abs(s.I2);return a>0&&b>0&&(Math.abs(a/b-3)<=0.3||Math.abs(b/a-3)<=0.3);}}]});
+     done:function(s){var a=Math.abs(s.I1),b=Math.abs(s.I2);return a>0&&b>0&&(simNear(a/b,3,0.3)||simNear(b/a,3,0.3));}}]});
   var model=magModeler(kit);
   kit.predict({q:'בתיל אחד 10 A ובשני 30 A, באותו כיוון. על איזה תיל פועל כוח גדול יותר?',
     opts:['על התיל של 30 A','על התיל של 10 A','הכוחות שווים בגודלם'],correct:2,
@@ -33220,16 +33289,18 @@ MAG_SIMS['mag-motor']=function(canvas){
   // the coil visibly rocks about equilibrium; with it, it settles near 3 rev/s
   var phi=0, om=0, pT=null, comm=true, drag=false, AW=0.04, AL=0.05, J=2e-4, BF=3e-4, CQ=4e-5;
   var CX=W*0.36, CY=H*0.34, RP=Math.min(84,W*0.13), PE=W<600?40:70;   // pole extension
-  var restT=0, predicted=false;
+  var restT=0, holdT=0, predicted=false;
   var kit=simKit(canvas,{missions:[
-    {text:'גררו את הכריכה למצב שבו המומנט עליה מרבי.',
-     hint:'גררו את הכריכה וצפו בערך של τ ובנקודה על הגרף.',
+    {text:'גררו את הכריכה למצב שבו המומנט עליה מרבי, והחזיקו אותה שם.',
+     hint:'גררו את הכריכה וצפו בערך של τ ובנקודה על הגרף. כריכה שגוררים קרוב למצב הזה ננעלת עליו.',
      why:'τ = NBIA·sinθ מרבי ב־θ = 90°: מישור הכריכה מקביל לקווי השדה, והכוחות האנכיים על הצלעות פועלים בזרוע הארוכה ביותר.',
-     done:function(s){return s.drag&&s.tq>0.95;}},
+     // τ = τmax as the readout shows it (θ = 90°), held there a quarter of a
+     // second -- a turn of the finger that only sweeps past it does not count
+     done:function(s){return s.drag&&s.tq>0.9999&&s.hold>=0.25;}},
     {text:'נתקו את מחליף הכיוון וחכו שהכריכה תיעצר. לאן מצביע n̂ כשהיא נחה?',
      hint:'לחצו על ״מחליף כיוון: מחובר״ כדי לנתק אותו, וחכו כמה שניות.',
      why:'כשאין מחליף כיוון, הזרם בכריכה קבוע והמומנט מסובב את n̂ אל כיוון B: הכריכה מתנדנדת סביב θ = 0 ונעצרת שם — במקום שבו המומנט אפס. רק המחליף, שהופך את הזרם בכל חצי סיבוב, שומר על המומנט באותו כיוון.',
-     done:function(s){return !s.comm&&s.rest>1.2&&s.th<8;}},
+     done:function(s){return !s.comm&&s.rest>=0.3&&s.th<8;}},
     {text:'האיצו את המנוע ל־300 סל״ד לפחות.',
      hint:'הגדילו את הזרם, את השדה או את מספר הליפופים: '+_skM('τ = NBIA·sinθ'),
      why:'מומנט גדול יותר מאיץ את הכריכה עד שהחיכוך, שגדל עם המהירות, משתווה לו בממוצע: '+_skM('τ ∝ NBIA')+', ולכן כל אחד מהגורמים מעלה את המהירות הסופית. (בסימולציה הזרם נשמר קבוע. במנוע אמיתי, המחובר לסוללה, המהירות מוגבלת בעיקר בכא״מ הנגדי: הכריכה המסתובבת היא גם גנרטור, והמתח המושרה בה מקטין את הזרם.)',
@@ -33239,7 +33310,13 @@ MAG_SIMS['mag-motor']=function(canvas){
     opts:['כשמישור הכריכה ניצב לשדה — היא ״פונה״ אליו','כשמישור הכריכה מקביל לשדה','המומנט שווה בכל המצבים'],correct:1,
     why:'כשמישור הכריכה ניצב לשדה, הכוחות על הצלעות רק מותחים אותה — המומנט אפס. הוא מרבי כשהמישור מקביל לשדה (θ = 90° בין n̂ ל־B): τ = NBIA·sinθ.'},function(){predicted=true;});
   magBtn('mgo-comm',function(b){comm=!comm;b.textContent=comm?'🔁 מחליף כיוון: מחובר':'🔁 מחליף כיוון: מנותק';});
-  simDrag(canvas,dpr,{hit:function(p){return Math.hypot(p.x-CX,p.y-CY)<RP+30;},down:function(p){drag=Math.hypot(p.x-CX,p.y-CY)<RP+30;},move:function(p){if(drag){phi=Math.atan2(CY-p.y,p.x-CX);om=0;}},up:function(){drag=false;}});
+  // τ ∝ |cos φ| is within 2 % of its peak for 23° of the finger's turn, and
+  // exactly τmax only at φ = 0 or 180°: a coil dragged within 12° of either
+  // (10 px at its ends on a phone) settles there while it is held -- until
+  // that mission is done.
+  simDrag(canvas,dpr,{hit:function(p){return Math.hypot(p.x-CX,p.y-CY)<RP+30;},down:function(p){drag=Math.hypot(p.x-CX,p.y-CY)<RP+30;},move:function(p){if(drag){phi=Math.atan2(CY-p.y,p.x-CX);om=0;
+    if(!kit.solved(0)&&Math.abs(Math.sin(phi))<Math.sin(12*Math.PI/180))phi=Math.cos(phi)>0?0:Math.PI;}},up:function(){drag=false;}});
+  canvas._probe=function(){return {CX:CX,CY:CY,RP:RP,phi:phi,rpm:Math.abs(om*60/6.2832),comm:comm,rest:restT};};
   // ← → turn the coil by 5° (and stop it)
   magKeys(canvas,{key:function(k,d){if(!d)return;if(k==='left'||k==='right'){phi+=(k==='left'?5:-5)*Math.PI/180;om=0;}else if(k==='enter')magBtnPress('mgo-comm');}});
   function draw(ts){
@@ -33303,8 +33380,11 @@ MAG_SIMS['mag-motor']=function(canvas){
     // while it spins, θ changes too fast to read: then the peak torque
     if(drag||Math.abs(om)<0.5)model(kit.m('τ = NBIA·sinθ = '+N.toFixed(0)+' × '+B.toFixed(2)+' × '+I.toFixed(1)+' × 0.0020 × sin '+th.toFixed(0)+'° = '+magNum(Math.abs(tau),4)+' N·m'));
     else model(kit.m('τ = NBIA·sinθ')+', ובשיאו '+kit.m('τₘₐₓ = NBIA = '+N.toFixed(0)+' × '+B.toFixed(2)+' × '+I.toFixed(1)+' × 0.0020 = '+tmax.toFixed(4)+' N·m'));
-    restT=Math.abs(om)<0.05&&!drag?restT+dt:0;
-    kit.check({drag:drag,tq:tmax?Math.abs(tau)/tmax:0,comm:comm,rest:restT,th:th,rpm:Math.abs(om*60/6.2832)});
+    // at rest: under 0.5 rad/s (5 rpm, a sway of 2° at most) for 0.3 s; at
+    // 0.05 rad/s for 1.2 s it took 7.4 s of the sim's time, half a minute at ¼
+    restT=Math.abs(om)<0.5&&!drag?restT+dt:0;
+    holdT=drag&&tmax&&Math.abs(tau)/tmax>0.9999?holdT+dt:0;
+    kit.check({drag:drag,tq:tmax?Math.abs(tau)/tmax:0,hold:holdT,comm:comm,rest:restT,th:th,rpm:Math.abs(om*60/6.2832)});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
