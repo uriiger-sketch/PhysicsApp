@@ -6,6 +6,8 @@ const UP = "document.getElementById('sim-canvas').__up()";    // the pair: x1, x
 const SOLVED = (key, i) => `((state.missions||{})['${key}']||{})['${i}']`;
 // the dielectric slab, taken by its middle at insertion f0 and dragged to f1 (beyond 0 … 1 it stops at the end)
 const SLAB = (f0, f1) => `W=>{const PR=W*0.59,S=W*0.38,x=f=>PR-S*f+S/2,y=500*0.285;return [[x(${f0}),y],[x((${f0}+${f1})/2),y],[x(${f1}),y]];}`;
+// the comparison's yellow line, dragged from r0 to r1 (metres) on the axis from 52 px to W − 16, 60 cm long
+const LINE = (r0, r1) => `W=>{const X=r=>52+(W-68)*r/0.6;return [[X(${r0}),200],[X((${r0}+${r1})/2),200],[X(${r1}),200]];}`;
 const PAIR = (i, to) => `(W,H,q,cv)=>{const u=cv.__up(),x=u.x${i},X=(${to})(u,W);return [[x,u.cy],[(x+X)/2,u.cy],[X,u.cy]];}`;
 
 module.exports = [
@@ -68,4 +70,12 @@ module.exports = [
     { steps: [['set', 'di-k', 6], ['click', 'di-mode'], ['set', 'di-k', 4], ['drag', SLAB(0, 1.1)]], band: { drag: 3, r: 6 } },
     // in, disconnected, out: both ends are end stops
     { steps: [['drag', SLAB(0, 1.1)], ['click', 'di-mode'], ['drag', SLAB(1, -0.1)]], band: { drag: 2, r: 6 } }] },
+
+  { sim: 'elc-energy.elc-compare', missions: [
+    // the line (at 10 cm, 82%) taken back to 5.58 cm, where E = 90% of σ/2ε₀: let go within 12 px and it settles there
+    { steps: [['drag', LINE(0.10, 0.0558)]], band: { drag: 0, r: 6 } },
+    // a threshold: past 47.5 cm the sheet gives more than half of kQ/r² (the axis ends at 60 cm): to 54 cm
+    { steps: [['drag', LINE(0.10, 0.54)]], band: { drag: 0, r: 6 } },
+    // the potential view, the line into the sphere (R = 5 cm): to 2.5 cm
+    { steps: [['click', 'cmp-v'], ['drag', LINE(0.10, 0.025)]], band: { drag: 1, r: 6 } }] },
 ];

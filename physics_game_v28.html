@@ -35270,10 +35270,15 @@ function simElcCompare(canvas){
     hit:function(p){return Math.abs(p.x-(GX+GW*rSel/RMAX))<30;},
     down:function(p){drag=true;touched=true;set(p);},
     move:function(p){if(drag)set(p);},
-    up:function(){drag=false;}});
+    up:function(){if(drag)snap90(12);drag=false;}});
   function set(p){rSel=Math.max(0.005,Math.min(RMAX,(p.x-GX)/Math.max(1,GW)*RMAX));}
   var kb=elcKbd(canvas,{n:function(){return 1;},get:function(){return {x:GX+GW*rSel/RMAX,y:200};},
-    set:function(i,x){touched=true;set({x:x});}});
+    set:function(i,x){touched=true;set({x:x});snap90(2);}});
+  // where the sheet's field on its axis is 90% of σ/2ε₀ (5.58 cm, for any Q):
+  // (2/π)·atan(a²/(4z√(z² + a²/2))) = 0.9. In the field view, a line let go
+  // within 12 px of it settles on it (the percentage moves 1% in 2 px of a phone)
+  var Z90=(function(){var c=SA*SA/Math.tan(0.45*Math.PI);return Math.sqrt((Math.sqrt(SA*SA*SA*SA/4+c*c/4)-SA*SA/2)/2);})();
+  function snap90(px){if(!showV&&Math.abs(GW*(rSel-Z90)/RMAX)<=px)rSel=Z90;}
   // the uniformly charged square on its axis, z from its centre (σ in C/m²):
   // E = (σ/πε₀)·atan(a²/(4z√(z² + a²/2))), and V from the same integral
   // (V = 0 far away, like the other two): both checked against summing the
@@ -35285,7 +35290,7 @@ function simElcCompare(canvas){
     {text:'קרוב למשטח הוא ״מישור אינסופי״: מצאו את המרחק שבו השדה שלו ירד ל־90% מ־'+_skM('σ/2ε₀'),
      hint:'בתצוגת השדה, גררו את הקו הצהוב מהמשטח והלאה, ועקבו אחר האחוז שמתחת לעמודת המשטח.',
      why:'כ־6 cm — פחות מעשירית מצלע המשטח. במרחקים קטנים בהרבה ממידות המשטח '+_skM('E ≈ σ/2ε₀')+' כמעט אינו תלוי במרחק; רחוק יותר רואים את שולי המשטח בזווית, והשדה יורד.',
-     done:function(s){return !s.V&&Math.abs(s.inf-0.9)<=0.03;}},
+     done:function(s){return !s.V&&!s.drag&&Math.abs(s.inf-0.9)<0.001;}},   // let go near it: it settles on it
     {text:'מרחוק המשטח נראה כמו מטען נקודתי: מצאו מרחק שבו השדה שלו גדול ממחצית השדה של המטען הנקודתי',
      hint:'בתצוגת השדה, גררו את הקו הצהוב רחוק מהמשטח, ועקבו אחר העקומה הירוקה המתקרבת לאדומה.',
      why:'מרחוק פרטי הצורה מיטשטשים, והשדה מתקרב ל־'+_skM('kQ/r²')+' — אבל תמיד מלמטה: כל פיסת מטען על המשטח רחוקה מנקודת המדידה יותר מהמטען הנקודתי, ופועלת בזווית. על ציר המשטח המטען הנקודתי חזק יותר בכל מרחק.',
@@ -35381,7 +35386,7 @@ function simElcCompare(canvas){
     else kit.model('במרחק '+_skM(rc)+' — נקודתי: '+_skM('E = kQ/r² = '+sciTxt(Ept)+' V/m')+', כדור: '+_skM(rSel<R?'E = 0':'E = kQ/r² = '+sciTxt(Esp)+' V/m')+', משטח על צירו: '+_skM('E = '+sciTxt(Esh)+' V/m')+', לעומת '+_skM('σ/2ε₀ = '+sciTxt(Einf)+' V/m'));
     var esh=Esheet(rSel,sig);
     canvas.__cmp={r:rSel,R:R,V:showV,Ept:K*aQ/(rSel*rSel),Esph:rSel<R?0:K*aQ/(rSel*rSel),Esh:esh,Einf:Einf,Vsh:Vsheet(rSel,sig),Vpt:K*aQ/rSel,lo:lo,hi:hi};   // for the tests
-    kit.check({V:showV,r:rSel,R:R,inf:esh/Einf,pt:esh/(K*aQ/(rSel*rSel))});
+    kit.check({V:showV,drag:drag,r:rSel,R:R,inf:esh/Einf,pt:esh/(K*aQ/(rSel*rSel))});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
