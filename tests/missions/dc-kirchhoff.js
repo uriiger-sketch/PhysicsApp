@@ -53,4 +53,13 @@ module.exports = [
     // charged past 90%, then opened: V_C falls below 90% of where it was, through R₂ (τ = 3.8 s)
     { steps: [['click', 'cap-sw'], ['until', P + '.fill>=0.95', 25], ['click', 'cap-sw'], ['wait', 1]],
       band: { open: 'a procedure: charged past 90% (any moment after 2.3τ), then the switch opened' } }] },
+
+  // ── Kirchhoff ──────────────────────────────────────────────────────────
+  { sim: 'dc-kirchhoff.dc-junction', missions: [
+    // I₁ = 3, I₂ = 2 A (the sliders move in steps of 0.1 A): I₄ < 0 from I₃ = 5.1 A
+    { steps: [['set', 'jn-I3', 5.5]], band: { slider: 'jn-I3', values: [5.1, 6] } },
+    // |I₄| ≤ 0.2 A: I₃ from 4.8 to 5.2 A
+    { steps: [['set', 'jn-I3', 5]], band: { slider: 'jn-I3', values: [4.8, 5.2] } },
+    // I₁ = I₂ = 3 A, I₄ = 4 A (each within 0.2 A): I₃ from 1.8 to 2.2 A
+    { steps: [['set', 'jn-I2', 3], ['set', 'jn-I3', 2]], band: { slider: 'jn-I3', values: [1.8, 2.2] } }] },
 ];

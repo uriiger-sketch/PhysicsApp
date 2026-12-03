@@ -632,8 +632,8 @@ const div=document.createElement('div');div.style.cssText='position:absolute;lef
   await go('dc-kirchhoff','dc-junction');
   await sets({'inp-jn-I1':3,'inp-jn-I2':2,'inp-jn-I3':6});
   t('junction: I₄ = I₁ + I₂ − I₃ in the model line',(await model()).includes('I₄ = I₁ + I₂ − I₃ = 3.0 + 2.0 − 6.0 = −1.0 A'),await model());
-  await sets({'inp-jn-I3':5});await sets({'inp-jn-I2':3,'inp-jn-I3':4});
-  t('junction: all three missions solved (I₄ < 0, I₄ = 0, I₄ = 2 A from 3 + 3)',(await kitCount())==='3/3',await kitCount());
+  await sets({'inp-jn-I3':5});await sets({'inp-jn-I2':3,'inp-jn-I3':2});
+  t('junction: all three missions solved (I₄ < 0, I₄ = 0, I₄ = 4 A from 3 + 3)',(await kitCount())==='3/3',await kitCount());
   await go('dc-kirchhoff','dc-loop');
   await sets({'inp-lp-E1':12,'inp-lp-E2':12,'inp-lp-R1':4,'inp-lp-R2':8});await p.click('#btn-lp-aid');await p.waitForTimeout(150);
   await sets({'inp-lp-E1':6});

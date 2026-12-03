@@ -36316,12 +36316,13 @@ function dcBoard(canvas,ctx,W,H,dpr,spec){
 function simDcJunction(canvas){
   var id=canvas.id, _g=_simGen[id];
   const H=400; const {ctx,W,dpr}=setupCanvas(canvas,H);
-  var t=0, NX=0, NY=0, ARM=0, ARMV=0;
+  var t=0, NX=0, NY=0, ARM=0, ARMV=0, held=false;   // held: a finger on an arm -- a current it only passes is not a choice
   function I1(){var e=document.getElementById('inp-jn-I1');return e?parseFloat(e.value):3;}
   function I2(){var e=document.getElementById('inp-jn-I2');return e?parseFloat(e.value):2;}
   function I3(){var e=document.getElementById('inp-jn-I3');return e?parseFloat(e.value):4;}
   function set(p){
     if(!ARM)return;
+    held=true;
     var dx=p.x-NX, dy=p.y-NY;
     if(Math.abs(dx)>Math.abs(dy)){                       // horizontal arms
       if(dx<-20)simSyncSlider('jn-I1',(NX-p.x)/ARM*6,1);
@@ -36329,20 +36330,22 @@ function simDcJunction(canvas){
     }else if(dy<-20)simSyncSlider('jn-I2',(NY-p.y)/ARMV*6,1);
   }
   simDrag(canvas,dpr,{hit:function(p){if(!ARM)return false;var dx=p.x-NX,dy=p.y-NY;
-    return Math.abs(dy)<28&&Math.abs(dx)>14&&Math.abs(dx)<ARM+30||Math.abs(dx)<28&&dy<-14&&-dy<ARMV+30;},down:set,move:set});
+    return Math.abs(dy)<28&&Math.abs(dx)>14&&Math.abs(dx)<ARM+30||Math.abs(dx)<28&&dy<-14&&-dy<ARMV+30;},down:set,move:set,up:function(){held=false;}});
   var kit=simKit(canvas,{missions:[
     {text:'הפכו את I₄ לשלילי, וקראו מה פירוש הדבר.',
      hint:'הגדילו את הזרם היוצא I₃ מעבר לסכום הנכנסים.',
      why:'I₄ נקבע מהחוק: '+dcM('I₄ = I₁ + I₂ − I₃')+'. ערך שלילי אינו טעות — הוא אומר שהזרם בענף הרביעי זורם הפוך לחץ שבחרנו: הוא נכנס לצומת.',
      done:function(s){return s.i4<-0.05;}},
-    {text:'כוונו את הזרמים כך שבענף הרביעי כמעט לא יעבור זרם (עד 0.15 A).',
+    // the sliders move in steps of 0.1 A: ±0.2 A is five steps of I₃, as the readout shows it
+    {text:'כוונו את הזרמים כך שבענף הרביעי כמעט לא יעבור זרם (עד 0.2 A).',
      hint:'מה צריך להיות היחס בין הנכנסים לבין I₃?',
      why:'כש־'+dcM('I₁ + I₂ = I₃')+' כל מה שנכנס יוצא בענף השלישי, והענף הרביעי מיותר: '+dcM('I₄ = 0')+'.',
-     done:function(s){return Math.abs(s.i4)<0.16;}},
-    {text:'קבעו I₁ = I₂ = 3 A, ומצאו את I₃ שבו I₄ = 2 A.',
+     done:function(s){return !s.held&&simNear(s.i4,0,0.2);}},
+    // (I₄ = 4 A, not 2 A: with I₂ raised to 3 A, I₃'s opening 4 A already gave 2 A)
+    {text:'קבעו I₁ = I₂ = 3 A, ומצאו את I₃ שבו I₄ = 4 A (כל זרם בסטייה של עד 0.2 A).',
      hint:'נכנס = יוצא.',
-     why:'נכנס = יוצא: '+dcM('3 + 3 = I₃ + 2')+', ולכן '+dcM('I₃ = 4 A')+'. החוק הוא שימור מטען: מטען אינו מצטבר בצומת ואינו נוצר בו.',
-     done:function(s){return Math.abs(s.i1-3)<0.16&&Math.abs(s.i2-3)<0.16&&Math.abs(s.i4-2)<0.16;}}]});
+     why:'נכנס = יוצא: '+dcM('3 + 3 = I₃ + 4')+', ולכן '+dcM('I₃ = 2 A')+'. החוק הוא שימור מטען: מטען אינו מצטבר בצומת ואינו נוצר בו.',
+     done:function(s){return !s.held&&simNear(s.i1,3,0.2)&&simNear(s.i2,3,0.2)&&simNear(s.i4,4,0.2);}}]});
   var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
   function draw(ts){
     if(_simGen[id]!==_g)return;if(_simStop[id])return;
@@ -36392,7 +36395,7 @@ function simDcJunction(canvas){
       :'I₄ שלילי — החץ הפוך: הענף הרביעי דווקא מכניס '+Math.abs(i4).toFixed(1)+' A',
       W/2,y+50,i4>=0?'#64748b':'#ef4444',11,i4<0,true);
     simText(ctx,'גררו לכיוון אחד הענפים כדי לשנות את הזרם בו',W/2,H-12,'#7d8da6',9.5,'center');
-    kit.check({i1:i1,i2:i2,i4:i4});
+    kit.check({i1:i1,i2:i2,i4:i4,held:held});
     kit.model('חוק הצמתים, '+dcM('ΣI_in = ΣI_out')+':<br>'+dcM('I₄ = I₁ + I₂ − I₃ = '+i1.toFixed(1)+' + '+i2.toFixed(1)+' − '+i3.toFixed(1)+' = '+dcNum(i4,1)+' A'));
     requestAnimationFrame(draw);
   }
