@@ -3,6 +3,7 @@
 // phone lays it out.
 const UP = "document.getElementById('sim-canvas').__up()";    // the pair: x1, x2, cy, PXC (px per cm), r (m), released
 // the pair: charge i (1 or 2) dragged along the ruler to `to`, a function of the pair (u)
+const SOLVED = (key, i) => `((state.missions||{})['${key}']||{})['${i}']`;
 const PAIR = (i, to) => `(W,H,q,cv)=>{const u=cv.__up(),x=u.x${i},X=(${to})(u,W);return [[x,u.cy],[(x+X)/2,u.cy],[X,u.cy]];}`;
 
 module.exports = [
@@ -26,4 +27,14 @@ module.exports = [
     { steps: [['set', 'sph-R', 10], ['wait', 0.2], ['set', 'sph-R', 20]], band: { slider: 'sph-R', values: [20, 30] } },
     // a threshold: kQ/R² > 3 MV/m with Q = 3 μC below R = 9.5 cm
     { steps: [['set', 'sph-R', 9]], band: { slider: 'sph-R', values: [2, 9] } }] },
+
+  { sim: 'elc-energy.elc-plates', missions: [
+    // a threshold, d ≤ half its largest value at this V: from 8 cm to 4 cm or less (5 of 13 positions)
+    { steps: [['set', 'elc-d', 8], ['wait', 0.2], ['set', 'elc-d', 4]], band: { slider: 'elc-d', values: [2, 4] } },
+    // a hit, ½(eV/md)(L/v₀)² > d/2: at d = 4 cm and 20×10⁶ m/s, from V = 253 V
+    { steps: [['set', 'elc-V', 300], ['click', 'pl-launch'], ['until', "document.getElementById('sim-canvas').__pl.hit", 10]],
+      band: { slider: 'elc-V', values: [260, 400] } },
+    // two buttons; the proton crosses the plates in 3.5 s
+    { steps: [['click', 'pl-part'], ['click', 'pl-launch'], ['until', SOLVED('elc-energy.elc-plates', 2), 10]],
+      band: { open: 'a procedure: two buttons' } }] },
 ];

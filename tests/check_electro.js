@@ -477,7 +477,8 @@ const sig2 = x => x === 0 ? 0 : Number(x.toPrecision(2));
   for (let i = 0; i < 40 && !(await pl()).hit; i++);
   t('plates: a slow electron in a strong field hits a plate -- mission', (await pl()).hit === true && (await solved(1)));
   await click('btn-pl-part'); await setR('inp-elc-v0', 20); await click('btn-pl-launch');
-  t('plates: a proton launched the same way leaves the plates -- mission', await solved(2) || await solved(2));
+  // (the crossing takes 3.5 s of the screen's time)
+  t('plates: a proton launched the same way leaves the plates -- mission', await solved(2) || await solved(2) || await solved(2));
 
   // ── capacitors in series and in parallel ──
   await open('elc-network'); await p.waitForTimeout(400);

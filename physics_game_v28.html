@@ -38860,7 +38860,9 @@ function simElcPlates(canvas){
     }
     // Electron physics: real numbers, display-scaled
     if(elec&&!elec.hit&&!elec.done){
-      var dt=(LP_m/elec.vx)*(fdt*60)/560;                  // time-warped: crossing ≈ 2.3s real time
+      // time-warped: the nanoseconds between the plates take 3.5 s of the
+      // screen's time (0.17 of a phone's width a second), at any v₀
+      var dt=(LP_m/elec.vx)*fdt/3.5/4;
       for(var s2=0;s2<4;s2++){
         elec.t+=dt;elec.x+=elec.vx*dt;
         var _vy0=elec.vy;
@@ -38869,8 +38871,8 @@ function simElcPlates(canvas){
       }
       if(elec.x<LP_m&&Math.abs(elec.y)>d_m/2)elec.hit=true;
       if(PL+elec.x*sxp>W-16)elec.done=true;       // freeze at the edge, keep exit values on screen
-      elec.fr=(elec.fr||0)+1;
-      if(elec.fr%5===0)ghosts.push({x:elec.x,y:elec.y,vy:elec.vy});
+      elec.gt=(elec.gt||0)+fdt;                    // a ghost every eighth of a second (28 between the plates), on any screen
+      if(elec.gt>=0.125){elec.gt-=0.125;ghosts.push({x:elec.x,y:elec.y,vy:elec.vy});}
       if(ghosts.length>80)ghosts.shift();
     }
     var exFn=function(xm){return PL+xm*sxp;};
