@@ -11473,7 +11473,7 @@ var SIM_PACE={
   // optics -- light, reflection, refraction, lenses
   'opt-em-wave':1,'opt-refr-index':1,'opt-em-spectrum':1,'opt-reflection':1,'opt-concave-mirror':1,'opt-convex-mirror':1,'opt-snell':1,'opt-tir':1,'opt-prism':1,'opt-fiber':1,'opt-convex-lens':1,'opt-concave-lens':1,'opt-eye':1,'opt-telescope':1,
   // optics -- waves, modern physics, quanta
-  'opt-interference':1,'opt-youngs':1,'opt-diffraction':1,'opt-thin-film':1,'opt-grating':1,'opt-polarization':1,'opt-doppler':1,'opt-laser':1,'photoelectric':0.5,'radioactivity':0.5,
+  'opt-interference':1,'opt-youngs':1,'opt-diffraction':1,'opt-thin-film':1,'opt-grating':1,'opt-polarization':1,'opt-doppler':1,'opt-laser':1,'photoelectric':1,'bohr':1,'radioactivity':0.5,
   // electrostatics -- charges and fields, motion in a field
   'elc-scope':1,'elc-field':1,'elc-deflect':1,'elc-millikan':1,
   // electrostatics -- potential, energy, capacitors
@@ -22647,7 +22647,7 @@ function simOptEye(canvas){
 // ─── INTERFERENCE — Enhanced (real 2D wave sim) ────────────────────
 function simOptInterference(canvas){
   const H=420;const{ctx,W,dpr}=setupCanvas(canvas,H);
-  const id=canvas.id;var animT=0;
+  const id=canvas.id;var animT=0,clk={t:0};
   function getVals(){
     var lE=document.getElementById('inp-int-lambda'),dE=document.getElementById('inp-int-d');
     return{lambda:lE?parseFloat(lE.value):500,d:dE?parseFloat(dE.value):2};
@@ -22680,12 +22680,12 @@ function simOptInterference(canvas){
     if(!probeP)probeP={x:sx+(W-sx)*0.5,y:H/2-34};var dx=e.key==='ArrowLeft'?-4:e.key==='ArrowRight'?4:0,dy=e.key==='ArrowUp'?-4:e.key==='ArrowDown'?4:0;
     probeP={x:Math.max(sx+26,Math.min(W-12,probeP.x+dx)),y:Math.max(12,Math.min(H-12,probeP.y+dy))};});
   var kit=simKit(canvas,{missions:[
-    {text:'מצאו נקודה כהה שבה הפרש הדרכים הוא 1.5λ',
-     hint:'הקישו על אחד הקווים הכהים הקבועים, השני מהמרכז.',
+    {text:'מצאו נקודה כהה שבה הפרש הדרכים הוא 1.5λ (עד 0.12λ)',
+     hint:'הקישו על אחד הקווים הכהים הקבועים, השני מהמרכז. רחוק מהמקורות הקווים רחבים יותר, וקל יותר לפגוע בהם.',
      why:'כש־'+_skM('Δ = (m + ½)λ')+' פסגה של גל אחד פוגשת שוקת של השני, ובמשרעות שוות הן מתבטלות בכל רגע: התאבכות הורסת.',
      done:function(s){return Math.abs(s.D-1.5)<0.12;}},
     {text:'מצאו נקודה בהירה מסדר שני, m = 2',
-     hint:'נקודה שבה הדרך מאחד המקורות ארוכה בשני אורכי גל מהדרך מהשני.',
+     hint:'נקודה שבה הדרך מאחד המקורות ארוכה בשני אורכי גל מהדרך מהשני. חפשו אותה רחוק מהמקורות, שם הפסים רחבים.',
      why:_skM('Δ = 2λ')+': הגלים מגיעים באותה פאזה. בהתאבכות בונה העוצמה פי 4 מגל בודד — '+_skM('(2A)² = 4A²')+' — והאנרגיה ״שחסרה״ בקווים הכהים נמצאת כאן.',
      done:function(s){return Math.abs(s.D-2)<0.12;}},
     {text:'קרבו את המקורות עד שיישארו רק שלושה כיוונים בהירים: m = 0, ±1',
@@ -22693,10 +22693,11 @@ function simOptInterference(canvas){
      why:_skM('|Δ| ≤ d')+', ולכן קיימים רק הסדרים שבהם '+_skM('|m| ≤ d/λ')+'. כש־'+_skM('λ ≤ d < 2λ')+' נשארים '+_skM('m = 0, ±1')+'.',
      done:function(s){return s.r>=1&&s.r<2;}}]});
   var off=document.createElement('canvas');var offCtx=off.getContext('2d');
-  var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
   function draw(ts){
     if(_simStop[id])return;
-    animT+=3.6*simTick(_fk,ts);
+    // the waves' phase, 3 rad a second on every screen: a crest takes 2.1 s to
+    // cross one wavelength (0.06 a frame was 1.7 s at 60 Hz and 0.9 s at 120 Hz)
+    animT+=3*simTick(clk,ts);
     var v=getVals();var lam_nm=v.lambda,d_mm=v.d;
     var lam=lam_nm*1e-3*PXUM;var d=d_mm*PXUM;// both to scale: µm → px
     var s1y=H/2-d/2,s2y=H/2+d/2,sx=W*0.22;
@@ -22824,19 +22825,21 @@ function simOptYoungs(canvas){
      why:_skM('Δy = λL/d')+': ככל שהסדקים קרובים יותר הפסים <b>מתרחקים</b> — ההפך ממה שצללים של שני הסדקים היו עושים. הפסים אינם תמונות של הסדקים, אלא מקומות שבהם הפרש הדרכים הוא מספר שלם של אורכי גל.',
      done:function(s){return s.d<=0.15e-3+1e-9;}},
     {text:'מדדו את מרווח הפסים: הציבו את שני הסמנים על פסים בהירים שביניהם 5 מרווחים',
-     hint:'כל סמן מראה את הפרש הדרכים שלו; פס בהיר כש־'+_skM('Δ = mλ')+'. הציבו סמן אחד על '+_skM('m = 0')+' ואת השני על '+_skM('m = 5')+'.',
+     hint:'כל סמן מראה את הפרש הדרכים שלו; פס בהיר כש־'+_skM('Δ = mλ')+'. הרחיקו את המסך כדי שהפסים יתרחבו, והציבו את הסמנים משני צדי המרכז — למשל A על '+_skM('m = 2')+' מתחת למרכז ו־B על '+_skM('m = 3')+' מעליו.',
      why:'המרחק בין הסמנים חלקי 5 הוא '+_skM('Δy')+', והוא שווה ל־'+_skM('λL/d')+'. כך יאנג מדד ב־1801 את אורך הגל של האור — לראשונה.',
      done:function(s){return s.onA&&s.onB&&s.IA>0.02&&s.IB>0.02&&Math.abs(Math.round(s.mA)-Math.round(s.mB))===5;}},
     {text:'סדר שנעלם: גרמו לפס בהיר שבו '+_skM('Δ = mλ')+' להיות חשוך',
-     hint:'קבעו '+_skM('d')+' שהוא כפולה שלמה של רוחב הסדק '+_skM('a')+' (למשל '+_skM('d = 3a')+'), והציבו סמן על הפס המתאים.',
+     hint:'קבעו '+_skM('d')+' שהוא כפולה שלמה של רוחב הסדק '+_skM('a')+' (למשל '+_skM('d = 3a')+'), הרחיקו את המסך, והציבו סמן על הפס המתאים.',
      why:'שם '+_skM('d sinθ = mλ')+' — אבל גם '+_skM('a sinθ = kλ, k = 1, 2, …')+': כל סדק לבדו שולח לשם אפס אור (מינימום עקיפה), ולהתאבכות אין מה לחבר.',
-     done:function(s){return s.onA&&Math.round(s.mA)>=2&&s.IA<0.03;}}]});
+     done:function(s){return (s.onA&&Math.abs(Math.round(s.mA))>=2&&s.IA<0.03)||(s.onB&&Math.abs(Math.round(s.mB))>=2&&s.IB<0.03);}}]});
   var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
   function draw(ts){
     if(_simStop[id])return;
     animT+=(reduce?0:0.96)*simTick(_fk,ts);
     var v=vals(),col=wavelengthToHex(g('ys-lambda',500)),rgb=wavelengthToRGB(g('ys-lambda',500)).match(/\d+/g),scrX=v.scr;
-    if(yA===null){yA=0;yB=5*v.dy*1000*0.97;}
+    // the markers open on two dark fringes five spacings apart: a slider only
+    // rescales the pattern under them, and cannot put both on bright ones
+    if(yA===null){yA=-0.5*v.dy*1000;yB=4.5*v.dy*1000;}
     var bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#020810');bg.addColorStop(1,'#030d1a');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
     var s1y=cy-v.ds,s2y=cy+v.ds,sw=Math.max(2,Math.min(9,v.a*1e3*40));
     // source and the light reaching the slits
@@ -22878,7 +22881,7 @@ function simOptYoungs(canvas){
     var IA=I(v,yA),onA=Math.abs(mA-Math.round(mA))<0.15,onB=Math.abs(mB-Math.round(mB))<0.15;
     if(!touched&&animT<10)optLabel(ctx,'✋ גררו את הסמנים A ו־B',(slitX+scrX)/2,18+(reduce?0:Math.sin(animT*4)*3),'#fbbf24',10);
     // the reading
-    var kind=function(m,Iv){var r=Math.round(m),fr=Math.abs(m-r);return fr<0.08?(Iv<0.03?'מקסימום שנעלם':'פס בהיר, m = '+Math.abs(r)):Math.abs(fr-0.5)<0.08?'פס כהה':'בין פסים';};
+    var kind=function(m,Iv){var r=Math.round(m),fr=Math.abs(m-r);return fr<0.15?(Iv<0.03?'מקסימום שנעלם':'פס בהיר, m = '+Math.abs(r)):Math.abs(fr-0.5)<0.15?'פס כהה':'בין פסים';};
     var px0=8,pw=Math.min(250,scrX-30),pyB=H-70;
     ctx.save();ctx.fillStyle='rgba(4,9,20,.9)';ctx.strokeStyle='rgba(148,163,184,.5)';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(px0,pyB,pw,62,7);ctx.fill();ctx.stroke();ctx.restore();
     var ltr=document.documentElement.dir==='ltr',tx0=ltr?px0+8:px0+pw-8,al=ltr?'left':'right';
@@ -22902,13 +22905,18 @@ function simOptDiffraction(canvas){
     return{a:aE?parseFloat(aE.value):0.1,lambda:lE?parseFloat(lE.value):500};
   }
   // ── Direct manipulation: drag a probe along the screen ──
-  var probeY=null,dragProbe=false,probeTouched=false;
+  var probeY=null,dragProbe=false,probeTouched=false,cy0=H/2;
   function _pDn(e){var p=simPointerXY(canvas,dpr,e);
     if(Math.abs(p.x-(W-52))<28){dragProbe=true;probeTouched=true;probeY=Math.max(10,Math.min(H-10,p.y));canvas.style.cursor='grabbing';e.preventDefault();}}
   function _pMv(e){var p=simPointerXY(canvas,dpr,e);
     if(dragProbe){probeY=Math.max(10,Math.min(H-10,p.y));e.preventDefault();}
     else canvas.style.cursor=Math.abs(p.x-(W-52))<28?'grab':'';}
-  function _pUp(){dragProbe=false;canvas.style.cursor='';}
+  // let go near a minimum (10 px, or 0.3 of the gap between minima where they
+  // are close), and the detector settles on it: a·sinθ = mλ exactly
+  function _pSnap(){var v=getVals(),ratio=v.lambda/(v.a*1e6),Le=1000*H*0.28/5,dyp=probeY-cy0,y1=ratio<1?Math.tan(Math.asin(ratio))*Le:Infinity,tol=Math.min(10,0.3*y1);
+    for(var m=1;ratio*m<1;m++){var ym=Math.tan(Math.asin(ratio*m))*Le;if(ym>H)break;
+      if(Math.abs(Math.abs(dyp)-ym)<tol){probeY=cy0+(dyp<0?-ym:ym);break;}}}
+  function _pUp(){if(dragProbe&&probeY!==null)_pSnap();dragProbe=false;canvas.style.cursor='';}
   canvas.addEventListener('mousedown',_pDn);canvas.addEventListener('touchstart',_pDn,{passive:false});
   canvas.addEventListener('mousemove',_pMv);canvas.addEventListener('touchmove',_pMv,{passive:false});
   canvas.addEventListener('mouseup',_pUp);canvas.addEventListener('touchend',_pUp);
@@ -22916,10 +22924,10 @@ function simOptDiffraction(canvas){
   canvas.addEventListener('keydown',function(e){if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;e.preventDefault();probeTouched=true;
     probeY=Math.max(10,Math.min(H-10,(probeY===null?H/2:probeY)+(e.key==='ArrowDown'?1:-1)));});
   var kit=simKit(canvas,{missions:[
-    {text:'״סדק צר — אלומה צרה״? צרו פס מרכזי ברוחב '+_skM('20 mm')+', פי 2 מברירת המחדל',
+    {text:'״סדק צר — אלומה צרה״? צרו פס מרכזי רחב לפחות פי 2 מברירת המחדל: '+_skM('2y₁ ≥ 20 mm'),
      hint:'רוחב הפס המרכזי הוא '+_skM('2y₁ ≈ 2λL/a')+'. מה צריך לקרות לרוחב הסדק?',
      why:_skM('sin θ₁ = λ/a')+': סדק צר פי 2 נותן פס מרכזי רחב פי 2. מרגע שהתפשטות העקיפה, '+_skM('2λL/a')+', גדולה מרוחב הסדק עצמו, סדק צר יותר מפזר את האור יותר — לא פחות.',
-     done:function(s){return Math.abs(s.w1-20)<0.6;}},
+     done:function(s){return s.w1>=19.95;}},
     {text:'מצאו בגלאי את המינימום הראשון',
      hint:'גררו את הגלאי מהמרכז החוצה עד שהוא מאדים: שם '+_skM('a sin θ = λ')+'.',
      why:'שם הסדק מתחלק לשני חצאים, ולכל גל משני בחצי העליון יש בן זוג בחצי התחתון שדרכו ארוכה בדיוק ב־'+_skM('λ/2')+': הם מבטלים זה את זה בזוגות.',
@@ -23340,7 +23348,7 @@ function simOptEMSpectrum(canvas){
 function simOptPolarization(canvas){
   var id=canvas.id,_g=_simGen[id];
   var R=setupCanvas(canvas,360);var ctx=R.ctx,W=R.W,H=R.H;
-  var animT=0,last=null,reduce=_reducedMotion(),touched=false,drag=null,mid=false,predicted=false,asking=false;
+  var animT=0,last=null,reduce=_reducedMotion(),touched=false,drag=null,mid=false,predicted=false,asking=false,away=false;
   var by=Math.round(H*0.31),rD=Math.max(22,Math.min(40,W*0.07));
   var X={src:Math.max(26,W*0.07),p1:W*0.25,p2:W*0.47,p3:W*0.69,det:W*0.89};
   function gv(k,d){var e=document.getElementById('inp-'+k);return e?parseFloat(e.value):d;}
@@ -23353,7 +23361,7 @@ function simOptPolarization(canvas){
   canvas.addEventListener('mousemove',function(e){if(!drag)canvas.style.cursor=hit(simPointerXY(canvas,R.dpr,e))?'grab':'default';});
   canvas.tabIndex=0;
   canvas.addEventListener('keydown',function(e){if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();touched=true;
-    simSyncSlider('pol-angle',(gv('pol-angle',45)+(e.key==='ArrowRight'?1:-1)+180)%180,0);});
+    simSyncSlider('pol-angle',(gv('pol-angle',45)+(e.key==='ArrowRight'?5:-5)+180)%180,0);});
   var bM=document.getElementById('btn-pol-mid');
   function paint(){if(bM)bM.textContent=mid?'➖ הוציאו את המקטב האמצעי':'➕ הכניסו מקטב באמצע';}
   if(bM)bM.addEventListener('click',function(){
@@ -23369,15 +23377,17 @@ function simOptPolarization(canvas){
     {text:'הצליבו את המקטבים: גרמו לאור להיעלם לגמרי',
      hint:'סובבו את המנתח (גררו את הדיסקה הימנית) עד שהצירים ניצבים.',
      why:_skM('cos²90° = 0')+': למנתח הניצב לכיוון הקיטוב אין שום רכיב של השדה החשמלי להעביר.',
-     done:function(s){return !s.mid&&s.Iout<=0.004*s.I0&&s.I0>0;}},      // only exactly crossed: cos²89° is not zero
+     // only exactly crossed: the analyzer turns in steps of 5°, and at 85° 0.4% of I₀/2 is left
+     done:function(s){return !s.mid&&s.Iout<1e-9&&s.I0>0;}},
     {text:'העבירו דרך המנתח רבע מהאור המקוטב שמגיע אליו',
      hint:'רבע מהעוצמה אינו רבע מהזווית. מתי '+_skM('cos²θ = ¼')+'?',
      why:_skM('cos²60° = (½)² = ¼')+': חוק מאלוס מעלה את הקוסינוס בריבוע — המשרעת קטנה פי 2, והעוצמה פי 4. ב־45° עובר חצי, לא רבע.',
      done:function(s){return !s.mid&&Math.abs(s.frac-0.25)<=0.06;}},
-    {text:'שלושה מקטבים: כשהחיצוניים מוצלבים, העבירו כמה שיותר אור',
+    {text:'שלושה מקטבים: כשהחיצוניים מוצלבים, סובבו את המקטב האמצעי ומצאו את הזווית שבה עובר הכי הרבה אור (עד 5°)',
      hint:'הכניסו מקטב באמצע וסובבו אותו. באיזו זווית המכפלה '+_skM('cos²θ·cos²(90° − θ)')+' מרבית?',
      why:_skM('I = (I₀/2)·cos²θ·sin²θ = (I₀/8)·sin²2θ')+', מרבית ב־'+_skM('θ = 45°')+': '+_skM('I₀/8')+'. בלי המקטב האמצעי — אפס.',
-     done:function(s){return s.mid&&Math.abs(s.th3-90)<=3&&Math.abs(Math.abs(Math.sin(s.th2*Math.PI/90))-1)<0.015;}}]});
+     // turned (13° or more from 45°, where it goes in), then back to 45° within 5°
+     done:function(s){var a=((s.th2%90)+90)%90;return s.mid&&s.away&&Math.abs(s.th3-90)<0.5&&Math.abs(a-45)<=5+1e-9;}}]});
   function disc(x,a,col,name,dragg){
     ctx.save();ctx.fillStyle='rgba(148,163,184,.10)';ctx.strokeStyle='#94a3b8';ctx.lineWidth=2.5;
     ctx.beginPath();ctx.arc(x,by,rD,0,Math.PI*2);ctx.fill();ctx.stroke();
@@ -23402,6 +23412,7 @@ function simOptPolarization(canvas){
     var dt=last?Math.min((ts-last)/1000,0.05):0.016;last=ts;if(!reduce)animT+=dt;
     var I0=gv('pol-i0',80)/100,th2=gv('pol-mid',45),th3=gv('pol-angle',45);
     var I1=I0/2,c12=Math.pow(Math.cos(th2*Math.PI/180),2),I2=mid?I1*c12:I1,lastA=mid?th2:0;
+    if(!mid)away=false;else if(Math.abs(Math.sin(th2*Math.PI/90))<0.9)away=true;
     var c3=Math.pow(Math.cos((th3-lastA)*Math.PI/180),2),I3=I2*c3;
     ctx.fillStyle='#0b1324';ctx.fillRect(0,0,W,H);
     // the beam, as bright as the light in each stretch
@@ -23416,7 +23427,8 @@ function simOptPolarization(canvas){
     // the two ran together: "Light Polarizer", in Hebrew one over the other)
     var sN='אור טבעי',sW=labelW(ctx,sN,10),sR=Math.min(X.src+4+sW,X.p1-labelW(ctx,'מקטב',10)/2-6);
     optLabel(ctx,sN,Math.max(4+sW,sR),by+rD+14,'#cbd5e1',10,'right');
-    var ph=animT*5,A=function(I){return 16*Math.sqrt(I/0.5);};
+    // the field's phase, 3 rad a second: one swing of the arrows takes 2.1 s (5 rad/s was 1.3 s)
+    var ph=animT*3,A=function(I){return 16*Math.sqrt(I/0.5);};
     field(X.p1+rD,mid?X.p2-rD:X.p3-rD,0,A(I1),ph);
     if(mid)field(X.p2+rD,X.p3-rD,th2,A(I2),ph);
     if(I3>0.0005)field(X.p3+rD,X.det-18,th3,A(I3),ph);
@@ -23456,7 +23468,7 @@ function simOptPolarization(canvas){
     var d2=function(a){return Math.round(Math.abs(((a+90)%180+180)%180-90));};
     if(mid)kit.model('שלושה מקטבים: '+_skM('I = (I₀/2)·cos²'+d2(th2)+'°·cos²'+d2(th3-th2)+'° = '+pc(I1)+' · '+c12.toFixed(3)+' · '+c3.toFixed(3)+' = '+pc(I3))+', כלומר '+_skM((I0>0?I3/I0:0).toFixed(3)+' I₀')+'.');
     else kit.model('חוק מאלוס: '+_skM('I = I₁·cos²θ = '+pc(I1)+' · cos²'+d2(th3)+'° = '+pc(I3))+'; אחרי המקטב הראשון '+_skM('I₁ = I₀/2')+' בכל כיוון שלו.');
-    kit.check({mid:mid,I0:I0,Iout:I3,frac:I2>0?I3/I2:0,th2:th2,th3:th3});
+    kit.check({mid:mid,away:away,I0:I0,Iout:I3,frac:I2>0?I3/I2:0,th2:th2,th3:th3});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
@@ -23478,7 +23490,9 @@ function simOptDoppler(canvas){
   // The wave speed on the canvas is c.
   var CPX=130;
   var xL=W*0.12,xR=W*0.88,srcX=W/2,srcY=H/2;
-  function getB(){var e=document.getElementById('inp-dop-v');return e?parseFloat(e.value)/100:0.1;}
+  // it opens at 15% of c: z ≈ β is still off by 7.7% there (mission 2 wants under 5%), the
+  // classical formula by less than 10% (mission 3 wants more)
+  function getB(){var e=document.getElementById('inp-dop-v');return e?parseFloat(e.value)/100:0.15;}
   function getWL(){var e=document.getElementById('inp-dop-wl');return e?parseFloat(e.value):550;}
   // ── Direct manipulation: pick up the star and throw it -- the hand's speed
   // when it lets go is the star's β (direction included) ──
@@ -23507,14 +23521,15 @@ function simOptDoppler(canvas){
   // relativistic (the source's clock runs slow by γ) and classical (moving source, air-like medium at rest)
   function relA(b){return Math.sqrt((1-b)/(1+b));}   // approaching
   var kit=simKit(canvas,{missions:[
-    {text:'גרמו לצופה הימני לראות אור סגול (λ ≤ 420 nm) ממקור ירוק (λ₀ = 550 nm)',
+    {text:'גרמו לצופה הימני לראות אור סגול (λ ≤ 420 nm) ממקור ירוק (λ₀ = 550 nm, עד 10 nm)',
      hint:'המקור צריך לנוע לעבר הצופה הימני, מהר. זרקו את הכוכב ימינה, או הגדילו את v.',
      why:_skM('λ = λ₀√((1 − β)/(1 + β)) ≤ 420 nm')+' כאשר '+_skM('β ≥ 0.263')+': יותר מרבע ממהירות האור. כוכבים וגלקסיות קרובים נעים לאט בהרבה, ולכן ההסחות שלהם זעירות — ומודדים אותן לפי קווי הספקטרום, לא לפי הצבע.',
      done:function(s){return simNear(s.l0,550,10)&&s.lR<=420;}},
-    {text:'גלקסיה מתרחקת: מצאו את המהירות שבה הצופה השמאלי מודד הסחה לאדום z בין 0.01 ל־0.03',
+    {text:'גלקסיה מתרחקת: האטו את הכוכב עד שההסחה לאדום z שמודד הצופה השמאלי תשווה ל־v/c (בסטייה של עד 5%)',
      hint:_skM('z = (λ − λ₀)/λ₀')+'. במהירויות קטנות '+_skM('z ≈ v/c')+'.',
      why:'כש־'+_skM('v ≪ c')+', '+_skM('z ≈ β')+': '+_skM('z = 0.010')+' פירושו '+_skM('v ≈ 0.01c = 3000 km/s')+'. כך מדד האבל את מהירויות ההתרחקות של הגלקסיות.',
-     done:function(s){return s.zL>=0.005&&s.zL<=0.0325;}},
+     // z ≈ β within 5%: from 1% to 9% of c (the slider moves in steps of 1%)
+     done:function(s){return s.zL>0&&s.err<0.05;}},
     {text:'הגדילו את המהירות עד שהנוסחה הקלאסית טועה ביותר מ־10% בהסחה',
      hint:'השוו בשורת המודל את ההסחה היחסותית לקלאסית, '+_skM('z = β')+', אצל הצופה שהמקור מתרחק ממנו.',
      why:'הנוסחה היחסותית כוללת את התארכות הזמן של שעון המקור: '+_skM('λ = γλ₀(1 ± β)')+'. ב־'+_skM('β ≈ 0.19')+' הפער כבר 10%, ובמהירויות קטנות שתי הנוסחאות כמעט זהות.',
@@ -23708,7 +23723,8 @@ function simOptLaser(canvas){
     if(aboveThresh){
       // Spawn photons
       if(animT>0.1&&photons.length<8){
-        photons.push({x:cavL,y:cavY+cavH/2,vx:200,vy:(Math.random()-0.5)*30,t:animT});
+        // 150 px a second, 0.18 of a desktop's canvas (200 was 0.23): a pulse along the cavity can be followed
+        photons.push({x:cavL,y:cavY+cavH/2,vx:150,vy:(Math.random()-0.5)*30,t:animT});
       }
       for(var phi=photons.length-1;phi>=0;phi--){
         var ph=photons[phi];
@@ -24763,7 +24779,11 @@ function simOptThinFilm(canvas){
   paintB();
   function hit(p){return p.x>fx-14&&p.x<fx+fw+14&&p.y>fT-12&&p.y<fB+12;}
   simDrag(canvas,R.dpr,{hit:function(p){return !!hit(p);},down:function(p){drag=hit(p);if(drag){touched=true;simSyncSlider('tf-thick',yToT(p.y),0);}},
-    move:function(p){if(drag)simSyncSlider('tf-thick',yToT(p.y),0);},up:function(){drag=false;}});
+    move:function(p){if(drag)simSyncSlider('tf-thick',yToT(p.y),0);},up:function(){if(drag)tickSnap();drag=false;}});
+  // the marker let go within 10 px of a mark of the scale settles on it: near
+  // 100 nm a pixel is 1.6 nm of film, and a finger cannot land on one value
+  var TICKS=[0,25,100,200,400,600,800,1000];
+  function tickSnap(){var y=tToY(gt());TICKS.forEach(function(v){if(Math.abs(tToY(v)-y)<10)simSyncSlider('tf-thick',v,0);});}
   canvas.addEventListener('mousemove',function(e){if(!drag)canvas.style.cursor=hit(simPointerXY(canvas,R.dpr,e))?'ns-resize':'default';});
   canvas.tabIndex=0;
   canvas.addEventListener('keydown',function(e){if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;e.preventDefault();touched=true;
@@ -24773,14 +24793,15 @@ function simOptThinFilm(canvas){
      hint:'בחרו ״קרום סבון״ וגררו את הסמן אל ראש הקרום, שם הוא הדק ביותר.',
      why:'כש־'+_skM('t → 0')+' הפרש הדרכים מתאפס — אבל אחת משתי ההחזרות הפוכה ב־π, ולכן הן מבטלות זו את זו בכל הצבעים: שחור. שבירה, כמו בפריזמה, לא הייתה מסבירה זאת.',
      done:function(s){return s.sub==='soap'&&s.t<=10;}},      // 22 nm still reflects 11 % of the brightest film: dark grey, not black
-    {text:'גרמו לקרום הסבון להחזיר הכי חזק בירוק, '+_skM('530 nm')+', בסדר הראשון ('+_skM('m = 0')+')',
-     hint:'היפוך אחד: בנייה כש־'+_skM('2nt = (m + ½)λ')+'. ל־'+_skM('m = 0')+': '+_skM('t = λ/4n')+'.',
+    {text:'גרמו לקרום הסבון להחזיר הכי חזק בירוק, '+_skM('530 nm')+' (עד 30 nm), בסדר הראשון ('+_skM('m = 0')+')',
+     hint:'היפוך אחד: בנייה כש־'+_skM('2nt = (m + ½)λ')+'. ל־'+_skM('m = 0')+': '+_skM('t = λ/4n')+'. גררו את הסמן אל הסימון הקרוב בסקאלה — הוא ננעל עליו.',
      why:_skM('t = 530/(4 · 1.33) ≈ 100 nm')+'. בעובי כפול הירוק הזה דווקא מתבטל ('+_skM('2nt = λ')+'), ובעובי משולש הוא שוב מתחזק, בסדר '+_skM('m = 1')+' ('+_skM('2nt = 3λ/2')+'); בין לבין החיזוק עובר דרך אורכי הגל האחרים — ולכן הצבעים נודדים כשהקרום מתנקז.',
      done:function(s){return s.sub==='soap'&&Math.abs(s.lam0-530)<=30;}},
-    {text:'ציפוי אנטי־החזרה: בחרו MgF₂ על זכוכית ומצאו את העובי שבו ההחזרה של '+_skM('550 nm')+' קטנה ככל האפשר',
+    {text:'ציפוי אנטי־החזרה: בחרו MgF₂ על זכוכית ומצאו את העובי הדק ביותר שבו ההחזרה של '+_skM('550 nm')+' קטנה ככל האפשר (עד 0.5% מעל המינימום)',
      hint:'כאן יש שני היפוכי פאזה, והם מתקזזים: הרס כש־'+_skM('2nt = λ/2')+'.',
      why:_skM('t = λ/4n = 550/(4 · 1.38) ≈ 100 nm')+' — שכבת רבע גל: ההחזרה של 550 nm יורדת מכ־4% לכ־1.4% (ביטול מלא דורש '+_skM('n = √1.5 ≈ 1.22')+'). האדום והכחול עדיין מוחזרים, ולכן עדשה מצופה נראית סגלגלה.',
-     done:function(s){return s.sub==='ar'&&s.R550<=s.Rlo+0.003;}}]});
+     // the thinnest: at the 300 nm the film opens with, 3λ/4n = 299 nm cancels 550 nm too
+     done:function(s){return s.sub==='ar'&&s.t<200&&s.R550<=s.Rlo+0.005;}}]});
   var cache={k:null,img:null};
   function wedge(nf,gain){
     var k=nf+'|'+ns+'|'+Math.round(fw)+'|'+Math.round(fB-fT);
@@ -24800,7 +24821,7 @@ function simOptThinFilm(canvas){
     // ── the film, thin at the top: every thickness in its own colour ──
     ctx.imageSmoothingEnabled=true;ctx.drawImage(wedge(nf,gain),fx,fT,fw,fB-fT);
     ctx.save();ctx.strokeStyle='rgba(148,163,184,.5)';ctx.lineWidth=1;ctx.strokeRect(fx,fT,fw,fB-fT);ctx.restore();
-    [0,25,100,200,400,600,800,1000].forEach(function(v){var y=tToY(v);ctx.save();ctx.strokeStyle='rgba(148,163,184,.6)';ctx.beginPath();ctx.moveTo(fx+fw,y);ctx.lineTo(fx+fw+5,y);ctx.stroke();ctx.restore();
+    TICKS.forEach(function(v){var y=tToY(v);ctx.save();ctx.strokeStyle='rgba(148,163,184,.6)';ctx.beginPath();ctx.moveTo(fx+fw,y);ctx.lineTo(fx+fw+5,y);ctx.stroke();ctx.restore();
       optLabel(ctx,String(v),fx+fw+8,y,'#7d8da6',8.5,'left');});
     optLabel(ctx,'t (nm)',fx+fw+8,fT-14,'#94a3b8',9,'left');
     var names={soap:'קרום סבון באוויר',oil:'שמן על מים',ar:'MgF₂ על זכוכית'};
@@ -24889,11 +24910,11 @@ function simPhotoelectric(canvas){
   ['inp-pe-lam','inp-pe-I','inp-pe-V'].forEach(function(s){var e=document.getElementById(s);if(e)e.addEventListener('input',read);});
   read();
   var kit=simKit(canvas,{missions:[
-    {text:'מצאו את אורך הגל הארוך ביותר שעדיין משחרר אלקטרונים מנתרן',
+    {text:'מצאו את אורך הגל הארוך ביותר שעדיין משחרר אלקטרונים מנתרן (עד 30 nm)',
      hint:'הגדילו את אורך הגל עד שהזרם נעלם, וחזרו צעד אחד. מה אנרגיית הפוטון שם, לעומת W?',
      why:'בסף, אנרגיית הפוטון שווה בדיוק לפונקציית העבודה: '+_skM('λ₀ = hc/W = 1240/2.28 ≈ 544 nm')+'. פוטון של אורך גל ארוך מזה חלש מדי, ושום עוצמה לא תעזור.',
      done:function(q){return q.thr;}},
-    {text:'האירו נתרן באור של '+_skM('300 nm')+', ומצאו את מתח העצירה: המתח הקטן ביותר שמאפס את הזרם',
+    {text:'האירו נתרן באור של '+_skM('300 nm')+' (עד 14 nm), ומצאו את מתח העצירה: המתח הקטן ביותר שמאפס את הזרם (עד 0.25 V מעליו)',
      hint:'הגדילו את המתח ההפוך עד שמד הזרם מראה אפס — ולא יותר.',
      why:_skM('E = 1240/300 = 4.13 eV')+', ולכן '+_skM('E_k,max = 4.13 − 2.28 = 1.85 eV')+'. המתח שעוצר גם את האלקטרון המהיר ביותר הוא '+_skM('V_s = 1.85 V')+': אלקטרון־וולט אחד לכל וולט.',
      done:function(q){return q.stop;}},
@@ -24915,7 +24936,7 @@ function simPhotoelectric(canvas){
     var dt=Math.min((ts-pT)/1000,0.05);pT=ts;
     var M=METAL[mid], E=1240/lam, Ek=E-M.W, emit=Ek>0, Vs=emit?Ek:0;
     var cur=emit?(V>=Vs-0.005?0:inten*(1-V/Vs)):0;            // percent of the largest current
-    if(mid==='pe-na'&&emit&&lam>=524)flags.thr=true;
+    if(mid==='pe-na'&&emit&&lam>=514)flags.thr=true;                // λ₀ = 544 nm: 514 to 542, 15 of the slider's 276 positions
     if(mid==='pe-na'&&Math.abs(lam-300)<=14&&emit&&cur===0&&V<=Vs+0.25)flags.stop=true;
     if(mid==='pe-zn'&&lam>=400&&!emit&&seen.mx/seen.mn>=2-1e-9)flags.dim=true;
     simBg(ctx,W,H);
@@ -24933,7 +24954,10 @@ function simPhotoelectric(canvas){
     simText(ctx,lam<380?'אולטרה־סגול':'אור נראה',BX,BY-8,lc,NAR?9:10,'center',true);
     accP+=dt*inten*0.22;
     while(accP>=1){accP-=1;phs.push({s:0,o:(Math.random()-0.5)*50});}
-    phs.forEach(function(p){p.s+=dt*1.6;});
+    // no clock to keep here (a photon crosses in a nanosecond): the photons take 2.9 s
+    // from the lamp to the plate, the electrons drift at 20 + 75√K px/s -- 0.2 of a
+    // desktop's canvas a second at most, at 1× (1.6 and 40 + 150√K were four and two times that)
+    phs.forEach(function(p){p.s+=dt*0.35;});
     phs=phs.filter(function(p){return p.s<1;});
     ctx.save();ctx.fillStyle=lc;
     phs.forEach(function(p){var x=BX+(CXp+6-BX)*p.s,y=BY+(MY+p.o*p.s*1.2-BY)*p.s;ctx.beginPath();ctx.arc(x,y,2.4,0,Math.PI*2);ctx.fill();});
@@ -24944,7 +24968,7 @@ function simPhotoelectric(canvas){
     var span=AXp-CXp-14;
     els.forEach(function(q){var K=q.u*Ek-V*(q.x-CXp-7)/span;
       if(q.d>0&&K<=0)q.d=-1;
-      q.x+=q.d*dt*(40+150*Math.sqrt(Math.max(0.03,Math.abs(K))));});
+      q.x+=q.d*dt*(20+75*Math.sqrt(Math.max(0.03,Math.abs(K))));});
     els=els.filter(function(q){return q.x>CXp+5&&q.x<AXp-6;});
     ctx.save();ctx.fillStyle='#38bdf8';
     els.forEach(function(q){ctx.beginPath();ctx.arc(q.x,q.y,2.6,0,Math.PI*2);ctx.fill();});ctx.restore();
@@ -24974,7 +24998,9 @@ function simBohr(canvas){
   // the levels crowd toward zero, so jumps to n = 1 are ultraviolet and
   // jumps to n = 2 are the visible Balmer lines.
   var H=460; var setup=setupCanvas(canvas,H); var ctx=setup.ctx; var W=setup.W;
-  var id=canvas.id, ni=3, nf=2, lines=[], last=null, an=null, got={};
+  // it opens on 4 → 2, the blue-green Hβ: the red line is the learner's to find (on 3 → 2 the
+  // first press of the button gave it)
+  var id=canvas.id, ni=4, nf=2, lines=[], last=null, an=null, got={};
   var flags={red:false,balmer:false,ion:false};
   var En=function(n){return n>=7?0:-13.6/(n*n);};
   var mn=function(x){return x.toFixed(2).replace('-','\u2212');};      // a minus sign, not a hyphen
@@ -25179,7 +25205,15 @@ function simOptGrating(canvas){
     var th=Math.atan2(dy,dx);return Math.abs(th-detA*Math.PI/180)<0.2;}
   simDrag(canvas,R.dpr,{hit:function(p){return !!hit(p);},down:function(p){drag=hit(p);if(drag)touched=true;},
     move:function(p){if(drag){var th=Math.atan2(p.y-cy,Math.max(1,p.x-gX))*180/Math.PI;detA=Math.max(-89,Math.min(89,th));}},
-    up:function(){drag=false;}});
+    up:function(){if(drag)detSnap();drag=false;}});
+  // the detector let go within 10 px of a principal maximum (or 0.3 of the gap
+  // to the next order, where the orders crowd) settles on it: d sinθ = mλ exactly
+  function detSnap(){if(white)return;var lam=getLam(),d=getD(),th=detA*Math.PI/180,m=Math.round(d*Math.sin(th)/lam);
+    if(Math.abs(m*lam/d)>=1)return;var tm=Math.asin(m*lam/d),tol=Math.min(10,0.3*RA*lam/(d*Math.max(0.05,Math.cos(tm))))/RA;
+    if(Math.abs(th-tm)<tol)detA=Math.max(-89,Math.min(89,tm*180/Math.PI));}
+  // 700 nm loses its second order as d shrinks past 2λ: the crossing, seen on the d slider
+  var dPrev=getD(),cross=false,dEl=document.getElementById('inp-gr-d');
+  if(dEl)dEl.addEventListener('input',function(){var dn=getD();if(Math.abs(getLam()-700)<3&&dPrev>=1400&&dn<1400)cross=true;if(dn>=1400)cross=false;dPrev=dn;});
   canvas.addEventListener('mousemove',function(e){if(!drag)canvas.style.cursor=hit(simPointerXY(canvas,R.dpr,e))?'grab':'default';});
   canvas.tabIndex=0;
   canvas.addEventListener('keydown',function(e){if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;e.preventDefault();touched=true;
@@ -25189,10 +25223,10 @@ function simOptGrating(canvas){
      hint:'לחצו ״🌈 אור לבן״ והביטו בסדר הראשון: איזה קצה של הספקטרום רחוק יותר מהמרכז?',
      why:'בסריג '+_skM('sin θ = mλ/d')+': האדום, בעל אורך הגל הגדול, סוטה <b>יותר</b>. הפריזמה מפרידה בגלל n(λ), הסריג — בגלל הפרש הדרכים: שני מנגנונים שונים, ולכן סדר הצבעים הפוך.',
      done:function(s){return s.white;}},
-    {text:'מצאו את מרווח הסריג הגדול ביותר שבו לאור של '+_skM('700 nm')+' אין סדר שני',
-     hint:'סדר m קיים רק כש־'+_skM('mλ/d ≤ 1')+'. מתי '+_skM('2 · 700 nm > d')+'?',
+    {text:'אור של '+_skM('700 nm')+': הקטינו את מרווח הסריג עד שהסדר השני שלו נעלם. באיזה '+_skM('d')+' זה קורה?',
+     hint:'קבעו '+_skM('λ = 700 nm')+' והקטינו את '+_skM('d')+' בהדרגה. סדר m קיים רק כש־'+_skM('mλ/d ≤ 1')+'. מתי '+_skM('2 · 700 nm > d')+'?',
      why:_skM('d < 2λ = 1.40 μm')+': הסדר השני היה צריך '+_skM('sin θ > 1')+' — זווית שאינה קיימת. נראים רק הסדרים שבהם '+_skM('m ≤ d/λ')+'.',
-     done:function(s){return !s.white&&Math.abs(s.lam-700)<3&&s.d<1400&&s.d>=1250;}},
+     done:function(s){return !s.white&&Math.abs(s.lam-700)<3&&s.d<1400&&s.cross;}},
     {text:'מזוג סדקים לסריג: הגדילו את N עד 30 ועקבו אחרי רוחב הקווים',
      hint:'ב־N = 2 זה ניסוי יאנג. האם מקומות המקסימומים זזים כש־N גדל?',
      why:'המקסימומים נשארים ב־'+_skM('d sin θ = mλ')+', אבל רוחבם קטן כ־'+_skM('1/N')+': אלפי חריצים נותנים קווים חדים, וכך מפרידים אורכי גל קרובים.',
@@ -25200,7 +25234,7 @@ function simOptGrating(canvas){
     {text:'קווי המימן (הבעיה של הסעיף): בסריג של 800 קווים למ״מ, מדדו בגלאי את זווית הקו '+_skM('656 nm')+' בסדר הראשון',
      hint:_skM('d = 1/800 mm = 1.25 μm')+'. קבעו d ו־λ, וגררו את הגלאי על הקשת אל הקו.',
      why:_skM('sin θ₁ = 656/1250 = 0.525')+' ⇒ '+_skM('θ₁ ≈ 31.7°')+'. הקו הכחול, 486 nm, נמצא ב־22.9° — הפרש של '+_skM('8.8°')+'.',
-     done:function(s){return !s.white&&Math.abs(s.d-1250)<=55&&Math.abs(s.lam-656)<=8.5&&Math.abs(s.mDet-1)<=0.06;}}]});
+     done:function(s){return !s.white&&Math.abs(s.d-1250)<=55&&Math.abs(s.lam-656)<=8.5&&Math.abs(s.mDet-1)<0.03;}}]});
   var cache={k:null,c:null},SPEC=null;
   // White light as the eye sees it: at each point of the screen, the spectrum
   // that arrives there (every wavelength's own pattern, every 2 nm under D65)
@@ -25283,7 +25317,7 @@ function simOptGrating(canvas){
     var s1=lam/d,mMax=Math.floor(d/lam+1e-9);
     if(s1<=1)kit.model(_skM('d sin θ = mλ')+' ⇒ '+_skM('sin θ₁ = λ/d = '+lam+'/'+Math.round(d)+' = '+s1.toFixed(3))+' ⇒ '+_skM('θ₁ = '+(Math.asin(s1)*180/Math.PI).toFixed(1)+'°')+'; הסדר הגבוה ביותר: '+_skM('m = ⌊d/λ⌋ = '+mMax)+'.');
     else kit.model(_skM('λ/d = '+s1.toFixed(2)+' > 1')+' — אפילו הסדר הראשון אינו קיים: רק '+_skM('m = 0')+' עובר.');
-    kit.check({white:white,lam:lam,d:d,N:N,mDet:mDet});
+    kit.check({white:white,lam:lam,d:d,N:N,mDet:mDet,cross:cross});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
@@ -41692,8 +41726,8 @@ function buildSim(sim){
   else if(sim.type==='opt-youngs')extra=C(rng('ys-lambda',400,700,500,10,'אורך גל λ',' nm')+rng('ys-d',0.1,1,0.3,0.05,'מרחק סדקים d',' mm')+rng('ys-a',0.02,0.2,0.04,0.01,'רוחב כל סדק a',' mm')+rng('ys-L',0.5,3,1.5,0.1,'מרחק מסך L',' m'));
   else if(sim.type==='opt-diffraction')extra=C(rng('diff-a',0.03,1,0.1,0.01,'רוחב סדק a',' mm')+rng('diff-lambda',380,700,500,10,'אורך גל λ',' nm'));
   else if(sim.type==='opt-em-spectrum')extra=C(rng('ems-pos',0,100,45,0.1,'מיקום בספקטרום','%'));
-  else if(sim.type==='opt-polarization')extra=C(rng('pol-angle',0,180,45,1,'זווית המנתח','°')+rng('pol-mid',0,180,45,1,'זווית המקטב האמצעי','°')+rng('pol-i0',20,100,80,5,'עוצמה ראשונית I₀','%')+btn('pol-mid','➕ הכניסו מקטב באמצע','btn-secondary'));
-  else if(sim.type==='opt-doppler')extra=C(rng('dop-v',-80,80,10,1,'מהירות המקור v/c (+ ימינה)','%')+rng('dop-wl',400,700,550,5,'אורך גל מקורי λ₀',' nm'));
+  else if(sim.type==='opt-polarization')extra=C(rng('pol-angle',0,180,45,5,'זווית המנתח','°')+rng('pol-mid',0,180,45,1,'זווית המקטב האמצעי','°')+rng('pol-i0',20,100,80,5,'עוצמה ראשונית I₀','%')+btn('pol-mid','➕ הכניסו מקטב באמצע','btn-secondary'));
+  else if(sim.type==='opt-doppler')extra=C(rng('dop-v',-80,80,15,1,'מהירות המקור v/c (+ ימינה)','%')+rng('dop-wl',400,700,550,5,'אורך גל מקורי λ₀',' nm'));
   else if(sim.type==='opt-laser')extra=C(rng('laser-pump',0,100,60,5,'עוצמת שאיבה','%')+'<div class="range-wrap"><label>סוג לייזר:</label><select id="inp-laser-type" aria-label="סוג לייזר" style="background:var(--chip);color:var(--text);border:1px solid var(--border);border-radius:8px;min-height:44px;min-width:44px;padding:8px 12px;font-size:.9rem;font-family:inherit;cursor:pointer"><option value="633">He-Ne (633 nm)</option><option value="514">Ar⁺ (514 nm)</option><option value="1064">Nd:YAG (1064 nm)</option></select></div>');
   // colour mixing: the lamps' R, G, B (the three spotlights, or the one lamp
   // over the objects); a pure 580 nm lamp to match; the lamp's colour presets
@@ -41707,7 +41741,7 @@ function buildSim(sim){
   else if(sim.type==='opt-telescope')extra=C(rng('tel-fo',30,300,150,5,'מוקד אובייקטיב fₒ',' mm')+rng('tel-fe',5,60,25,5,'מוקד עדשת עין fₑ',' mm'));
   else if(sim.type==='opt-thin-film')extra=C(rng('tf-thick',0,1000,300,1,'עובי קרום t',' nm')+rng('tf-n',1.10,2.00,1.33,0.01,'מדד השבירה של הקרום n','')+btn('tf-soap','🫧 קרום סבון','btn-primary')+btn('tf-oil','🛢 שמן על מים','btn-secondary')+btn('tf-ar','👓 MgF₂ על זכוכית','btn-secondary'));
   else if(sim.type==='photoelectric')extra=C(rng('pe-lam',150,700,400,2,'אורך הגל λ',' nm')+rng('pe-I',10,100,50,10,'עוצמת האור',' %')+rng('pe-V',0,5,0,0.05,'מתח הפוך V',' V'));
-  else if(sim.type==='bohr')extra=C(rng('bh-ni',1,7,3,1,'הרמה ההתחלתית n','','_fmtBohrN')+rng('bh-nf',1,7,2,1,'הרמה הסופית n','','_fmtBohrN')+btn('bh-go','⚡ מעבר')+btn('bh-clear','↺ נקו את הספקטרום','btn-secondary'));
+  else if(sim.type==='bohr')extra=C(rng('bh-ni',1,7,4,1,'הרמה ההתחלתית n','','_fmtBohrN')+rng('bh-nf',1,7,2,1,'הרמה הסופית n','','_fmtBohrN')+btn('bh-go','⚡ מעבר')+btn('bh-clear','↺ נקו את הספקטרום','btn-secondary'));
   else if(sim.type==='radioactivity')extra=C(rng('rd-T',1,10,3,0.5,'זמן מחצית החיים T½',' s')+btn('rd-go','▶ התחילו')+btn('rd-pause','⏸ עצרו','btn-secondary')+btn('rd-reset','↺ דגימה חדשה','btn-secondary'));
   else if(sim.type==='opt-grating')extra=C(rng('gr-d',0.5,5.0,1.5,0.01,'מרווח סריג d',' μm')+rng('gr-lambda',380,700,550,1,'אורך גל λ',' nm')+rng('gr-N',2,50,6,1,'מספר החריצים N','')+btn('gr-white','🌈 אור לבן','btn-secondary'));
   else if(sim.type==='elc-scope')extra=C(rng('scope-q',1,10,5,1,'עוצמת מטען המוט',' nC')+btn('scope-flip','↔ החליפו סימן','btn-secondary')+btn('scope-touch','👆 געו — הולכה','btn-secondary')+btn('scope-ground','⏚ חברו הארקה','btn-secondary'));
