@@ -388,12 +388,13 @@ const EXPECT = {
   const WFM = await md();
   t('  B = 0.55 T: F = 0.110 N, tanφ = F/mg = 0.56 ⇒ φ = 29.3° — the 30° mission', WFM.includes('= 0.110 N') && WFM.includes('φ = 29.3°') && await mdone(2), WFM.slice(-30));
   await open('mag-force', 'mag-parallel'); T = await read();
-  t('parallel: 10 A and 10 A at 5 cm, same way: 4.00×10⁻⁴ N/m, attraction', has(T, '4.00×10⁻⁴') && has(T, L('משיכה')));
-  await slide('mgq-I2', -10); T = await read();
-  t('  one current reversed: repulsion, same size', has(T, '4.00×10⁻⁴') && has(T, L('דחייה')));
-  t('  …the repulsion mission', await mdone(0));
-  await slide('mgq-I2', 30); T = await read(); const PM = await md();
-  t('  10 A and 30 A at 5 cm: F/L = 1.20×10⁻³ N/m on EACH wire (model line) — both missions', PM.includes('2×10⁻⁷ × 10 × 30/0.050 = 1.20×10⁻³ N/m') && has(T, '1.20×10⁻³') && await mdone(1) && await mdone(2), PM.slice(0, 70));
+  t('parallel: 20 A and 20 A at 5 cm, same way: 1.60×10⁻³ N/m, attraction', has(T, '1.60×10⁻³') && has(T, L('משיכה')));
+  await slide('mgq-I2', -30); await p.waitForTimeout(600); T = await read();
+  t('  one current reversed to its −30 A stop: repulsion, 2.40×10⁻³ N/m, the repulsion mission — and not the 3:1 one (20 A to 30 A)', has(T, '2.40×10⁻³') && has(T, L('דחייה')) && await mdone(0) && !(await mdone(2)));
+  await slide('mgq-I2', -20); T = await read();
+  t('  -20 A: repulsion, the same size as the attraction', has(T, '1.60×10⁻³') && has(T, L('דחייה')));
+  await slide('mgq-I1', 10); await slide('mgq-I2', 30); await p.waitForTimeout(600); T = await read(); const PM = await md();
+  t('  10 A and 30 A at 5 cm, kept there: F/L = 1.20×10⁻³ N/m on EACH wire (model line) — both missions', PM.includes('2×10⁻⁷ × 10 × 30/0.050 = 1.20×10⁻³ N/m') && has(T, '1.20×10⁻³') && await mdone(1) && await mdone(2), PM.slice(0, 70));
   await open('mag-force', 'mag-motor'); T = await read();
   const kmod = () => p.evaluate(() => (document.querySelector('.sk-model-tx') || {}).textContent || '');
   const MOV = L('ענו על השאלה שמתחת לסימולציה — והגרף יופיע כאן');
@@ -403,6 +404,14 @@ const EXPECT = {
   const MM = await kmod();
   t('  spinning, the model line gives τₘₐₓ = NBIA = 100 × 0.30 × 0.5 × 0.0020 = 0.0300 N·m', MM.includes('τₘₐₓ = NBIA = 100 × 0.30 × 0.5 × 0.0020 = 0.0300 N·m'), MM);
   t('motor: τmax = NBIA = 0.0300 N·m', has(T, '0.0300 N·m'));
+  // from the keyboard: an arrow key held down turns the coil 5° a press and holds it, like a finger -- it locks
+  // at the peak torque (θ = 90°) and holds there: the first mission. Let go, and the coil is free again
+  await p.focus('#sim-canvas'); for (let i = 0; i < 40; i++) { await p.keyboard.down('ArrowRight'); await p.waitForTimeout(25); }
+  await p.waitForTimeout(700);
+  const kq = await p.evaluate(() => { const q = document.getElementById('sim-canvas')._probe(); return Math.abs(Math.sin(q.phi)); });
+  const kDone = await mdone(0); await p.keyboard.up('ArrowRight'); await p.waitForTimeout(400);
+  const kFree = await p.evaluate(() => document.getElementById('sim-canvas')._probe().rpm);
+  t('motor: an arrow key held turns the coil to the peak torque and holds it there (the first mission, from the keyboard); let go, it turns again', kq < 1e-9 && kDone && kFree > 1, `|sin φ| ${kq} ${kDone} ${kFree.toFixed(0)} rpm`);
   // a 90 ms window with no frame in it (a loaded machine) reads nothing: such
   // windows are left out, and at least 3/4 of them must have read a torque
   // (τ is printed with the typeset minus, U+2212)

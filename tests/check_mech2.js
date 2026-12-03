@@ -482,10 +482,14 @@ const EXPECT = {
   const T60b = await measure();
   t('a bob 4 times heavier, same L, g and amplitude: the same period', !!T60b && Math.abs(T60b / T60 - 1) < 0.003, T60b && T60b.toFixed(4) + ' s');
   await swingTo(70); await p.waitForTimeout(300);
-  await swingTo(7); await p.waitForTimeout(200);
-  await set('pend-L', 1); await set('pend-g', 9.8); await p.waitForTimeout(300);
+  // the seconds pendulum is built, not found: at the L it opened with (1 m, T = 2.007 s) a 7° swing does not
+  // finish it; tried at 1.5 m and tuned back to 1 m by the learner, it does
+  await swingTo(7); await p.waitForTimeout(300);
+  const pdm0 = await missionsDone();
+  await set('pend-L', 1.5); await p.waitForTimeout(150); await set('pend-L', 1); await set('pend-g', 9.8);
+  await swingTo(7); await p.waitForTimeout(300);
   const pdm = await missionsDone();
-  t('pendulum missions: mass does not matter, 10 % longer at large amplitude, the seconds pendulum', pdm.length === 3 && pdm.every(Boolean), JSON.stringify(pdm));
+  t('pendulum missions: mass does not matter, 10 % longer at large amplitude, the seconds pendulum (once L is the learner\'s own)', pdm0[2] === false && pdm.length === 3 && pdm.every(Boolean), JSON.stringify(pdm0) + ' → ' + JSON.stringify(pdm));
 
   console.log('\n3h) energy track: a shape the learner draws, the same speed at the bottom, and where the energy goes');
   await open('energy.energy-cons');

@@ -89,17 +89,18 @@ module.exports = [
 
   { sim: 'mag-force.mag-parallel', missions: [
     { steps: [['set', 'mgq-I2', -10]], band: { open: 'a threshold: the currents of opposite signs' } },
-    // F/L = 2×10⁻⁷·I₁I₂/d = 1.2×10⁻³ ± 5 %: 20 A and 20 A at d = 6.5 or 7 cm (1.23 and 1.14 ×10⁻³ N/m)
+    // F/L = 2×10⁻⁷·I₁I₂/d = 1.2×10⁻³ ± 5 %: 20 A and 20 A (as it opens) at d = 6.5 or 7 cm (1.23 and 1.14 ×10⁻³ N/m)
     { steps: [['set', 'mgq-I1', 20], ['set', 'mgq-I2', 20], ['set', 'mgq-d', 6.5]], band: { slider: 'mgq-d', values: [6.5, 7] } },
-    // 10 A and 27 … 30 A: 2.7 to 3 times
-    { steps: [['set', 'mgq-I2', 30]], band: { slider: 'mgq-I2', values: [27, 30] } }] },
+    // 10 A and 27 … 30 A: 2.7 to 3 times, kept 0.4 s (it opens at 20 A and 20 A: a stop of ±30 A is 1.5 times)
+    { steps: [['set', 'mgq-I1', 10], ['set', 'mgq-I2', 30], ['wait', 0.5]], band: { slider: 'mgq-I2', values: [27, 30] } }] },
 
   { sim: 'mag-force.mag-motor', missions: [
     // the spinning coil caught 20 px beyond its end at 30° and turned to 0° (θ = 90°), held there 0.6 s;
     // within 12° of it the coil settles there while it is held
     { steps: [['drag', '(W,H,q)=>{const r=q.RP+20;return [[q.CX+r*Math.cos(Math.PI/6),q.CY-r*Math.sin(Math.PI/6)],[q.CX+r,q.CY]];}', { hold: 0.6 }]],
       band: { drag: 0, r: 6 } },
-    // the commutator off: the coil rocks to rest with n̂ along B (3–4 s of the sim's time)
-    { steps: [['click', 'mgo-comm'], ['until', P + '.rest>0.35', 20]], band: { open: 'a button, then a wait' } },
+    // the commutator off: the coil's swing about n̂ along B dies down to 20° either side, 1.0–1.3 s of the sim's
+    // time (4–5 s on the screen at ¼; to a standstill it was 3.7 s, 15 s on the screen)
+    { steps: [['click', 'mgo-comm'], ['until', P + '.amp<20', 4]], band: { open: 'a button, then a wait' } },
     { steps: [['set', 'mgo-I', 2], ['until', P + '.rpm>=300', 10]], band: { open: 'a threshold: τmax = NBIA large enough (I from 1.2 A at the other defaults, 9 of its 21 positions)' } }] },
 ];
