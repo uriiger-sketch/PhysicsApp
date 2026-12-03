@@ -54,4 +54,12 @@ module.exports = [
     { steps: ZOOM(62, (LOG(3 * EV) + LOG(10 * EV)) / 2), band: { drag: 1, r: 6, axis: 'x' } },
     // 650 nm within 5%
     { steps: ZOOM(61, LOG(3e8 / 650e-9)), band: { drag: 1, r: 6, axis: 'x' } }] },
+
+  { sim: 'opt-reflection.refl-laws', missions: [
+    // θᵢ = 52° within 2°: the reflected beam passes 5 px from the centre of the 14 px target
+    { steps: [['set', 'ref-angle', 52]], band: { slider: 'ref-angle', values: [50, 54] } },
+    // 30° to the mirror is θᵢ = 60°, within 2°
+    { steps: [['set', 'ref-angle', 60]], band: { slider: 'ref-angle', values: [58, 62] } },
+    // back along itself: the returning beam is 2θᵢ off the incoming one, up to 8°
+    { steps: [['set', 'ref-angle', 0]], band: { slider: 'ref-angle', values: [0, 4] } }] },
 ];

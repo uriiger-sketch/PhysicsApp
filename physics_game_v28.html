@@ -21573,24 +21573,24 @@ function simOptReflection(canvas){
   canvas.addEventListener('keydown',function(e){if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();
     simSyncSlider('ref-angle',getAngle()+(e.key==='ArrowLeft'?1:-1),0);});
   // a target the reflected beam must hit: only θᵣ = θᵢ gets it there
-  var TH_T=52,hitOnce=false;
+  var TH_T=52,TH_TOL=2.2,hitOnce=false;   // the target is hit (on the canvas and in the mission) within 2°: its rings are 14 px, the beam passes 5 px from their centre
   var kit=simKit(canvas,{missions:[
     {text:'פגעו במטרה בקרן המוחזרת',
      hint:'המטרה נמצאת ב־'+_skM('52°')+' מהנורמל, מימינו. באיזו זווית צריכה הקרן להגיע משמאל?',
      why:_skM('θᵣ = θᵢ')+': הקרן המוחזרת יוצאת בזווית שבה הנכנסת הגיעה, בצד השני של הנורמל — ולכן '+_skM('θᵢ = 52°')+'.',
-     done:function(s){return Math.abs(s.th-TH_T)<=2.2;}},
-    {text:'כוונו את הקרן כך שתיצור 30° עם פני המראה',
+     done:function(s){return Math.abs(s.th-TH_T)<=TH_TOL;}},
+    {text:'כוונו את הקרן כך שתיצור 30° עם פני המראה (בסטייה של עד 2°)',
      hint:'הזווית שהסימולציה מודדת היא מהנורמל, לא מהמראה. מה הקשר ביניהן?',
      why:'כל הזוויות בחוק ההחזרה נמדדות מהנורמל: 30° מפני המראה הן '+_skM('θᵢ = 90° − 30° = 60°')+' — ובזווית זו הקרן גם מוחזרת.',
      done:function(s){return Math.abs(s.th-60)<=2;}},
-    {text:'החזירו את האור בדיוק אל המקום שממנו בא',
+    {text:'החזירו את האור אל המקום שממנו בא (בסטייה של עד 8°)',
      hint:'מתי הקרן המוחזרת מתלכדת עם הנכנסת?',
      why:'כש־'+_skM('θᵢ = 0')+' גם '+_skM('θᵣ = 0')+': קרן שפוגעת לאורך הנורמל חוזרת על עצמה. מחזיר אור של אופניים (פינת קובייה) משיג זאת בכל זווית, בעזרת שלוש מראות ניצבות זו לזו.',
-     done:function(s){return s.th<0.5;}}]});
+     done:function(s){return s.th<=4;}}]});   // the returning beam is 2θᵢ off the incoming one
   var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
   function draw(ts){
     if(_simStop[id])return;
-    animT+=0.9*simTick(_fk,ts);
+    animT+=0.6*simTick(_fk,ts);   // the photon crosses a 188 px ray in 1.3 s (0.17 W/s on a desktop)
     var angle=getAngle(),th=angle*Math.PI/180;
     var wl=getWl(),wlHex=wavelengthToHex(wl);
     var _rgb=wavelengthToRGB(wl).match(/\d+/g);
@@ -21669,7 +21669,7 @@ function simOptReflection(canvas){
     var cn=optColorName(wl);
     optLabel(ctx,cn+' '+Math.round(wl)+' nm',W-24,38,'#94a3b8',8);
     // the target
-    var Lt=Math.min(188,MY-30)*0.8,tx=cx+Lt*Math.sin(TH_T*Math.PI/180),ty=MY-Lt*Math.cos(TH_T*Math.PI/180),hitT=Math.abs(angle-TH_T)<1;
+    var Lt=Math.min(188,MY-30)*0.8,tx=cx+Lt*Math.sin(TH_T*Math.PI/180),ty=MY-Lt*Math.cos(TH_T*Math.PI/180),hitT=Math.abs(angle-TH_T)<=TH_TOL;
     if(hitT)hitOnce=true;
     ctx.save();[14,9,4].forEach(function(r,i){ctx.strokeStyle=hitT?'#34d399':i%2?'#f87171':'#fca5a5';ctx.lineWidth=2;if(hitT)optGlow(ctx,'#34d399',12);ctx.beginPath();ctx.arc(tx,ty,r,0,Math.PI*2);ctx.stroke();});ctx.restore();
     optLabel(ctx,hitT?'פגיעה! ✓':'מטרה',tx,ty-24,hitT?'#34d399':'#fca5a5',10);
