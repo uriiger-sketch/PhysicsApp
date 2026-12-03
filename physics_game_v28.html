@@ -413,6 +413,11 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
 .sl-slider{display:flex;align-items:center;gap:8px;font-size:.8rem;color:var(--muted);}
 .sl-slider input{width:120px;}
 .sl-slider span{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums;min-width:3.6em;direction:ltr;}
+/* − and + beside a slider for a measured length (slNudge); on a narrow phone
+   the slider gives way to them */
+.sl-slider .sl-nudge{padding:0;min-width:34px;min-height:34px;font-size:1rem;line-height:1;flex:none;touch-action:manipulation;}
+.sl-slider{min-width:0;} .sl-slider input{flex:0 1 120px;min-width:64px;}
+.sl-slider span[id$=v]{white-space:nowrap;}
 .sl-zoom{display:inline-flex;gap:4px;margin-inline-start:auto;}
 .sl-zoom button{padding:7px 9px;font-size:.8rem;}
 .anim-ctrl{display:flex;align-items:center;gap:8px;padding:7px 14px;background:rgba(255,255,255,.02);border-top:1px solid var(--border);flex-wrap:wrap;}
@@ -40164,6 +40169,13 @@ function slPeriod(){
 // ── which sections a phone can honestly measure ──────────────────────────
 // Kept only where the phone measures the quantity the section teaches, and
 // where the measurement survives contact with a real device.
+// A length measured with a ruler or a tape is entered to the millimetre (to
+// the centimetre for a pendulum): 170-190 steps on a 120 px slider, which a
+// finger cannot pick on a phone. The slider sets it roughly; − and + beside
+// it move it one step at a time, as the arrow keys do (initSensorLab).
+function slNudge(id,d){
+  return '<button type="button" class="sl-sec sl-nudge" data-for="'+id+'" data-d="'+d+'" aria-label="'+(d<0?'הקטנת הערך':'הגדלת הערך')+'">'+(d<0?'−':'+')+'</button>';
+}
 var SENSOR_LABS={
 
  'kinematics.acceleration':{t:'motion-trial',h:338,
@@ -40250,7 +40262,7 @@ var SENSOR_LABS={
    pred:'לפני המדידה: האם נקודת האיזון תהיה בדיוק באמצע הטלפון? חשבו איפה יושבת הסוללה — החלק הכבד ביותר במכשיר.',
    note:'גוף על ציר בשיווי משקל כאשר <b>סכום המומנטים מתאפס</b>: כל '+M('m_i')+' תורם '+M('m_i g x_i')+', והסכום מתאפס בדיוק כשהציר מתחת ל־'+M('x_{cm}')+'. זו <b>ההגדרה המעבדתית</b> של מרכז המסה.<br><br>מד־התאוצה משמש כאן <b>פלס</b> בלבד. על עיפרון עגול שיווי המשקל כמעט <b>אדיש</b> (רדיוס העיפרון קרוב לחצי עובי הטלפון): הטלפון נח מאוזן רק כשמרכז המסה ממש מעל קו המגע, והזזה של מילימטרים מטה אותו לצד אחד — ולכן הפלס רגיש כל כך. ואם יצא שאינו באמצע — נכון: הסוללה מושכת לצד אחד.',
    chips:[['tl','הטיה','°'],['wb','ריצוד','°'],['f','x_cm/L','%'],['n','מדידות','']],
-   ctrl:'<button class="sl-sec" id="sl-axl">מדידה לאורך</button><button class="sl-sec" id="sl-axw">מדידה לרוחב</button><span class="sl-slider">מרחק מהקצה <input id="sl-d" type="range" min="1" max="20" step="0.1" value="7.5"><span id="sl-dv">7.5 cm</span></span><span class="sl-slider"><span id="sl-lenl" style="color:inherit;font-weight:inherit;min-width:0">אורך הטלפון</span> <input id="sl-len" type="range" min="5" max="22" step="0.1" value="15.0"><span id="sl-lenv">15.0 cm</span></span><button class="sl-sec" id="sl-rec">➕ רשמו</button><button class="sl-sec" id="sl-clr">🗑 נקו</button>'},
+   ctrl:'<button class="sl-sec" id="sl-axl">מדידה לאורך</button><button class="sl-sec" id="sl-axw">מדידה לרוחב</button><span class="sl-slider">מרחק מהקצה '+slNudge('sl-d',-1)+'<input id="sl-d" type="range" min="1" max="20" step="0.1" value="7.5">'+slNudge('sl-d',1)+'<span id="sl-dv">7.5 cm</span></span><span class="sl-slider"><span id="sl-lenl" style="color:inherit;font-weight:inherit;min-width:0">אורך הטלפון</span> '+slNudge('sl-len',-1)+'<input id="sl-len" type="range" min="5" max="22" step="0.1" value="15.0">'+slNudge('sl-len',1)+'<span id="sl-lenv">15.0 cm</span></span><button class="sl-sec" id="sl-rec">➕ רשמו</button><button class="sl-sec" id="sl-clr">🗑 נקו</button>'},
 
  'planar.circular':{t:'spin-fit',h:306,minHz:25,
    ttl:'מדדו את '+M('a_c=\\omega^2 r')+' — והוציאו את r מהשיפוע',
@@ -40273,7 +40285,7 @@ var SENSOR_LABS={
    pred:'לפני המדידה השנייה: אם תכפילו את אורך החוט, פי כמה יגדל זמן המחזור? (רמז: לא פי שניים)',
    note:'נקודה בודדת אינה ניסוי — היא לא מבחינה בין חוק נכון לשגיאה שיטתית. '+M('T^2=(4\\pi^2/g)L')+' הוא <b>ישר דרך הראשית</b>, ולכן כמה אורכים בודקים גם את צורת החוק וגם נותנים את '+M('g')+' מהשיפוע. ישר יפה עם '+M('g')+' רחוק מ־9.81 פירושו ש־L לא נמדד עד מרכז המסה. המחזור מתארך עם האמפליטודה, בכ־'+M('\\theta_0^2/16')+': 0.4% ב־15° ו־0.8% ב־20° — וזה מקטין את '+M('g')+' פי שניים מזה. שמרו על תנודה קטנה; מעל כ־20° האפליקציה מתריעה.',
    chips:[['T','T נמדד','s'],['g','g מהשיפוע','m/s²'],['r2','R²',''],['n','נקודות','']],
-   ctrl:'<span class="sl-slider">L <input id="sl-L" type="range" min="0.1" max="2" step="0.01" value="0.50"><span id="sl-Lv">0.50 m</span></span><button class="sl-sec" id="sl-rec">➕ רשמו נקודה</button><button class="sl-sec" id="sl-clr">🗑 נקו</button>'}
+   ctrl:'<span class="sl-slider">L '+slNudge('sl-L',-1)+'<input id="sl-L" type="range" min="0.1" max="2" step="0.01" value="0.50">'+slNudge('sl-L',1)+'<span id="sl-Lv">0.50 m</span></span><button class="sl-sec" id="sl-rec">➕ רשמו נקודה</button><button class="sl-sec" id="sl-clr">🗑 נקו</button>'}
 };
 
 function sensorLabCard(key){
@@ -41815,6 +41827,12 @@ function initSensorLab(key){
    ['sl-d','sl-dv',' cm',1],['sl-len','sl-lenv',' cm',1]].forEach(function(a){
     var i=document.getElementById(a[0]),o=document.getElementById(a[1]);
     if(i&&o)i.addEventListener('input',function(){o.textContent=parseFloat(i.value).toFixed(a[3])+a[2];});});
+  // − and + beside a slider (slNudge): one step, within its range
+  [].forEach.call(document.querySelectorAll('.sl-ctrl .sl-nudge'),function(b){
+    var i=document.getElementById(b.getAttribute('data-for'));if(!i)return;
+    b.addEventListener('click',function(){
+      try{if(+b.getAttribute('data-d')>0)i.stepUp();else i.stepDown();}catch(e){return;}
+      i.dispatchEvent(new Event('input',{bubbles:true}));});});
 
   if(L.t==='motion-trial'||L.t==='avg-inst'){
     var mark=function(){['x','y','z'].forEach(function(c,i){
