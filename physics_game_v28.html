@@ -46122,13 +46122,15 @@ kbd{font:500 12px var(--mono);padding:2px 6px;border:1px solid var(--line-2);bor
       this.emit('speed');
     },
     setAuto(on) { this.auto = !!on; if (on) this.autoscale(); this.emit('speed'); },
-    // choose the speed so that the transient now under way has its time constant last about two seconds on screen
+    // choose the speed so that the transient now under way has its time constant last two seconds or more on
+    // screen (2 to 5 s: the 1-2-5 step at or below τ/2), so a charge is followed for some 6 s or more to 95%;
+    // the + button runs it faster
     autoscale() {
       let f = null;
       try { f = this.eng.forecast(12); } catch (e) { f = null; }
       this.lastForecast = f;
       if (!this.auto || !f || !f.active || !isNum(f.tau) || !(f.tau > 0)) return;
-      const s = clamp(nice125(f.tau / 2, 0), SPEED_MIN, SPEED_MAX);
+      const s = clamp(nice125(f.tau / 2, -1), SPEED_MIN, SPEED_MAX);
       if (s !== this.speed) { this.speed = s; this.emit('speed'); }
     },
     scales() {
@@ -46264,7 +46266,7 @@ kbd{font:500 12px var(--mono);padding:2px 6px;border:1px solid var(--line-2);bor
       if (Opts.flow) this.flow(ctx, st, dt, z);
       ctx.restore();
 
-      this.overlay(ctx, st, z, colAt);
+      this.overlay(ctx, st, z, colAt, dt);
     },
 
     grid(ctx, W, H, z) {
@@ -46383,10 +46385,11 @@ kbd{font:500 12px var(--mono);padding:2px 6px;border:1px solid var(--line-2);bor
       ctx.fillStyle = col; ctx.fillText(s, x, y);
     },
 
-    overlay(ctx, st, z, colAt) {
+    overlay(ctx, st, z, colAt, dt) {
       const T = Theme, fName = '600 12px ' + T.sans, fVal = '500 11px ' + T.mono, small = z < 0.62;
-      // animate switch levers
-      Board.parts.forEach(p => { if (p.type !== 'switch') return; const target = p.closed ? 0 : 1; let a = this.lever.get(p.id); if (a === undefined) a = target; a += (target - a) * (reducedMotion() ? 1 : 0.35); if (Math.abs(target - a) < 0.01) a = target; this.lever.set(p.id, a); });
+      // animate switch levers: from the frame's own time (a time constant of 40 ms), so a lever swings as fast on a 120 Hz screen as on a 60 Hz one
+      const kLever = reducedMotion() ? 1 : 1 - Math.exp(-Math.max(0, dt || 0) / 0.04);
+      Board.parts.forEach(p => { if (p.type !== 'switch') return; const target = p.closed ? 0 : 1; let a = this.lever.get(p.id); if (a === undefined) a = target; a += (target - a) * kLever; if (Math.abs(target - a) < 0.01) a = target; this.lever.set(p.id, a); });
       // labels, polarity marks
       Board.parts.forEach(p => {
         const g = partGeom(p), cs = st.comp[p.id], sel = this.sel && this.sel.type === 'part' && this.sel.id === p.id;
@@ -46780,7 +46783,9 @@ kbd{font:500 12px var(--mono);padding:2px 6px;border:1px solid var(--line-2);bor
     C:   { sym: V('C'), name: 'קיבול', unit: 'F', min: 1e-12, max: 10, step: (x, d) => ladderStep(x, d, E6) },
     V0:  { sym: V('V') + '<sub>0</sub>', name: 'המתח כעת ואחרי איפוס', unit: 'V', min: -1000, max: 1000, step: (x, d) => +(x + d * (Math.abs(x + d * 0.01) < 12 ? 0.5 : 1)).toFixed(3) },
     emf: { sym: 'ε', name: 'כא״מ', unit: 'V', min: 0, max: 1000, step: (x, d) => +(x + d * (x + d * 0.01 < 12 ? 0.5 : x < 30 ? 1 : 5)).toFixed(3) },
-    r:   { sym: V('r'), name: 'התנגדות פנימית', unit: 'Ω', min: 0, max: 1e6, step: (x, d) => x <= 0 ? (d > 0 ? 0.1 : 0) : (d < 0 && x <= 0.0101 ? 0 : ladderStep(x, d, E6)) },
+    // a battery's internal resistance is no part from a catalogue: it steps 0, 0.1, 0.2, 0.5, 1, 2 Ω …, so the
+    // round values a task asks for (0.5 Ω) are a few taps away
+    r:   { sym: V('r'), name: 'התנגדות פנימית', unit: 'Ω', min: 0, max: 1e6, step: (x, d) => x <= 0 ? (d > 0 ? 0.1 : 0) : (d < 0 && x <= 0.0101 ? 0 : ladderStep(x, d, [1, 2, 5])) },
     Is:  { sym: V('I') + '<sub>s</sub>', name: 'זרם הרוויה', unit: 'A', min: 1e-16, max: 1e-3, step: (x, d) => ladderStep(x, d, [1, 2, 5]) },
     n:   { sym: V('n'), name: 'מקדם האידיאליות', unit: '', min: 0.5, max: 4, step: (x, d) => +(x + d * 0.1).toFixed(2) },
     T:   { sym: V('T'), name: 'טמפרטורה', unit: 'K', min: 100, max: 600, step: (x, d) => Math.round(x + d * 10) },
