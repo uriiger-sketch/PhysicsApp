@@ -23,6 +23,7 @@ const FILM = t => `(W,H)=>{const x=Math.max(10,W*0.04)+Math.min(110,W*0.24)/2,y=
 // 20°, where it opens, to `deg` degrees
 const ARC = deg => `(W,H)=>{const nw=W<520;let gX=Math.round(W*(nw?0.10:0.16));const RA=Math.min(W-gX-(nw?34:70),H*0.43);` +
   `if(!nw)gX=Math.round(Math.max(gX,W/2-RA*0.45));const cy=Math.round(H*0.47),P=a=>[gX+RA*Math.cos(a*Math.PI/180),cy+RA*Math.sin(a*Math.PI/180)];return [P(20),P(26),P(${deg})];}`;
+const P = "document.getElementById('sim-canvas')._probe()";   // what the sim tells of itself
 const ANSWER = n => ['click', `.sk-predict .sk-opt:nth-of-type(${n})`];   // an option of the question under the canvas
 const yOf = (m, lam, d, L) => { const s = m * lam / d; return L * s / Math.sqrt(1 - s * s) * 1e3; };
 
@@ -108,4 +109,13 @@ module.exports = [
     { steps: [3, 4, 5, 6].flatMap(n => [['set', 'bh-ni', n], ['set', 'bh-nf', 2], ['click', 'bh-go']]),
       band: { open: 'a procedure: four jumps, each a choice of two levels on sliders of 7 positions' } },
     { steps: [['set', 'bh-ni', 1], ['set', 'bh-nf', 7], ['click', 'bh-go']], band: { slider: 'bh-nf', values: [7, 7] } }] },
+
+  { sim: 'opt-quantum.radioactivity', missions: [
+    // stop with 200 ± 12 left: from N = 212 the sample (T½ = 3 s) takes 0.52 s to reach 188
+    // (1 s of real time at its pace of ½); the decay is random, so 0.4 s of it is replayed
+    { steps: [['click', 'rd-go'], ['until', P + '.N<=212', 15], ['wait', 0.2], ['click', 'rd-pause']], band: { time: 2, window: [0, 0.4] } },
+    { steps: [['set', 'rd-T', 2], ['click', 'rd-go'], ['until', P + '.t>=6.1', 15]], band: { open: 'an event: the run passes t = 6 s, with T½ = 2 s' } },
+    // two samples, each stopped at the half
+    { steps: [['click', 'rd-go'], ['until', P + '.N<=212', 15], ['wait', 0.2], ['click', 'rd-pause'], ['click', 'rd-reset'],
+      ['click', 'rd-go'], ['until', P + '.N<=212', 15], ['wait', 0.2], ['click', 'rd-pause']], band: { time: 7, window: [0, 0.4] } }] },
 ];
