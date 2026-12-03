@@ -25172,7 +25172,15 @@ function simOptGrating(canvas){
     var th=Math.atan2(dy,dx);return Math.abs(th-detA*Math.PI/180)<0.2;}
   simDrag(canvas,R.dpr,{hit:function(p){return !!hit(p);},down:function(p){drag=hit(p);if(drag)touched=true;},
     move:function(p){if(drag){var th=Math.atan2(p.y-cy,Math.max(1,p.x-gX))*180/Math.PI;detA=Math.max(-89,Math.min(89,th));}},
-    up:function(){drag=false;}});
+    up:function(){if(drag)detSnap();drag=false;}});
+  // the detector let go within 10 px of a principal maximum (or 0.3 of the gap
+  // to the next order, where the orders crowd) settles on it: d sinθ = mλ exactly
+  function detSnap(){if(white)return;var lam=getLam(),d=getD(),th=detA*Math.PI/180,m=Math.round(d*Math.sin(th)/lam);
+    if(Math.abs(m*lam/d)>=1)return;var tm=Math.asin(m*lam/d),tol=Math.min(10,0.3*RA*lam/(d*Math.max(0.05,Math.cos(tm))))/RA;
+    if(Math.abs(th-tm)<tol)detA=Math.max(-89,Math.min(89,tm*180/Math.PI));}
+  // 700 nm loses its second order as d shrinks past 2λ: the crossing, seen on the d slider
+  var dPrev=getD(),cross=false,dEl=document.getElementById('inp-gr-d');
+  if(dEl)dEl.addEventListener('input',function(){var dn=getD();if(Math.abs(getLam()-700)<3&&dPrev>=1400&&dn<1400)cross=true;if(dn>=1400)cross=false;dPrev=dn;});
   canvas.addEventListener('mousemove',function(e){if(!drag)canvas.style.cursor=hit(simPointerXY(canvas,R.dpr,e))?'grab':'default';});
   canvas.tabIndex=0;
   canvas.addEventListener('keydown',function(e){if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;e.preventDefault();touched=true;
@@ -25182,10 +25190,10 @@ function simOptGrating(canvas){
      hint:'לחצו ״🌈 אור לבן״ והביטו בסדר הראשון: איזה קצה של הספקטרום רחוק יותר מהמרכז?',
      why:'בסריג '+_skM('sin θ = mλ/d')+': האדום, בעל אורך הגל הגדול, סוטה <b>יותר</b>. הפריזמה מפרידה בגלל n(λ), הסריג — בגלל הפרש הדרכים: שני מנגנונים שונים, ולכן סדר הצבעים הפוך.',
      done:function(s){return s.white;}},
-    {text:'מצאו את מרווח הסריג הגדול ביותר שבו לאור של '+_skM('700 nm')+' אין סדר שני',
-     hint:'סדר m קיים רק כש־'+_skM('mλ/d ≤ 1')+'. מתי '+_skM('2 · 700 nm > d')+'?',
+    {text:'אור של '+_skM('700 nm')+': הקטינו את מרווח הסריג עד שהסדר השני שלו נעלם. באיזה '+_skM('d')+' זה קורה?',
+     hint:'קבעו '+_skM('λ = 700 nm')+' והקטינו את '+_skM('d')+' בהדרגה. סדר m קיים רק כש־'+_skM('mλ/d ≤ 1')+'. מתי '+_skM('2 · 700 nm > d')+'?',
      why:_skM('d < 2λ = 1.40 μm')+': הסדר השני היה צריך '+_skM('sin θ > 1')+' — זווית שאינה קיימת. נראים רק הסדרים שבהם '+_skM('m ≤ d/λ')+'.',
-     done:function(s){return !s.white&&Math.abs(s.lam-700)<3&&s.d<1400&&s.d>=1250;}},
+     done:function(s){return !s.white&&Math.abs(s.lam-700)<3&&s.d<1400&&s.cross;}},
     {text:'מזוג סדקים לסריג: הגדילו את N עד 30 ועקבו אחרי רוחב הקווים',
      hint:'ב־N = 2 זה ניסוי יאנג. האם מקומות המקסימומים זזים כש־N גדל?',
      why:'המקסימומים נשארים ב־'+_skM('d sin θ = mλ')+', אבל רוחבם קטן כ־'+_skM('1/N')+': אלפי חריצים נותנים קווים חדים, וכך מפרידים אורכי גל קרובים.',
@@ -25193,7 +25201,7 @@ function simOptGrating(canvas){
     {text:'קווי המימן (הבעיה של הסעיף): בסריג של 800 קווים למ״מ, מדדו בגלאי את זווית הקו '+_skM('656 nm')+' בסדר הראשון',
      hint:_skM('d = 1/800 mm = 1.25 μm')+'. קבעו d ו־λ, וגררו את הגלאי על הקשת אל הקו.',
      why:_skM('sin θ₁ = 656/1250 = 0.525')+' ⇒ '+_skM('θ₁ ≈ 31.7°')+'. הקו הכחול, 486 nm, נמצא ב־22.9° — הפרש של '+_skM('8.8°')+'.',
-     done:function(s){return !s.white&&Math.abs(s.d-1250)<=55&&Math.abs(s.lam-656)<=8.5&&Math.abs(s.mDet-1)<=0.06;}}]});
+     done:function(s){return !s.white&&Math.abs(s.d-1250)<=55&&Math.abs(s.lam-656)<=8.5&&Math.abs(s.mDet-1)<0.03;}}]});
   var cache={k:null,c:null},SPEC=null;
   // White light as the eye sees it: at each point of the screen, the spectrum
   // that arrives there (every wavelength's own pattern, every 2 nm under D65)
@@ -25276,7 +25284,7 @@ function simOptGrating(canvas){
     var s1=lam/d,mMax=Math.floor(d/lam+1e-9);
     if(s1<=1)kit.model(_skM('d sin θ = mλ')+' ⇒ '+_skM('sin θ₁ = λ/d = '+lam+'/'+Math.round(d)+' = '+s1.toFixed(3))+' ⇒ '+_skM('θ₁ = '+(Math.asin(s1)*180/Math.PI).toFixed(1)+'°')+'; הסדר הגבוה ביותר: '+_skM('m = ⌊d/λ⌋ = '+mMax)+'.');
     else kit.model(_skM('λ/d = '+s1.toFixed(2)+' > 1')+' — אפילו הסדר הראשון אינו קיים: רק '+_skM('m = 0')+' עובר.');
-    kit.check({white:white,lam:lam,d:d,N:N,mDet:mDet});
+    kit.check({white:white,lam:lam,d:d,N:N,mDet:mDet,cross:cross});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);

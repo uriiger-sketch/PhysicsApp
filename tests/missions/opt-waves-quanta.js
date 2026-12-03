@@ -19,6 +19,10 @@ const DET = (a, m) => `(W,H)=>{const Le=1000*H*0.28/5;return [[W-52,H/2+0.15*H],
 // the thin film's marker, dragged along the strip from t = 300 nm (where it
 // opens) to t nm: the strip is a √t scale from 34 px to H − 30
 const FILM = t => `(W,H)=>{const x=Math.max(10,W*0.04)+Math.min(110,W*0.24)/2,y=t=>34+(H-64)*Math.sqrt(t/1000);return [[x,y(300)],[x,y(${t})]];}`;
+// the grating's detector on the arc (radius RA about the grating), dragged from
+// 20°, where it opens, to `deg` degrees
+const ARC = deg => `(W,H)=>{const nw=W<520;let gX=Math.round(W*(nw?0.10:0.16));const RA=Math.min(W-gX-(nw?34:70),H*0.43);` +
+  `if(!nw)gX=Math.round(Math.max(gX,W/2-RA*0.45));const cy=Math.round(H*0.47),P=a=>[gX+RA*Math.cos(a*Math.PI/180),cy+RA*Math.sin(a*Math.PI/180)];return [P(20),P(26),P(${deg})];}`;
 const yOf = (m, lam, d, L) => { const s = m * lam / d; return L * s / Math.sqrt(1 - s * s) * 1e3; };
 
 module.exports = [
@@ -54,4 +58,13 @@ module.exports = [
     { steps: [['drag', FILM(100)]], band: { drag: 0, r: 6, axis: 'y' } },
     // R₅₅₀ within 0.5% of the quarter-wave minimum (1.41%): t from 72 to 128 nm
     { steps: [['click', 'tf-ar'], ['set', 'tf-thick', 100]], band: { slider: 'tf-thick', values: [72, 128] } }] },
+
+  { sim: 'opt-waves.grating', missions: [
+    { steps: [['click', 'gr-white']], band: { open: 'a button' } },
+    // 700 nm, d shrunk from 1.5 μm past 2λ = 1.40 μm: anything below it
+    { steps: [['set', 'gr-lambda', 700], ['set', 'gr-d', 1.39]], band: { slider: 'gr-d', values: [0.5, 1.39] } },
+    { steps: [['set', 'gr-N', 30]], band: { slider: 'gr-N', values: [30, 50] } },
+    // d = 1.25 μm (within 55 nm) and λ = 656 nm (within 8.5 nm); the detector let go
+    // within 10 px of the line (θ₁ = 31.7°) settles on it
+    { steps: [['set', 'gr-d', 1.25], ['set', 'gr-lambda', 656], ['drag', ARC(Math.asin(656 / 1250) * 180 / Math.PI)]], band: { drag: 2, r: 6 } }] },
 ];
