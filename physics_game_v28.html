@@ -33323,7 +33323,13 @@ MAG_SIMS['mag-flux']=function(canvas){
   // a drag down or to the right tilts the loop forward; a sideways drag used
   // to do nothing at all. Through simDrag, as every other sim: mouse and touch
   var last=null;
-  simDrag(canvas,dpr,{hit:function(p){return Math.abs(p.x-CX)<0.17*SC&&Math.abs(p.y-CY)<0.17*SC;},down:function(p){last=p;},up:function(){last=null;},
+  // The loop catches parallel to B: let go within 9° of θ = 90° or 270° (the
+  // slider, or a drag) and it settles there. Φ = 0 holds at one angle only,
+  // and a slider of 361 positions has no finger-wide place for one angle;
+  // the arrow keys (5° a press) land on it, and are not caught.
+  var catchPar=function(){var t=magV('mgx-th',0),r=Math.round((t-90)/180)*180+90;if(t!==r&&Math.abs(t-r)<=9)simSyncSlider('mgx-th',r,0);};
+  var thIn=document.getElementById('inp-mgx-th');if(thIn)thIn.addEventListener('change',catchPar);
+  simDrag(canvas,dpr,{hit:function(p){return Math.abs(p.x-CX)<0.17*SC&&Math.abs(p.y-CY)<0.17*SC;},down:function(p){last=p;},up:function(){if(last)catchPar();last=null;},
     move:function(p){if(!last)return;
       var th=magV('mgx-th',0)+((p.y-last.y)+(p.x-last.x))*0.8;last=p;simSyncSlider('mgx-th',((th%360)+360)%360,0);}});
   magKeys(canvas,{key:function(k,d){if(!d)return;var dd={left:-5,down:-5,right:5,up:5}[k];if(dd)simSyncSlider('mgx-th',((magV('mgx-th',0)+dd)%360+360)%360,0);}});
@@ -33331,15 +33337,15 @@ MAG_SIMS['mag-flux']=function(canvas){
     {text:'אפסו את השטף בלי לשנות את B ואת A.',
      hint:'הטו את הלולאה. מתי אף קו שדה אינו עובר דרכה?',
      why:'Φ = BA·cosθ: כשהלולאה מקבילה לקווי השדה (θ = 90°) הקווים רק ״מחליקים״ לאורכה, ואף אחד מהם אינו עובר דרכה — השטף אפס, אף שיש כאן שדה.',
-     done:function(s){return Math.abs(s.c)<0.09;}},
+     done:function(s){return Math.abs(s.Phi)<5e-6;}},
     {text:'הפכו את השטף לשלילי.',
      hint:'המשיכו להטות את הלולאה מעבר ל־90°.',
      why:'השטף נמדד ביחס לניצב n̂ של הלולאה. כשהלולאה מתהפכת, הקווים נכנסים דרך הפאה השנייה, cosθ שלילי — והשטף שלילי.',
-     done:function(s){return s.c<-0.5;}},
-    {text:'כווננו את השטף ל־5 mWb.',
-     hint:_skM('Φ = BA·cosθ')+' — למשל חצי מ־BA, ב־θ = 60°.',
+     done:function(s){return s.Phi<=-5e-6;}},
+    {text:'כווננו את השטף ל־5 mWb (עד 0.15 mWb).',
+     hint:_skM('Φ = BA·cosθ')+' — חצי מ־BA: הקטינו את B לחצי (ב־θ = 0°), או הטו את הלולאה ל־θ = 60°.',
      why:'השטף תלוי בשלושה: בעוצמת השדה, בשטח ובזווית — רק רכיב השדה הניצב ללולאה עובר דרכה.',
-     done:function(s){return Math.abs(s.Phi-5e-3)<=0.15e-3;}}]});
+     done:function(s){return simNear(+(s.Phi*1000).toFixed(2),5,0.15);}}]});    // as the readout shows it
   var model=magModeler(kit);
   function draw(){
     if(!magAlive(id,_g))return;
