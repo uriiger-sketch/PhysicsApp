@@ -37488,7 +37488,10 @@ function simDcEmf(canvas){
   function rr(){var e=document.getElementById('inp-emf-r');return e?parseFloat(e.value):1;}
   function RR(){var e=document.getElementById('inp-emf-R');return e?parseFloat(e.value):3;}
   var m=Math.max(22,(W-640)/2),L=m+66,T=60,Bt=186,my=(T+Bt)/2,xA=L+56,R=W-m-20,xs=(xA+R)/2;
-  var predicted=false,toast=0;
+  // pendK: the short asked for before the prediction -- the answer then closes
+  // it; an answer alone shorts nothing (mission 3 is the learner's doing).
+  // held: a finger on the line -- a load it only passes is not a choice
+  var predicted=false,pendK=false,held=false,toast=0;
   var bd=dcBoard(canvas,ctx,W,H,dpr,{
     gnd:'n',k:16,P0:20,vmax:function(){return Em();},
     aria:'סוללה אמיתית — כא״מ והתנגדות פנימית — עם עומס R, מפסק S לעומס ומפסק שמקצר את ההדקים. Tab עובר בין המפסקים, Enter מפעיל.',
@@ -37499,7 +37502,8 @@ function simDcEmf(canvas){
        {k:'res',a:'la',b:'lb',R:RR(),id:'R',col:'#7dd3fc'},{k:'w',p:['lb','br','tb','bl','n']},
        {k:'w',p:['ta','ka']},{k:'sw',a:'ka',b:'kb',on:false,id:'K',name:'קצר'},{k:'w',p:['kb','tb']}],
     onToggle:function(e){
-      if(e.id==='K'&&!e.on&&!predicted){toast=2.6;var q=kit.el&&kit.el.querySelector('.sk-predict');
+      if(e.id!=='K')pendK=false;
+      if(e.id==='K'&&!e.on&&!predicted){toast=2.6;pendK=true;var q=kit.el&&kit.el.querySelector('.sk-predict');
         if(q){q.style.transition='box-shadow .3s';q.style.boxShadow='0 0 0 3px var(--gold)';setTimeout(function(){q.style.boxShadow='';},1300);}
         return false;}}
   });
@@ -37509,31 +37513,33 @@ function simDcEmf(canvas){
     if(GW<=0||p.y<GY-30||p.y>GY+GH+24)return;
     var Imax=Em()/Math.max(0.05,rr());
     var I=Math.max(Imax*0.02,Math.min(Imax*0.985,(p.x-GX)/GW*Imax));
-    S.on=true;K.on=false;bd.touched=true;
+    S.on=true;K.on=false;bd.touched=true;held=true;pendK=false;
     simSyncSlider('emf-R',Em()/I-rr(),1);
   }
-  simDrag(canvas,dpr,{hit:function(){return false;},pad:function(p){return GW>0&&p.y>=GY-30&&p.y<=GY+GH+24&&p.x>GX-20&&p.x<GX+GW+20;},down:set,move:set});
+  simDrag(canvas,dpr,{hit:function(){return false;},pad:function(p){return GW>0&&p.y>=GY-30&&p.y<=GY+GH+24&&p.x>GX-20&&p.x<GX+GW+20;},down:set,move:set,up:function(){held=false;}});
   var kit=simKit(canvas,{missions:[
     {text:'פתחו את מפסק העומס S. מה מתח ההדקים עכשיו?',
      hint:'כמה זרם עובר בסוללה כשהמעגל פתוח?',
      why:'בלי זרם אין ירידה '+dcM('I·r')+': מתח ההדקים הוא הכא״מ עצמו, '+dcM('V = ε')+'. כך מודדים כא״מ — וולטמטר על סוללה שאינה מספקת זרם.',
      done:function(s){return s.open&&Math.abs(s.V-s.E)<0.01;}},
-    {text:'מצאו את העומס שמקבל מהסוללה את ההספק הגדול ביותר.',
+    {text:'מצאו את העומס שמקבל מהסוללה את ההספק הגדול ביותר (בדיוק של 2%).',
      hint:'גררו לאורך הישר ועקבו אחרי ההספק בעומס, '+dcM('P = I²R')+', בשורת המודל: הוא גדל ואז קטן. (רוחב החלק הכחול של הפס הוא החלק היחסי, לא ההספק עצמו.)',
      why:dcM('P = ε²R/(R+r)²')+' מרבי כש־'+dcM('R = r')+': העומס מקבל אז חצי מהאנרגיה, והחצי השני מתבזבז בסוללה — הנצילות רק 50%.',
-     done:function(s){return s.load&&Math.abs(s.R-s.r)<=0.25*s.r+1e-9;}},
+     // P/P_max = 4Rr/(R+r)² ≥ 0.98: R from 0.75r to 1.33r
+     done:function(s){return s.load&&!s.held&&s.P>=0.98*s.E*s.E/(4*s.r);}},
     {text:'קצרו את הסוללה, וקראו את מתח ההדקים ואת הזרם.',
      hint:'בלולאה נשארת רק התנגדות אחת.',
      why:'נשארת רק '+dcM('r')+': '+dcM('I = ε/r')+' — גדול, אך סופי — ו־'+dcM('V = ε − I·r = 0')+'. כל ההספק '+dcM('ε²/r')+' מחמם את הסוללה עצמה; לכן קצר מסוכן.',
      done:function(s){return s.short;}},
-    {text:'קבעו עומס שבו מתח ההדקים הוא 90% מהכא״מ.',
+    {text:'קבעו עומס שבו מתח ההדקים הוא 90% מהכא״מ (בדיוק של 1%).',
      hint:dcM('V/ε = R/(R+r)')+'. מה צריך להיות היחס בין R ל־r?',
      why:dcM('V/ε = R/(R+r) = 0.9')+' כש־'+dcM('R = 9r')+': ככל שהעומס גדול יותר לעומת r, מתח ההדקים קרוב יותר לכא״מ.',
-     done:function(s){return s.load&&Math.abs(s.V/s.E-0.9)<0.005;}}]});
+     // V within 1% of 0.9ε: R from 8.2r to 10r
+     done:function(s){return s.load&&!s.held&&Math.abs(s.V-0.9*s.E)<=0.009*s.E;}}]});
   kit.predict({q:'לפני שתקצרו את הסוללה — חוט ישירות בין ההדקים: מה יקרה לזרם דרך הסוללה?',
     opts:['יהיה אינסופי','יהיה גדול, ומוגבל רק על ידי r','יתאפס'],correct:1,
     why:'ההתנגדות היחידה שנשארת בלולאה היא '+dcM('r')+', ולכן '+dcM('I = ε/r')+' — גדול, אך סופי. ומתח ההדקים צונח ל־'+dcM('V = ε − I·r = 0')+'. (הנגד שבמעגל, שהחוט עוקף אותו, כבר אינו נושא זרם.)'},
-    function(){predicted=true;K.on=true;bd.touched=true;});
+    function(){predicted=true;if(pendK){K.on=true;bd.touched=true;}});
   var last=0;
   function draw(ts){
     if(_simGen[id]!==_g)return;if(_simStop[id])return;
@@ -37546,7 +37552,7 @@ function simDcEmf(canvas){
     // everything inside the dashed box is sealed inside the real battery
     ctx.save();ctx.strokeStyle='rgba(248,113,113,.5)';ctx.setLineDash([5,4]);ctx.lineWidth=1.3;
     ctx.strokeRect(L-24,my-58,48,96);ctx.restore();
-    bd.drawCircuit(dt);
+    bd.drawCircuit(dcFollowDt(bd,W,dt));
     simText(ctx,'הסוללה האמיתית',L,Bt+16,'#f87171',9.5,'center',true);
     simText(ctx,'ε = '+E.toFixed(1)+' V',L-28,my+22,'#f87171',10.5,'right',true);
     simText(ctx,'r = '+r.toFixed(1)+' Ω',L-28,my-20,'#fca5a5',10.5,'right',true);
@@ -37597,7 +37603,7 @@ function simDcEmf(canvas){
     // "the real battery" written under the circuit
     if(toast>0){toast-=dt;dcToast(ctx,W,Bt+15);}
     bd.drawFocus();
-    kit.check({open:!S.on&&!K.on,short:K.on,load:S.on&&!K.on,V:Vt,E:E,R:Rl,r:r});
+    kit.check({open:!S.on&&!K.on,short:K.on,load:S.on&&!K.on,V:Vt,E:E,R:Rl,r:r,P:Pl,held:held});
     var f=function(x){return x.toFixed(2);};
     kit.model(K.on?'הסוללה מקוצרת: '+dcM('I = ε/r = '+E.toFixed(1)+'/'+r.toFixed(1)+' = '+f(I)+' A')+'<br>'+dcM('V = ε − I·r = '+E.toFixed(1)+' − '+f(I)+'·'+r.toFixed(1)+' = '+f(Math.abs(Vt))+' V')
       :!S.on?'המעגל פתוח: '+dcM('I = 0')+', ולכן '+dcM('V = ε − 0·r = ε = '+E.toFixed(1)+' V')

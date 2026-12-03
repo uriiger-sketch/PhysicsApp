@@ -298,12 +298,15 @@ const t=(name,cond,detail)=>(cond?ok:bad).push(name+(detail?' — '+detail:''));
     t(se+': a drag sets the voltage', (await val(id))!==v0, `${v0} → ${await val(id)}`);
   }
   // realmeter + emf + cap, already interactive: confirm they still respond
-  await go('dc-real','dc-realmeters'); bx=await box();
+  // (go() keeps the page's scroll: in English the meters' clicks above leave
+  // it some 700 px down, and the emf canvas opened above the screen -- a drag
+  // there touched nothing. Each canvas is brought into view and measured again)
+  await go('dc-real','dc-realmeters'); await inView(); bx=await box();
   let v0=await val('inp-rm-RV');
   await p.mouse.move(bx.x+bx.w*0.2, bx.y+bx.h*0.72); await p.mouse.down(); await p.mouse.move(bx.x+bx.w*0.8, bx.y+bx.h*0.72); await p.mouse.up();
   await p.waitForTimeout(300);
   t('realmeter: the graph drag still works', (await val('inp-rm-RV'))!==v0, `${v0} → ${await val('inp-rm-RV')}`);
-  await go('dc-real','dc-emf'); bx=await box();
+  await go('dc-real','dc-emf'); await inView(); bx=await box();
   v0=await val('inp-emf-R');
   await p.mouse.move(bx.x+bx.w*0.2, bx.y+bx.h*0.68); await p.mouse.down(); await p.mouse.move(bx.x+bx.w*0.7, bx.y+bx.h*0.68); await p.mouse.up();
   await p.waitForTimeout(300);

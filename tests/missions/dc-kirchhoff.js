@@ -8,6 +8,11 @@ const ANSWER = n => ['click', `.sk-predict .sk-opt:nth-of-type(${n})`];   // an 
 // the real voltmeter's graph: the error against log₁₀(R_V / 1 kΩ) from −1 to 4,
 // across W − 74 px from x = 52 (H = 460); its handle dragged from 10 kΩ to `e`
 const RV = e => `(W,H)=>{const X=e=>52+(W-74)*(e+1)/5,y=H*0.56+H*0.13;return [[X(1),y],[X(${e}),y]];}`;
+// a switch (or any part) of the board, by its id
+const PART = id => `(W,H,q,cv)=>{const e=cv._dc.el('${id}');return [e.mx,e.my];}`;
+// the real battery's V–I line: the current from 0 to ε/r across W − 68 px from
+// x = 42, at y = 268 … 378; dragged from the opening load (I = ε/4r) to I = f·ε/r
+const LINE = f => `(W,H)=>{const X=f=>42+(W-68)*f,y=323;return [[X(0.25),y],[X(${f}),y]];}`;
 
 module.exports = [
   { sim: 'dc-real.dc-meters', missions: [
@@ -27,4 +32,14 @@ module.exports = [
     { steps: [['drag', RV(Math.log10(5))]], band: { drag: 0, r: 6, axis: 'x' } },
     // the meter kept at 10 kΩ (8.9 … 11.2 kΩ, the slider one step either way): δ < 10% at R ≤ 2 kΩ
     { steps: [['set', 'rm-R', 1]], band: { open: 'a threshold, δ < 10%: the resistors down to 1 kΩ (at 10 kΩ, also 2 kΩ)' } }] },
+
+  { sim: 'dc-real.dc-emf', missions: [
+    { steps: [['tap', PART('S')]], band: { open: 'a switch: the load off, V = ε exactly' } },
+    // P ≥ 98% of ε²/4r from R = 0.75r to 1.33r: on the line, I from 0.43 to 0.57 of ε/r --
+    // ±21 px about its middle on a phone; let go there (a drag that only passes it does not count)
+    { steps: [['drag', LINE(0.5)]], band: { drag: 0, r: 6, axis: 'x' } },
+    // the short asked for, then predicted: the answer closes it
+    { steps: [['tap', PART('K')], ANSWER(2)], band: { open: 'a switch, predicted first' } },
+    // V within 1% of 0.9ε: R from 8.2 to 9.9 Ω at r = 1 Ω, 18 of the slider's 239 positions
+    { steps: [['set', 'emf-R', 9]], band: { slider: 'emf-R', values: [8.2, 9.9] } }] },
 ];
