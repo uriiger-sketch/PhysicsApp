@@ -35834,6 +35834,10 @@ function dcNum(v,d){var t=(Math.abs(v)<0.5*Math.pow(10,-d)?0:v).toFixed(d);retur
 // that spacing and enter and leave at its ends, so arms of different lengths
 // meeting at a junction carry charge at one spacing and balance exactly.
 var _dcFlowQ=typeof WeakMap==='function'?new WeakMap():null;
+// The circuits' ceiling for their charge dots, px/s: a motion with no clock
+// of its own drifts at 0.2 of the canvas's width a second at most -- 150 px/s
+// on a desktop, ≈ 73 on a phone (W ≈ 364), where 150 crossed 0.4 of it
+function dcDotMax(W){return Math.min(150,0.2*W);}
 function dcFlowI(ctx,pts,t,I,col,k,open){
   var len=0,i,seg=[]; for(i=1;i<pts.length;i++){var d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push(d);len+=d;}
   if(len<1||!(Math.abs(I)>1e-12))return;
@@ -36253,11 +36257,13 @@ function dcBoard(canvas,ctx,W,H,dpr,spec){
     ctx.strokeStyle=PC(v);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();};
   var glowOf=function(P){return 1-Math.exp(-Math.max(0,P)/B.P0);};
   B.glow=function(id){return glowOf(B.pow(id));};
-  // the charges: evenly spaced on every element, moving with its current
+  // the charges: evenly spaced on every element, moving with its current at
+  // B.k px/s per ampere, the busiest element at dcDotMax(W) at most (every
+  // other in proportion)
   var SP=18;
   var dots=function(dt){
     var mx=0;B.I.forEach(function(x){if(Math.abs(x)<1e3)mx=Math.max(mx,Math.abs(x));});
-    var k=Math.min(B.k,200/Math.max(1e-9,mx)),seen={};
+    var k=Math.min(B.k,dcDotMax(W)/Math.max(1e-9,mx)),seen={};
     // one phase per chain, advanced by the chain's current: the charge that
     // passes any point per second is then proportional to I everywhere
     els.forEach(function(e,ix){var c=cf(ix);if(seen[c])return;seen[c]=1;
@@ -36608,10 +36614,10 @@ function simDcLoop(canvas){
     ctx.beginPath();ctx.rect(L,T,Rt-L,B-T);ctx.stroke();ctx.restore();
     dcRes(ctx,W*0.36,T,56,24,r1.toFixed(0)+' Ω','#38bdf8',0);
     dcRes(ctx,W*0.64,T,56,24,r2.toFixed(0)+' Ω','#a78bfa',0);
-    // speed ∝ I (20 px/s per ampere, up to the circuits' ceiling of 150 px/s:
+    // speed ∝ I (20 px/s per ampere, up to the circuits' ceiling, dcDotMax:
     // 36 V over 2 Ω drove them at 240 px/s), conventional current: clockwise
     // when I > 0
-    if(Math.abs(I)>1e-3)dcFlowI(ctx,[[L,B],[L,T],[Rt,T],[Rt,B],[L,B]],tf,I,'#fbbf24',Math.min(20,150/Math.abs(I)));
+    if(Math.abs(I)>1e-3)dcFlowI(ctx,[[L,B],[L,T],[Rt,T],[Rt,B],[L,B]],tf,I,'#fbbf24',Math.min(20,dcDotMax(W)/Math.abs(I)));
     dcBatt(ctx,L,(T+B)/2,'');
     simText(ctx,e1.toFixed(1)+' V',L+20,(T+B)/2+4,'#f87171',10.5,'left',true);
     // the second source sits on the right rail and can be turned round. Aiding
@@ -36780,7 +36786,7 @@ function simDcTwoLoop(canvas){
     bd.bg();
     ctx.save();ctx.strokeStyle='rgba(251,191,36,.45)';ctx.lineWidth=1.3;ctx.setLineDash([3,4]);
     ctx.beginPath();ctx.arc(Rt,my,30,0,6.2832);ctx.stroke();ctx.restore();     // the second cell can be tapped
-    bd.drawCircuit(dcFollowDt(bd,dt));
+    bd.drawCircuit(dt);
     bd.text('ε₁ = '+e1.toFixed(1)+' V',L+30,my+30,'#f87171',10.5,'left',true);
     // a short arrow on the rail: the way this source pushes charge round its loop
     simArrow(ctx,Rt-34,my+(flip>0?11:-11),Rt-34,my+(flip>0?-11:11),flip>0?'#34d399':'#ef4444',2.2,8);
@@ -36937,7 +36943,7 @@ function simDcBridge(canvas){
     var exact=Math.abs(r3-r3s)<1e-9, nulled=reach&&Math.abs(r3-r3s)<=0.5+1e-9;
     eG.zero=nulled?1:2e-6;               // the needle (and its ring) read "null" at the dial's best
     bd.bg();
-    bd.drawCircuit(dcFollowDt(bd,dt));
+    bd.drawCircuit(dt);
     bd.text('R₁ '+r1.toFixed(0)+' Ω',xl-18,yu+4,'#fbbf24',10,'right',true);
     bd.text('R₃ '+r3.toFixed(0)+' Ω',xl-18,yd+4,'#38bdf8',10,'right',true);
     bd.text('R₂ '+r2.toFixed(0)+' Ω',Rr+18,yu+4,'#a78bfa',10,'left',true);
@@ -37074,10 +37080,6 @@ function simDcSeries(canvas){
     bat.emf=e;eR1.R=r1;eR2.R=r2;eR3.R=r3;
     bd.solve();
     var I=bd.cur('R1'),v1=bd.dv('R1'),v2=bd.dv('R2'),v3=has3?bd.dv('R3'):0,v=bd.reading();
-    // the charges: 60 px/s per ampere (1 A at the defaults), and 150 px/s at
-    // most (0.18 of a desktop's width a second) -- 24 V on 2 Ω ran at the
-    // board's own cap of 200
-    bd.k=Math.min(60,150/Math.max(1e-9,Math.abs(I)));
     bd.bg();
     // the empty places for the ammeter, and for R₃
     slots.forEach(function(s){if(s===at)return;var q=s==='mA'?[xA,T]:s==='mB'?[xB,T]:[xC,Bt];
@@ -37187,10 +37189,6 @@ function simDcParallel(canvas){
     var on=[1,2,3].map(function(k){return bd.el('S'+k).on;}),I=bd.cur('mT');
     var Ik=[1,2,3].map(function(k){return bd.cur('L'+k);}),Pk=[1,2,3].map(function(k){return bd.pow('L'+k);});
     var Vt=bd.V[bd.idx.ri],v=bd.reading();
-    // the charges: 21 px/s per ampere (4 A in the main line at the defaults:
-    // 0.1 of a desktop's width a second -- at 34 it was 0.16), and 150 px/s at
-    // most -- 24 V on three 1 Ω bulbs ran at the board's cap of 200
-    bd.k=Math.min(21,150/Math.max(1e-9,Math.abs(I)));
     if(pend){if(r>0&&pend.P.some(function(p0,i){return p0!==null&&i!==pend.k-1&&p0>0&&Pk[i]<0.98*p0;}))dimmed=true;pend=null;}
     // the voltage across a lit bulb, per branch, for "the same on every branch"
     [1,2,3].forEach(function(k){if(on[k-1]&&bd.across('la'+k,'lb'+k)&&v!==null)meas[k]=v;else if(!on[k-1])delete meas[k];});
@@ -37299,9 +37297,6 @@ function simDcMixed(canvas){
     bd.solve();
     var I=bd.cur('R1'),I2=bd.cur('R2'),I3=bd.cur('R3'),v1=bd.dv('R1'),v23=bd.V[bd.idx.j1]-bd.V[bd.idx.q1],v=bd.reading();
     var r23=r2*r3/(r2+r3),f=function(x){return x.toFixed(2);};
-    // the charges: 50 px/s per ampere (1.5 A at the defaults), and 150 px/s at
-    // most -- 24 V on R₁ = 1 Ω with the pair shorted ran at the board's cap of 200
-    bd.k=Math.min(50,150/Math.max(1e-9,Math.abs(I)));
     bd.bg();
     // ② the pair seen as one resistor: a dashed box with its equivalent on it
     if(stage===1&&!S.on){ctx.save();ctx.strokeStyle='rgba(244,114,182,.75)';ctx.setLineDash([5,4]);ctx.lineWidth=1.6;
@@ -37420,9 +37415,6 @@ function simDcSwitch(canvas){
     bat.emf=e;bat.r=r;eA.R=ra;eB.R=rb;
     bd.solve();
     var I=bd.cur('A'),PA=bd.pow('A'),PB=bd.pow('B'),v=bd.reading();
-    // the charges: 40 px/s per ampere (1 A at the defaults), and 150 px/s at
-    // most -- 24 V on a 1 Ω bulb A with B shorted ran at the board's cap of 200
-    bd.k=Math.min(40,150/Math.max(1e-9,Math.abs(I)));
     bd.bg();
     bd.drawCircuit(dt);
     // names and powers: the glow is the power, the number says how much
@@ -37452,18 +37444,6 @@ function simDcSwitch(canvas){
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
-}
-
-// The time handed to a board's charges (dcBoard's drawCircuit) in the sims of
-// real components and of Kirchhoff's laws, so that they can be followed. The
-// board runs its fastest charge at k·I, up to 200 px/s: on a phone (W ≈ 364)
-// over half the canvas a second. Scaled, the fastest charge stays under
-// 150 px/s -- the ceiling of every circuit sim, 0.18 of a desktop's canvas a
-// second -- and every branch keeps its speed in proportion to its current.
-function dcFollowDt(bd,dt){
-  var mx=0;bd.I.forEach(function(x){if(Math.abs(x)<1e3)mx=Math.max(mx,Math.abs(x));});
-  var v=Math.min(bd.k,200/Math.max(1e-9,mx))*mx;
-  return dt*Math.min(1,150/Math.max(1e-9,v));
 }
 
 // SECTION: dc-real.dc-meters
@@ -37563,7 +37543,7 @@ function simDcMeters(canvas){
       ctx.setLineDash([]);ctx.fillStyle='#050d1a';ctx.beginPath();ctx.arc(x2,Tb,14,0,6.2832);ctx.fill();
       ctx.setLineDash([4,4]);ctx.beginPath();ctx.arc(x2,Tb,14,0,6.2832);ctx.stroke();}
     ctx.restore();
-    bd.drawCircuit(dcFollowDt(bd,dt));
+    bd.drawCircuit(dt);
     if(pos!=='s')simText(ctx,'?',xs,T+4,'rgba(251,191,36,.85)',11,'center',true);
     if(pos!=='p')simText(ctx,'?',x2,Tb+4,'rgba(251,191,36,.85)',11,'center',true);
     simText(ctx,'R₁ = '+r1.toFixed(0)+' Ω',x1,T-20,'#e2e8f0',10.5,'center',true);
@@ -37778,7 +37758,7 @@ function simDcEmf(canvas){
     // everything inside the dashed box is sealed inside the real battery
     ctx.save();ctx.strokeStyle='rgba(248,113,113,.5)';ctx.setLineDash([5,4]);ctx.lineWidth=1.3;
     ctx.strokeRect(L-24,my-58,48,96);ctx.restore();
-    bd.drawCircuit(dcFollowDt(bd,dt));
+    bd.drawCircuit(dt);
     simText(ctx,'הסוללה האמיתית',L,Bt+16,'#f87171',9.5,'center',true);
     simText(ctx,'ε = '+E.toFixed(1)+' V',L-28,my+22,'#f87171',10.5,'right',true);
     simText(ctx,'r = '+r.toFixed(1)+' Ω',L-28,my-20,'#fca5a5',10.5,'right',true);
@@ -37911,7 +37891,7 @@ function simDcCap(canvas){
     bat.emf=v;eR1.R=r1;eR2.R=r2;eC.vc=Vc;eS.on=closed;
     bd.solve();
     bd.bg();
-    bd.drawCircuit(dcFollowDt(bd,dt));
+    bd.drawCircuit(dt);
     var cyT=my-7, cyB=my+7;
     simText(ctx,v.toFixed(1)+' V',L+22,my+30,'#f87171',10.5,'left',true);
     simText(ctx,(r1/1000).toFixed(0)+' kΩ',x1,T-20,'#e2e8f0',10.5,'center',true);
@@ -38198,9 +38178,9 @@ function simDcOhm(canvas){
     var cy=88, bx=W*0.24, rx=W*0.76, cmp=(bx+rx)/2;   // below the drag badge
     ctx.save();ctx.strokeStyle='#64748b';ctx.lineWidth=2.2;
     ctx.beginPath();ctx.rect(bx,cy-26,rx-bx,52);ctx.stroke();ctx.restore();
-    // ∝ I up to 3.75 A, then 150 px/s at most (0.18 of a desktop's width a
-    // second): 6 A at 40 px/s per ampere ran at the helper's own cap of 240
-    dcFlowI(ctx,[[bx,cy+26],[bx,cy-26],[rx,cy-26],[rx,cy+26],[bx,cy+26]],simNow()/1000,I,'#fbbf24',Math.min(40,150/Math.abs(I)));
+    // ∝ I, then the circuits' ceiling (dcDotMax: 150 px/s on a desktop, from
+    // 3.75 A): 6 A at 40 px/s per ampere ran at the helper's own cap of 240
+    dcFlowI(ctx,[[bx,cy+26],[bx,cy-26],[rx,cy-26],[rx,cy+26],[bx,cy+26]],simNow()/1000,I,'#fbbf24',Math.min(40,dcDotMax(W)/Math.abs(I)));
     ctx.save();ctx.fillStyle=lamp?'rgba(251,191,36,'+Math.min(.85,I*0.35)+')':'rgba(148,163,184,.15)';
     ctx.strokeStyle=lamp?'#fbbf24':'#94a3b8';ctx.lineWidth=2;
     ctx.beginPath();ctx.rect(cmp-32,cy-26-15,64,30);ctx.fill();ctx.stroke();ctx.restore();
@@ -38295,9 +38275,9 @@ function simDcPower(canvas){
     var cy=92, bx=W*0.24, rx=W*0.76, cmp=(bx+rx)/2;   // below the drag badge
     ctx.save();ctx.strokeStyle='#64748b';ctx.lineWidth=2.2;
     ctx.beginPath();ctx.rect(bx,cy-26,rx-bx,52);ctx.stroke();ctx.restore();
-    // ∝ I up to 7.5 A, then 150 px/s at most (0.18 of a desktop's width a
-    // second): 12 A at 20 px/s per ampere ran at the helper's own cap of 240
-    dcFlowI(ctx,[[bx,cy+26],[bx,cy-26],[rx,cy-26],[rx,cy+26],[bx,cy+26]],ts/1000,I,'#fbbf24',Math.min(20,150/Math.abs(I)));
+    // ∝ I, then the circuits' ceiling (dcDotMax: 150 px/s on a desktop, from
+    // 7.5 A): 12 A at 20 px/s per ampere ran at the helper's own cap of 240
+    dcFlowI(ctx,[[bx,cy+26],[bx,cy-26],[rx,cy-26],[rx,cy+26],[bx,cy+26]],ts/1000,I,'#fbbf24',Math.min(20,dcDotMax(W)/Math.abs(I)));
     var glow=Math.min(.9,P/60);
     ctx.save();ctx.fillStyle='rgba(249,115,22,'+glow+')';ctx.strokeStyle='#fb923c';ctx.lineWidth=2;
     ctx.beginPath();ctx.rect(cmp-34,cy-26-16,68,32);ctx.fill();ctx.stroke();ctx.restore();
