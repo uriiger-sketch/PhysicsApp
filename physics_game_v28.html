@@ -47753,7 +47753,8 @@ function _xlabWhichWay(root,ctx){
     lede:'חמש תנועות, וקטור אחד. כל חץ מחושב למקום ולרגע שבחרתם, מתוך אפמרידה (לוח המיקומים של גרמי השמיים), אליפסואיד כדור הארץ WGS‑84, מדידות של תנועות הכוכבים בגלקסיה, ומדידת הדיפול של קרינת הרקע הקוסמית (CMB) בידי הלוויין פלאנק.',
     aAnim:'הנפשה',aCanvas:'תרשים מונפש של רכיבי המהירות שלכם',
     hint:'גררו כדי לסובב',
-    play:'הפעילו',pause:'עצרו',replay:'הפעילו שוב',
+    play:'הפעילו',pause:'עצרו',replay:'הפעילו שוב',next:'המשיכו',
+    spT:'מהירות ההצגה',sp1:'מהירות רגילה',sp2:'חצי מהירות',sp4:'רבע מהירות',
     aTimeline:'ציר הזמן של ההנפשה',aChapters:'פרקים',
     hPlace:'מקום ורגע',
     lPlace:'מקום',lLat:'קו רוחב (°)',lLon:'קו אורך (°)',lDate:'תאריך מקומי',lTime:'שעה מקומית',
@@ -47838,6 +47839,8 @@ h1{font-family:var(--f-display);font-weight:700;font-size:clamp(28px,5vw,46px);l
 .scrub input:focus-visible ~ .knob{box-shadow:0 0 0 4px var(--accent);}
 .clock{font-family:var(--f-mono);font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:82px;text-align:right;direction:ltr;}
 .wrap[dir=rtl] .clock{text-align:left;}
+.btn.pace{padding:8px 10px;gap:4px;justify-content:center;font-family:var(--f-mono);font-size:13px;flex:none;}
+@media (max-width:440px){.transport{gap:8px;}}
 .chips{position:relative;display:flex;gap:6px;overflow-x:auto;max-width:560px;width:100%;margin:0 auto;padding:3px 3px 6px;scrollbar-width:thin;}
 .chip{flex:none;appearance:none;border:1px solid var(--line);background:transparent;color:var(--muted);font:500 12.5px var(--f-body);padding:6px 11px;border-radius:99px;cursor:pointer;display:inline-flex;gap:6px;align-items:center;}
 .wrap[lang=he] .chip{font-size:13px;}
@@ -47958,6 +47961,7 @@ td.dir .dk{display:none;}
           <div class="knob" id="scrubKnob"></div>
         </div>
         <span class="clock" id="clock">0:00 / 0:00</span>
+        <button class="btn pace" id="pace" type="button" title="${TX.spT}"></button>
       </div>
       <nav class="chips" id="chips" aria-label="${TX.aChapters}"></nav>
     </section>
@@ -48485,7 +48489,7 @@ const CH = [
   { id: 'stars', label: 'בין הכוכבים', dur: 7, color: COL.pec, cam: true },
   { id: 'galaxy', label: 'הגלקסיה', dur: 7.5, color: COL.gal },
   { id: 'cmb', label: 'הגלקסיה מול קרינת הרקע', dur: 7.5, color: COL.mw },
-  { id: 'sum', label: 'חיבור החצים', dur: 8, color: '#ffffff', cam: true },
+  { id: 'sum', label: 'חיבור החצים', dur: 16, color: '#ffffff', cam: true },
   { id: 'final', label: 'מול קרינת הרקע', dur: 7, color: COL.orbit },
   { id: 'precess', label: 'הווקטור בתלת־ממד', dur: 15, color: '#ffffff', cam: true },
 ];
@@ -48494,6 +48498,20 @@ const TOTAL = acc;
 const cams = { intro: { yaw: -0.35, pitch: 0.28 }, stars: { yaw: 0.55, pitch: 0.78 }, sum: { yaw: -0.35, pitch: 0.3 }, precess: { yaw: 0.6, pitch: 0.35 } };
 let storyT = CH[0].dur * 0.7, playing = false, curCh = -1;
 const chAt = t => { for (let i = CH.length - 1; i >= 0; i--) if (t >= CH[i].t0) return i; return 0; };
+// The story's pace. As written (1×) a chapter builds up in 6 to 8 s, its camera sweeps at up to half the
+// stage's width a second, the vector's daily loop takes 2.5 s, its labels arrive a second or two before
+// the next chapter takes over -- and its caption, 250 to 700 characters, is gone long before it is read.
+// So the story opens at half its speed (½×: nothing faster than about a quarter of the stage's width a
+// second but the camera's own zooms and turns, now 2 to 3 s each; every loop of the vector 5 s or more),
+// and it rests at the end of every chapter, on the chapter's last frame, until ▶ (or Space) goes on.
+// "Adding the arrows" is written twice as long as it was (16 s): its galaxy and CMB arrows grow across
+// half the stage, and in 8 s they did so in a second. The 🐢 button beside the clock steps
+// 1× → ½× → ¼×. The clock reads the story's own seconds at any pace.
+const PACES = [[1, '1×', TX.sp1], [0.5, '½×', TX.sp2], [0.25, '¼×', TX.sp4]];
+let pace = 0.5;
+const REST = 1e-3;                                   // a rest is this far before the chapter's end: still its own frame and caption
+const chEnd = i => CH[i].t0 + CH[i].dur - REST;
+const atRest = () => { const i = chAt(storyT); return i < CH.length - 1 && Math.abs(storyT - chEnd(i)) < 0.01; };
 
 // ---------- canvas ----------
 const stage = $('stage'), cv = $('cv'), mainCtx = g2d(cv);
@@ -51314,9 +51332,14 @@ const mmss = t => `${Math.floor(t / 60)}:${pad(Math.floor(t % 60))}`;
 function syncScrub() {
   const f = storyT / TOTAL; scrubIn.value = storyT; scrubFill.style.width = (f * 100) + '%'; scrubKnob.style.left = (f * 100) + '%';
   clockEl.textContent = `${mmss(storyT)} / ${mmss(TOTAL)}`;
+  if (!playing) setPlaying(false);                   // the button's word follows the place: play, go on, or play again
 }
-function setPlaying(on) { playing = on; playBtn.textContent = on ? TX.pause : (storyT >= TOTAL - 0.01 ? TX.replay : TX.play); playBtn.setAttribute('aria-pressed', on); }
+function setPlaying(on) { playing = on; playBtn.textContent = on ? TX.pause : (storyT >= TOTAL - 0.01 ? TX.replay : atRest() ? TX.next : TX.play); playBtn.setAttribute('aria-pressed', on); }
 playBtn.addEventListener('click', () => { if (!playing && storyT >= TOTAL - 0.01) storyT = 0; setPlaying(!playing); });
+const paceBtn = $('pace');
+function syncPace() { const q = PACES.find(x => x[0] === pace) || PACES[0]; paceBtn.innerHTML = '<span aria-hidden="true">🐢</span><span dir="ltr">' + q[1] + '</span>'; paceBtn.setAttribute('aria-label', q[2]); }
+paceBtn.addEventListener('click', () => { const i = PACES.findIndex(x => x[0] === pace); pace = PACES[(i + 1) % PACES.length][0]; syncPace(); });
+syncPace();
 scrubIn.addEventListener('input', () => { storyT = +scrubIn.value; syncScrub(); draw(); });
 scrubIn.addEventListener('pointerdown', () => { wasPlaying = playing; setPlaying(false); });
 let wasPlaying = false;
@@ -51454,8 +51477,11 @@ function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (S.live) { liveAcc += dt; if (liveAcc > 1) { liveAcc = 0; S.ms = Date.now(); recompute(); if (root.activeElement !== timeEl && root.activeElement !== dateEl) syncDateTime(); } }
   if (playing) {
-    storyT += dt; if (storyT >= TOTAL) { storyT = TOTAL; setPlaying(false); }
-    const c = CH[chAt(storyT)]; if (c.cam && !drag && !reduced) cams[c.id].yaw += dt * (c.id === 'intro' ? 0.05 : 0.14);
+    // the story's time at its pace; a rest at the end of each chapter (see PACES)
+    const i0 = chAt(storyT), t0 = storyT; storyT += dt * pace;
+    if (storyT >= TOTAL) { storyT = TOTAL; setPlaying(false); }
+    else if (i0 < CH.length - 1 && t0 < chEnd(i0) && storyT >= chEnd(i0)) { storyT = chEnd(i0); setPlaying(false); }
+    const c = CH[chAt(storyT)]; if (c.cam && !drag && !reduced) cams[c.id].yaw += dt * pace * (c.id === 'intro' ? 0.05 : 0.14);
     syncScrub();
   }
   draw();
