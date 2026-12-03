@@ -11478,7 +11478,7 @@ var SIM_PACE={
   // optics -- waves, modern physics, quanta
   'opt-interference':1,'opt-youngs':1,'opt-diffraction':1,'opt-thin-film':1,'opt-grating':1,'opt-polarization':1,'opt-doppler':1,'opt-laser':1,'photoelectric':1,'bohr':1,'radioactivity':0.5,
   // electrostatics -- charges and fields, motion in a field
-  'elc-scope':1,'elc-field':1,'elc-deflect':1,'elc-millikan':1,
+  'elc-scope':1,'elc-field':0.5,'elc-deflect':1,'elc-millikan':1,
   // electrostatics -- potential, energy, capacitors
   'elc-upair':0.5,'elc-plates':1,
   // circuits -- basics, networks
@@ -35058,7 +35058,7 @@ function elcExplorer(canvas,mode){
     {text:'מצאו נקודה שבה '+_skM('V = 0')+' — ובכל זאת השדה בה אינו אפס',
      hint:'הוסיפו מטען שני בסימן הפוך. הקו הלבן הוא '+_skM('V = 0')+': גררו אליו את הגשוש וקראו את '+_skM('E')+'.',
      why:'הפוטנציאלים מתחברים כמספרים עם סימן ומתבטלים זה בזה, אבל השדות מתחברים כווקטורים — ועל הקו הזה הם אינם מבטלים זה את זה. '+_skM('V = 0')+' אינו אומר '+_skM('E = 0')+'.',
-     done:function(s){return s.mixed&&Math.abs(s.V)<=0.03*s.Vs&&s.E>1e3;}},
+     done:function(s){return s.mixed&&simNear(s.V,0,0.5)&&s.E>1e3;}},
     {text:'ועכשיו ההפך: מצאו נקודה שבה '+_skM('E = 0')+' אבל '+_skM('V ≠ 0'),
      hint:'שני מטענים באותו סימן. היכן ביניהם השדות מבטלים זה את זה? שם הפוטנציאלים דווקא מצטרפים.',
      why:'בין שני מטענים זהים השדות שווים ומנוגדים ומתבטלים, אבל שני הפוטנציאלים באותו סימן ומצטרפים. השדה הוא שיפוע הפוטנציאל: '+_skM('E = 0')+' פירושו ש־'+_skM('V')+' מפסיק להשתנות כאן, לא שהוא מתאפס.',
@@ -35066,7 +35066,7 @@ function elcExplorer(canvas,mode){
     {text:'סמנו נקודה A, והביאו את הגשוש לנקודה אחרת על אותו קו שווה־פוטנציאל. כמה עבודה עשה השדה?',
      hint:'אחרי ״📌 סמנו נקודה A״ מופיע קו זהוב מקווקו, ועליו '+_skM('V = V(A)')+'. שחררו את הגשוש סמוך לקו והוא ייצמד אליו.',
      why:_skM('W = q₀(V_A − V) = 0')+': העבודה תלויה רק בהפרש הפוטנציאלים בין שתי הנקודות, ולא בדרך. ולאורך הקו עצמו השדה ניצב לתנועה בכל רגע.',
-     done:function(s){return s.mark&&s.far&&Math.abs(s.V-s.VA)<=Math.max(10,0.02*Math.abs(s.VA));}}
+     done:function(s){return s.mark&&s.far&&simNear(s.V,s.VA,0.5);}}
   ]:[
     {text:'שני מטענים חיוביים: מצאו בעזרת מטען הבוחן את הנקודה שבה השדה מתאפס',
      hint:'הוסיפו מטען שני וקבעו לו סימן חיובי. בין שני מטענים זהים השדות מנוגדים בכיוונם — חפשו היכן החץ שעל מטען הבוחן מתכווץ לאפס. האם הנקודה קרובה יותר לגדול או לקטן?',
@@ -35136,7 +35136,11 @@ function elcExplorer(canvas,mode){
       for(var i2=0;i2+1<fly.tr.length;i2+=2)i2?ctx.lineTo(fly.tr[i2],fly.tr[i2+1]):ctx.moveTo(fly.tr[i2],fly.tr[i2+1]);
       ctx.stroke();optNoGlow(ctx);ctx.restore();
     }
-    var np=nullPt(A),atNull=!!np&&Math.hypot(pr.x-np.x,pr.y-np.y)<10&&!fly;
+    // The hand's tolerance is the snap's (a probe let go within 12 px of the
+    // null point, of V = 0 or of A's equipotential settles on it: 8.5 px of a
+    // phone's screen); the missions then ask for what the probe reads there --
+    // E = 0, V = 0, W = 0 -- so that no reading contradicts them.
+    var np=nullPt(A),atNull=!!np&&Math.hypot(pr.x-np.x,pr.y-np.y)<1.5&&!fly;
     var solvedNull=state.missions&&state.missions[state.chapter+'.'+state.section]&&
       (state.missions[state.chapter+'.'+state.section][POT?1:0]||(!POT&&state.missions[state.chapter+'.'+state.section][1]));
     if(np&&(solvedNull||atNull)&&np.x>6&&np.x<W-6&&np.y>6&&np.y<H-6){

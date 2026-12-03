@@ -8,6 +8,12 @@ const ROD0 = 'W*0.22,170', NEAR = 'W*0.74-100,140', FAR = '40,400';
 // Coulomb: charge i (1, 2, 3) dragged along the rail to `cm` centimetres right of q₁
 // (or, with a negative `cm`, left of q₂); the sim reports where everything is (__clb)
 const RAIL = (i, cm) => `(W,H,q,cv)=>{const c=cv.__clb(),x=[0,c.x1,c.x2,c.x3][${i}],to=${cm}>0?c.x1+${cm}*c.PXC:c.x2+${cm}*c.PXC;return [[x,c.cy],[to,c.cy]];}`;
+// the field and potential explorer: the probe dragged from where it is to a point the sim
+// reports (__elc: the charges A, the probe, the null point nul) -- let go within 12 px of
+// the null point, of V = 0 or of A's equipotential, it settles there
+const EL = "document.getElementById('sim-canvas').__elc()";
+const PROBE = to => `(W,H,q,cv)=>{const e=cv.__elc();return [[e.probe.x,e.probe.y],${to}];}`;
+const TO_NULL = PROBE('[e.nul.x,e.nul.y]');
 
 module.exports = [
   { sim: 'elc-charge.elc-basics', missions: [
@@ -31,4 +37,23 @@ module.exports = [
     // q₁ brought to 8 cm from q₂, then q₃ let go within 9 px of 8 cm right of q₂ settles there (ΣF = 0)
     { steps: [['click', 'clb-three'], ['drag', RAIL(1, -8)], ['drag', `(W,H,q,cv)=>{const c=cv.__clb();return [[c.x3,c.cy],[c.x2+8*c.PXC,c.cy]];}`]],
       band: { drag: 2, r: 6, axis: 'x' } }] },
+
+  { sim: 'elc-charge.elc-field', missions: [
+    // +4 and +2 μC: E = 0 between them, 0.59 of the way from the larger
+    { steps: [['click', 'field-dipole'], ['drag', TO_NULL]], band: { drag: 1, r: 6 } },
+    // +4 and −0.5 μC (the slider brings the second charge in): E = 0 0.55 L beyond the smaller, on the canvas
+    { steps: [['set', 'elc-Q2', -0.5], ['drag', TO_NULL]], band: { drag: 1, r: 6 } },
+    // ±4 μC, the test charge let go above the axis, where the lines bend: it leaves its line
+    { steps: [['set', 'elc-Q2', -4], ['drag', PROBE('[W*0.42,H*0.5-0.145*W]')], ['click', 'field-release'], ['until', EL + '.fly.done', 20]],
+      band: { open: 'a procedure: the charge let go anywhere the lines bend (it leaves them by 12 px or more)' } },
+    { steps: [['click', 'field-q0']], band: { open: 'a button: the flip itself, wherever E > 1 kN/C' } }] },
+
+  { sim: 'elc-energy.elc-potential', missions: [
+    // +2 and −3 μC: V = 0 crosses their axis where r₂ = 1.5 r₁, 0.4 L from Q₁
+    { steps: [['click', 'pot-two'], ['drag', PROBE('[(W*0.30)+0.4*0.4*W,H*0.44]')]], band: { drag: 1, r: 6 } },
+    // +2 and +3 μC: E = 0 between them
+    { steps: [['set', 'elc-Vq2', 3], ['drag', TO_NULL]], band: { drag: 1, r: 6 } },
+    // A marked where the probe opens, then the probe taken round Q₁'s circle by 30°, 90 px away
+    { steps: [['click', 'pot-mark'], ['drag', PROBE('(()=>{const c=e.A[0],r=Math.hypot(e.probe.x-c.x,e.probe.y-c.y),a=Math.atan2(e.probe.y-c.y,e.probe.x-c.x)-Math.PI/6;return [c.x+r*Math.cos(a),c.y+r*Math.sin(a)];})()')]],
+      band: { drag: 1, r: 6 } }] },
 ];
