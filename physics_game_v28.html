@@ -21567,7 +21567,10 @@ function simOptReflection(canvas){
   function setFromPointer(p){
     var MY=H-90,cx=W/2,dx=cx-p.x,dy=MY-p.y;
     if(dy<4)return;
-    simSyncSlider('ref-angle',Math.atan2(Math.abs(dx),dy)*180/Math.PI,0);
+    // within 3.5° the beam locks onto the normal (a finger 6 px off, on a phone, at the
+    // beam's far end): θᵢ = 0 is one angle, and the slider reaches it at its end
+    var a=Math.atan2(Math.abs(dx),dy)*180/Math.PI;
+    simSyncSlider('ref-angle',a<3.5?0:a,0);
   }
   canvas.tabIndex=0;
   canvas.addEventListener('keydown',function(e){if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();
@@ -21583,10 +21586,10 @@ function simOptReflection(canvas){
      hint:'הזווית שהסימולציה מודדת היא מהנורמל, לא מהמראה. מה הקשר ביניהן?',
      why:'כל הזוויות בחוק ההחזרה נמדדות מהנורמל: 30° מפני המראה הן '+_skM('θᵢ = 90° − 30° = 60°')+' — ובזווית זו הקרן גם מוחזרת.',
      done:function(s){return Math.abs(s.th-60)<=2;}},
-    {text:'החזירו את האור אל המקום שממנו בא (בסטייה של עד 8°)',
+    {text:'החזירו את האור בדיוק אל המקום שממנו בא',
      hint:'מתי הקרן המוחזרת מתלכדת עם הנכנסת?',
      why:'כש־'+_skM('θᵢ = 0')+' גם '+_skM('θᵣ = 0')+': קרן שפוגעת לאורך הנורמל חוזרת על עצמה. מחזיר אור של אופניים (פינת קובייה) משיג זאת בכל זווית, בעזרת שלוש מראות ניצבות זו לזו.',
-     done:function(s){return s.th<=4;}}]});   // the returning beam is 2θᵢ off the incoming one
+     done:function(s){return s.th<0.5;}}]});
   var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
   function draw(ts){
     if(_simStop[id])return;
@@ -22157,30 +22160,32 @@ function _optInterface(canvas,P){
   function sl(k,d){var e=document.getElementById('inp-'+ids[k]);return e?parseFloat(e.value):d;}
   function nD(n0,wl){return n0+4241*(1/(wl*wl)-1/(550*550))*(n0-1)/0.5;}
   function setTh(p){var dx=cx-p.x,dy=MY-p.y;if(dy<4||Math.hypot(dx,dy)<18)return;
-    simSyncSlider(ids.th,Math.atan2(Math.abs(dx),dy)*180/Math.PI,tir?1:0);}
+    var a=Math.atan2(Math.abs(dx),dy)*180/Math.PI;   // locked onto the normal within 3.5° (6 px of a phone's screen at the handle)
+    simSyncSlider(ids.th,a<3.5?0:a,tir?1:0);}
   simDrag(canvas,dpr,{pad:function(p){return p.y<MY-4;},down:function(p){if(p.y<MY-4){drag=true;touched=true;setTh(p);}},
     move:function(p){if(drag)setTh(p);},up:function(){drag=false;}});
   canvas.addEventListener('mousemove',function(e){if(!drag){var q=simPointerXY(canvas,dpr,e);canvas.style.cursor=q.y<MY-4?'grab':'default';}});
   canvas.tabIndex=0;
   canvas.addEventListener('keydown',function(e){if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();touched=true;
     simSyncSlider(ids.th,sl('th',30)+(e.key==='ArrowRight'?1:-1)*(tir?0.1:1),tir?1:0);});
-  // θc found: the first tenth of a degree at which the refracted ray is gone,
-  // or the last one before it (the ray then carries a few per cent at most)
-  function atC(s){return s.thc<90&&(s.tir?s.th-s.thc<3.5:s.thc-s.th<0.3);}
+  // θc found: the refracted ray just gone -- up to 4.5° past θc (5% of the
+  // slider's travel, 48 of its 891 tenths) -- or the last tenths before it
+  // (the ray then carries a few per cent at most)
+  function atC(s){return s.thc<90&&(s.tir?s.th-s.thc<4.5:s.thc-s.th<0.3);}
   var M=tir?[
-    {text:'מצאו את הזווית הקריטית של זכוכית־אוויר: הזווית שבה הקרן השבורה נעלמת',
+    {text:'מצאו את הזווית הקריטית של זכוכית־אוויר: הזווית שבה הקרן השבורה נעלמת (עד 4.5° אחריה)',
      hint:'קבעו n₁ = 1.50 ו־n₂ = 1.00, והגדילו את הזווית לאט, עשירית מעלה בכל פעם (גם במקשי החצים).',
      why:_skM('sin θc = n₂/n₁ = 1/1.5')+' ⇒ '+_skM('θc ≈ 41.8°')+': בזווית זו הקרן השבורה צמודה לגבול '+_skM('(θ₂ = 90°)')+' ואינה נושאת אנרגיה, וכל האור מוחזר.',
      done:function(s){return Math.abs(s.n1-1.5)<0.011&&Math.abs(s.n2-1)<0.011&&atC(s);}},
-    {text:'״מתחת לזווית הקריטית כל האור עובר״? מצאו זווית, עוד לפני θc, שבה רבע מהאור כבר מוחזר',
+    {text:'״מתחת לזווית הקריטית כל האור עובר״? מצאו זווית, עוד לפני θc, שבה עשירית מהאור כבר מוחזרת',
      hint:'עקבו אחרי R כשמתקרבים ל־θc מלמטה — והביטו בקרן המוחזרת.',
      why:'לפי פרנל, החלק המוחזר גדל בחדות לקראת '+_skM('θc')+'. ״מלאה״ פירושו שהקרן השבורה נעלמת — ההחזרה הייתה שם כל הזמן.',
-     done:function(s){return !s.tir&&s.thc<90&&s.R>=0.25;}},
+     done:function(s){return !s.tir&&s.thc<90&&s.R>=0.1;}},   // glass to air: 36.1° to 41.8° (a quarter: only 40.1° to 41.8°)
     {text:'נסו לקבל החזרה פנימית מלאה במעבר מתווך דליל לצפוף',
      hint:'קבעו n₁ < n₂ והגדילו את הזווית עד הסוף.',
      why:'במעבר לתווך צפוף '+_skM('sin θ₂ = (n₁/n₂) sin θ₁ < 1')+' בכל זווית, ולכן תמיד יש קרן שבורה: '+_skM('sin θc = n₂/n₁')+' דורש '+_skM('n₁ > n₂')+'.',
      done:function(s){return s.n1<s.n2-0.04&&s.th>=84;}},
-    {text:'יהלום: מצאו את הזווית הקריטית שלו מול אוויר',
+    {text:'יהלום: מצאו את הזווית הקריטית שלו מול אוויר (עד 4.5° אחריה)',
      hint:'מדד השבירה של יהלום 2.42.',
      why:_skM('sin θc = 1/2.42')+' ⇒ '+_skM('θc ≈ 24.4°')+': כמעט כל קרן בתוך יהלום פוגעת בפאה בזווית גדולה מזו ומוחזרת שוב ושוב — ומכאן הברק.',
      done:function(s){return s.n1>=2.35&&Math.abs(s.n2-1)<0.011&&atC(s);}}]
@@ -22193,7 +22198,7 @@ function _optInterface(canvas,P){
      hint:'איזה תווך צריך להיות צפוף יותר?',
      why:'במעבר לתווך דליל ('+_skM('n₂ < n₁')+') '+_skM('sin θ₂ = (n₁/n₂) sin θ₁ > sin θ₁')+': הקרן מתרחקת מהנורמל, וכשמגדילים עוד את הזווית — היא נעלמת.',
      done:function(s){return !s.tir&&s.th2>s.th+3;}},
-    {text:'מאוויר לזכוכית ('+_skM('n₂ = 1.50')+'): כוונו כך שהקרן המוחזרת והשבורה יהיו ניצבות זו לזו',
+    {text:'מאוויר לזכוכית ('+_skM('n₂ = 1.50')+'): כוונו כך שהקרן המוחזרת והשבורה יהיו ניצבות זו לזו (בסטייה של עד 3.5°)',
      hint:'הזווית בין שתי הקרניים היא '+_skM('180° − θ₁ − θ₂')+'.',
      why:'זו זווית ברוסטר, '+_skM('tan θB = n₂/n₁ = 1.5')+' ⇒ '+_skM('θB ≈ 56.3°')+'. באור המוחזר בזווית זו נשאר רק קיטוב אחד — ולכן מסנן הקיטוב של צלמים יכול לחסום השתקפויות מזכוכית וממים.',
      done:function(s){return Math.abs(s.n1-1)<0.011&&Math.abs(s.n2-1.5)<=0.045&&!s.tir&&Math.abs(180-s.th-s.th2-90)<=3.5;}}];

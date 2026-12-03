@@ -19,6 +19,9 @@ const CM_CM = '(W,H)=>{const bw=W-40,bh=H-290,fr=Math.min(bw*0.25,bh*0.28),t=0.7
 // image the lens equation gives, dᵢ = f·dₒ/(dₒ − f), on the bench's scale
 // (a phone: the lens at 0.44 W, 300 mm in the room left of it).
 const SCREEN = "(W,H)=>{const v=id=>+document.getElementById('inp-'+id).value,X0=Math.round(W*(W<520?0.44:0.45)),k=(X0-24)/(W<520?300:400),f=v('cl-f'),d=v('cl-do');return [[W-30,H-110],[X0+f*d/(d-f)*k,H-110]];}";
+// The interface (Snell, total internal reflection): the incident ray's handle,
+// at θ, L from the point of incidence, and the normal above it.
+const RAY = th => `(W,H)=>{const MY=Math.round(H*0.46),cx=Math.round(W/2),L=Math.min(190,W/2-16,MY-24),t=${th}*Math.PI/180;return [[cx-L*Math.sin(t),MY-L*Math.cos(t)],[cx,MY-0.9*L]];}`;
 module.exports = [
   { sim: 'opt-light.light-nature', missions: [
     { steps: [['set', 'emw-wl', 550]], band: { slider: 'emw-wl', values: [540, 560] } },
@@ -64,8 +67,8 @@ module.exports = [
     { steps: [['set', 'ref-angle', 52]], band: { slider: 'ref-angle', values: [50, 54] } },
     // 30° to the mirror is θᵢ = 60°, within 2°
     { steps: [['set', 'ref-angle', 60]], band: { slider: 'ref-angle', values: [58, 62] } },
-    // back along itself: the returning beam is 2θᵢ off the incoming one, up to 8°
-    { steps: [['set', 'ref-angle', 0]], band: { slider: 'ref-angle', values: [0, 4] } }] },
+    // θᵢ = 0: the slider's end, and on the canvas the beam, dragged to the normal, locks onto it within 3.5°
+    { steps: [['drag', '(W,H)=>{const MY=H-90,t=40*Math.PI/180;return [[W/2-188*Math.sin(t),MY-188*Math.cos(t)],[W/2,MY-170]];}']], band: { drag: 0, r: 6 } }] },
 
   { sim: 'opt-reflection.plane-mirror', missions: [
     // (the kit is armed by a touch of the sim, not by the question: the next touch finishes it)
@@ -106,4 +109,20 @@ module.exports = [
     // m = |f|/(|f| + dₒ) = 0.5 within 0.03: dₒ from 85 to 107 mm
     { steps: [['set', 'dcl-do', 95]], band: { slider: 'dcl-do', values: [85, 107] } },
     { steps: [['set', 'dcl-f', 60], ['set', 'dcl-do', 250]], band: { open: 'a threshold: dₒ ≥ 4|f|' } }] },
+
+  { sim: 'opt-refraction.snell-law', missions: [
+    // θ₁ = 0: the slider's end, and the ray dragged to the normal locks onto it within 3.5°
+    { steps: [['drag', RAY(35)]], band: { drag: 0, r: 6 } },
+    { steps: [['set', 'snell-n1', 1.5], ['set', 'snell-n2', 1]], band: { open: 'a comparison: n₁ > n₂, at any angle short of θc' } },
+    // θ₁ + θ₂ = 90° within 3.5° (Brewster, 56.3°): θ₁ from 54° to 58°
+    { steps: [['set', 'snell-th', 56]], band: { slider: 'snell-th', values: [54, 58] } }] },
+
+  { sim: 'opt-refraction.tir', missions: [
+    // glass to air, θc = 41.81°: from 41.6° (0.2° before it) to 46.3° (4.5° past it)
+    { steps: [['set', 'tir-th', 42]], band: { slider: 'tir-th', values: [41.6, 46.3] } },
+    // a tenth of the light reflected before θc: from 36.2° up to θc
+    { steps: [['set', 'tir-th', 39]], band: { slider: 'tir-th', values: [36.2, 41.8] } },
+    { steps: [['set', 'tir-n1', 1.2], ['set', 'tir-n2', 1.5], ['set', 'tir-th', 89]], band: { open: 'a threshold: n₁ < n₂ and θ₁ from 84° to the slider\'s end' } },
+    // diamond, θc = 24.42°: from 24.2° to 28.9°
+    { steps: [['set', 'tir-n1', 2.42], ['set', 'tir-th', 25]], band: { slider: 'tir-th', values: [24.2, 28.9] } }] },
 ];
