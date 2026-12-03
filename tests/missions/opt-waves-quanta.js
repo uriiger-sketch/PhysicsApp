@@ -101,4 +101,11 @@ module.exports = [
     { steps: [['set', 'pe-lam', 300], ['set', 'pe-V', 2]], band: { slider: 'pe-V', values: [1.85, 2.1] } },
     // zinc, visible light, the intensity from 50% to 100%
     { steps: [['click', 'sk-pe-zn'], ['set', 'pe-lam', 450], ['set', 'pe-I', 100]], band: { open: 'a procedure: the intensity at least doubled, at one wavelength' } }] },
+
+  { sim: 'opt-quantum.bohr', missions: [
+    // it opens on 4 → 2: the red line is 3 → 2 (levels on sliders of 7 positions)
+    { steps: [['set', 'bh-ni', 3], ['set', 'bh-nf', 2], ['click', 'bh-go']], band: { slider: 'bh-ni', values: [3, 3] } },
+    { steps: [3, 4, 5, 6].flatMap(n => [['set', 'bh-ni', n], ['set', 'bh-nf', 2], ['click', 'bh-go']]),
+      band: { open: 'a procedure: four jumps, each a choice of two levels on sliders of 7 positions' } },
+    { steps: [['set', 'bh-ni', 1], ['set', 'bh-nf', 7], ['click', 'bh-go']], band: { slider: 'bh-nf', values: [7, 7] } }] },
 ];
