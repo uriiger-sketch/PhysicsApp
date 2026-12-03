@@ -78,4 +78,12 @@ module.exports = [
     { steps: [['set', 'mgp-E', 5]], band: { slider: 'mgp-E', values: [4.8, 5.2] } },
     // Δ(2r) = 4u·v/eB′ ≥ 10 cm from v = 4.82×10⁵ m/s at B′ = 0.2 T, the beam on
     { steps: [['click', 'mgp-run'], ANSWER(2), ['set', 'mgp-E', 5.2]], band: { open: 'a threshold: E from 4.9 to 5.6 ×10⁴ V/m at B = 0.1 T, B′ = 0.2 T (8 positions), the beam on' } }] },
+
+  { sim: 'mag-force.mag-wireforce', missions: [
+    // the magnet turned over, the circuit closed: F to the left, and the wire swings there
+    { steps: [['click', 'mgf-flip'], ['click', 'mgf-on'], ['until', P + '.phi<-0.1', 10]], band: { open: 'a choice between buttons (or the current reversed)' } },
+    // θ = 0: sinθ = 0 only there, on a slider of 19 positions (5° is sin = 0.087)
+    { steps: [['click', 'mgf-on'], ANSWER(3), ['set', 'mgf-th', 0]], band: { slider: 'mgf-th', values: [0, 0] } },
+    // tanφ = BIL/mg: 29.3° at 0.55 T, 31.5° at 0.60 T (I = 2 A, L = 0.1 m, m = 20 g)
+    { steps: [['click', 'mgf-on'], ANSWER(3), ['set', 'mgf-B', 0.55]], band: { slider: 'mgf-B', values: [0.55, 0.6] } }] },
 ];
