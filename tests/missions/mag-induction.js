@@ -5,6 +5,8 @@
 // Faraday (a phone's layout: 0.42 m across the canvas, the coil at 0.58 W, the
 // magnet on y = 110, opening 19 cm left of the coil): the magnet dragged from
 // where it opens to `cm` centimetres right of the coil's centre, and held there
+// an answer to the question under the canvas (a move that asks one first runs once it is answered)
+const ANSWER = n => ['click', `.sk-predict .sk-opt:nth-of-type(${n})`];
 const FD = cm => `(W,H)=>{const s=W/0.42,X0=W*0.58,x0=X0+Math.max(Math.max(-0.33,(10-X0)/s+0.04),-0.19)*s;return [[x0,110],[X0+${cm}*s/100,110]];}`;
 
 module.exports = [
@@ -24,4 +26,13 @@ module.exports = [
       band: { open: 'a threshold: |ε| > 300 mV -- more turns (from about 300 at 0.4 m/s), a faster automatic motion, or a faster hand' } },
     { steps: [['click', 'mgy-flip'], ['click', 'mgy-auto'], ['wait', 1.5]],
       band: { open: 'a procedure: the magnet flipped, then brought in (by hand or by the automatic motion)' } }] },
+
+  { sim: 'mag-induction.mag-lenz', missions: [
+    // "bring the magnet in" (0.5 m/s, after its question): the ring is pushed off some 2 cm
+    { steps: [['click', 'mgn-push'], ANSWER(2), ['wait', 1.5]], band: { open: 'a procedure: the magnet brought in, by the button or by hand, fast enough to push the ring 4 mm' } },
+    { steps: [['click', 'mgn-push'], ANSWER(2), ['wait', 1.5], ['click', 'mgn-pull'], ANSWER(2), ['wait', 1]],
+      band: { open: 'a procedure: the magnet taken away from the ring, while the induced current is 0.3 A or more' } },
+    { steps: [['click', 'mgn-flip'], ['click', 'mgn-push'], ANSWER(2), ['wait', 1.5]], band: { open: 'a procedure: flipped, then brought in' } },
+    { steps: [['click', 'mgn-cut'], ['click', 'mgn-push'], ANSWER(2), ['wait', 1.5]],
+      band: { open: 'a procedure: the ring cut, the magnet moved (0.1 m/s or faster) within 8 cm of it' } }] },
 ];

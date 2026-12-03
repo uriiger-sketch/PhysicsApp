@@ -11496,7 +11496,7 @@ var SIM_PACE={
   // magnetism -- fields and forces
   'mag-lorentz':1,'mag-circle':1,'mag-motor':0.25,
   // magnetism -- induction
-  'mag-faraday':0.5,'mag-lenz':1,'mag-motional':1,'mag-generator':0.5,'mag-transformer':1
+  'mag-faraday':0.5,'mag-lenz':0.25,'mag-motional':1,'mag-generator':0.5,'mag-transformer':1
 };
 function simPace(type){var k=SIM_PACE[type];return (k===0.5||k===0.25)?k:1;}
 // The speed buttons appear once the canvas moves by itself -- a picture that
@@ -33578,7 +33578,7 @@ MAG_SIMS['mag-lenz']=function(canvas){
     {text:'חתכו את הטבעת והזיזו את המגנט לידה. האם יש עכשיו כוח?',
      hint:'לחצו ״חתכו את הטבעת״, וקרבו או הרחיקו את המגנט.',
      why:'גם בטבעת החתוכה נוצר כא״מ, אבל המעגל פתוח ולכן אין זרם. בלי זרם אין שדה מושרה, אין כוח — ואין חום.',
-     done:function(s){return s.cut&&Math.abs(s.vm)>0.3&&s.dist<0.08;}}]});
+     done:function(s){return s.cut&&Math.abs(s.vm)>0.1&&s.dist<0.08;}}]});
   var model=magModeler(kit), gate=magPredictor(kit,canvas);
   var askIn=gate({q:'המגנט עומד להתקרב אל הטבעת. מה תעשה הטבעת?',
     opts:['תימשך אל המגנט','תידחה ממנו','לא תזוז — המגנט אינו נוגע בה'],correct:1,
@@ -33607,7 +33607,11 @@ MAG_SIMS['mag-lenz']=function(canvas){
     else if(k==='enter'&&d){if(near()&&xm>XMIN+0.02)magBtnPress('mgn-pull');else magBtnPress('mgn-push');}}});
   function draw(ts){
     if(!magAlive(id,_g))return;
-    var dt=pT?Math.min(0.04,(ts-pT)/1000):0;pT=ts;tt+=dt;
+    // the hand is never slowed: while it moves the magnet (a drag, a held
+    // arrow) a slowed clock's frame counts its real length -- the ring feels
+    // the hand's own speed; the buttons' push and pull keep the clock
+    var dS=pT?(ts-pT)/1000:0;pT=ts;
+    var dt=Math.min(0.04,drag||hold?dS/(_clk.on?_clk.k:1):dS);tt+=dt;
     // where the magnet is at the end of this frame
     var x1=xm,stop=-0.03;              // in until its front pole is just through the ring's rest place
     if(mode===1){if(xm<stop)x1=Math.min(xm+VP*dt,stop);if(x1>=stop-1e-9)mode=0;}
