@@ -139,4 +139,14 @@ module.exports = [
     { steps: [['set', 'fib-n1', 1.4]], band: { open: 'a comparison: n₁ ≤ n₂' } },
     // the problem's fibre (each index within 0.01: 3 of 51 positions), θmax = 34.1°: 33° and 34°
     { steps: [['set', 'fib-n1', 1.62], ['set', 'fib-n2', 1.52], ['set', 'fib-ang', 34]], band: { slider: 'fib-ang', values: [33, 34] } }] },
+
+  { sim: 'opt-lenses.lens-eye', missions: [
+    // (the distance slider is log₁₀ d) the myopic eye's far point, 0.51 m sharp: from 0.40 m (log −0.400)
+    { steps: [['click', 'eye-myopia'], ['set', 'eye-dist', -0.31]], band: { slider: 'eye-dist', values: [-0.4, -0.295] } },
+    // a star sharp from P = −1.97 D: −2.00 to −2.60 D
+    { steps: [['click', 'eye-myopia'], ['set', 'eye-dist', 1.1], ['set', 'eye-P', -2.3]], band: { slider: 'eye-P', values: [-2.6, -2] } },
+    // the near point 1/(4 − 10/3 + P) within 2 cm of 25 cm: P from +3.05 to +3.65 D
+    { steps: [['click', 'eye-hyper'], ['set', 'eye-P', 3.35]], band: { slider: 'eye-P', values: [3.05, 3.65] } },
+    // the normal eye's near point, 0.248 m sharp: up to 0.32 m (log −0.495)
+    { steps: [['set', 'eye-dist', -0.55]], band: { slider: 'eye-dist', values: [-0.605, -0.495] } }] },
 ];
