@@ -100,8 +100,9 @@ module.exports = [
     { steps: [['until', P + '.run.vmax>7', 12], ['drag', TRK + 'return [[X(0.625),Y(p.KN[5])],[X(0.625),Y(2.0)]];}'],
         ['drag', TRK + 'return [[X(0.19),Y(1.2)],[X(0.14),Y(2.0)],[X(p.prev.xf0),Y(p.prev.h0)]];}'], ['until', P + '.sameBottom', 20]],
       band: { drag: 2, r: 6 } },
-    // at rest 9 s after the release with μ = 0.1, 18 s with 0.05
-    { steps: [['set', 'energy-mu', 0.1], ['click', 'energy-reset'], ['until', P + '.restQ', 45]], band: { slider: 'energy-mu', values: [0.05, 0.1] } }] },
+    // at rest 2.5 s (of the sim) after the release with μ = 0.4 or 0.5 -- 5 s at the pace of ½ (μ ended at 0.1:
+    // 8.8 s, 18 s on the screen); 3.1 s at 0.3, 4.3 s at 0.2
+    { steps: [['set', 'energy-mu', 0.45], ['click', 'energy-reset'], ['until', P + '.restQ', 8]], band: { slider: 'energy-mu', values: [0.4, 0.5] } }] },
   // x = A·cos(2πt/T) from ↺, T = 2 s; the pause lands 0.065 s after the wait ends (the runner's own steps)
   { sim: 'shm.shm-def', missions: [
     // |v| ≥ 85% of Aω from 0.32 to 0.68 s
