@@ -16868,16 +16868,24 @@ function simForceTypes(canvas){
     var totalW=perRow*(btnW+6)-6;
     return {x:(W-totalW)/2+col*(btnW+6), y:btnStartY+row*(btnH+5), w:btnW, h:btnH};
   }
-  function onClick(e){
+  // the button under a click or a touch, or -1
+  function btnAt(e){
     var pt=(e.changedTouches&&e.changedTouches[0])||(e.touches&&e.touches[0])||e;   // touchend: changedTouches only
     var p=simPointerXY(canvas,dpr,{clientX:pt.clientX,clientY:pt.clientY});
-    forceKeys.forEach(function(k2,i){
-      var b=getBtnRect(i);
-      if(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h){ forces[k2].on=!forces[k2].on; if(e.cancelable)e.preventDefault(); }
-    });
+    for(var i=0;i<forceKeys.length;i++){var b=getBtnRect(i);if(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h)return i;}
+    return -1;
+  }
+  function onClick(e){
+    var i=btnAt(e); if(i<0)return;
+    forces[forceKeys[i]].on=!forces[forceKeys[i]].on; if(e.cancelable)e.preventDefault();
   }
   canvas.addEventListener('click',onClick);
   canvas.addEventListener('touchend',onClick,{passive:false});
+  // a finger that comes down on a button is the sim's: taken from the page
+  // here, the missions count it as the learner's hand (a phone's tap made no
+  // click -- touchend took it -- and switched the rope on with no mission
+  // seeing it)
+  canvas.addEventListener('touchstart',function(e){if(btnAt(e)>=0&&e.cancelable)e.preventDefault();},{passive:false});
 
   function draw(){
     if(_simStop[id])return;
@@ -16985,10 +16993,13 @@ function simForceTypes(canvas){
      hint:'איזה כוח יכול לשאת חלק מהמשקל?',
      why:'החבל מושך בזווית, ורכיבו האנכי, '+_skM('T·sin30° = 10 N')+', נושא חלק מהמשקל: '+_skM('N = mg − T·sin30°')+'. N אינו תמיד mg — הוא מה שהרצפה צריכה להשלים.',
      done:function(s){return s.grav&&s.N<s.W-0.5;}},
-    {text:'גרמו לגוש להתחיל להחליק — להתגבר על החיכוך הסטטי.',
+    {text:'בלי החבל, גרמו לגוש להתחיל להחליק — להתגבר על החיכוך הסטטי.',
      hint:'החיכוך הסטטי גדל רק עד '+_skM('μₛN')+'. כמה דחיפה צריך כש־'+_skM('N = 39.2 N')+'?',
      why:'החיכוך הסטטי גדל רק עד '+_skM('μₛN = 0.5×39.2 = 19.6 N')+'. מעבר לזה הגוש מחליק, ובמקומו פועל החיכוך הקינטי, '+_skM('μₖN = 15.7 N')+' — קטן יותר.',
-     done:function(s){return s.kin;}}
+     // with the floor bearing the whole weight, N = 39.2 N, as the hint and the why
+     // count it: the rope alone (T·cos30° = 17.3 N > μₛ(mg − T·sin30°) = 14.6 N) also
+     // slides it, and finished this mission by the way of the one before
+     done:function(s){return s.kin&&s.N>s.W-0.5;}}
   ]});
   var model=_mkModel(kit);
   kit.predict({q:'גוש נח על רצפה מחוספסת. קפיץ מתוח מושך אותו שמאלה, והוא אינו זז. לאן פונה כוח החיכוך עליו?',

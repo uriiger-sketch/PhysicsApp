@@ -66,4 +66,13 @@ module.exports = [
     // aA = F/mA within 0.2 m/s² of 4 on the 60 kg skater: 230 … 250 N
     { steps: [['set', 'n3-F', 240], ['click', 'n3-push'], DONE('forces.n3-law', 2, 6)],
       band: { slider: 'n3-F', values: [230, 250] } }] },
+
+  { sim: 'forces.force-types', missions: [
+    // touching the spring's slider switches the spring on: 200 × 0.05 = 10 N to the left, held by fₛ to the right
+    { steps: [['set', 'ft-x', 0.05]], band: { open: 'a choice: the spring on (any stretch), the push off or weaker than it' } },
+    // the rope's button on the canvas (a phone's two buttons a row: the second row, its right one)
+    { steps: [['tap', 'W=>{const bw=Math.min((W-20)/2-6,150),tw=2*(bw+6)-6,y0=490-3*33-6;return [(W-tw)/2+bw+6+bw/2,y0+33+14];}'], ['wait', 0.2]],
+      band: { open: 'a choice: the rope switched on, its T·sin30° = 10 N carries part of the weight' } },
+    // μₛN = 0.5 × 39.2 = 19.6 N: any push from 20 N up
+    { steps: [['set', 'ft-F', 25], ['wait', 0.2]], band: { slider: 'ft-F', values: [20, 40] } }] },
 ];
