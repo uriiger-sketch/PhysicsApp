@@ -340,8 +340,10 @@ const EXPECT = {
   await p.evaluate(() => document.querySelector('#app .sim-container').dispatchEvent(new Event('click')));
   await setv('ys-lambda', 500); await setv('ys-L', 1.5); await setv('ys-a', 0.04); await setv('ys-d', 0.15); await p.waitForTimeout(160);
   await setv('ys-d', 0.3); await p.waitForTimeout(160);
-  const yB0 = 5 * 500e-9 * 1.5 / 0.3e-3 * 1e3 * 0.97, yB5 = yOf(5, 500e-9, 0.3e-3, 1.5);
-  await dragMk(yB0, yB5);
+  // the markers open on dark fringes, A half a spacing below the centre and B 4.5 spacings above
+  const dy0 = 500e-9 * 1.5 / 0.3e-3 * 1e3, yB5 = yOf(5, 500e-9, 0.3e-3, 1.5);
+  await dragMk(-0.5 * dy0, 0);
+  await dragMk(4.5 * dy0, yB5);
   const rb = await lastT('^B: Δ = ');
   t('Young: marker B on m = 5 reads Δ = 5.00λ (exact geometry)', rb && /Δ = 5\.0\dλ|Δ = 4\.9\dλ/.test(rb), String(rb));
   await setv('ys-a', 0.1); await p.waitForTimeout(140);

@@ -22807,19 +22807,21 @@ function simOptYoungs(canvas){
      why:_skM('Δy = λL/d')+': ככל שהסדקים קרובים יותר הפסים <b>מתרחקים</b> — ההפך ממה שצללים של שני הסדקים היו עושים. הפסים אינם תמונות של הסדקים, אלא מקומות שבהם הפרש הדרכים הוא מספר שלם של אורכי גל.',
      done:function(s){return s.d<=0.15e-3+1e-9;}},
     {text:'מדדו את מרווח הפסים: הציבו את שני הסמנים על פסים בהירים שביניהם 5 מרווחים',
-     hint:'כל סמן מראה את הפרש הדרכים שלו; פס בהיר כש־'+_skM('Δ = mλ')+'. הציבו סמן אחד על '+_skM('m = 0')+' ואת השני על '+_skM('m = 5')+'.',
+     hint:'כל סמן מראה את הפרש הדרכים שלו; פס בהיר כש־'+_skM('Δ = mλ')+'. הרחיקו את המסך כדי שהפסים יתרחבו, והציבו את הסמנים משני צדי המרכז — למשל A על '+_skM('m = 2')+' מתחת למרכז ו־B על '+_skM('m = 3')+' מעליו.',
      why:'המרחק בין הסמנים חלקי 5 הוא '+_skM('Δy')+', והוא שווה ל־'+_skM('λL/d')+'. כך יאנג מדד ב־1801 את אורך הגל של האור — לראשונה.',
      done:function(s){return s.onA&&s.onB&&s.IA>0.02&&s.IB>0.02&&Math.abs(Math.round(s.mA)-Math.round(s.mB))===5;}},
     {text:'סדר שנעלם: גרמו לפס בהיר שבו '+_skM('Δ = mλ')+' להיות חשוך',
-     hint:'קבעו '+_skM('d')+' שהוא כפולה שלמה של רוחב הסדק '+_skM('a')+' (למשל '+_skM('d = 3a')+'), והציבו סמן על הפס המתאים.',
+     hint:'קבעו '+_skM('d')+' שהוא כפולה שלמה של רוחב הסדק '+_skM('a')+' (למשל '+_skM('d = 3a')+'), הרחיקו את המסך, והציבו סמן על הפס המתאים.',
      why:'שם '+_skM('d sinθ = mλ')+' — אבל גם '+_skM('a sinθ = kλ, k = 1, 2, …')+': כל סדק לבדו שולח לשם אפס אור (מינימום עקיפה), ולהתאבכות אין מה לחבר.',
-     done:function(s){return s.onA&&Math.round(s.mA)>=2&&s.IA<0.03;}}]});
+     done:function(s){return (s.onA&&Math.abs(Math.round(s.mA))>=2&&s.IA<0.03)||(s.onB&&Math.abs(Math.round(s.mB))>=2&&s.IB<0.03);}}]});
   var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
   function draw(ts){
     if(_simStop[id])return;
     animT+=(reduce?0:0.96)*simTick(_fk,ts);
     var v=vals(),col=wavelengthToHex(g('ys-lambda',500)),rgb=wavelengthToRGB(g('ys-lambda',500)).match(/\d+/g),scrX=v.scr;
-    if(yA===null){yA=0;yB=5*v.dy*1000*0.97;}
+    // the markers open on two dark fringes five spacings apart: a slider only
+    // rescales the pattern under them, and cannot put both on bright ones
+    if(yA===null){yA=-0.5*v.dy*1000;yB=4.5*v.dy*1000;}
     var bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#020810');bg.addColorStop(1,'#030d1a');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
     var s1y=cy-v.ds,s2y=cy+v.ds,sw=Math.max(2,Math.min(9,v.a*1e3*40));
     // source and the light reaching the slits
@@ -22861,7 +22863,7 @@ function simOptYoungs(canvas){
     var IA=I(v,yA),onA=Math.abs(mA-Math.round(mA))<0.15,onB=Math.abs(mB-Math.round(mB))<0.15;
     if(!touched&&animT<10)optLabel(ctx,'✋ גררו את הסמנים A ו־B',(slitX+scrX)/2,18+(reduce?0:Math.sin(animT*4)*3),'#fbbf24',10);
     // the reading
-    var kind=function(m,Iv){var r=Math.round(m),fr=Math.abs(m-r);return fr<0.08?(Iv<0.03?'מקסימום שנעלם':'פס בהיר, m = '+Math.abs(r)):Math.abs(fr-0.5)<0.08?'פס כהה':'בין פסים';};
+    var kind=function(m,Iv){var r=Math.round(m),fr=Math.abs(m-r);return fr<0.15?(Iv<0.03?'מקסימום שנעלם':'פס בהיר, m = '+Math.abs(r)):Math.abs(fr-0.5)<0.15?'פס כהה':'בין פסים';};
     var px0=8,pw=Math.min(250,scrX-30),pyB=H-70;
     ctx.save();ctx.fillStyle='rgba(4,9,20,.9)';ctx.strokeStyle='rgba(148,163,184,.5)';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(px0,pyB,pw,62,7);ctx.fill();ctx.stroke();ctx.restore();
     var ltr=document.documentElement.dir==='ltr',tx0=ltr?px0+8:px0+pw-8,al=ltr?'left':'right';
