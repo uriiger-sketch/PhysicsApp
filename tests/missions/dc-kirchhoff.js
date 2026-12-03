@@ -14,6 +14,10 @@ const PART = id => `(W,H,q,cv)=>{const e=cv._dc.el('${id}');return [e.mx,e.my];}
 // the real battery's V–I line: the current from 0 to ε/r across W − 68 px from
 // x = 42, at y = 268 … 378; dragged from the opening load (I = ε/4r) to I = f·ε/r
 const LINE = f => `(W,H)=>{const X=f=>42+(W-68)*f,y=323;return [[X(0.25),y],[X(${f}),y]];}`;
+// the bridge's R₃ dial (cv._dcDial = [x, y, width], 5 … 300 Ω) turned from its opening 40 Ω to r Ω
+const DIAL = r => `(W,H,q,cv)=>{const d=cv._dcDial,x=R=>d[0]+d[2]*(R-5)/295;return [[x(40),d[1]],[x(${r}),d[1]]];}`;
+// a probe of the board's voltmeter carried from where it is to a point of the circuit
+const PROBE = (i, pt) => `(W,H,q,cv)=>{const B=cv._dc,p=B.probes[${i}],a=B.pts[B.idx['${pt}']];return [[p.x,p.y],[a[0],a[1]]];}`;
 
 module.exports = [
   { sim: 'dc-real.dc-meters', missions: [
@@ -79,4 +83,15 @@ module.exports = [
     { steps: [['click', 'tl-flip'], ['set', 'tl-E2', 12]], band: { slider: 'tl-E2', values: [11.5, 12.5] } },
     // I₁ = (72 − 4ε₂)/20 A < 0 above 18 V
     { steps: [['set', 'tl-E2', 21]], band: { slider: 'tl-E2', values: [18.5, 24] } }] },
+
+  { sim: 'dc-kirchhoff.dc-bridge', missions: [
+    // R₃* = Rₓ·R₁/R₂ = 240·150/450 = 80 Ω, the dial's ohm a pixel on a phone: let go within
+    // 11 px of it and the dial settles on 80 Ω
+    { steps: [['drag', DIAL(80)]], band: { drag: 0, r: 6, axis: 'x' } },
+    // balanced, the probes on the two ends of the galvanometer: a probe let go within 28 px of a
+    // wire takes the wire's point, and the nets of A and B reach 15 px or more from them
+    { steps: [['drag', DIAL(80)], ['drag', PROBE(0, 'A')], ['drag', PROBE(1, 'Bn')]], band: { drag: 2, r: 6 } },
+    { steps: [['drag', DIAL(80)], ['set', 'br-V', 12]], band: { open: 'a procedure: balanced, then the source changed by 2 V or more' } },
+    // Rₓ = 600 Ω, the end of its slider: R₃* = 200 Ω
+    { steps: [['set', 'br-Rx', 600], ['drag', DIAL(200)]], band: { drag: 1, r: 6, axis: 'x' } }] },
 ];

@@ -36717,10 +36717,19 @@ function simDcBridge(canvas){
   var yu=(T+mid)/2,yd=(mid+B)/2;
   var GX=W*0.10,GW=W*0.80,GY=B+44,y2=GY+52;
   var Mw=Math.min(170,W*0.42),M={x:W/2-Mw/2,y:y2+56,w:Mw,h:54};
-  // the dial the learner turns: a press on its strip sets R₃
+  // the dial the learner turns: a press on its strip sets R₃. Its ohm is a
+  // pixel on a phone (295 Ω across 0.8 W) and the null is one setting of it:
+  // let go within 11 px of the balance and the dial settles on the setting
+  // nearest it, as a real dial is brought to the null by the needle. A
+  // setting the finger only passes on its way is not a balance (dialing).
+  var dialing=false;
   function onDial(p){return Math.abs(p.y-GY-6)<=26;}
-  function dial(p){if(!onDial(p))return false;
+  function dial(p){if(!onDial(p))return false;dialing=true;
     simSyncSlider('br-R3',5+295*Math.max(0,Math.min(1,(p.x-GX)/GW)),0);bd.touched=true;}
+  function dialUp(){if(!dialing)return;dialing=false;
+    var s=Rx()*R1()/R2();
+    if(s>=4.5&&s<=300.5&&Math.abs(R3()-s)*GW/295<=11)simSyncSlider('br-R3',Math.max(5,Math.min(300,Math.round(s))),0);}
+  ['mouseup','mouseleave','touchend','touchcancel'].forEach(function(t){canvas.addEventListener(t,dialUp);});
   var bd=dcBoard(canvas,ctx,W,H,dpr,{
     gnd:'n',k:1500,P0:0.3,probes:M,press:dial,pressAt:onDial,
     aria:'גשר ויטסטון: סוללה, זרועות היחס R₁ ו־R₂, הנגד המכויל R₃, הנגד הלא ידוע Rₓ וגלוונומטר ביניהם. גררו את החוגה של R₃; Tab עובר בין הגשושים, והחיצים מזיזים אותם.',
@@ -36741,11 +36750,11 @@ function simDcBridge(canvas){
     {text:'אזנו את הגשר.',
      hint:'גררו את החוגה של R₃ עד שהמחוג מתאפס.',
      why:'כשהגשר מאוזן, שני הצמתים שבקצות הגלוונומטר באותו פוטנציאל, ולכן '+dcM('I_G = 0')+' ו־'+dcM('R₁/R₂ = R₃/Rₓ')+'. כך קוראים את Rₓ מתוך יחס של שלושה נגדים ידועים.',
-     done:function(s){return s.nulled;}},
+     done:function(s){return s.nulled&&!s.dialing;}},
     {text:'כשהגשר מאוזן, מדדו בגשושים את המתח בין שני קצות הגלוונומטר.',
      hint:'גשוש אחד בצומת שבין R₁ ל־R₃, השני בצומת שבין R₂ ל־Rₓ.',
      why:'אפס (או מתח זעיר, כשהאיזון המדויק נופל בין שתי שנתות של החוגה): שני הצמתים באותו פוטנציאל — ולכן לשניהם אותו צבע, ואין מה שיניע זרם בגלוונומטר. האיזון הוא שוויון פוטנציאלים.',
-     done:function(s){return s.nulled&&s.acrossG&&Math.abs(s.vp)<=s.vTol;}},
+     done:function(s){return s.nulled&&!s.dialing&&s.acrossG&&Math.abs(s.vp)<=s.vTol;}},
     {text:'כשהגשר מאוזן, שנו את מתח המקור. האם האיזון נשמר?',
      hint:'הזיזו את מחוון מתח המקור והסתכלו על המחוג.',
      why:'נקודת האיזון '+dcM('R₁/R₂ = R₃/Rₓ')+' אינה תלויה במתח: שני מחלקי המתח מחלקים כל מתח באותו יחס. לכן גשר מודד התנגדות בלי תלות בסוללה ובדיוק שלה.',
@@ -36753,7 +36762,7 @@ function simDcBridge(canvas){
     {text:'בחרו Rₓ = 600 Ω ואזנו את הגשר.',
      hint:dcM('R₃ = Rₓ·R₁/R₂')+'.',
      why:dcM('R₃ = Rₓ·R₁/R₂ = 600·150/450 = 200 Ω')+' (עם זרועות היחס האלה). כשהאיזון יוצא מחוץ לתחום החוגה, משנים את זרועות היחס R₁/R₂ — כמו בגשר אמיתי.',
-     done:function(s){return s.rx===600&&s.nulled;}}]});
+     done:function(s){return s.rx===600&&s.nulled&&!s.dialing;}}]});
   var last=0;
   function draw(ts){
     if(_simGen[id]!==_g)return;if(_simStop[id])return;
@@ -36768,7 +36777,9 @@ function simDcBridge(canvas){
     // when the needle changes sign between two neighbouring settings, so the
     // null is the dial setting nearest R₃* -- and the residue is the dial's error.
     var r3s=rx*r1/r2, reach=r3s>=4.5&&r3s<=300.5;
-    var exact=Math.abs(r3-r3s)<1e-9, nulled=reach&&Math.abs(r3-r3s)<=Math.max(0.5,0.02*r3s)+1e-9;
+    // (only the dial's best: 2% of R₃* let 81 Ω pass for 80 Ω, the needle read
+    // 0.1 mA and the canvas said "balanced as far as the dial allows")
+    var exact=Math.abs(r3-r3s)<1e-9, nulled=reach&&Math.abs(r3-r3s)<=0.5+1e-9;
     eG.zero=nulled?1:2e-6;               // the needle (and its ring) read "null" at the dial's best
     bd.bg();
     bd.drawCircuit(dcFollowDt(bd,W,dt));
@@ -36816,7 +36827,7 @@ function simDcBridge(canvas){
     // of R₃ is worth, ε·R₁·0.5 Ω/(R₁+R₃)² -- 12 mV at Rₓ = 250 Ω, 9 V -- so
     // "zero" is read to that, never tighter than 5 mV
     var vTol=Math.max(0.005,1.1*v*r1*0.5/((r1+r3)*(r1+r3)));
-    kit.check({nulled:nulled,v:v,vNull:vNull,rx:rx,vp:vp===null?NaN:vp,vTol:vTol,acrossG:bd.across('A','Bn')});
+    kit.check({nulled:nulled,dialing:dialing,v:v,vNull:vNull,rx:rx,vp:vp===null?NaN:vp,vTol:vTol,acrossG:bd.across('A','Bn')});
     kit.model('איזון: '+dcM('I_G = 0 ⇔ R₁/R₂ = R₃/Rₓ')+'<br>'+dcM('R₁/R₂ = '+(r1/r2).toFixed(3)+', R₃/Rₓ = '+(r3/rx).toFixed(3))+'<br>'+dcM('I_G = '+dcNum(Ig*1000,3)+' mA'));
     requestAnimationFrame(draw);
   }
