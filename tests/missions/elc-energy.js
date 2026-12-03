@@ -37,4 +37,14 @@ module.exports = [
     // two buttons; the proton crosses the plates in 3.5 s
     { steps: [['click', 'pl-part'], ['click', 'pl-launch'], ['until', SOLVED('elc-energy.elc-plates', 2), 10]],
       band: { open: 'a procedure: two buttons' } }] },
+
+  { sim: 'elc-energy.elc-capacitor', missions: [
+    // a threshold, V_max/V_min ≥ 3 on one capacitor: from 6 V to 18 V or more (7 of 24 positions)
+    { steps: [['set', 'elc-cV', 6], ['wait', 0.2], ['set', 'elc-cV', 24]], band: { slider: 'elc-cV', values: [18, 24] } },
+    // a threshold, d ≥ 1.95 × the gap at disconnection: the blue plate (18 px per mm) dragged
+    // from 4 mm to 9 mm, in the middle of 8 … 10 mm (36 px of the canvas)
+    { steps: [['click', 'cap-disc'], ['drag', `W=>{const x=d=>W*0.30+d*18;return [[x(4),193],[x(6.5),193],[x(9),193]];}`]],
+      band: { drag: 1, r: 6, axis: 'x' } },
+    // a threshold, d ≤ 0.51 × the widest gap while connected: from 4 mm to 2 mm or less
+    { steps: [['set', 'elc-cd', 2]], band: { slider: 'elc-cd', values: [1, 2] } }] },
 ];
