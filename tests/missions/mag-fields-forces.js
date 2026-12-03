@@ -86,4 +86,11 @@ module.exports = [
     { steps: [['click', 'mgf-on'], ANSWER(3), ['set', 'mgf-th', 0]], band: { slider: 'mgf-th', values: [0, 0] } },
     // tanφ = BIL/mg: 29.3° at 0.55 T, 31.5° at 0.60 T (I = 2 A, L = 0.1 m, m = 20 g)
     { steps: [['click', 'mgf-on'], ANSWER(3), ['set', 'mgf-B', 0.55]], band: { slider: 'mgf-B', values: [0.55, 0.6] } }] },
+
+  { sim: 'mag-force.mag-parallel', missions: [
+    { steps: [['set', 'mgq-I2', -10]], band: { open: 'a threshold: the currents of opposite signs' } },
+    // F/L = 2×10⁻⁷·I₁I₂/d = 1.2×10⁻³ ± 5 %: 20 A and 20 A at d = 6.5 or 7 cm (1.23 and 1.14 ×10⁻³ N/m)
+    { steps: [['set', 'mgq-I1', 20], ['set', 'mgq-I2', 20], ['set', 'mgq-d', 6.5]], band: { slider: 'mgq-d', values: [6.5, 7] } },
+    // 10 A and 27 … 30 A: 2.7 to 3 times
+    { steps: [['set', 'mgq-I2', 30]], band: { slider: 'mgq-I2', values: [27, 30] } }] },
 ];
