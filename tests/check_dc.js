@@ -606,10 +606,11 @@ const div=document.createElement('div');div.style.cssText='position:absolute;lef
   tx=await grab();
   vc=num((tx.find(s2=>/^\d+\.\d\d V$/.test(s2))||'NaN'));
   t('capacitor: discharged through R₂',near(vc,0),vc+' V');
-  await setS('inp-cap-R1',4);await setS('inp-cap-R2',4);await setS('inp-cap-C',500);await p.waitForTimeout(150);
+  // (the mission's time constant is 2 s: 2 kΩ · 1000 μF)
+  await setS('inp-cap-R1',4);await setS('inp-cap-R2',4);await setS('inp-cap-C',1000);await p.waitForTimeout(150);
   await p.click('#btn-cap-sw');await p.waitForTimeout(150);
   {const mm=await p.evaluate(()=>document.querySelector('#app .sk-model').textContent.replace(/\u00a0/g,' '));
-   t('capacitor: charging, the model line has τ = (R₁∥R₂)·C = 2 kΩ · 500 μF = 1.00 s',mm.includes('τ = (R₁∥R₂)·C = 1.00 s'),mm);}
+   t('capacitor: charging, the model line has τ = (R₁∥R₂)·C = 2 kΩ · 1000 μF = 2.00 s',mm.includes('τ = (R₁∥R₂)·C = 2.00 s'),mm);}
   t('capacitor: all three missions solved by doing them',(await kitCount())==='3/3',await kitCount());
 
   // real voltmeter: 10 kΩ across 10 kΩ of a 12 V divider reads 4 V, 33.3 %
