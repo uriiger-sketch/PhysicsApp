@@ -433,6 +433,7 @@ const EXPECT = {
   t('prism θ=38°: violet trapped, red out', /arcsin/.test(await modelTx()) && dev(38, nF(400)) === null && dev(38, nF(700)) !== null, await modelTx());
   await p.evaluate(() => { state.missions = {}; render(); }); await p.waitForTimeout(1100);
   await p.evaluate(() => document.querySelectorAll('.sk-opt')[2].click()); await p.waitForTimeout(150);
+  await setv('prism-ang', 45); await setv('prism-ang', 62);   // the minimum is looked for on both sides of it
   await setv('prism-ang', Math.round(asind(nF(700) * sind(30)))); await setv('prism-ang', 38);
   t('prism: every mission is reachable', await missions() === '111', await missions());
 

@@ -125,4 +125,11 @@ module.exports = [
     { steps: [['set', 'tir-n1', 1.2], ['set', 'tir-n2', 1.5], ['set', 'tir-th', 89]], band: { open: 'a threshold: n₁ < n₂ and θ₁ from 84° to the slider\'s end' } },
     // diamond, θc = 24.42°: from 24.2° to 28.9°
     { steps: [['set', 'tir-n1', 2.42], ['set', 'tir-th', 25]], band: { slider: 'tir-th', values: [24.2, 28.9] } }] },
+
+  { sim: 'opt-refraction.prism', missions: [
+    { steps: [ANSWER(3), ['set', 'prism-ang', 56]], band: { open: 'a question answered, then any touch of the sim' } },
+    // red's minimum deviation at θ = 53.6° (θ₂ = 30°), within 2°, once δ was seen on both sides (θ ≤ 47°, θ ≥ 60°)
+    { steps: [['set', 'prism-ang', 45], ['set', 'prism-ang', 62], ['set', 'prism-ang', 54]], band: { slider: 'prism-ang', values: [52, 55] } },
+    // violet trapped (θ < 39.2°), red out (θ > 36.3°): the dispersion of flint gives three degrees, of a slider from 30° to 85°
+    { steps: [['set', 'prism-ang', 38]], band: { slider: 'prism-ang', values: [37, 39] } }] },
 ];
