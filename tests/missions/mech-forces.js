@@ -113,4 +113,15 @@ module.exports = [
     // μ = 0.3: arctan μ = 16.7°, held from 16° down; within 3° of it: 14°, 15°, 16°
     { steps: [['set', 'inc-theta', 15], ['click', 'inc-push'], DONE('newton2.n2-apps', 2, 8)],
       band: { slider: 'inc-theta', values: [14, 16] } }] },
+
+  { sim: 'newton2.n2-atwood', missions: [
+    // 3 kg and 5 kg released: the run lasts 1.4 s, the mission asks for 0.3 s of it
+    { steps: [['click', 'atw-launch'], DONE('newton2.n2-atwood', 0, 6)],
+      band: { open: 'a procedure: any two different masses, released' } },
+    // m₂ = 3m₁: 3 kg and 9 kg (the masses go by 0.5 kg, twenty positions: 8.5 kg gives 4.69 m/s²)
+    { steps: [['set', 'atw-m2', 9], ['click', 'atw-launch'], DONE('newton2.n2-atwood', 1, 6)],
+      band: { slider: 'atw-m2', values: [9, 9] } },
+    // the section's 4 kg and 6 kg, released from rest: m₂ passes 2 m after 1.43 s
+    { steps: [['set', 'atw-m1', 4], ['set', 'atw-m2', 6], ['click', 'atw-launch'], DONE('newton2.n2-atwood', 2, 8)],
+      band: { slider: 'atw-m2', values: [6, 6] } }] },
 ];
