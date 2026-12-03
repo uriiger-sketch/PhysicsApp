@@ -4,6 +4,8 @@
 const UP = "document.getElementById('sim-canvas').__up()";    // the pair: x1, x2, cy, PXC (px per cm), r (m), released
 // the pair: charge i (1 or 2) dragged along the ruler to `to`, a function of the pair (u)
 const SOLVED = (key, i) => `((state.missions||{})['${key}']||{})['${i}']`;
+// the dielectric slab, taken by its middle at insertion f0 and dragged to f1 (beyond 0 … 1 it stops at the end)
+const SLAB = (f0, f1) => `W=>{const PR=W*0.59,S=W*0.38,x=f=>PR-S*f+S/2,y=500*0.285;return [[x(${f0}),y],[x((${f0}+${f1})/2),y],[x(${f1}),y]];}`;
 const PAIR = (i, to) => `(W,H,q,cv)=>{const u=cv.__up(),x=u.x${i},X=(${to})(u,W);return [[x,u.cy],[(x+X)/2,u.cy],[X,u.cy]];}`;
 
 module.exports = [
@@ -58,4 +60,12 @@ module.exports = [
       band: { slider: 'net-c2', values: [6, 6], exact: '2 μF: the next positions give 1.94 and 2.05 μF' } },
     // there and back between the modes, at one set of capacitors and battery
     { steps: [['click', 'net-mode'], ['wait', 0.3], ['click', 'net-mode']], band: { open: 'a procedure: two presses of one button' } }] },
+
+  { sim: 'elc-energy.elc-dielectric', missions: [
+    // the slab (0.38 W wide) taken by its middle and pushed past the end of the gap, where it stops (f = 1)
+    { steps: [['drag', SLAB(0, 1.1)]], band: { drag: 0, r: 6 } },
+    // disconnected with the slab out, κ = 4 (one position of 15), the slab pushed all the way in: V = 3 V
+    { steps: [['set', 'di-k', 6], ['click', 'di-mode'], ['set', 'di-k', 4], ['drag', SLAB(0, 1.1)]], band: { drag: 3, r: 6 } },
+    // in, disconnected, out: both ends are end stops
+    { steps: [['drag', SLAB(0, 1.1)], ['click', 'di-mode'], ['drag', SLAB(1, -0.1)]], band: { drag: 2, r: 6 } }] },
 ];
