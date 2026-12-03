@@ -36276,6 +36276,12 @@ function dcBoard(canvas,ctx,W,H,dpr,spec){
       ctx.moveTo(cx-ux*5-uy*5,cy-uy*5+ux*5);ctx.lineTo(cx+ux*3,cy+uy*3);ctx.lineTo(cx-ux*5+uy*5,cy-uy*5-ux*5);
       ctx.stroke();ctx.restore();});
   };
+  // The switch blade and a probe let go ease to where they belong by the
+  // frame's own time: a fixed share of the way each frame (0.35, 0.3) ran
+  // twice as fast on a 120 Hz screen. τ keeps the feel they had at 60 Hz,
+  // 1 − e^(−1/60τ) = 0.35 and 0.3; one tick a frame (drawCircuit, drawMeter)
+  var swClk={t:0},prClk={t:0},swK=1;
+  var easeK=function(clk,tau){var d=simTick(clk,simNow());return RM?1:1-Math.exp(-d/tau);};
   var body=function(e){
     var va=B.V[e.a],vb=B.V[e.b],h=e.bl/2,vm=B.vmax(),I=B.I[els.indexOf(e)];
     ctx.save();ctx.translate(e.mx,e.my);ctx.rotate(Math.atan2(e.uy,e.ux));
@@ -36320,7 +36326,7 @@ function dcBoard(canvas,ctx,W,H,dpr,spec){
       ctx.beginPath();ctx.moveTo(0,6);ctx.lineTo(Math.cos(na)*14,6+Math.sin(na)*14);ctx.stroke();
       ctx.fillStyle='#e2e8f0';ctx.beginPath();ctx.arc(0,6,2,0,6.2832);ctx.fill();
     }else if(e.k==='sw'){
-      var tgt=e.on?0:1;e.ang+= (tgt-e.ang)*(RM?1:0.35);if(Math.abs(e.ang-tgt)<0.01)e.ang=tgt;
+      var tgt=e.on?0:1;e.ang+= (tgt-e.ang)*swK;if(Math.abs(e.ang-tgt)<0.01)e.ang=tgt;
       var th=e.ang*0.62*(e.flip?-1:1),ca=PC(va),cb=PC(vb);
       ctx.fillStyle='#050d1a';ctx.fillRect(-h+2,-5,2*h-4,10);
       ctx.lineCap='round';ctx.strokeStyle=ca;ctx.lineWidth=4;
@@ -36359,7 +36365,7 @@ function dcBoard(canvas,ctx,W,H,dpr,spec){
         if(dg[2])late.push(function(){rdBox(px,py);});else rdBox(px,py);}}
   };
   B.drawCircuit=function(dt){
-    var vm=B.vmax();setBoxes=[];origPrev=origNow;origNow=[];late=[];
+    var vm=B.vmax();setBoxes=[];origPrev=origNow;origNow=[];late=[];swK=easeK(swClk,0.0387);
     ctx.save();ctx.lineCap='round';ctx.lineWidth=4;
     els.forEach(function(e){var A=pts[e.a],Bp=pts[e.b];
       if(e.hidden)return;
@@ -36409,7 +36415,8 @@ function dcBoard(canvas,ctx,W,H,dpr,spec){
     if(!M)return;
     var r=B.reading(),live=r!==null;
     // a probe let go off the circuit glides back to its holder
-    probes.forEach(function(p){if(p.home&&!p.at){p.x+=(p.dock[0]-p.x)*(RM?1:0.3);p.y+=(p.dock[1]-p.y)*(RM?1:0.3);
+    var pk=easeK(prClk,0.0467);
+    probes.forEach(function(p){if(p.home&&!p.at){p.x+=(p.dock[0]-p.x)*pk;p.y+=(p.dock[1]-p.y)*pk;
       if(Math.hypot(p.x-p.dock[0],p.y-p.dock[1])<0.6){p.x=p.dock[0];p.y=p.dock[1];p.home=false;}}});
     ctx.save();ctx.fillStyle='#0b1324';ctx.strokeStyle='#334155';ctx.lineWidth=1.5;
     ctx.beginPath();ctx.roundRect(M.x,M.y,M.w,M.h,10);ctx.fill();ctx.stroke();
