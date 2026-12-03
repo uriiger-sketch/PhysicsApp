@@ -22346,7 +22346,7 @@ function simOptEye(canvas){
 // ─── INTERFERENCE — Enhanced (real 2D wave sim) ────────────────────
 function simOptInterference(canvas){
   const H=420;const{ctx,W,dpr}=setupCanvas(canvas,H);
-  const id=canvas.id;var animT=0;
+  const id=canvas.id;var animT=0,clk={t:0};
   function getVals(){
     var lE=document.getElementById('inp-int-lambda'),dE=document.getElementById('inp-int-d');
     return{lambda:lE?parseFloat(lE.value):500,d:dE?parseFloat(dE.value):2};
@@ -22380,11 +22380,11 @@ function simOptInterference(canvas){
     probeP={x:Math.max(sx+26,Math.min(W-12,probeP.x+dx)),y:Math.max(12,Math.min(H-12,probeP.y+dy))};});
   var kit=simKit(canvas,{missions:[
     {text:'מצאו נקודה כהה שבה הפרש הדרכים הוא 1.5λ',
-     hint:'הקישו על אחד הקווים הכהים הקבועים, השני מהמרכז.',
+     hint:'הקישו על אחד הקווים הכהים הקבועים, השני מהמרכז. רחוק מהמקורות הקווים רחבים יותר, וקל יותר לפגוע בהם.',
      why:'כש־'+_skM('Δ = (m + ½)λ')+' פסגה של גל אחד פוגשת שוקת של השני, ובמשרעות שוות הן מתבטלות בכל רגע: התאבכות הורסת.',
      done:function(s){return Math.abs(s.D-1.5)<0.12;}},
     {text:'מצאו נקודה בהירה מסדר שני, m = 2',
-     hint:'נקודה שבה הדרך מאחד המקורות ארוכה בשני אורכי גל מהדרך מהשני.',
+     hint:'נקודה שבה הדרך מאחד המקורות ארוכה בשני אורכי גל מהדרך מהשני. חפשו אותה רחוק מהמקורות, שם הפסים רחבים.',
      why:_skM('Δ = 2λ')+': הגלים מגיעים באותה פאזה. בהתאבכות בונה העוצמה פי 4 מגל בודד — '+_skM('(2A)² = 4A²')+' — והאנרגיה ״שחסרה״ בקווים הכהים נמצאת כאן.',
      done:function(s){return Math.abs(s.D-2)<0.12;}},
     {text:'קרבו את המקורות עד שיישארו רק שלושה כיוונים בהירים: m = 0, ±1',
@@ -22394,7 +22394,9 @@ function simOptInterference(canvas){
   var off=document.createElement('canvas');var offCtx=off.getContext('2d');
   function draw(ts){
     if(_simStop[id])return;
-    animT+=0.06;
+    // the waves' phase, 3 rad a second on every screen: a crest takes 2.1 s to
+    // cross one wavelength (0.06 a frame was 1.7 s at 60 Hz and 0.9 s at 120 Hz)
+    animT+=3*simTick(clk,ts);
     var v=getVals();var lam_nm=v.lambda,d_mm=v.d;
     var lam=lam_nm*1e-3*PXUM;var d=d_mm*PXUM;// both to scale: µm → px
     var s1y=H/2-d/2,s2y=H/2+d/2,sx=W*0.22;
