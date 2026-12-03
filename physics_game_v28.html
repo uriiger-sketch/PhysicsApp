@@ -9902,7 +9902,7 @@ const DC_CONTENT={
       <p>לכן נורת LED נותנת אותה כמות אור בשישית עד שמינית מההספק — ונשארת כמעט קרה.</p>
     </div>`,
   },
-  sim:{type:'dc-power',desc:'שנו מתח והתנגדות. שלוש הנוסחאות מחושבות זו לצד זו ותמיד מסכימות, ומד האנרגיה צובר ג׳אולים בזמן אמת — ולצדם אותה אנרגיה בקילוואט־שעה: ראו כמה קטן המספר.'},
+  sim:{type:'dc-power',desc:'שנו מתח והתנגדות. שלוש הנוסחאות מחושבות זו לצד זו ותמיד מסכימות, ומד האנרגיה צובר ג׳אולים בשעון מהיר פי 60, דקה בכל שנייה — ולצדם אותה אנרגיה בקילוואט־שעה: ראו כמה קטן המספר.'},
   example:{title:'קומקום חשמלי',text:`קומקום שהספקו ${M('2000\\,\\text{W}')}, ברשת של ${M('230\\,\\text{V}')}.`,steps:[
     {q:'מה הזרם?',a:`${M('I=\\dfrac PV\\approx8.7\\,\\text{A}')}`},
     {q:'מה ההתנגדות?',a:`${M('R=\\dfrac{V^2}{P}\\approx26.5\\,\\Omega')}`},
@@ -36870,6 +36870,16 @@ function simDcSeries(canvas){
     if(tb)tb.textContent=on?'➖ הסירו את R₃':'➕ הוסיפו את R₃';}
   if(tb)tb.addEventListener('click',function(){third(!has3);});
   var bat=bd.el('bat'),eR1=bd.el('R1'),eR2=bd.el('R2'),eR3=bd.el('R3');
+  // the probes across a resistor: at its two potentials. An empty place (the
+  // ammeter's or R₃'s, drawn as wire) joins two of the board's nets, and a
+  // probe on either side of it reads the same -- with the nets alone, a probe
+  // let go on the dashed circle between R₁ and R₂, or on the bottom wire,
+  // put V₂ on the meter and finished nothing. (In this one loop, with every
+  // resistor 1 Ω or more, no two points but those joined by wire or an ideal
+  // ammeter share a potential.)
+  function across(a,b){var n0=bd.probeNode(0),n1=bd.probeNode(1);if(n0===null||n1===null)return false;
+    var V=bd.V,va=V[bd.idx[a]],vb=V[bd.idx[b]],eq=function(x,y){return Math.abs(x-y)<1e-4;};
+    return !eq(va,vb)&&((eq(V[n0],va)&&eq(V[n1],vb))||(eq(V[n0],vb)&&eq(V[n1],va)));}
   var kit=simKit(canvas,{missions:[
     {text:'העבירו את האמפרמטר למקום אחר במעגל — לפני R₁, בין הנגדים או אחריהם — והשוו את הקריאות.',
      hint:'הקישו על אחד העיגולים המקווקווים שעל החוטים.',
@@ -36899,6 +36909,10 @@ function simDcSeries(canvas){
     bat.emf=e;eR1.R=r1;eR2.R=r2;eR3.R=r3;
     bd.solve();
     var I=bd.cur('R1'),v1=bd.dv('R1'),v2=bd.dv('R2'),v3=has3?bd.dv('R3'):0,v=bd.reading();
+    // the charges: 60 px/s per ampere (1 A at the defaults), and 150 px/s at
+    // most (0.18 of a desktop's width a second) -- 24 V on 2 Ω ran at the
+    // board's own cap of 200
+    bd.k=Math.min(60,150/Math.max(1e-9,Math.abs(I)));
     bd.bg();
     // the empty places for the ammeter, and for R₃
     slots.forEach(function(s){if(s===at)return;var q=s==='mA'?[xA,T]:s==='mB'?[xB,T]:[xC,Bt];
@@ -36920,7 +36934,7 @@ function simDcSeries(canvas){
     bd.drawMeter();
     bd.drawFocus();
     kit.check({nSeen:Object.keys(seen).length,v:v===null?NaN:v,v1:v1,v2:v2,eps:e,has3:has3,
-      across1:bd.across('r1a','r1b'),across2:bd.across('r2a','r2b')});
+      across1:across('r1a','r1b'),across2:across('r2a','r2b')});
     var f=function(x){return x.toFixed(2);};
     kit.model(has3
       ?'אותו זרם בכל הלולאה: '+dcM('I = ε/(R₁+R₂+R₃) = '+e.toFixed(1)+'/('+r1.toFixed(0)+'+'+r2.toFixed(0)+'+'+r3.toFixed(0)+') = '+f(I)+' A')+
@@ -36961,12 +36975,15 @@ function simDcParallel(canvas){
     P['ja'+k]=[xa,y];P['sa'+k]=[xsw-22,y];P['sb'+k]=[xsw+22,y];P['la'+k]=[xl-26,y];P['lb'+k]=[xl+26,y];P['jb'+k]=[xb,y];
     E.push({k:'w',p:['ja'+k,'sa'+k]},{k:'sw',a:'sa'+k,b:'sb'+k,on:k<3,id:'S'+k,name:'S'+'₁₂₃'[k-1]},
            {k:'w',p:['sb'+k,'la'+k]},{k:'bulb',a:'la'+k,b:'lb'+k,R:Rk(k),id:'L'+k},{k:'w',p:['lb'+k,'jb'+k]});});
-  var predicted=false,toast=0,pend=null,dimmed=false,meas={};
+  // want3: the learner tapped S₃ before predicting -- answering then closes
+  // it for them; answered first, S₃ is theirs to close (an answer alone
+  // closed it, and the first touch after finished mission 1)
+  var predicted=false,toast=0,pend=null,dimmed=false,meas={},want3=false;
   var bd=dcBoard(canvas,ctx,W,H,dpr,{
-    gnd:'n',k:34,P0:8,probes:M,P:P,E:E,
+    gnd:'n',k:21,P0:8,probes:M,P:P,E:E,
     aria:'מעגל מקבילי: סוללה ושלושה ענפים, בכל אחד מפסק ונורה, ואמפרמטר בקו הראשי. Tab עובר בין המפסקים והגשושים, Enter מפעיל, החיצים מזיזים גשוש.',
     onToggle:function(e){
-      if(e.id==='S3'&&!e.on&&!predicted){toast=2.6;var q=kit.el&&kit.el.querySelector('.sk-predict');
+      if(e.id==='S3'&&!e.on&&!predicted){toast=2.6;want3=true;var q=kit.el&&kit.el.querySelector('.sk-predict');
         if(q){q.style.transition='box-shadow .3s';q.style.boxShadow='0 0 0 3px var(--gold)';setTimeout(function(){q.style.boxShadow='';},1300);}
         return false;}
       // a branch about to close: remember how bright the others are now
@@ -36993,7 +37010,7 @@ function simDcParallel(canvas){
   kit.predict({q:'לפני שתסגרו את S₃ — הענף השלישי: מה יקרה לזרם שמראה האמפרמטר הראשי?',
     opts:['יגדל','יקטן','לא ישתנה — הסוללה נותנת זרם קבוע'],correct:0,
     why:'הענף החדש הוא מסלול נוסף: עם סוללה אידיאלית הזרם הכולל גדל בדיוק בזרם של הענף הזה, '+dcM('I₃ = V/R₃')+', והענפים האחרים אינם ״מוותרים״ על זרמם. (עם התנגדות פנימית הם מאבדים מעט — נסו עם '+dcM('r > 0')+'.)'},
-    function(){predicted=true;var s3=bd.el('S3');if(!s3.on){pend={k:3,P:[1,2,3].map(function(k){return bd.el('S'+k).on?bd.pow('L'+k):null;})};s3.on=true;}bd.touched=true;});
+    function(){predicted=true;var s3=bd.el('S3');if(want3&&!s3.on){pend={k:3,P:[1,2,3].map(function(k){return bd.el('S'+k).on?bd.pow('L'+k):null;})};s3.on=true;}bd.touched=true;});
   var last=0;
   function draw(ts){
     if(_simGen[id]!==_g)return;if(_simStop[id])return;
@@ -37005,7 +37022,11 @@ function simDcParallel(canvas){
     var on=[1,2,3].map(function(k){return bd.el('S'+k).on;}),I=bd.cur('mT');
     var Ik=[1,2,3].map(function(k){return bd.cur('L'+k);}),Pk=[1,2,3].map(function(k){return bd.pow('L'+k);});
     var Vt=bd.V[bd.idx.ri],v=bd.reading();
-    if(pend){if(r>=0.2&&pend.P.some(function(p0,i){return p0!==null&&i!==pend.k-1&&p0>0&&Pk[i]<0.98*p0;}))dimmed=true;pend=null;}
+    // the charges: 21 px/s per ampere (4 A in the main line at the defaults:
+    // 0.1 of a desktop's width a second -- at 34 it was 0.16), and 150 px/s at
+    // most -- 24 V on three 1 Ω bulbs ran at the board's cap of 200
+    bd.k=Math.min(21,150/Math.max(1e-9,Math.abs(I)));
+    if(pend){if(r>0&&pend.P.some(function(p0,i){return p0!==null&&i!==pend.k-1&&p0>0&&Pk[i]<0.98*p0;}))dimmed=true;pend=null;}
     // the voltage across a lit bulb, per branch, for "the same on every branch"
     [1,2,3].forEach(function(k){if(on[k-1]&&bd.across('la'+k,'lb'+k)&&v!==null)meas[k]=v;else if(!on[k-1])delete meas[k];});
     var mk=Object.keys(meas),sameV=mk.length>=2&&mk.every(function(k){return Math.abs(Math.abs(meas[k])-Math.abs(meas[mk[0]]))<0.01;});
@@ -37085,11 +37106,17 @@ function simDcMixed(canvas){
     {text:'הפכו את הזרמים בשני הענפים המקבילים לשווים.',
      hint:'על שני הענפים אותו מתח. מה עוד צריך להיות שווה?',
      why:'על שני הענפים אותו מתח, ולכן '+dcM('I = V_23/R')+': התנגדויות שוות — זרמים שווים, וכל ענף נושא מחצית מהזרם הראשי.',
-     done:function(s){return !s.short&&s.I2>0.01&&Math.abs(s.I2-s.I3)<0.005;}},
+     // equal within 1%: in whole ohms that is R₂ = R₃ exactly (the nearest
+     // unequal pair differs by 5%) -- within 5 mA, 19 Ω beside 20 Ω at 2 V
+     // passed with 34.5 mA and 32.8 mA on the canvas
+     done:function(s){return !s.short&&s.I2>0.01&&Math.abs(s.I2-s.I3)<0.01*Math.max(s.I2,s.I3);}},
     {text:'קבעו את R₁ כך שהמתח עליו יהיה שווה למתח על הצמד המקבילי.',
-     hint:'הצמד מתנהג כנגד אחד, R₂₃. איך מתחלק מתח בין שני נגדים בטור?',
+     hint:'הצמד מתנהג כנגד אחד, R₂₃. איך מתחלק מתח בין שני נגדים בטור? (R₁ נקבע בשלמים: אם R₂₃ אינו שלם, שנו קודם את R₂ או את R₃.)',
      why:'בטור המתח מתחלק ביחס ההתנגדויות, ולכן '+dcM('V₁ = V_23')+' בדיוק כש־'+dcM('R₁ = R₂∥R₃')+' — הצמד מתנהג כנגד אחד.',
-     done:function(s){return !s.short&&s.v23>0.01&&Math.abs(s.v1-s.v23)<0.006*s.eps;}},
+     // in whole ohms only R₁ = R₂∥R₃ exactly gives it: within 0.6% of ε,
+     // 24 pairs that miss (9 Ω beside 17∥19 = 8.97 Ω) passed, with the probes
+     // showing 6.01 V and 5.99 V; the nearest of them is off by 0.155% of ε
+     done:function(s){return !s.short&&s.v23>0.01&&Math.abs(s.v1-s.v23)<0.001*s.eps;}},
     {text:'קצרו את הצמד המקבילי במפסק S, ומדדו את המתח על R₁.',
      hint:'מה ההתנגדות של צמד שחוט מחבר את שני קצותיו?',
      why:'הקצר מוריד את ההתנגדות של הצמד לאפס: '+dcM('I = ε/R₁')+' גדל, וכל '+dcM('ε')+' נופל על R₁. בענפים המקוצרים אין עכשיו זרם — הקצר אינו ״צורך״ זרם, הוא רק מסלול בלי התנגדות.',
@@ -37107,6 +37134,9 @@ function simDcMixed(canvas){
     bd.solve();
     var I=bd.cur('R1'),I2=bd.cur('R2'),I3=bd.cur('R3'),v1=bd.dv('R1'),v23=bd.V[bd.idx.j1]-bd.V[bd.idx.q1],v=bd.reading();
     var r23=r2*r3/(r2+r3),f=function(x){return x.toFixed(2);};
+    // the charges: 50 px/s per ampere (1.5 A at the defaults), and 150 px/s at
+    // most -- 24 V on R₁ = 1 Ω with the pair shorted ran at the board's cap of 200
+    bd.k=Math.min(50,150/Math.max(1e-9,Math.abs(I)));
     bd.bg();
     // ② the pair seen as one resistor: a dashed box with its equivalent on it
     if(stage===1&&!S.on){ctx.save();ctx.strokeStyle='rgba(244,114,182,.75)';ctx.setLineDash([5,4]);ctx.lineWidth=1.6;
@@ -37163,7 +37193,10 @@ function simDcSwitch(canvas){
   var m=Math.max(22,(W-660)/2),L=m+26,R=W-m-70,T=wide?84:78,Bt=wide?272:232,my=(T+Bt)/2,xb=R+52;
   var xs=L+(R-L)*0.27,xa=L+(R-L)*0.64;
   var Mw=Math.min(170,W*0.42),M={x:W/2-Mw/2,y:Bt+34,w:Mw,h:54};
-  var predicted=false,toast=0,eps0=V(),r0=rr();
+  // want2: the learner tapped S₂ before predicting -- answering then closes
+  // it (and S₁) for them; answered first, S₂ is theirs to close (an answer
+  // alone closed both, and the first touch after finished "brighten A")
+  var predicted=false,toast=0,eps0=V(),r0=rr(),want2=false;
   var bd=dcBoard(canvas,ctx,W,H,dpr,{
     gnd:'n',k:40,P0:6,probes:M,
     aria:'מעגל: סוללה, מפסק S₁, נורות A ו־B בטור, ומפסק S₂ שמקצר את B. Tab עובר בין המפסקים והגשושים, Enter מפעיל, החיצים מזיזים גשוש.',
@@ -37183,7 +37216,7 @@ function simDcSwitch(canvas){
        {k:'w',p:['s2b','k2','j2']}],
     // shorting B is the experiment the prediction is about: ask first
     onToggle:function(e){
-      if(e.id==='S2'&&!e.on&&!predicted){toast=2.6;
+      if(e.id==='S2'&&!e.on&&!predicted){toast=2.6;want2=true;
         var q=kit.el&&kit.el.querySelector('.sk-predict');
         if(q){q.style.transition='box-shadow .3s';q.style.boxShadow='0 0 0 3px var(--gold)';
           setTimeout(function(){q.style.boxShadow='';},1300);}
@@ -37213,7 +37246,7 @@ function simDcSwitch(canvas){
   kit.predict({q:'לפני שתסגרו את S₂ — חוט שמקצר את נורה B: מה יקרה לנורה A?',
     opts:['תאיר חזק יותר','תאיר חלש יותר','לא תשתנה','תכבה'],correct:0,
     why:'B יוצאת מהמסלול, וההתנגדות בלולאה קטנה ל־'+dcM('R_A+r')+'. לכן הזרם גדל — וכולו עובר דרך A, שמקבלת עכשיו את כל הכא״מ (פחות הירידה '+dcM('I·r')+' בתוך הסוללה, אם יש לה התנגדות פנימית). הסתכלו על הנורות.'},
-    function(){predicted=true;S1.on=true;S2.on=true;bd.touched=true;});
+    function(){predicted=true;if(want2){S1.on=true;S2.on=true;}bd.touched=true;});
   var last=0;
   function draw(ts){
     if(_simGen[id]!==_g)return;if(_simStop[id])return;
@@ -37222,6 +37255,9 @@ function simDcSwitch(canvas){
     bat.emf=e;bat.r=r;eA.R=ra;eB.R=rb;
     bd.solve();
     var I=bd.cur('A'),PA=bd.pow('A'),PB=bd.pow('B'),v=bd.reading();
+    // the charges: 40 px/s per ampere (1 A at the defaults), and 150 px/s at
+    // most -- 24 V on a 1 Ω bulb A with B shorted ran at the board's cap of 200
+    bd.k=Math.min(40,150/Math.max(1e-9,Math.abs(I)));
     bd.bg();
     bd.drawCircuit(dt);
     // names and powers: the glow is the power, the number says how much
@@ -37788,7 +37824,10 @@ function simDcCurrent(canvas){
   function Iv(){var e=document.getElementById('inp-dcc-I');return e?parseFloat(e.value):2;}
   function Av(){var e=document.getElementById('inp-dcc-A');return e?parseFloat(e.value):1;}
   var rb=document.getElementById('btn-dcc-reset');
-  if(rb)rb.addEventListener('click',function(){qA=0;qB=0;seededA=-1;});
+  // the counters as the learner zeroed them: "let 10 C pass" is counted from
+  // there, not from the opening (any touch after five seconds finished it)
+  var fromReset=false;
+  if(rb)rb.addEventListener('click',function(){qA=0;qB=0;seededA=-1;fromReset=true;});
   var pb=document.getElementById('btn-dcc-run');
   if(pb)pb.addEventListener('click',function(){run=!run;
     pb.textContent=run?'⏸ עצרו':'▶ הפעילו';});
@@ -37816,18 +37855,21 @@ function simDcCurrent(canvas){
     set:function(i,x){if(i)XB=Math.max(MID+40,Math.min(W-26,x));else XA=Math.max(26,Math.min(MID-40,x));}});
   var I0=Iv();
   var kit=simKit(canvas,{missions:[
-    {text:'הגדילו את החתך של החלק הימני עד פי ארבעה מהחלק הדק. מה קורה למהירות הסחיפה בו?',
+    {text:'הביאו את החתך של החלק הימני לפי ארבעה מהחלק הדק (בסטייה של עד '+dcM('0.1 mm²')+'). מה קורה למהירות הסחיפה בו?',
      hint:'החלק הדק הוא '+dcM('0.5 mm²')+'. מה עובר בכל חתך בשנייה?',
      why:'אותו מטען בשנייה עובר דרך שטח גדול פי ארבעה. צפיפות האלקטרונים החופשיים '+dcM('n')+' זהה בשני החלקים — זו אותה מתכת — ולכן בחלק העבה הם נעים לאט פי ארבעה מבחלק הדק: '+dcM('v_d = I/(nAe)')+'. יש שם יותר אלקטרונים בכל מטר של חוט, והם נעים לאט יותר — אבל הזרם, והמונים, זהים.',
-     done:function(s){return s.A>=1.99;}},
-    {text:'תנו ל־'+dcM('10 C')+' לעבור דרך חתך A.',
+     // 2.0 mm² within 0.1: 3 of the slider's 36 positions (at 4 mm² the part is
+     // eight times the thin one, and the drift eight times slower)
+     done:function(s){return simNear(s.A,2,0.1);}},
+    {text:'אפסו את המונים, ותנו ל־'+dcM('10 C')+' לעבור דרך חתך A.',
      hint:'חכו, או הגדילו את הזרם. מה מראה המונה של חתך B באותו רגע?',
      why:dcM('q = I·t')+': ב־'+dcM('2 A')+' עוברים '+dcM('10 C')+' בתוך '+dcM('5 s')+' — כ־'+dcM('6×10¹⁹')+' אלקטרונים. חתך B ספר בדיוק אותו מספר: מטען אינו נצרך ואינו מצטבר בחוט.',
      done:function(s){return s.q>=10;}},
-    {text:'הכפילו את הזרם. פי כמה גדלה מהירות הסחיפה?',
+    {text:'הכפילו את הזרם (בסטייה של עד '+dcM('0.2 A')+'). פי כמה גדלה מהירות הסחיפה?',
      hint:'הסתכלו על המספר שבשורת המודל.',
      why:dcM('v_d = I/(nAe)')+' יחסית ל־'+dcM('I')+': זרם כפול — מהירות סחיפה כפולה. ועדיין היא שברירי מילימטר בשנייה; האור נדלק מיד כי השדה החשמלי מגיע לכל החוט כמעט במהירות האור.',
-     done:function(s){return s.I>=2*I0-1e-9;}}]});
+     // 4 A within 0.2: 5 of the slider's 46 positions (5 A was ×2.5, not double)
+     done:function(s){return simNear(s.I,2*I0,0.2);}}]});
   function draw(ts){
     if(_simGen[id]!==_g)return;if(_simStop[id])return;
     var dt=t0?Math.min((ts-t0)/1000,0.05):0;t0=ts;
@@ -37893,7 +37935,7 @@ function simDcCurrent(canvas){
     simText(ctx,secPerM<7200?'מטר אחד ייקח לאלקטרון '+(secPerM/60).toFixed(0)+' דקות — והאור נדלק מיד'
       :'מטר אחד ייקח לאלקטרון '+(secPerM/3600).toFixed(1)+' שעות — והאור נדלק מיד',
       W/2,by+38,'#7d8da6',10,'center');
-    kit.check({A:Amm,q:qA,I:I});
+    kit.check({A:Amm,q:fromReset?qA:0,I:I});
     kit.model('הזרם הוא קצב מעבר המטען: '+dcM('I = Δq/Δt = '+I.toFixed(1)+' A')+'<br>מהירות הסחיפה בחלק העבה: '+
       dcM('v_d = I/(nAe) = '+I.toFixed(1)+'/(8.5×10²⁸·'+Amm.toFixed(1)+'×10⁻⁶·1.6×10⁻¹⁹) = '+(vd*1000).toFixed(3)+' mm/s'));
     requestAnimationFrame(draw);
@@ -37923,12 +37965,13 @@ function simDcOhm(canvas){
   // the span of voltages tried on one ohmic resistor, for "R does not depend on V"
   var span={R:null,lo:1e9,hi:-1};
   var kit=simKit(canvas,{missions:[
-    {text:'מצאו את המתח שבו הנגד מעביר '+dcM('0.25 A')+'.',
+    {text:'מצאו את המתח שבו הנגד מעביר '+dcM('0.25 A')+' (בסטייה של עד '+dcM('0.025 A')+').',
      hint:'גררו על הגרף, או חשבו: '+dcM('V = I·R')+'.',
      why:dcM('V = I·R')+': למשל, לנגד של '+dcM('12 Ω')+' צריך '+dcM('3 V')+'. על הגרף זו נקודה על ישר שעובר דרך הראשית, ושיפועו '+dcM('1/R')+'.',
-     // the voltage is set in tenths of a volt: for an odd R the nearest setting
-     // to V = 0.25·R is the answer (12 Ω: exactly 3.0 V)
-     done:function(s){return !s.lamp&&Math.abs(s.V/s.R0-0.25)<=0.02+1e-9;}},
+     // the voltage is set in tenths of a volt: within 0.025 A of 0.25 A is
+     // 2.7 … 3.3 V on 12 Ω, 7 of the slider's 121 positions (0.02 A was 5);
+     // for an odd R the nearest setting to V = 0.25·R is in it too
+     done:function(s){return !s.lamp&&simNear(s.V/s.R0,0.25,0.025);}},
     {text:'הראו שלנגד האוהמי '+dcM('R = V/I')+' אינו תלוי במתח: שנו את המתח בטווח של '+dcM('6 V')+' לפחות.',
      hint:'השאירו את R קבוע, וגררו את הנקודה לאורך הגרף.',
      why:'לנגד אוהמי גרף I–V הוא ישר דרך הראשית: '+dcM('R = V/I')+' זהה בכל מתח. זו המשמעות של ״אוהמי״.',
@@ -37958,7 +38001,9 @@ function simDcOhm(canvas){
     var cy=88, bx=W*0.24, rx=W*0.76, cmp=(bx+rx)/2;   // below the drag badge
     ctx.save();ctx.strokeStyle='#64748b';ctx.lineWidth=2.2;
     ctx.beginPath();ctx.rect(bx,cy-26,rx-bx,52);ctx.stroke();ctx.restore();
-    dcFlowI(ctx,[[bx,cy+26],[bx,cy-26],[rx,cy-26],[rx,cy+26],[bx,cy+26]],simNow()/1000,I,'#fbbf24',40);   // ∝ I: 6 A at most
+    // ∝ I up to 3.75 A, then 150 px/s at most (0.18 of a desktop's width a
+    // second): 6 A at 40 px/s per ampere ran at the helper's own cap of 240
+    dcFlowI(ctx,[[bx,cy+26],[bx,cy-26],[rx,cy-26],[rx,cy+26],[bx,cy+26]],simNow()/1000,I,'#fbbf24',Math.min(40,150/Math.abs(I)));
     ctx.save();ctx.fillStyle=lamp?'rgba(251,191,36,'+Math.min(.85,I*0.35)+')':'rgba(148,163,184,.15)';
     ctx.strokeStyle=lamp?'#fbbf24':'#94a3b8';ctx.lineWidth=2;
     ctx.beginPath();ctx.rect(cmp-32,cy-26-15,64,30);ctx.fill();ctx.stroke();ctx.restore();
@@ -38007,16 +38052,21 @@ function simDcOhm(canvas){
 // SECTION: dc-basics.dc-power
 // PEDAGOGY: the three forms of the power law side by side, all fed from the
 // same two sliders, so they are seen to agree rather than asserted to. The
-// energy meter runs in real time and converts to kWh, where the number finally
-// becomes small enough to recognise from an electricity bill.
+// energy meter converts to kWh, where the number finally becomes small enough
+// to recognise from an electricity bill. Its clock runs sixty times as fast as
+// the sim's, and says so: a watt-hour at the opening 24 W is 150 s, which the
+// meter fills in 2.5 s of the screen (in real time it took two and a half
+// minutes, and 12.5 s at the sliders' best).
 function simDcPower(canvas){
   var id=canvas.id, _g=_simGen[id];
   const H=400; const {ctx,W,dpr}=setupCanvas(canvas,H);
-  var t0=null, E=0, run=true;
+  var t0=null, E=0, tm=0, run=true, FAST=60, fromReset=false;   // tm: the meter's own seconds
   function Vv(){var e=document.getElementById('inp-pw-V');return e?parseFloat(e.value):12;}
   function Rv(){var e=document.getElementById('inp-pw-R');return e?parseFloat(e.value):6;}
   var rb=document.getElementById('btn-pw-reset');
-  if(rb)rb.addEventListener('click',function(){E=0;});
+  // the watt-hour is counted from the learner's reset, not from the opening
+  // (where any touch after 2.5 s would have finished it)
+  if(rb)rb.addEventListener('click',function(){E=0;tm=0;fromReset=true;});
   var pb=document.getElementById('btn-pw-run');
   if(pb)pb.addEventListener('click',function(){run=!run;pb.textContent=run?'⏸ עצרו':'▶ הפעילו';});
   function set(p){simSyncSlider('pw-V',1+23*Math.max(0,Math.min(1,(p.x-W*0.12)/(W*0.76))),1);}
@@ -38027,11 +38077,13 @@ function simDcPower(canvas){
      hint:'השאירו את R כפי שהוא, והביאו את V לפי שניים מערכו בהתחלה.',
      why:dcM('P = V²/R')+': מתח כפול מכפיל גם את הזרם — ולכן ההספק גדל פי ארבעה, לא פי שניים.',
      done:function(s){return Math.abs(s.R-R0)<1e-9&&Math.abs(s.V-2*V0)<0.01;}},
-    {text:'גרמו לנגד לפזר '+dcM('36 W')+'.',
+    {text:'גרמו לנגד לפזר '+dcM('36 W')+' (בסטייה של עד '+dcM('2.5 W')+').',
      hint:'בחרו התנגדות שעבורה '+dcM('V = √(P·R)')+' יוצא מתח שאפשר לכוון — למשל '+dcM('9 Ω')+' — ואז כוונו את המתח.',
      why:'כל שלוש הצורות נותנות אותו מספר: '+dcM('P = V·I = I²R = V²/R')+'. למשל '+dcM('12 V')+' על '+dcM('4 Ω')+': '+dcM('3 A · 12 V = 36 W')+'.',
-     done:function(s){return simNear(s.P,36,1.5);}},
-    {text:'צברו ואט־שעה אחת של אנרגיה.',
+     // V moves in steps of 0.5 V and P = V²/R: on the hint's 9 Ω, 17.5 … 18.5 V
+     // gives 34.0 … 38.0 W, 3 of the slider's 47 positions (within 1.5 W it was 1)
+     done:function(s){return simNear(s.P,36,2.5);}},
+    {text:'אפסו את מונה האנרגיה, וצברו ואט־שעה אחת.',
      hint:'הפס מתמלא בכל ואט־שעה. הספק גדול יותר ממלא אותו מהר יותר.',
      why:dcM('1 Wh = 1 W · 3600 s = 3600 J')+', וקילוואט־שעה היא '+dcM('3.6 MJ')+' — היחידה שבחשבון החשמל: הספק כפול זמן.',
      done:function(s){return s.E>=3600;}}]});
@@ -38039,14 +38091,16 @@ function simDcPower(canvas){
     if(_simGen[id]!==_g)return;if(_simStop[id])return;
     var dt=t0?Math.min((ts-t0)/1000,0.05):0;t0=ts;
     var V=Vv(), R=Rv(), I=V/R, P=V*I;
-    if(run)E+=P*dt;
+    if(run){E+=P*dt*FAST;tm+=dt*FAST;}
     var bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#020810');bg.addColorStop(1,'#04101e');
     ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
     // the resistor, glowing with the power it dissipates
     var cy=92, bx=W*0.24, rx=W*0.76, cmp=(bx+rx)/2;   // below the drag badge
     ctx.save();ctx.strokeStyle='#64748b';ctx.lineWidth=2.2;
     ctx.beginPath();ctx.rect(bx,cy-26,rx-bx,52);ctx.stroke();ctx.restore();
-    dcFlowI(ctx,[[bx,cy+26],[bx,cy-26],[rx,cy-26],[rx,cy+26],[bx,cy+26]],ts/1000,I,'#fbbf24',20);   // ∝ I: 12 A at most
+    // ∝ I up to 7.5 A, then 150 px/s at most (0.18 of a desktop's width a
+    // second): 12 A at 20 px/s per ampere ran at the helper's own cap of 240
+    dcFlowI(ctx,[[bx,cy+26],[bx,cy-26],[rx,cy-26],[rx,cy+26],[bx,cy+26]],ts/1000,I,'#fbbf24',Math.min(20,150/Math.abs(I)));
     var glow=Math.min(.9,P/60);
     ctx.save();ctx.fillStyle='rgba(249,115,22,'+glow+')';ctx.strokeStyle='#fb923c';ctx.lineWidth=2;
     ctx.beginPath();ctx.rect(cmp-34,cy-26-16,68,32);ctx.fill();ctx.stroke();ctx.restore();
@@ -38068,7 +38122,8 @@ function simDcPower(canvas){
     simText(ctx,'שלוש הצורות — אותו מספר, תמיד',W/2,cy2+74,'#34d399',11,'center',true);
     // the energy meter
     var my=H*0.72;
-    simText(ctx,'אנרגיה שנצברה מאז האיפוס',W/2,my,'#94a3b8',10,'center');
+    simText(ctx,'השעון של המונה מהיר פי 60 — שנייה על המסך היא דקה',W/2,my-18,'#7d8da6',9.5,'center');
+    simText(ctx,'אנרגיה שנצברה מאז האיפוס, ב־'+(tm/60).toFixed(1)+' דקות בשעון המונה',W/2,my,'#94a3b8',10,'center');
     simText(ctx,E.toFixed(0)+' J   =   '+(E/3600).toFixed(4)+' Wh   =   '+sciTxt(E/3.6e6)+' kWh',
       W/2,my+22,'#fbbf24',13.5,'center',true);
     var bw=Math.min(320,W*0.66), bx2=W/2-bw/2;
@@ -38077,7 +38132,7 @@ function simDcPower(canvas){
     ctx.fillRect(bx2+1,my+35,Math.max(1,(bw-2)*Math.min(1,(E%3600)/3600)),10);ctx.restore();
     dcCap(ctx,'הפס מתמלא בכל ואט־שעה — וקילוואט־שעה אחת בחשבון החשמל היא 3.6 מיליון ג׳אול',
       W/2,my+66,'#7d8da6',9.5);
-    kit.check({V:V,R:R,P:P,E:E});
+    kit.check({V:V,R:R,P:P,E:fromReset?E:0});
     kit.model('שלוש צורות, אותו הספק: '+dcM('P = V·I = '+V.toFixed(1)+'·'+I.toFixed(2)+' = '+P.toFixed(2)+' W')+'<br>'+dcM('= I²R = V²/R = '+V.toFixed(1)+'²/'+R.toFixed(0)+' = '+(V*V/R).toFixed(2)+' W'));
     requestAnimationFrame(draw);
   }

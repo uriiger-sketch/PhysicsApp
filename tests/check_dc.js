@@ -655,12 +655,13 @@ const div=document.createElement('div');div.style.cssText='position:absolute;lef
   {const mv=await meter(),got=await p.evaluate(()=>!!(state.missions['dc-kirchhoff.dc-bridge']||{})[1]);
    t('bridge: at the dial\'s best null between steps, the residual across G (≈ 0.04 V) counts as the null for mission 2',/^[+−]?0\.0[2-5] V$/.test(mv)&&got,mv+' | solved: '+got);}
   await go('dc-basics','dc-current');
-  // 10 C at 4 A is 2.5 s of the sim's clock (on a busy machine the clock runs
-  // slower: frames are capped at 50 ms), so wait for it rather than a fixed time
-  await sets({'inp-dcc-A':2,'inp-dcc-I':4});await p.waitForTimeout(3200);
+  // 10 C at 4 A is 2.5 s of the sim's clock, counted from the learner's reset
+  // (on a busy machine the clock runs slower: frames are capped at 50 ms), so
+  // wait for it rather than a fixed time
+  await sets({'inp-dcc-A':2,'inp-dcc-I':4});await p.click('#btn-dcc-reset');await p.waitForTimeout(3200);
   for(let k=0;k<20&&(await kitCount())!=='3/3';k++)await p.waitForTimeout(500);
   t('current: the model line gives v_d = I/(nAe)',(await model()).includes('vd = I/(nAe) = 4.0/(8.5×10²⁸·2.0×10⁻⁶·1.6×10⁻¹⁹) = 0.147 mm/s'),await model());
-  t('current: all three missions solved (4× the area, 10 C counted, the current doubled)',(await kitCount())==='3/3',await kitCount());
+  t('current: all three missions solved (4× the area, 10 C counted from a reset, the current doubled)',(await kitCount())==='3/3',await kitCount());
   await go('dc-basics','dc-resistance');
   // the voltage is set in tenths: with an odd R the nearest tenth to 0.25·R counts
   {const m1=async()=>p.evaluate(()=>document.querySelector('#app .sk-m').classList.contains('done'));
@@ -673,11 +674,12 @@ const div=document.createElement('div');div.style.cssText='position:absolute;lef
   await go('dc-basics','dc-power');
   await sets({'inp-pw-R':6,'inp-pw-V':24});await sets({'inp-pw-V':12,'inp-pw-R':4});
   t('power: P = V·I = V²/R = 36 W in the model line',(await model()).includes('P = V·I = 12.0·3.00 = 36.00 W'),await model());
-  // 288 W fills a watt-hour in 12.5 s of the sim's clock (a busy machine's
-  // clock runs slower: frames are capped at 50 ms)
-  await sets({'inp-pw-V':24,'inp-pw-R':2});
+  // 288 W fills a watt-hour in 12.5 s of the meter's clock, 60 times as fast
+  // as the sim's, counted from the learner's reset (a busy machine's clock
+  // runs slower: frames are capped at 50 ms)
+  await sets({'inp-pw-V':24,'inp-pw-R':2});await p.click('#btn-pw-reset');
   for(let k=0;k<45&&(await kitCount())!=='3/3';k++)await p.waitForTimeout(1000);
-  t('power: all three missions solved (×4 for ×2 the voltage, 36 W, one watt-hour)',(await kitCount())==='3/3',await kitCount());
+  t('power: all three missions solved (×4 for ×2 the voltage, 36 W, one watt-hour from a reset)',(await kitCount())==='3/3',await kitCount());
 
   // nothing on any DC simulation prints NaN or Infinity, at either end of every slider
   for(const ch of await p.evaluate(()=>DC_CHAPTERS.map(c=>[c.id,c.sections.map(s2=>s2.id)])))
