@@ -50,4 +50,16 @@ module.exports = [
     { steps: [['set', 'ser-R1', 16]], band: { slider: 'ser-R1', values: [16, 16] } },
     // the question answered ("it falls") adds R₃; then the probes across R₁
     { steps: [ANSWER(2), ['drag', PROBE(0, 'a2', 'r1a')], ['drag', PROBE(1, 'r1b', 'r2a')]], band: { drag: 2, r: 6 } }] },
+
+  { sim: 'dc-network.dc-parallel', missions: [
+    // the question answered first, S₃ is the learner's to close: a tap within 26 px of the switch
+    { steps: [ANSWER(1), ['tap', AT('sa3', 'sb3')]], band: { drag: 1, r: 6 } },
+    // bulb 1, then bulb 2: red on the wire from the switch to the bulb, black on the right rail
+    { steps: [['drag', PROBE(0, 'sb1', 'la1')], ['drag', PROBE(1, 'jb1', 'jb2')], ['drag', PROBE(0, 'sb2', 'la2')]],
+      band: { drag: 2, r: 6 } },
+    // any internal resistance (0.1 … 2 Ω, 20 of the slider's 21 positions), then S₁ opened and closed again
+    { steps: [['set', 'par-r', 0.5], ['tap', AT('sa1', 'sb1')], ['wait', 0.2], ['tap', AT('sa1', 'sb1')]],
+      band: { slider: 'par-r', values: [0.1, 2] } },
+    // all three closed, R₂ below the other two by 5% in power: 1 … 3 Ω against R₁ = 4 Ω
+    { steps: [ANSWER(1), ['tap', AT('sa3', 'sb3')], ['set', 'par-R2', 3]], band: { slider: 'par-R2', values: [1, 3] } }] },
 ];

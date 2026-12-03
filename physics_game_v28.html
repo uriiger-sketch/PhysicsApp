@@ -36950,12 +36950,15 @@ function simDcParallel(canvas){
     P['ja'+k]=[xa,y];P['sa'+k]=[xsw-22,y];P['sb'+k]=[xsw+22,y];P['la'+k]=[xl-26,y];P['lb'+k]=[xl+26,y];P['jb'+k]=[xb,y];
     E.push({k:'w',p:['ja'+k,'sa'+k]},{k:'sw',a:'sa'+k,b:'sb'+k,on:k<3,id:'S'+k,name:'S'+'₁₂₃'[k-1]},
            {k:'w',p:['sb'+k,'la'+k]},{k:'bulb',a:'la'+k,b:'lb'+k,R:Rk(k),id:'L'+k},{k:'w',p:['lb'+k,'jb'+k]});});
-  var predicted=false,toast=0,pend=null,dimmed=false,meas={};
+  // want3: the learner tapped S₃ before predicting -- answering then closes
+  // it for them; answered first, S₃ is theirs to close (an answer alone
+  // closed it, and the first touch after finished mission 1)
+  var predicted=false,toast=0,pend=null,dimmed=false,meas={},want3=false;
   var bd=dcBoard(canvas,ctx,W,H,dpr,{
-    gnd:'n',k:34,P0:8,probes:M,P:P,E:E,
+    gnd:'n',k:21,P0:8,probes:M,P:P,E:E,
     aria:'מעגל מקבילי: סוללה ושלושה ענפים, בכל אחד מפסק ונורה, ואמפרמטר בקו הראשי. Tab עובר בין המפסקים והגשושים, Enter מפעיל, החיצים מזיזים גשוש.',
     onToggle:function(e){
-      if(e.id==='S3'&&!e.on&&!predicted){toast=2.6;var q=kit.el&&kit.el.querySelector('.sk-predict');
+      if(e.id==='S3'&&!e.on&&!predicted){toast=2.6;want3=true;var q=kit.el&&kit.el.querySelector('.sk-predict');
         if(q){q.style.transition='box-shadow .3s';q.style.boxShadow='0 0 0 3px var(--gold)';setTimeout(function(){q.style.boxShadow='';},1300);}
         return false;}
       // a branch about to close: remember how bright the others are now
@@ -36982,7 +36985,7 @@ function simDcParallel(canvas){
   kit.predict({q:'לפני שתסגרו את S₃ — הענף השלישי: מה יקרה לזרם שמראה האמפרמטר הראשי?',
     opts:['יגדל','יקטן','לא ישתנה — הסוללה נותנת זרם קבוע'],correct:0,
     why:'הענף החדש הוא מסלול נוסף: עם סוללה אידיאלית הזרם הכולל גדל בדיוק בזרם של הענף הזה, '+dcM('I₃ = V/R₃')+', והענפים האחרים אינם ״מוותרים״ על זרמם. (עם התנגדות פנימית הם מאבדים מעט — נסו עם '+dcM('r > 0')+'.)'},
-    function(){predicted=true;var s3=bd.el('S3');if(!s3.on){pend={k:3,P:[1,2,3].map(function(k){return bd.el('S'+k).on?bd.pow('L'+k):null;})};s3.on=true;}bd.touched=true;});
+    function(){predicted=true;var s3=bd.el('S3');if(want3&&!s3.on){pend={k:3,P:[1,2,3].map(function(k){return bd.el('S'+k).on?bd.pow('L'+k):null;})};s3.on=true;}bd.touched=true;});
   var last=0;
   function draw(ts){
     if(_simGen[id]!==_g)return;if(_simStop[id])return;
@@ -36994,7 +36997,11 @@ function simDcParallel(canvas){
     var on=[1,2,3].map(function(k){return bd.el('S'+k).on;}),I=bd.cur('mT');
     var Ik=[1,2,3].map(function(k){return bd.cur('L'+k);}),Pk=[1,2,3].map(function(k){return bd.pow('L'+k);});
     var Vt=bd.V[bd.idx.ri],v=bd.reading();
-    if(pend){if(r>=0.2&&pend.P.some(function(p0,i){return p0!==null&&i!==pend.k-1&&p0>0&&Pk[i]<0.98*p0;}))dimmed=true;pend=null;}
+    // the charges: 21 px/s per ampere (4 A in the main line at the defaults:
+    // 0.1 of a desktop's width a second -- at 34 it was 0.16), and 150 px/s at
+    // most -- 24 V on three 1 Ω bulbs ran at the board's cap of 200
+    bd.k=Math.min(21,150/Math.max(1e-9,Math.abs(I)));
+    if(pend){if(r>0&&pend.P.some(function(p0,i){return p0!==null&&i!==pend.k-1&&p0>0&&Pk[i]<0.98*p0;}))dimmed=true;pend=null;}
     // the voltage across a lit bulb, per branch, for "the same on every branch"
     [1,2,3].forEach(function(k){if(on[k-1]&&bd.across('la'+k,'lb'+k)&&v!==null)meas[k]=v;else if(!on[k-1])delete meas[k];});
     var mk=Object.keys(meas),sameV=mk.length>=2&&mk.every(function(k){return Math.abs(Math.abs(meas[k])-Math.abs(meas[mk[0]]))<0.01;});
