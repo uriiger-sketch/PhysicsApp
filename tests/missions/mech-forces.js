@@ -55,4 +55,15 @@ module.exports = [
       band: { slider: 'in-F', values: [9, 11] } },
     { steps: [['drag', 'W=>[[W/2-80,280],[W/2-80,281]]', { hold: 1 }]],
       band: { open: 'a procedure: pushed on the rough floor and let go, the block slows down' } }] },
+
+  { sim: 'forces.n3-law', missions: [
+    // B (30 kg) made the pusher of A (60 kg); the push lasts 0.29 s, shown 3× slower
+    { steps: [['click', 'n3-who'], ['click', 'n3-push'], DONE('forces.n3-law', 0, 6)],
+      band: { open: 'a choice: the lighter skater as the pusher (B, 30 kg, pushes A, 60 kg)' } },
+    // equal impulses: |vB/vA| = mA/mB = 60/20 = 3 (the masses go by 5 kg: 55/20 is 2.75, 65/20 is 3.25)
+    { steps: [['set', 'n3-mB', 20], ['click', 'n3-push'], DONE('forces.n3-law', 1, 6)],
+      band: { slider: 'n3-mB', values: [20, 20] } },
+    // aA = F/mA within 0.2 m/s² of 4 on the 60 kg skater: 230 … 250 N
+    { steps: [['set', 'n3-F', 240], ['click', 'n3-push'], DONE('forces.n3-law', 2, 6)],
+      band: { slider: 'n3-F', values: [230, 250] } }] },
 ];
