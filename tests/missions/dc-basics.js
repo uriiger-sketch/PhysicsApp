@@ -62,4 +62,14 @@ module.exports = [
       band: { slider: 'par-r', values: [0.1, 2] } },
     // all three closed, R₂ below the other two by 5% in power: 1 … 3 Ω against R₁ = 4 Ω
     { steps: [ANSWER(1), ['tap', AT('sa3', 'sb3')], ['set', 'par-R2', 3]], band: { slider: 'par-R2', values: [1, 3] } }] },
+
+  { sim: 'dc-network.dc-mixed', missions: [
+    // red on the junction's wire before the pair, black on the bottom wire (the − terminal's, after the pair)
+    { steps: [['drag', PROBE(0, 'r1b', 'j1')], ['drag', PROBE(1, 'br', 'bl')]], band: { drag: 1, r: 6 } },
+    // I₂ = I₃ within 1%: in whole ohms R₃ = R₂ = 6 Ω, one position of a slider of 20
+    { steps: [['set', 'mix-R3', 6]], band: { slider: 'mix-R3', values: [6, 6] } },
+    // V₁ = V₂₃ exactly when R₁ = R₂∥R₃ = 6·3/9 = 2 Ω, one position of a slider of 20
+    { steps: [['set', 'mix-R1', 2]], band: { slider: 'mix-R1', values: [2, 2] } },
+    // the question answered closes S; then the probes across R₁
+    { steps: [ANSWER(1), ['drag', PROBE(0, 'tl', 'r1a')], ['drag', PROBE(1, 'r1b', 'j1')]], band: { drag: 2, r: 6 } }] },
 ];

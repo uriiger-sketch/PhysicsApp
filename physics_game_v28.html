@@ -37081,11 +37081,17 @@ function simDcMixed(canvas){
     {text:'הפכו את הזרמים בשני הענפים המקבילים לשווים.',
      hint:'על שני הענפים אותו מתח. מה עוד צריך להיות שווה?',
      why:'על שני הענפים אותו מתח, ולכן '+dcM('I = V_23/R')+': התנגדויות שוות — זרמים שווים, וכל ענף נושא מחצית מהזרם הראשי.',
-     done:function(s){return !s.short&&s.I2>0.01&&Math.abs(s.I2-s.I3)<0.005;}},
+     // equal within 1%: in whole ohms that is R₂ = R₃ exactly (the nearest
+     // unequal pair differs by 5%) -- within 5 mA, 19 Ω beside 20 Ω at 2 V
+     // passed with 34.5 mA and 32.8 mA on the canvas
+     done:function(s){return !s.short&&s.I2>0.01&&Math.abs(s.I2-s.I3)<0.01*Math.max(s.I2,s.I3);}},
     {text:'קבעו את R₁ כך שהמתח עליו יהיה שווה למתח על הצמד המקבילי.',
-     hint:'הצמד מתנהג כנגד אחד, R₂₃. איך מתחלק מתח בין שני נגדים בטור?',
+     hint:'הצמד מתנהג כנגד אחד, R₂₃. איך מתחלק מתח בין שני נגדים בטור? (R₁ נקבע בשלמים: אם R₂₃ אינו שלם, שנו קודם את R₂ או את R₃.)',
      why:'בטור המתח מתחלק ביחס ההתנגדויות, ולכן '+dcM('V₁ = V_23')+' בדיוק כש־'+dcM('R₁ = R₂∥R₃')+' — הצמד מתנהג כנגד אחד.',
-     done:function(s){return !s.short&&s.v23>0.01&&Math.abs(s.v1-s.v23)<0.006*s.eps;}},
+     // in whole ohms only R₁ = R₂∥R₃ exactly gives it: within 0.6% of ε,
+     // 24 pairs that miss (9 Ω beside 17∥19 = 8.97 Ω) passed, with the probes
+     // showing 6.01 V and 5.99 V; the nearest of them is off by 0.155% of ε
+     done:function(s){return !s.short&&s.v23>0.01&&Math.abs(s.v1-s.v23)<0.001*s.eps;}},
     {text:'קצרו את הצמד המקבילי במפסק S, ומדדו את המתח על R₁.',
      hint:'מה ההתנגדות של צמד שחוט מחבר את שני קצותיו?',
      why:'הקצר מוריד את ההתנגדות של הצמד לאפס: '+dcM('I = ε/R₁')+' גדל, וכל '+dcM('ε')+' נופל על R₁. בענפים המקוצרים אין עכשיו זרם — הקצר אינו ״צורך״ זרם, הוא רק מסלול בלי התנגדות.',
@@ -37103,6 +37109,9 @@ function simDcMixed(canvas){
     bd.solve();
     var I=bd.cur('R1'),I2=bd.cur('R2'),I3=bd.cur('R3'),v1=bd.dv('R1'),v23=bd.V[bd.idx.j1]-bd.V[bd.idx.q1],v=bd.reading();
     var r23=r2*r3/(r2+r3),f=function(x){return x.toFixed(2);};
+    // the charges: 50 px/s per ampere (1.5 A at the defaults), and 150 px/s at
+    // most -- 24 V on R₁ = 1 Ω with the pair shorted ran at the board's cap of 200
+    bd.k=Math.min(50,150/Math.max(1e-9,Math.abs(I)));
     bd.bg();
     // ② the pair seen as one resistor: a dashed box with its equivalent on it
     if(stage===1&&!S.on){ctx.save();ctx.strokeStyle='rgba(244,114,182,.75)';ctx.setLineDash([5,4]);ctx.lineWidth=1.6;
