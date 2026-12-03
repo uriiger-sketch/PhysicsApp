@@ -13725,10 +13725,12 @@ function simNewton2(canvas){
   function _n2Mv(e){
     if(!drag)return;
     const p=simPointerXY(canvas,dpr,e);
-    dragF=Math.max(-60,Math.min(60,(p.x-W/2)/1.4));
+    // in the slider's own steps of 5 N (7 px each): what the finger shows is
+    // what the slider keeps
+    dragF=Math.max(-60,Math.min(60,Math.round((p.x-W/2)/1.4/5)*5));
     // Sync the slider, so releasing keeps the force the learner just set. It
     // used to snap back to the slider's stale value the moment they let go.
-    simSyncSlider('n2-F',dragF,1);
+    simSyncSlider('n2-F',dragF,0);
     e.preventDefault();
   }
   function _n2Up(){ drag=false; dragF=null; }
@@ -13901,12 +13903,12 @@ function simNewton2(canvas){
     trace(pa,'a',aMax,'#22d3ee');
 
     var fr=atWall?0:f_fric;
-    if(atWall)model('הגוש לחוץ אל הדופן, והדופן מאזנת את שאר הכוחות: '+_skM('ΣF = 0')+', ולכן '+_skM('a = 0'));
+    if(atWall)model('הגוש לחוץ אל הדופן, והדופן מאזנת את שאר הכוחות: '+_skM('ΣF = 0')+', ולכן '+_skM('a = 0')+'. ״↺ איפוס״ מחזיר אותו לאמצע.');
     else model(_skM('ΣF = F + f = '+_mkS(F,1)+' '+(fr<0?'− ':'+ ')+Math.abs(fr).toFixed(1)+' = '+_mkS(netF,1)+' N')+' · '+_skM('a = ΣF/m = '+_mkS(netF,1)+'/'+mass.toFixed(1)+' = '+_mkS(a,2)+' m/s²'));
     kit.check({v:vel,S:netF,a:a,m:mass,mu:mu,moving:Math.abs(vel)>0.05});
     requestAnimationFrame(draw);
   }
-  _mkKeys(canvas,{'ArrowRight':function(){simSyncSlider('n2-F',getF()+1,1);},'ArrowLeft':function(){simSyncSlider('n2-F',getF()-1,1);}});
+  _mkKeys(canvas,{'ArrowRight':function(){simSyncSlider('n2-F',getF()+5,0);},'ArrowLeft':function(){simSyncSlider('n2-F',getF()-5,0);}});
   var kit=simKit(canvas,{missions:[
     {text:'גרמו לגוש לנוע ימינה בזמן שהכוח השקול עליו פונה שמאלה.',
      hint:'הוסיפו חיכוך, תנו לגוש לצבור מהירות ימינה — ואז הקטינו את F מתחת לחיכוך.',
@@ -13915,10 +13917,13 @@ function simNewton2(canvas){
     {text:'על משטח חלק, תנו לגוש של '+_skM('10 kg')+' תאוצה של '+_skM('2 m/s²')+' (המסה עד '+_skM('0.5 kg')+', התאוצה עד '+_skM('0.1 m/s²')+').',
      hint:'בלי חיכוך '+_skM('a = F/m')+'. איזה F נותן '+_skM('2 m/s²')+' ל־'+_skM('10 kg')+'?',
      why:_skM('F = ma = 10×2 = 20 N')+'. אותם '+_skM('20 N')+' על '+_skM('5 kg')+' נותנים '+_skM('4 m/s²')+': פי 2 במסה — חצי בתאוצה.',
-     done:function(s){return simNear(s.m,10,0.5)&&s.mu<1e-6&&simNear(s.a,2,0.11);}},
+     // at the default 20 N: 10 or 10.5 kg (1.905 m/s²); 9.5 kg gives 2.105, more than 0.1 off
+     done:function(s){return simNear(s.m,10,0.5)&&s.mu<1e-6&&simNear(s.a,2,0.1);}},
     {text:'על משטח עם '+_skM('μ = 0.2')+', תנו לגוש של '+_skM('5 kg')+' תאוצה של '+_skM('3 m/s²')+' (עד '+_skM('0.25 m/s²')+').',
      hint:'החיכוך הקינטי הוא '+_skM('μmg = 9.8 N')+'. מ־'+_skM('F − μmg = ma')+', כמה צריך F?',
      why:_skM('F = m(a + μg) = 5×(3 + 1.96) ≈ 25 N')+': חלק מהכוח רק מאזן את החיכוך ('+_skM('9.8 N')+'), ורק השאר ('+_skM('15 N')+') מאיץ.',
+     // F goes by 5 N: 25 N gives (25 − 9.8)/5 = 3.04 m/s² (by 1 N, the 24 … 26 N it took were
+     // three of 121 positions, a few pixels of a phone's track); 20 and 30 N are 1 m/s² off
      done:function(s){return simNear(s.mu,0.2,1e-6)&&simNear(s.m,5,0.5)&&s.moving&&simNear(s.a,3,0.25);}}
   ]});
   var model=_mkModel(kit);
@@ -41697,7 +41702,7 @@ function buildSim(sim){
   else if(sim.type==='freefall')extra=C(rng('v0',0,30,18,1,'v₀ ראשונית',' m/s')+rng('ff-g',1.6,25,9.8,0.2,'g כבידה',' m/s²')+rng('ff-m',0.1,10,0.5,0.1,'מסת הכדור m',' kg')+btn('throw','🎯 זרקו!','btn-primary')+btn('ff-pause','⏸ עצרו','btn-secondary'));
   else if(sim.type==='force-types')extra=C(rng('ft-F',0,40,12,1,'דחיפה F',' N')+rng('ft-x',0.01,0.15,0.05,0.01,'מתיחת הקפיץ x',' m'));
   else if(sim.type==='inertia')extra=C(rng('friction',0,0.5,0.2,0.05,'חיכוך μ (μₛ = μₖ)')+rng('in-F',0,40,15,0.5,'כוח הדחיפה F',' N')+rng('mass-in',1,15,5,0.5,'מסה m',' kg')+btn('in-hold','✋ דחיפה רציפה: כבויה','btn-secondary')+btn('in-reset','↺ איפוס','btn-secondary'));
-  else if(sim.type==='newton2')extra=C(rng('mass',1,20,5,0.5,'מסה m',' kg')+rng('n2-F',-60,60,20,1,'כוח F',' N')+rng('n2-mu',0,0.8,0,0.05,'חיכוך μ (μₛ = μₖ)')+btn('n2-reset','↺ איפוס','btn-secondary'));
+  else if(sim.type==='newton2')extra=C(rng('mass',1,20,5,0.5,'מסה m',' kg')+rng('n2-F',-60,60,20,5,'כוח F',' N')+rng('n2-mu',0,0.8,0,0.05,'חיכוך μ (μₛ = μₖ)')+btn('n2-reset','↺ איפוס','btn-secondary'));
   else if(sim.type==='newton3')extra=C(rng('n3-mA',20,90,60,5,'מסת A',' kg')+rng('n3-mB',20,90,30,5,'מסת B',' kg')+rng('n3-F',50,600,300,10,'כוח דחיפה',' N')+btn('n3-push','💥 דחפו!')+btn('n3-who','🔁 הדוחף: A','btn-secondary')+btn('n3-reset','↺ איפוס','btn-secondary'));
   else if(sim.type==='normal-force')extra=C(rng('nf-theta',0,70,0,1,'זווית θ','°')+rng('nf-mass',1,12,4,0.5,'מסה m',' kg')+rng('nf-F',-20,40,0,1,'כוח היד F (+ לוחץ מטה)',' N')+rng('nf-mu',0,0.7,0,0.05,'חיכוך μ (μₛ = μₖ)')+btn('nf-reset','↺ איפוס','btn-secondary'));
   else if(sim.type==='incline')extra=C(rng('inc-theta',5,60,30,1,'זווית θ','°')+rng('inc-mu',0,0.8,0.3,0.05,'חיכוך μ (μₛ = μₖ)')+rng('inc-m',0.5,10,3,0.5,'מסה m',' kg')+rng('inc-v0',0.5,10,5,0.1,'מהירות הדחיפה v₀',' m/s')+btn('inc-push','⬆ דחפו במעלה','btn-primary')+btn('inc-drop','⬇ שחררו מלמעלה','btn-secondary')+btn('inc-reset','↺ איפוס','btn-secondary'));

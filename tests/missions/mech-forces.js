@@ -93,4 +93,13 @@ module.exports = [
     { steps: [['set', 'nf-F', -8], ['wait', 0.2]], band: { slider: 'nf-F', values: [-20, -1] } },
     // N = mg·cosθ within 3% of mg of mg/2: cosθ from 0.47 to 0.53, θ = 58° … 61°
     { steps: [['set', 'nf-theta', 60], ['wait', 0.2]], band: { slider: 'nf-theta', values: [58, 61] } }] },
+
+  { sim: 'newton2.n2-law', missions: [
+    // μ = 0.2 (friction 9.8 N), 20 N from the middle for 0.8 s (1.6 m/s), then 5 N: ΣF = −4.8 N while it still moves right
+    { steps: [['set', 'n2-mu', 0.2], ['click', 'n2-reset'], ['wait', 0.8], ['set', 'n2-F', 5], ['wait', 0.2]],
+      band: { open: 'a procedure: any F below the friction (5 N, 0 N or a pull) while the block still moves right' } },
+    // at the default 20 N, from the middle (the opening run ends at the wall, a = 0 there): 10 or 10.5 kg
+    { steps: [['set', 'mass', 10], ['click', 'n2-reset'], ['wait', 0.3]], band: { slider: 'mass', values: [10, 10.5] } },
+    // μ = 0.2 and 5 kg, then F in its steps of 5 N: 25 N gives 3.04 m/s²
+    { steps: [['set', 'n2-mu', 0.2], ['set', 'n2-F', 25], ['click', 'n2-reset'], ['wait', 0.3]], band: { slider: 'n2-F', values: [25, 25] } }] },
 ];
