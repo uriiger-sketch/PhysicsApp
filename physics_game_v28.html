@@ -11482,7 +11482,7 @@ var SIM_PACE={
   // optics -- waves, modern physics, quanta
   'opt-interference':1,'opt-youngs':1,'opt-diffraction':1,'opt-thin-film':1,'opt-grating':1,'opt-polarization':1,'opt-doppler':1,'opt-laser':1,'photoelectric':1,'bohr':1,'radioactivity':0.5,
   // electrostatics -- charges and fields, motion in a field
-  'elc-scope':1,'elc-field':1,'elc-deflect':1,'elc-millikan':1,
+  'elc-scope':1,'elc-field':0.5,'elc-deflect':1,'elc-millikan':0.25,
   // electrostatics -- potential, energy, capacitors
   'elc-upair':0.25,'elc-plates':1,
   // circuits -- basics, networks
@@ -18765,14 +18765,16 @@ function simElcDeflect(canvas){
   var id=canvas.id,_g=_simGen[id];
   const H=490; const {ctx,W,dpr}=setupCanvas(canvas,H);
   var LTR=document.documentElement.dir==='ltr';
-  var isElectron=true, t0=0, dragL=false, touched=false, hitAt=null, rescued=false;
+  var isElectron=true, t0=0, tR=0, dragL=false, touched=false, hitAt=null, rescued=false;
   var pb=document.getElementById('btn-df-part');
   if(pb)pb.addEventListener('click',function(){isElectron=!isElectron;t0=0;hitAt=null;
     pb.textContent=isElectron?'🔁 החליפו לפרוטון':'🔁 החליפו לאלקטרון';});
   function gV(){var e=document.getElementById('inp-df-V');return e?parseFloat(e.value):100;}
   function gv0(){var e=document.getElementById('inp-df-v0');return e?parseFloat(e.value)*1e7:2e7;}
   function gL(){var e=document.getElementById('inp-df-L');return e?parseFloat(e.value)/100:0.10;}
-  const d_m=0.04, e_c=1.6e-19, m_e=9.1e-31, m_p=1.673e-27, YT=0.025;   // the target: 25 mm up the screen
+  // the target: 35 mm up the screen -- from the defaults (18.8 mm) no single
+  // notch of a slider reaches it, and it is not where the beam leaves at 10°
+  const d_m=0.04, e_c=1.6e-19, m_e=9.1e-31, m_p=1.673e-27, YT=0.035;
   var X0=W*0.08, PPMx=(W*0.52)/0.14, CY=H*0.40, PPMy=(H*0.30)/d_m, SX=W*0.90;
   function plateEnd(){return X0+gL()*PPMx;}
   simDrag(canvas,dpr,{
@@ -18786,15 +18788,15 @@ function simElcDeflect(canvas){
     {text:'פגעו עם האלקטרון במטרה שעל המסך',
      hint:'הנקודה על המסך היא הסטייה ביציאה ועוד '+_skM('tan α')+' כפול המרחק עד המסך. שנו את המתח או את '+_skM('v₀')+' — ושימו לב לאיזה כיוון כל אחד מזיז אותה.',
      why:'שני חלקים: פרבולה בין הלוחות, '+_skM('y = qVL²/(2mdv₀²)')+', וקו ישר אחריהם בזווית '+_skM('tan α = qVL/(mdv₀²)')+'. הקו הישר, כשממשיכים אותו לאחור, חוצה את הציר בדיוק ב־'+_skM('L/2')+'.',
-     done:function(s){return s.el&&!s.hit&&Math.abs(s.Ys-YT)<=0.003;}},
+     done:function(s){return s.el&&!s.hit&&simNear(s.Ys,YT,0.003);}},
     {text:'גרמו לאלקטרון לפגוע בלוח — ואז הצילו אותו בשינוי המהירות בלבד',
-     hint:'העלו את המתח עד שהאלקטרון פוגע בלוח. עכשיו שנו רק את '+_skM('v₀')+': להאט או להאיץ?',
+     hint:'העלו את המתח והאריכו את הלוחות עד שהאלקטרון פוגע בלוח. עכשיו שנו רק את '+_skM('v₀')+': להאט או להאיץ?',
      why:'אלקטרון מהיר שוהה פחות זמן בין הלוחות: '+_skM('y = ½a(L/v₀)² ∝ 1/v₀²')+'. הכוח לא השתנה — רק הזמן שבו הוא פועל.',
      done:function(s){return s.rescued;}},
-    {text:'קבעו זווית יציאה של '+_skM('10°')+', ובדקו אותה מול '+_skM('tan α = qVL/(mdv₀²)'),
+    {text:'קבעו זווית יציאה של '+_skM('10°')+' (עד '+_skM('0.75°')+'), ובדקו אותה מול '+_skM('tan α = qVL/(mdv₀²)'),
      hint:'הזווית גדלה עם '+_skM('V')+' ועם '+_skM('L')+', וקטנה כמו '+_skM('1/v₀²')+'. גררו את קצה הלוחות כדי לשנות את '+_skM('L')+'.',
      why:_skM('tan α = v_y/v₀')+': המהירות האנכית שנצברה, '+_skM('v_y = at = (qV/md)(L/v₀)')+', חלקי המהירות האופקית — בדיוק כמו בזריקה אופקית.',
-     done:function(s){return s.el&&!s.hit&&Math.abs(s.ang-10)<=0.75;}}
+     done:function(s){return s.el&&!s.hit&&simNear(s.ang,10,0.75);}}
   ]});
   kit.predict({q:'מכפילים את מהירות הכניסה '+_skM('v₀')+' (המתח והלוחות כמו קודם). הסטייה ביציאה מהלוחות:',
     opts:['גדלה פי 2','קטנה פי 2','קטנה פי 4'],correct:2,
@@ -18802,7 +18804,10 @@ function simElcDeflect(canvas){
   var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
   function draw(ts){
     if(_simGen[id]!==_g||_simStop[id])return;
-    t0+=0.5*simTick(_fk,ts);
+    // the crossing takes nanoseconds, so the beam has no clock to keep: its
+    // phase runs at 0.4 a second and a pass is 1.6 of it -- 4 s from the gun
+    // to the screen, 0.2 W/s
+    var dt=simTick(_fk,ts);t0+=0.4*dt;tR+=dt;
     var V=gV(), v0=gv0(), L=gL();
     var m=isElectron?m_e:m_p, sgn=isElectron?1:-1;   // electron pulled to + plate (up)
     var E=V/d_m, a=e_c*E/m;
@@ -18825,7 +18830,7 @@ function simElcDeflect(canvas){
     ctx.save();ctx.strokeStyle='rgba(226,232,240,.35)';ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(pR,pTop);ctx.lineTo(pR,pBot);ctx.stroke();ctx.restore();
     elcFocus(ctx,kb,0,pR,pBot+4,19);
     slTxt(ctx,'L = '+(L*100).toFixed(0)+' cm',(pL+pR)/2,pBot+22,'#94a3b8',11,'center');
-    if(!touched&&t0<9)simText(ctx,'↔ גררו את קצה הלוחות',pR,pBot+44,'#fbbf24',10,'center');
+    if(!touched&&tR<9)simText(ctx,'↔ גררו את קצה הלוחות',pR,pBot+44,'#fbbf24',10,'center');
     // the honest note: the gap is drawn stretched
     var str=PPMy/PPMx;
     if(str>1.1)simText(ctx,'הסולם האנכי מוגדל פי '+str.toFixed(1),LTR?W-8:8,16,'#7d8da6',9.5,LTR?'right':'left');
@@ -18833,7 +18838,7 @@ function simElcDeflect(canvas){
     ctx.strokeStyle='#475569';ctx.lineWidth=3;
     ctx.beginPath();ctx.moveTo(SX,CY-H*0.30);ctx.lineTo(SX,CY+H*0.30);ctx.stroke();
     simText(ctx,'מסך',SX+2,CY+H*0.30+16,'#7d8da6',11,'center');
-    var tyY=CY-YT*PPMy, onT=isElectron&&!hit&&Math.abs(Ys-YT)<0.0015;
+    var tyY=CY-YT*PPMy, onT=isElectron&&!hit&&simNear(Ys,YT,0.003);   // green: the mission's own 3 mm
     ctx.save();ctx.strokeStyle=onT?'#34d399':'#f472b6';ctx.lineWidth=2;
     [9,5].forEach(function(r){ctx.beginPath();ctx.arc(SX,tyY,r,0,6.2832);ctx.stroke();});ctx.restore();
     simText(ctx,'מטרה',SX-14,tyY-12,onT?'#34d399':'#f472b6',10,'right');
@@ -18939,9 +18944,11 @@ function simElcMillikan(canvas){
       if(G>1&&gcd(nEl,G)>1)continue;
       rD=(0.75+Math.random()*0.45)*1e-6;
       mD=RHO*4/3*Math.PI*rD*rD*rD;
-      var vb=mD*g*d_m/(nEl*e_c);           // its balance voltage: must be on the slider
-      if(vb>80&&vb<960)break;
-      nEl=G>1?1:2;rD=0.95e-6;mD=RHO*4/3*Math.PI*rD*rD*rD;
+      // its balance voltage: on the slider, and high enough that the ±1.5 %
+      // a hovering drop allows is ±3 V or more -- 30 px of the fine drag
+      var vb=mD*g*d_m/(nEl*e_c);
+      if(vb>200&&vb<960)break;
+      nEl=G>1?1:2;rD=(G>1?0.9:0.95)*1e-6;mD=RHO*4/3*Math.PI*rD*rD*rD;   // (859 V or 505 V)
     }
     bD=6*Math.PI*ETA*rD;
     y=0.5;revealed=false;Vbal=0;bestF=0;mMeas=null;vFall=0;cur=null;
@@ -18960,23 +18967,33 @@ function simElcMillikan(canvas){
   function xQ(x){return (x-NLx0)/(NLx1-NLx0)*QMAX;}
   function onTooth(q){var k=q/comb;return Math.round(k)>=1&&Math.abs(k-Math.round(k))<0.1;}
   // the comb settles on the spacing that fits the dots best (least squares
-  // over whole numbers) once it is close to one that fits them all
+  // over whole numbers) once its first tooth is let go within 10 px of one
+  // that fits them all -- 7 px of a phone's screen. Every such spacing is
+  // some dot's k-th part, refined; the one nearest the tooth is taken. (It
+  // used to refine the spacing in the hand only, and that found the fit only
+  // within 12 % of it, and within 1/(2n) for a drop of n electrons: 5 px of
+  // the line on a phone.)
   function snapComb(){
     var qs=log.map(function(m){return m.q;});if(!qs.length)return;
-    var ns=qs.map(function(q){return Math.max(1,Math.round(q/comb));}),sn=0,s2=0;
-    qs.forEach(function(q,i){sn+=ns[i]*q;s2+=ns[i]*ns[i];});
-    var best=sn/s2;
-    if(qs.every(function(q,i){return Math.abs(q/best-ns[i])<0.1;})&&Math.abs(best-comb)<0.12*comb){comb=best;snapT=t;}
+    var best=null,bd=10;
+    qs.forEach(function(q0){for(var k=1;k<=8;k++){
+      var ns=qs.map(function(q){return Math.max(1,Math.round(q*k/q0));}),sn=0,s2=0;
+      qs.forEach(function(q,i){sn+=ns[i]*q;s2+=ns[i]*ns[i];});
+      var f=sn/s2,dx=Math.abs(qX(f)-qX(comb));
+      if(f<0.4e-19||f>QMAX*0.6||dx>=bd||!qs.every(function(q,i){return Math.abs(q/f-ns[i])<0.1;}))continue;
+      bd=dx;best=f;}});
+    if(best!==null){comb=best;snapT=t;}
   }
   // drag on the number line moves the comb; anywhere else, up and down,
-  // fine-tunes the voltage (finer than the slider's 1 V steps)
+  // fine-tunes the voltage: 0.2 V a pixel (5 px a volt), where the slider
+  // of a phone moves 4 to 10 V a pixel
   var dragV0=0,dragY0=0;
   simDrag(canvas,dpr,{
     hit:function(p){return Math.abs(p.y-NLy)<34&&p.x>NLx0-10||p.x>PL-10&&p.x<PR+10&&p.y>PT-10&&p.y<PB+10;},
     down:function(p){touched=true;
       if(Math.abs(p.y-NLy)<34&&p.x>NLx0-10){combDrag=true;setComb(p.x);}
       else{combDrag=false;dragV0=gV();dragY0=p.y;}},
-    move:function(p){if(combDrag)setComb(p.x);else simSyncSlider('mk-V',dragV0+(dragY0-p.y)*1.1,0);},
+    move:function(p){if(combDrag)setComb(p.x);else simSyncSlider('mk-V',dragV0+(dragY0-p.y)*0.2,0);},
     up:function(){if(combDrag)snapComb();combDrag=false;}});
   function setComb(x){comb=Math.max(0.4e-19,Math.min(QMAX*0.6,xQ(x)));}
   var kb=elcKbd(canvas,{n:function(){return 1;},get:function(){return {x:qX(comb),y:NLy};},
@@ -34410,7 +34427,7 @@ function simElcScope(canvas){
   canvas.addEventListener('mouseup',_up);canvas.addEventListener('touchend',_up);
   var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
   function draw(ts){
-    if(_simStop[id])return;animT+=1.8*simTick(_fk,ts);
+    if(_simStop[id])return;var dt=simTick(_fk,ts);animT+=1.8*dt;
     syncRod();
     var q=rodQ;
     var r=Math.hypot(rodX-KX,rodY-KY);
@@ -34427,7 +34444,8 @@ function simElcScope(canvas){
     // flows is booked to earth, so the ledger holds.
     if(grounded){
       var qEq=-sgnRod*induced/7;
-      var dQ=(qEq-scopeQ)*0.12;
+      // (it relaxes with a time constant of 0.13 s -- 12% of the gap a frame at 60 Hz)
+      var dQ=(qEq-scopeQ)*(1-Math.exp(-dt/0.13));
       scopeQ+=dQ; earthQ-=dQ;
     }
     // Recipe tracker: 1 rod near → 2 ground on → 3 ground off → 4 rod away
@@ -34632,8 +34650,8 @@ function simElcCoulomb(canvas){
      hint:'בכל פעם שאתם משחררים מטען, נרשמת מדידה בטבלה. גררו את '+_skM('q₂')+' למרחק 10 cm, אחר כך ל־20 cm ואחר כך רחוק יותר.',
      why:'העמודה '+_skM('F·r²')+' יוצאת זהה בכל מרחק — היא '+_skM('k|q₁q₂|')+'. הכפלת המרחק מקטינה את הכוח פי '+_skM('2² = 4')+': זהו חוק ההופכי לריבוע.',
      done:function(s){return s.n>=3&&s.span>=2;}},
-    {text:'הוסיפו את '+_skM('q₃')+' והציבו אותו כך שהכוח השקול על '+_skM('q₂')+' יתאפס',
-     hint:'צריך ש־'+_skM('q₁')+' ו־'+_skM('q₃')+' ידחפו את '+_skM('q₂')+' לכיוונים מנוגדים: תנו ל־'+_skM('q₁')+' את סימנו של '+_skM('q₃')+' (חיובי), וגררו את '+_skM('q₃')+' עד שהחץ הירוק ייעלם.',
+    {text:'הוסיפו את '+_skM('q₃')+' והציבו אותו כך שהכוח השקול על '+_skM('q₂')+' יתאפס (עד 5% מ־'+_skM('F₁')+')',
+     hint:'צריך ש־'+_skM('q₁')+' ו־'+_skM('q₃')+' ידחפו את '+_skM('q₂')+' לכיוונים מנוגדים: תנו ל־'+_skM('q₁')+' את סימנו של '+_skM('q₃')+' (חיובי), וגררו את '+_skM('q₃')+' עד שהחץ הירוק ייעלם. נגמרה המסילה? קרבו את '+_skM('q₁')+' אל '+_skM('q₂')+'.',
      why:'כוחות מתחברים כווקטורים: כאן '+_skM('k|q₁q₂|/r₁² = k|q₃q₂|/r₃²')+' והם מנוגדים, ולכן מתבטלים — יהיה הסימן של '+_skM('q₂')+' אשר יהיה.',
      done:function(s){return s.on3&&s.F1>0&&Math.abs(s.Fn)<=0.05*s.F1;}}
   ]});
@@ -34646,7 +34664,7 @@ function simElcCoulomb(canvas){
   var _fk={t:0};   // the frame's own time (simTick): one pace on every screen
   function draw(ts){
     if(_simGen[id]!==_g||_simStop[id])return;
-    t+=simTick(_fk,ts);
+    var dt=simTick(_fk,ts);t+=dt;
     var Q1=q1(),Q2=q2(),k2=Q1+'|'+Q2;if(k2!==tabKey&&tab.length){tabKey=k2;tab=[];}
     place(1,x1);place(2,x2);if(on3)place(3,x3);
     var dx=x2-x1,r=dx/PXC/100,Fs=Fpair(Q1,Q2,dx),F=Math.abs(Fs);   // Fs: on q₂, + to the right
@@ -34719,7 +34737,7 @@ function simElcCoulomb(canvas){
     // ── F(r): the curve k|q₁q₂|/r², and every measurement on it ──
     var gx=NAR?46:58,gy=cy+108,gw=NAR?W-gx-14:W*0.60-gx,gh=NAR?170:H-gy-28;
     var F0=K*Math.abs(Q1*Q2)*1e-12,Fpk=Math.max(F,tab.reduce(function(a,m){return Math.max(a,m.F);},0))*1.25;
-    yTop=yTop?yTop+(Fpk-yTop)*0.15:Fpk;                     // the axis follows smoothly
+    yTop=yTop?yTop+(Fpk-yTop)*(1-Math.exp(-dt/0.1)):Fpk;   // the axis follows smoothly (τ = 0.1 s)
     var Ym=yTop||1,FX=function(rc){return gx+gw*rc/S;},FY=function(f){return gy+gh-gh*Math.min(1,f/Ym);};
     ctx.save();ctx.strokeStyle='rgba(100,116,139,.45)';ctx.lineWidth=1;ctx.beginPath();
     ctx.moveTo(gx,gy);ctx.lineTo(gx,gy+gh);ctx.lineTo(gx+gw,gy+gh);ctx.stroke();ctx.restore();
@@ -35063,7 +35081,7 @@ function elcExplorer(canvas,mode){
     {text:'מצאו נקודה שבה '+_skM('V = 0')+' — ובכל זאת השדה בה אינו אפס',
      hint:'הוסיפו מטען שני בסימן הפוך. הקו הלבן הוא '+_skM('V = 0')+': גררו אליו את הגשוש וקראו את '+_skM('E')+'.',
      why:'הפוטנציאלים מתחברים כמספרים עם סימן ומתבטלים זה בזה, אבל השדות מתחברים כווקטורים — ועל הקו הזה הם אינם מבטלים זה את זה. '+_skM('V = 0')+' אינו אומר '+_skM('E = 0')+'.',
-     done:function(s){return s.mixed&&Math.abs(s.V)<=0.03*s.Vs&&s.E>1e3;}},
+     done:function(s){return s.mixed&&simNear(s.V,0,0.5)&&s.E>1e3;}},
     {text:'ועכשיו ההפך: מצאו נקודה שבה '+_skM('E = 0')+' אבל '+_skM('V ≠ 0'),
      hint:'שני מטענים באותו סימן. היכן ביניהם השדות מבטלים זה את זה? שם הפוטנציאלים דווקא מצטרפים.',
      why:'בין שני מטענים זהים השדות שווים ומנוגדים ומתבטלים, אבל שני הפוטנציאלים באותו סימן ומצטרפים. השדה הוא שיפוע הפוטנציאל: '+_skM('E = 0')+' פירושו ש־'+_skM('V')+' מפסיק להשתנות כאן, לא שהוא מתאפס.',
@@ -35071,7 +35089,7 @@ function elcExplorer(canvas,mode){
     {text:'סמנו נקודה A, והביאו את הגשוש לנקודה אחרת על אותו קו שווה־פוטנציאל. כמה עבודה עשה השדה?',
      hint:'אחרי ״📌 סמנו נקודה A״ מופיע קו זהוב מקווקו, ועליו '+_skM('V = V(A)')+'. שחררו את הגשוש סמוך לקו והוא ייצמד אליו.',
      why:_skM('W = q₀(V_A − V) = 0')+': העבודה תלויה רק בהפרש הפוטנציאלים בין שתי הנקודות, ולא בדרך. ולאורך הקו עצמו השדה ניצב לתנועה בכל רגע.',
-     done:function(s){return s.mark&&s.far&&Math.abs(s.V-s.VA)<=Math.max(10,0.02*Math.abs(s.VA));}}
+     done:function(s){return s.mark&&s.far&&simNear(s.V,s.VA,0.5);}}
   ]:[
     {text:'שני מטענים חיוביים: מצאו בעזרת מטען הבוחן את הנקודה שבה השדה מתאפס',
      hint:'הוסיפו מטען שני וקבעו לו סימן חיובי. בין שני מטענים זהים השדות מנוגדים בכיוונם — חפשו היכן החץ שעל מטען הבוחן מתכווץ לאפס. האם הנקודה קרובה יותר לגדול או לקטן?',
@@ -35141,7 +35159,11 @@ function elcExplorer(canvas,mode){
       for(var i2=0;i2+1<fly.tr.length;i2+=2)i2?ctx.lineTo(fly.tr[i2],fly.tr[i2+1]):ctx.moveTo(fly.tr[i2],fly.tr[i2+1]);
       ctx.stroke();optNoGlow(ctx);ctx.restore();
     }
-    var np=nullPt(A),atNull=!!np&&Math.hypot(pr.x-np.x,pr.y-np.y)<10&&!fly;
+    // The hand's tolerance is the snap's (a probe let go within 12 px of the
+    // null point, of V = 0 or of A's equipotential settles on it: 8.5 px of a
+    // phone's screen); the missions then ask for what the probe reads there --
+    // E = 0, V = 0, W = 0 -- so that no reading contradicts them.
+    var np=nullPt(A),atNull=!!np&&Math.hypot(pr.x-np.x,pr.y-np.y)<1.5&&!fly;
     var solvedNull=state.missions&&state.missions[state.chapter+'.'+state.section]&&
       (state.missions[state.chapter+'.'+state.section][POT?1:0]||(!POT&&state.missions[state.chapter+'.'+state.section][1]));
     if(np&&(solvedNull||atNull)&&np.x>6&&np.x<W-6&&np.y>6&&np.y<H-6){
