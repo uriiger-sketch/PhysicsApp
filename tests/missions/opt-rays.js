@@ -149,4 +149,11 @@ module.exports = [
     { steps: [['click', 'eye-hyper'], ['set', 'eye-P', 3.35]], band: { slider: 'eye-P', values: [3.05, 3.65] } },
     // the normal eye's near point, 0.248 m sharp: up to 0.32 m (log −0.495)
     { steps: [['set', 'eye-dist', -0.55]], band: { slider: 'eye-dist', values: [-0.605, -0.495] } }] },
+
+  { sim: 'opt-lenses.telescope', missions: [
+    // M = fₒ/fₑ = 10 within 0.25 with fₑ = 25 mm: fₒ from 245 to 255 mm (3 of 55 positions)
+    { steps: [['set', 'tel-fo', 250]], band: { slider: 'tel-fo', values: [245, 255] } },
+    // M = 20 within 0.5 and fₒ + fₑ ≤ 300 mm: fₑ = 10 mm, fₒ from 195 to 205 mm
+    { steps: [['set', 'tel-fe', 10], ['set', 'tel-fo', 200]], band: { slider: 'tel-fo', values: [195, 205] } },
+    { steps: [['set', 'tel-fe', 60], ['set', 'tel-fo', 30]], band: { open: 'a comparison: fₒ < fₑ' } }] },
 ];
