@@ -2,19 +2,19 @@
 // induction. Canvas points are in the sim's own drawing, W × H, as a phone
 // lays it out.
 
-// Faraday (a phone's layout: 0.42 m across the canvas, the coil at 0.58 W, the
-// magnet on y = 110, opening 19 cm left of the coil): the magnet dragged from
-// where it opens to `cm` centimetres right of the coil's centre, and held there
 // an answer to the question under the canvas (a move that asks one first runs once it is answered)
 const ANSWER = n => ['click', `.sk-predict .sk-opt:nth-of-type(${n})`];
 // a mission of the simulation on the screen is finished (to wait for a slow approach)
 const DONE = (key, i) => `state.missions&&state.missions['${key}']&&state.missions['${key}']['${i}']`;
-// the generator's coil (__probe: its angle θ), and two turns of a finger round it
-// (a phone: the axis at (max(0.26 W, RP + 70), 0.22 H), the coil RP across)
+// Faraday (a phone's layout: 0.42 m across the canvas, the coil at 0.58 W, the
+// magnet on y = 110, opening 19 cm left of the coil): the magnet dragged from
+// where it opens to `cm` centimetres right of the coil's centre, and held there
+const FD = cm => `(W,H)=>{const s=W/0.42,X0=W*0.58,x0=X0+Math.max(Math.max(-0.33,(10-X0)/s+0.04),-0.19)*s;return [[x0,110],[X0+${cm}*s/100,110]];}`;
+// the generator's coil (its _probe: the angle θ, from 0 to 2π), and two turns of a
+// finger round it (a phone: the axis at (max(0.26 W, RP + 70), 0.22 H), the coil RP across)
 const GTH = "((document.getElementById('sim-canvas')._probe().th%(2*Math.PI))+2*Math.PI)%(2*Math.PI)";
 const CRANK = '(W,H)=>{const RP=Math.min(70,W*0.11),CX=Math.max(W*0.26,RP+70),CY=H*0.22,r=RP+10,P=[];' +
   'for(let i=0;i<=48;i++){const a=i/24*2*Math.PI;P.push([CX+r*Math.cos(a),CY-r*Math.sin(a)]);}return P;}';
-const FD = cm => `(W,H)=>{const s=W/0.42,X0=W*0.58,x0=X0+Math.max(Math.max(-0.33,(10-X0)/s+0.04),-0.19)*s;return [[x0,110],[X0+${cm}*s/100,110]];}`;
 
 module.exports = [
   { sim: 'mag-induction.mag-flux', missions: [
