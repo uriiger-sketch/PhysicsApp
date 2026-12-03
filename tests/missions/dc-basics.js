@@ -14,4 +14,11 @@ module.exports = [
       band: { open: 'a procedure: the counters zeroed, then 10 C counted (5 s at the default 2 A, 2 s at 5 A)' } },
     // twice the opening 2 A within 0.2 A: 5 of the slider's 46 positions
     { steps: [['set', 'dcc-I', 4]], band: { slider: 'dcc-I', values: [3.8, 4.2] } }] },
+
+  { sim: 'dc-basics.dc-resistance', missions: [
+    // 0.25 A within 0.025 A through the opening 12 Ω: 2.7 … 3.3 V, 7 of the slider's 121 positions
+    { steps: [['set', 'ohm-V', 3]], band: { slider: 'ohm-V', values: [2.7, 3.3] } },
+    { steps: [['set', 'ohm-V', 12]], band: { open: 'a threshold: any 6 V of the scale on one resistor (from the opening 6 V to an end stop)' } },
+    // the lamp's R/R₀ = 1 + 0.9 I² reaches 1.25 at I = 0.53 A: from 7.9 V up on 12 Ω (1.30 at 9 V)
+    { steps: [['click', 'ohm-mode'], ['set', 'ohm-V', 9]], band: { open: 'a threshold: R ≥ 1.25 R₀, from 8.0 V to 12 V on the opening 12 Ω' } }] },
 ];

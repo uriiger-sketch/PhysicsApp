@@ -37904,12 +37904,13 @@ function simDcOhm(canvas){
   // the span of voltages tried on one ohmic resistor, for "R does not depend on V"
   var span={R:null,lo:1e9,hi:-1};
   var kit=simKit(canvas,{missions:[
-    {text:'מצאו את המתח שבו הנגד מעביר '+dcM('0.25 A')+'.',
+    {text:'מצאו את המתח שבו הנגד מעביר '+dcM('0.25 A')+' (בסטייה של עד '+dcM('0.025 A')+').',
      hint:'גררו על הגרף, או חשבו: '+dcM('V = I·R')+'.',
      why:dcM('V = I·R')+': למשל, לנגד של '+dcM('12 Ω')+' צריך '+dcM('3 V')+'. על הגרף זו נקודה על ישר שעובר דרך הראשית, ושיפועו '+dcM('1/R')+'.',
-     // the voltage is set in tenths of a volt: for an odd R the nearest setting
-     // to V = 0.25·R is the answer (12 Ω: exactly 3.0 V)
-     done:function(s){return !s.lamp&&Math.abs(s.V/s.R0-0.25)<=0.02+1e-9;}},
+     // the voltage is set in tenths of a volt: within 0.025 A of 0.25 A is
+     // 2.7 … 3.3 V on 12 Ω, 7 of the slider's 121 positions (0.02 A was 5);
+     // for an odd R the nearest setting to V = 0.25·R is in it too
+     done:function(s){return !s.lamp&&simNear(s.V/s.R0,0.25,0.025);}},
     {text:'הראו שלנגד האוהמי '+dcM('R = V/I')+' אינו תלוי במתח: שנו את המתח בטווח של '+dcM('6 V')+' לפחות.',
      hint:'השאירו את R קבוע, וגררו את הנקודה לאורך הגרף.',
      why:'לנגד אוהמי גרף I–V הוא ישר דרך הראשית: '+dcM('R = V/I')+' זהה בכל מתח. זו המשמעות של ״אוהמי״.',
@@ -37939,7 +37940,9 @@ function simDcOhm(canvas){
     var cy=88, bx=W*0.24, rx=W*0.76, cmp=(bx+rx)/2;   // below the drag badge
     ctx.save();ctx.strokeStyle='#64748b';ctx.lineWidth=2.2;
     ctx.beginPath();ctx.rect(bx,cy-26,rx-bx,52);ctx.stroke();ctx.restore();
-    dcFlowI(ctx,[[bx,cy+26],[bx,cy-26],[rx,cy-26],[rx,cy+26],[bx,cy+26]],simNow()/1000,I,'#fbbf24',40);   // ∝ I: 6 A at most
+    // ∝ I up to 3.75 A, then 150 px/s at most (0.18 of a desktop's width a
+    // second): 6 A at 40 px/s per ampere ran at the helper's own cap of 240
+    dcFlowI(ctx,[[bx,cy+26],[bx,cy-26],[rx,cy-26],[rx,cy+26],[bx,cy+26]],simNow()/1000,I,'#fbbf24',Math.min(40,150/Math.abs(I)));
     ctx.save();ctx.fillStyle=lamp?'rgba(251,191,36,'+Math.min(.85,I*0.35)+')':'rgba(148,163,184,.15)';
     ctx.strokeStyle=lamp?'#fbbf24':'#94a3b8';ctx.lineWidth=2;
     ctx.beginPath();ctx.rect(cmp-32,cy-26-15,64,30);ctx.fill();ctx.stroke();ctx.restore();
