@@ -86,4 +86,11 @@ module.exports = [
     { steps: [['set', 'dop-v', 5]], band: { slider: 'dop-v', values: [1, 9] } },
     // the classical z = β misses the relativistic one by more than 10% from β = 0.19
     { steps: [['set', 'dop-v', 30]], band: { slider: 'dop-v', values: [19, 80] } }] },
+
+  { sim: 'opt-modern.lasers', missions: [
+    // the threshold is 45%; the pump moves in steps of 5% (21 positions): 50% is the lowest with a beam
+    { steps: [['set', 'laser-pump', 50]], band: { slider: 'laser-pump', values: [50, 50] } },
+    { steps: [['set', 'laser-type', 514]], band: { open: 'a choice between three lasers' } },
+    // the pump opens at 60%, above the threshold
+    { steps: [['set', 'laser-type', 1064]], band: { open: 'a choice between three lasers, above the threshold' } }] },
 ];
