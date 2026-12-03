@@ -128,7 +128,8 @@ module.exports = [
     // T/T₀ = 1.10 at θ₀ = 69°; 1.08 at 63°, 1.12 at 75°
     { steps: [['drag', BOB + '69*Math.PI/180;return [[p.px+R*Math.sin(p.theta),p.py+R*Math.cos(p.theta)],[p.px+R*Math.sin(a),p.py+R*Math.cos(a)]];}'], ['wait', 0.3]],
       band: { drag: 0, r: 6 } },
-    // 1 m and 9.8 m/s² as it opens (T₀ = 2.007 s): let go at 5°, anywhere under 10°
-    { steps: [['set', 'pend-L', 1], ['drag', BOB + '5*Math.PI/180;return [[p.px+R*Math.sin(p.theta),p.py+R*Math.cos(p.theta)],[p.px+R*Math.sin(a),p.py+R*Math.cos(a)]];}'], ['wait', 0.3]],
-      band: { drag: 1, r: 6 } }] },
+    // the learner's own L (it opens at 1 m, T₀ = 2.007 s: the mission waits for L to be set): tried at 1.5 m,
+    // tuned back to 1 m (one position of 28: T₀ = 1.904 s at 0.9 m, 2.105 s at 1.1 m), let go at 5°, anywhere under 10°
+    { steps: [['set', 'pend-L', 1.5], ['wait', 0.2], ['set', 'pend-L', 1], ['drag', BOB + '5*Math.PI/180;return [[p.px+R*Math.sin(p.theta),p.py+R*Math.cos(p.theta)],[p.px+R*Math.sin(a),p.py+R*Math.cos(a)]];}'], ['wait', 0.3]],
+      band: { drag: 3, r: 6 } }] },
 ];

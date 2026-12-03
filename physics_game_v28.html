@@ -18202,6 +18202,10 @@ function simPendulum(canvas){
   var thetaHist=[], timeHist=[], clock=0, trailP=[];
   var Eref=null, lastKey=null;
   var cross=[], Tmeas=null, meas=[], ampAtRelease=0.4;
+  // the seconds pendulum is built, not found: the sim opens at 1 m and
+  // 9.8 m/s² (T = 2.007 s), so its mission counts only once the learner has
+  // set L (moved it from the length it opened at, then tuned it)
+  var Lopen=null, Lmine=false;
 
   var PIV_X=W/2, PIV_Y=W<560?96:78;              // below the readout card (taller on a phone)
   var GY=H-116;                                    // top of the bottom row
@@ -18239,10 +18243,10 @@ function simPendulum(canvas){
      hint:'גררו את המשקולת לזוויות גדולות יותר ועקבו אחרי הנקודה על עקומת '+_skM('T/T₀')+'.',
      why:'הקירוב '+_skM('sinθ ≈ θ')+' מתאים רק לזוויות קטנות. בזוויות גדולות הכוח המשחזר קטן מהקירוב, ולכן המטוטלת איטית יותר: ב־'+_skM('θ₀ ≈ 70°')+' המחזור ארוך ב־10%, וב־'+_skM('15°')+' רק ב־0.4%.',
      done:function(s){return s.rel&&s.dev>=8&&s.dev<=12;}},
-    {text:'בנו ״מטוטלת שניות״: זמן מחזור של '+_skM('2.00 s')+' (עד '+_skM('0.03 s')+') על כדור הארץ, במשרעת קטנה (עד '+_skM('10°')+')',
-     hint:_skM('L = gT²/4π²')+': עם '+_skM('g = 9.8 m/s²')+' ו־'+_skM('T = 2 s')+' יוצא כמעט מטר.',
+    {text:'בנו ״מטוטלת שניות״: כוונו בעצמכם את האורך '+_skM('L')+' לזמן מחזור של '+_skM('2.00 s')+' (עד '+_skM('0.03 s')+') על כדור הארץ, במשרעת קטנה (עד '+_skM('10°')+')',
+     hint:_skM('L = gT²/4π²')+': עם '+_skM('g = 9.8 m/s²')+' ו־'+_skM('T = 2 s')+' יוצא כמעט מטר. הזיזו את '+_skM('L')+', ראו כיצד '+_skM('T')+' משתנה, וכוונו אותו אל האורך הנכון.',
      why:_skM('T₀ = 2π√(L/g)')+': אורך של כמטר נותן חצי תנודה בכל שנייה — לכן מטוטלת כזו שימשה בשעונים, ובעזרתה אפשר למדוד את g.',
-     done:function(s){return s.rel&&s.amp<0.18&&simNear(s.g,9.8,0.3)&&simNear(s.T,2,0.03);}}]});
+     done:function(s){return s.Lmine&&s.rel&&s.amp<0.18&&simNear(s.g,9.8,0.3)&&simNear(s.T,2,0.03);}}]});
   var model=_mbModel(kit);
   kit.predict({q:'מטוטלת מתנודדת במשרעת קטנה. מחליפים את המשקולת באחת כבדה פי 2. זמן המחזור:',
     opts:['גדל פי 2','אינו משתנה','קטן פי 2'],correct:1,
@@ -18254,6 +18258,7 @@ function simPendulum(canvas){
     if(!pT)pT=ts; var dt=Math.min((ts-pT)/1000,0.04); pT=ts;
     t+=dt;
     L=getL(); g=getG(); b=getB(); M=getM();
+    if(Lopen===null)Lopen=L;else if(L!==Lopen)Lmine=true;
     var key=L+'|'+g+'|'+M+'|'+b;
     if(lastKey!==null&&key!==lastKey){Eref=null;trailP=[];clearMeas();}
     lastKey=key;
@@ -18384,7 +18389,7 @@ function simPendulum(canvas){
     var f0=kit.m('T₀ = 2π√(L/g) = 2π√('+L.toFixed(1)+'/'+g.toFixed(1)+') = '+T0.toFixed(3)+' s');
     if(Tmeas!==null)model('השעון מדד '+kit.m('T = '+Tmeas.toFixed(3)+' s')+'. קירוב הזווית הקטנה: '+f0+'; החישוב המדויק במשרעת '+kit.m('θ₀ = '+ad.toFixed(1)+'°')+': '+kit.m('T = '+Ttrue.toFixed(3)+' s'));
     else model('קירוב הזווית הקטנה: '+f0+'; החישוב המדויק במשרעת '+kit.m('θ₀ = '+ad.toFixed(1)+'°')+': '+kit.m('T = '+Ttrue.toFixed(3)+' s'));
-    kit.check({massSame:massSame,rel:!dragging,dev:dev,amp:amp,g:g,T:Ttrue});
+    kit.check({massSame:massSame,rel:!dragging,dev:dev,amp:amp,g:g,T:Ttrue,Lmine:Lmine});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
