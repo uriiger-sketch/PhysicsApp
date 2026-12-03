@@ -62,4 +62,12 @@ module.exports = [
     { steps: [['set', 'ref-angle', 60]], band: { slider: 'ref-angle', values: [58, 62] } },
     // back along itself: the returning beam is 2θᵢ off the incoming one, up to 8°
     { steps: [['set', 'ref-angle', 0]], band: { slider: 'ref-angle', values: [0, 4] } }] },
+
+  { sim: 'opt-reflection.plane-mirror', missions: [
+    // (the kit is armed by a touch of the sim, not by the question: the next touch finishes it)
+    { steps: [ANSWER(2), ['set', 'pm-dist', 2.2]], band: { open: 'a question answered, then any touch of the sim' } },
+    // the whole body, 1.80 m, in a mirror from 0.84 to 1.74 m -- and up to 8 cm longer: the bottom edge from 0.76 m
+    { steps: [['set', 'pm-top', 1.74], ['set', 'pm-bot', 0.84]], band: { slider: 'pm-bot', values: [0.76, 0.84] } },
+    // the person walked 1.5 m or more with the mirror untouched (from 2 m to 0.5 m)
+    { steps: [['set', 'pm-dist', 0.5]], band: { open: 'a threshold: a walk of at least 1.5 m' } }] },
 ];
