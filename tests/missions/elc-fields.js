@@ -64,4 +64,12 @@ module.exports = [
     // σ₁ = +4 opens; σ₂ (opens at −2) on −4: one position of a slider of 25, the statement itself (E = 0 only for equal densities)
     { steps: [['set', 'pln-s2', -4]], band: { slider: 'pln-s2', values: [-4, -4] } },
     { steps: [['set', 'pln-s2', 4]], band: { slider: 'pln-s2', values: [4, 4] } }] },
+
+  { sim: 'elc-charge.elc-conductor', missions: [
+    // the sphere (R = 50 px at the defaults) about (0.27 W, 0.42 H); the probe opens 95 px right of it, 40 up
+    { steps: [['drag', '(W,H)=>[[W*0.27+95,H*0.42-40],[W*0.27,H*0.42]]']], band: { drag: 0, r: 6 } },
+    { steps: [['click', 'cnd-ext'], ['set', 'cnd-Q', 0], ['drag', '(W,H)=>[[W*0.27+95,H*0.42-40],[W*0.27,H*0.42]]']],
+      band: { slider: 'cnd-Q', values: [0, 0], exact: 'a neutral conductor is Q = 0: ±0.5 μC is a charged one (33 positions)' } },
+    // E at the tip = k|Q|/(0.16 R²): at R = 25 cm the discharge starts at 3.33 μC -- below it calm (3 μC), then above it
+    { steps: [['click', 'cnd-mode'], ['set', 'cnd-Q', 3], ['wait', 0.2], ['set', 'cnd-Q', 3.5]], band: { slider: 'cnd-Q', values: [3.5, 8] } }] },
 ];
