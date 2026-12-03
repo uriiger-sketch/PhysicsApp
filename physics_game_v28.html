@@ -11478,7 +11478,7 @@ var SIM_PACE={
   // optics -- waves, modern physics, quanta
   'opt-interference':1,'opt-youngs':1,'opt-diffraction':1,'opt-thin-film':1,'opt-grating':1,'opt-polarization':1,'opt-doppler':1,'opt-laser':1,'photoelectric':1,'bohr':1,'radioactivity':0.5,
   // electrostatics -- charges and fields, motion in a field
-  'elc-scope':1,'elc-field':0.5,'elc-deflect':1,'elc-millikan':1,
+  'elc-scope':1,'elc-field':0.5,'elc-deflect':1,'elc-millikan':0.25,
   // electrostatics -- potential, energy, capacitors
   'elc-upair':0.5,'elc-plates':1,
   // circuits -- basics, networks
@@ -18938,9 +18938,11 @@ function simElcMillikan(canvas){
       if(G>1&&gcd(nEl,G)>1)continue;
       rD=(0.75+Math.random()*0.45)*1e-6;
       mD=RHO*4/3*Math.PI*rD*rD*rD;
-      var vb=mD*g*d_m/(nEl*e_c);           // its balance voltage: must be on the slider
-      if(vb>80&&vb<960)break;
-      nEl=G>1?1:2;rD=0.95e-6;mD=RHO*4/3*Math.PI*rD*rD*rD;
+      // its balance voltage: on the slider, and high enough that the ±1.5 %
+      // a hovering drop allows is ±3 V or more -- 30 px of the fine drag
+      var vb=mD*g*d_m/(nEl*e_c);
+      if(vb>200&&vb<960)break;
+      nEl=G>1?1:2;rD=(G>1?0.9:0.95)*1e-6;mD=RHO*4/3*Math.PI*rD*rD*rD;   // (859 V or 505 V)
     }
     bD=6*Math.PI*ETA*rD;
     y=0.5;revealed=false;Vbal=0;bestF=0;mMeas=null;vFall=0;cur=null;
@@ -18959,23 +18961,33 @@ function simElcMillikan(canvas){
   function xQ(x){return (x-NLx0)/(NLx1-NLx0)*QMAX;}
   function onTooth(q){var k=q/comb;return Math.round(k)>=1&&Math.abs(k-Math.round(k))<0.1;}
   // the comb settles on the spacing that fits the dots best (least squares
-  // over whole numbers) once it is close to one that fits them all
+  // over whole numbers) once its first tooth is let go within 10 px of one
+  // that fits them all -- 7 px of a phone's screen. Every such spacing is
+  // some dot's k-th part, refined; the one nearest the tooth is taken. (It
+  // used to refine the spacing in the hand only, and that found the fit only
+  // within 12 % of it, and within 1/(2n) for a drop of n electrons: 5 px of
+  // the line on a phone.)
   function snapComb(){
     var qs=log.map(function(m){return m.q;});if(!qs.length)return;
-    var ns=qs.map(function(q){return Math.max(1,Math.round(q/comb));}),sn=0,s2=0;
-    qs.forEach(function(q,i){sn+=ns[i]*q;s2+=ns[i]*ns[i];});
-    var best=sn/s2;
-    if(qs.every(function(q,i){return Math.abs(q/best-ns[i])<0.1;})&&Math.abs(best-comb)<0.12*comb){comb=best;snapT=t;}
+    var best=null,bd=10;
+    qs.forEach(function(q0){for(var k=1;k<=8;k++){
+      var ns=qs.map(function(q){return Math.max(1,Math.round(q*k/q0));}),sn=0,s2=0;
+      qs.forEach(function(q,i){sn+=ns[i]*q;s2+=ns[i]*ns[i];});
+      var f=sn/s2,dx=Math.abs(qX(f)-qX(comb));
+      if(f<0.4e-19||f>QMAX*0.6||dx>=bd||!qs.every(function(q,i){return Math.abs(q/f-ns[i])<0.1;}))continue;
+      bd=dx;best=f;}});
+    if(best!==null){comb=best;snapT=t;}
   }
   // drag on the number line moves the comb; anywhere else, up and down,
-  // fine-tunes the voltage (finer than the slider's 1 V steps)
+  // fine-tunes the voltage: 0.2 V a pixel (5 px a volt), where the slider
+  // of a phone moves 4 to 10 V a pixel
   var dragV0=0,dragY0=0;
   simDrag(canvas,dpr,{
     hit:function(p){return Math.abs(p.y-NLy)<34&&p.x>NLx0-10||p.x>PL-10&&p.x<PR+10&&p.y>PT-10&&p.y<PB+10;},
     down:function(p){touched=true;
       if(Math.abs(p.y-NLy)<34&&p.x>NLx0-10){combDrag=true;setComb(p.x);}
       else{combDrag=false;dragV0=gV();dragY0=p.y;}},
-    move:function(p){if(combDrag)setComb(p.x);else simSyncSlider('mk-V',dragV0+(dragY0-p.y)*1.1,0);},
+    move:function(p){if(combDrag)setComb(p.x);else simSyncSlider('mk-V',dragV0+(dragY0-p.y)*0.2,0);},
     up:function(){if(combDrag)snapComb();combDrag=false;}});
   function setComb(x){comb=Math.max(0.4e-19,Math.min(QMAX*0.6,xQ(x)));}
   var kb=elcKbd(canvas,{n:function(){return 1;},get:function(){return {x:qX(comb),y:NLy};},

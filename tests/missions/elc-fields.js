@@ -14,6 +14,17 @@ const RAIL = (i, cm) => `(W,H,q,cv)=>{const c=cv.__clb(),x=[0,c.x1,c.x2,c.x3][${
 const EL = "document.getElementById('sim-canvas').__elc()";
 const PROBE = to => `(W,H,q,cv)=>{const e=cv.__elc();return [[e.probe.x,e.probe.y],${to}];}`;
 const TO_NULL = PROBE('[e.nul.x,e.nul.y]');
+// Millikan (a phone's layout: the chamber from y = 36 to 236 between 0.12 W and 0.80 W, the
+// number line at y = 458). A drop: weighed at V = 0 (its fall gives m, exactly), the slider
+// taken to 10 V above its balance mg·d/(ne), then the voltage fine-tuned by a drag on the
+// chamber (0.2 V a pixel, down to lower it) onto the balance: ±1.5 % of it is ±3 V or more
+const MK = "document.getElementById('sim-canvas').__mk()";
+const VB = 'm.mMeas*0.05/(m.n*1.6e-19)';
+const COARSE = ['eval', `(()=>{const m=${MK},e=document.getElementById('inp-mk-V');e.value=Math.round(${VB})+10;` +
+  `e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));})()`];
+const FINE = `(W,H,q,cv)=>{const m=cv.__mk(),v=+document.getElementById('inp-mk-V').value,x=W*0.46,y=136;return [[x,y],[x,y+(v-${VB})/0.2]];}`;
+const DROP = [['set', 'mk-V', 0], ['wait', 0.3], COARSE, ['drag', FINE]];
+const DROPS = n => [...DROP, ...Array.from({ length: n - 1 }, () => [['click', 'mk-new'], ...DROP]).flat()];
 
 module.exports = [
   { sim: 'elc-charge.elc-basics', missions: [
@@ -82,4 +93,12 @@ module.exports = [
       band: { open: 'a procedure: a hit, then any faster v₀ that clears the plate (2.25 … 5)' } },
     // tan α = qVL/(mdv₀²) = 0.110 per 100 V: 10 ± 0.75° from 148 to 173 V
     { steps: [['set', 'df-V', 160]], band: { slider: 'df-V', values: [150, 170] } }] },
+
+  { sim: 'elc-motion.elc-millikan', missions: [
+    { steps: DROP, band: { drag: 3, r: 6, axis: 'y' } },
+    { steps: DROPS(4), band: { open: 'a procedure: four drops, each weighed and balanced as in #1' } },
+    // three drops (the third one shares no factor with the first two), then the comb's first tooth
+    // let go within 10 px of e on the number line (53 px from 0) settles on the spacing that fits them all
+    { steps: [...DROPS(3), ['drag', `(W,H,q,cv)=>{const m=cv.__mk(),X=q=>m.qX0+(m.qX1-m.qX0)*q/m.QMAX;return [[X(m.comb),m.NLy-16],[X(1.6e-19),m.NLy-16]];}`]],
+      band: { drag: 14, r: 6, axis: 'x' } }] },
 ];
