@@ -15,6 +15,10 @@ const LOG = Math.log10, EV = 1.602e-19 / 6.626e-34;   // Hz per eV
 // blue one does not; CM: under the cyan and the magenta filter, clear of the yellow.
 const CM_RG = '(W,H)=>{const sw=W-16,sh=H-248,cr=Math.min(sw*0.24,sh*0.27);return [W/2,8+sh*0.53+0.67*cr];}';
 const CM_CM = '(W,H)=>{const bw=W-40,bh=H-290,fr=Math.min(bw*0.25,bh*0.28),t=0.765*fr;return [W/2-0.866*t,38+bh*0.52-0.5*t];}';
+// The convex lens's screen, put up at the far end (W − 30), dragged to the
+// image the lens equation gives, dᵢ = f·dₒ/(dₒ − f), on the bench's scale
+// (a phone: the lens at 0.44 W, 300 mm in the room left of it).
+const SCREEN = "(W,H)=>{const v=id=>+document.getElementById('inp-'+id).value,X0=Math.round(W*(W<520?0.44:0.45)),k=(X0-24)/(W<520?300:400),f=v('cl-f'),d=v('cl-do');return [[W-30,H-110],[X0+f*d/(d-f)*k,H-110]];}";
 module.exports = [
   { sim: 'opt-light.light-nature', missions: [
     { steps: [['set', 'emw-wl', 550]], band: { slider: 'emw-wl', values: [540, 560] } },
@@ -70,4 +74,36 @@ module.exports = [
     { steps: [['set', 'pm-top', 1.74], ['set', 'pm-bot', 0.84]], band: { slider: 'pm-bot', values: [0.76, 0.84] } },
     // the person walked 1.5 m or more with the mirror untouched (from 2 m to 0.5 m)
     { steps: [['set', 'pm-dist', 0.5]], band: { open: 'a threshold: a walk of at least 1.5 m' } }] },
+
+  { sim: 'opt-reflection.concave-mirror', missions: [
+    // m = −f/(dₒ − f) = −1 within 0.1 at dₒ = 170 mm: f from 81 to 89 mm (dₒ alone: 17 of its 386 positions)
+    { steps: [['set', 'cm-do', 170], ['set', 'cm-f', 85]], band: { slider: 'cm-f', values: [81, 89] } },
+    // upright and 3× or more: 57 ≤ dₒ < 85 mm
+    { steps: [['set', 'cm-do', 70]], band: { open: 'a threshold: m ≥ 3, the object anywhere from 2f/3 to f' } },
+    // |m| < ½ beyond 3f = 255 mm
+    { steps: [['set', 'cm-do', 280]], band: { open: 'a threshold: |m| < ½, the object beyond 3f' } },
+    // |dᵢ| ≥ 10f at dₒ = 85 mm: f from 77 to 93 mm
+    { steps: [['set', 'cm-do', 85], ['set', 'cm-f', 85]], band: { slider: 'cm-f', values: [77, 93] } }] },
+
+  { sim: 'opt-reflection.convex-mirror', missions: [
+    { steps: [['set', 'cvm-do', 20]], band: { open: 'a threshold: the object within 0.35|f| of the mirror' } },
+    // m = |f|/(|f| + dₒ) = 0.5 within 0.03: dₒ from 76 to 95 mm
+    { steps: [['set', 'cvm-do', 85]], band: { slider: 'cvm-do', values: [76, 95] } },
+    // dₒ ≥ 4|f|: |f| shortened, as the hint says (a phone's bench ends at 300 mm)
+    { steps: [['set', 'cvm-f', 50], ['set', 'cvm-do', 250]], band: { open: 'a threshold: dₒ ≥ 4|f|' } }] },
+
+  { sim: 'opt-lenses.convex-lens', missions: [
+    // m = −f/(dₒ − f) = −1 within 0.1 at dₒ = 190 mm: f from 90 to 99 mm (dₒ alone: 19 of its 386 positions)
+    { steps: [['set', 'cl-do', 190], ['set', 'cl-f', 95]], band: { slider: 'cl-f', values: [90, 99] } },
+    // upright and 2× or more: 48 ≤ dₒ < 95 mm
+    { steps: [['set', 'cl-do', 60]], band: { open: 'a threshold: m ≥ 2, the object anywhere from f/2 to f' } },
+    // |m| = 2 within 0.2 at dₒ = 143 mm (f from 92 to 98 mm); the screen is caught within 10 px of dᵢ
+    { steps: [['set', 'cl-do', 143], ['click', 'cl-screen'], ['drag', SCREEN]], band: { drag: 2, r: 6, axis: 'x' } },
+    { steps: [['click', 'cl-cover'], ANSWER(3)], band: { open: 'a prediction answered, and the card put over half the lens' } }] },
+
+  { sim: 'opt-lenses.concave-lens', missions: [
+    { steps: [['set', 'dcl-do', 20]], band: { open: 'a threshold: m > 0.8, the object within |f|/4' } },
+    // m = |f|/(|f| + dₒ) = 0.5 within 0.03: dₒ from 85 to 107 mm
+    { steps: [['set', 'dcl-do', 95]], band: { slider: 'dcl-do', values: [85, 107] } },
+    { steps: [['set', 'dcl-f', 60], ['set', 'dcl-do', 250]], band: { open: 'a threshold: dₒ ≥ 4|f|' } }] },
 ];

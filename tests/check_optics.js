@@ -227,7 +227,7 @@ const EXPECT = {
     async () => {   // a screen at dᵢ = 3f, dragged there by mouse, then cover the lens after predicting
       await p.evaluate(() => { document.getElementById('btn-cl-screen').click(); document.getElementById('sim-canvas').scrollIntoView({ block: 'start' }); }); await p.waitForTimeout(500);
       const r = await p.evaluate(() => { const cv = document.getElementById('sim-canvas'), b = cv.getBoundingClientRect(), W = cv.offsetWidth, H = cv.offsetHeight;
-        const X0 = Math.round(W * (W < 520 ? 0.44 : 0.45)), k = (X0 - 24) / (W < 520 ? 300 : 400), s0 = Math.min(W - 30, X0 + Math.max(60, (W - X0) * 0.62));
+        const X0 = Math.round(W * (W < 520 ? 0.44 : 0.45)), k = (X0 - 24) / (W < 520 ? 300 : 400), s0 = W - 30;   // the screen goes up at the far end
         return { x: b.left, y: b.top, s0, to: X0 + 95 * 143 / (143 - 95) * k, yy: H - 96 }; });
       await p.mouse.move(r.x + r.s0, r.y + r.yy); await p.mouse.down(); await p.mouse.move(r.x + (r.s0 + r.to) / 2, r.y + r.yy); await p.mouse.move(r.x + r.to, r.y + r.yy); await p.mouse.up(); await p.waitForTimeout(160);
       await p.evaluate(() => document.getElementById('btn-cl-cover').click()); await p.waitForTimeout(150);

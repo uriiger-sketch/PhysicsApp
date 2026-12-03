@@ -21854,7 +21854,9 @@ function _optBench(canvas,P){
       if(drag==='tip'||drag==='obj')simSyncSlider(ids.do,(X0-p.x)/k,0);
       if(drag==='tip')hObj=Math.max(18,Math.min(cy-BAND0-6,cy-p.y));
       if(drag==='f')setF(p.x);
-      if(drag==='scr')scrX=Math.max(X0+24,Math.min(W-12,p.x));
+      if(drag==='scr'){   // the screen catches a real image within 10 px (6 of a phone's screen): a finger lands no nearer
+        var sx=Math.max(X0+24,Math.min(W-12,p.x)),rs=solve(dNow(),fNow()),ixs=X0+rs.di*k;
+        scrX=isFinite(rs.di)&&rs.di>0&&Math.abs(sx-ixs)<10?ixs:sx;}
     },
     up:function(){drag=null;}});
   canvas.addEventListener('mousemove',function(e){if(!drag)canvas.style.cursor=hit(simPointerXY(canvas,dpr,e))?'grab':'default';});
@@ -21867,7 +21869,9 @@ function _optBench(canvas,P){
   });
   // ── the buttons: a screen, and a card over half the lens ──
   var bS=ids.scr&&document.getElementById('btn-'+ids.scr),bC=ids.cover&&document.getElementById('btn-'+ids.cover);
-  function scr0(){return Math.min(W-30,X0+Math.max(60,(W-X0)*0.62));}
+  // the screen is put up at the far end, to be dragged to the image (at 0.62 of
+  // the room a phone's screen went up where the image of |m| = 2 forms, sharp)
+  function scr0(){return W-30;}
   if(bS)bS.addEventListener('click',function(){screenOn=!screenOn;if(scrX===null)scrX=scr0();
     bS.textContent=screenOn?'🖼 הסירו את המסך':'🖼 הציבו מסך';});
   function paintCover(){if(bC)bC.textContent=covered?'↺ הסירו את הכיסוי':'✋ כסו חצי עדשה';}
@@ -21881,20 +21885,21 @@ function _optBench(canvas,P){
       function(){predicted=true;askCover=false;covered=true;paintCover();});
   });
   // ── missions ──
+  // m = −1 within 10% is 19 positions of dₒ's 386 but 10 of f's 111: the hints name f for the fine tuning
   var M;
   if(lensC)M=[
-    {text:'צרו תמונה הפוכה בגודל העצם, '+_skM('m = −1'),
-     hint:'היכן צריך לעמוד העצם? נסו פעמיים המרחק המוקדי.',
+    {text:'צרו תמונה הפוכה בגודל העצם, '+_skM('m = −1')+' (בדיוק של 10%)',
+     hint:'היכן צריך לעמוד העצם? נסו פעמיים המרחק המוקדי. לכוונון עדין, שנו את f במחוון.',
      why:'ב־'+_skM('dₒ = 2f')+' יוצא '+_skM('1/dᵢ = 1/f − 1/2f = 1/2f')+', ולכן '+_skM('dᵢ = 2f')+' ו־'+_skM('m = −1')+': התמונה רחוקה מהעדשה בדיוק כמו העצם, בצד השני.',
      done:function(s){return s.real&&Math.abs(s.m+1)<=0.1;}},
     {text:'הפכו את העדשה לזכוכית מגדלת: תמונה ישרה, גדולה פי 2 לפחות',
      hint:'קרבו את העצם אל העדשה, אל תוך המרחק המוקדי.',
      why:'כש־'+_skM('dₒ < f')+' יוצא '+_skM('1/dᵢ = 1/f − 1/dₒ < 0')+': הקרניים יוצאות מתבדרות, והמשכיהן נפגשים בצד של העצם — תמונה מדומה, ישרה ומוגדלת.',
      done:function(s){return s.virt&&s.m>=2;}},
-    {text:'הקרינו על מסך תמונה חדה הגדולה פי 2 מהעצם',
-     hint:'הציבו מסך. העצם צריך לעמוד בין f ל־2f; אחר כך גררו את המסך עד שהתמונה חדה.',
+    {text:'הקרינו על מסך תמונה חדה הגדולה פי 2 מהעצם (בדיוק של 10%)',
+     hint:'הציבו מסך. העצם צריך לעמוד בין f ל־2f (לכוונון עדין של m, שנו את f במחוון); אחר כך גררו את המסך עד שהתמונה חדה.',
      why:_skM('|m| = dᵢ/dₒ = 2')+' דורש '+_skM('dᵢ = 2dₒ')+', ומהמשוואה '+_skM('dₒ = 1.5f, dᵢ = 3f')+'. רק תמונה ממשית, שבה הקרניים עצמן נפגשות, נקלטת על מסך.',
-     done:function(s){return s.focus&&Math.abs(Math.abs(s.m)-2)<=0.25;}},
+     done:function(s){return s.focus&&Math.abs(Math.abs(s.m)-2)<=0.2;}},
     {text:'כסו חצי מהעדשה — מה קורה לתמונה?',
      hint:'לחצו ״כסו חצי עדשה״, ונבאו לפני שתראו.',
      why:'התמונה נשארת שלמה ובאותו מקום, רק עמומה יותר: כל נקודה בתמונה נבנית מכל הקרניים שעוברות בעדשה, ושלוש הקרניים שבשרטוט הן רק הנוחות לבנייה.',
@@ -21904,7 +21909,7 @@ function _optBench(canvas,P){
      hint:'גררו את העצם ממש אל העדשה, ועקבו אחרי m.',
      why:'בעדשה מפזרת '+_skM('m = |f|/(|f| + dₒ) < 1')+' לכל '+_skM('dₒ > 0')+': רק כשהעצם נוגע בעדשה m מתקרב ל־1. התמונה תמיד מדומה, ישרה ומוקטנת.',
      done:function(s){return s.m>0.8;}},
-    {text:'צרו תמונה שגובהה חצי מגובה העצם',
+    {text:'צרו תמונה שגובהה חצי מגובה העצם (בדיוק של 6%)',
      hint:'מתי '+_skM('|f|/(|f| + dₒ) = ½')+'?',
      why:'כש־'+_skM('dₒ = |f|')+': '+_skM('dᵢ = −|f|/2')+' ו־'+_skM('m = +0.5')+' — התמונה באמצע הדרך אל המוקד המדומה.',
      done:function(s){return Math.abs(s.m-0.5)<=0.03;}},
@@ -21913,8 +21918,8 @@ function _optBench(canvas,P){
      why:'כש־'+_skM('dₒ → ∞')+', '+_skM('1/dᵢ → 1/f')+': קרניים מקבילות יוצאות כאילו מנקודה אחת — המוקד המדומה, במרחק |f| בצד שממנו בא האור.',
      done:function(s){return s.dO>=4*Math.abs(s.f)&&Math.abs(s.di)>=0.8*Math.abs(s.f);}}];
   else if(conv)M=[
-    {text:'מצאו היכן התמונה הפוכה ובגודל העצם',
-     hint:'קרן דרך מרכז העקמומיות C חוזרת על עצמה. מה קורה כשהעצם עומד על C?',
+    {text:'מצאו היכן התמונה הפוכה ובגודל העצם (בדיוק של 10%)',
+     hint:'קרן דרך מרכז העקמומיות C חוזרת על עצמה. מה קורה כשהעצם עומד על C? לכוונון עדין, שנו את f במחוון.',
      why:'ב־'+_skM('dₒ = 2f = R')+': '+_skM('dᵢ = 2f')+' ו־'+_skM('m = −1')+' — התמונה נוצרת על C עצמה, מתחת לעצם.',
      done:function(s){return s.real&&Math.abs(s.m+1)<=0.1;}},
     {text:'בנו מראת איפור: תמונה ישרה, גדולה פי 3 לפחות',
@@ -21925,8 +21930,8 @@ function _optBench(canvas,P){
      hint:'מעבר ל־C התמונה כבר מוקטנת, אך לא די: '+_skM('|m| = f/(dₒ − f)')+'. כמה רחוק צריך העצם להיות כדי ש־'+_skM('|m| < ½')+'?',
      why:'מעבר ל־'+_skM('2f')+' התמונה ממשית, הפוכה ו<b>מוקטנת</b>, ו־'+_skM('|m| = f/(dₒ − f)')+' יורד אל מתחת ל־½ כש־'+_skM('dₒ > 3f')+'. מראה קעורה מגדילה רק עצם קרוב, ב־'+_skM('dₒ < 2f')+'.',
      done:function(s){return s.real&&Math.abs(s.m)<0.5;}},
-    {text:'שלחו את התמונה לאינסוף',
-     hint:'מה מיוחד בעצם שעומד בדיוק במוקד?',
+    {text:'שלחו את התמונה לאינסוף (או לפחות למרחק של 10f)',
+     hint:'מה מיוחד בעצם שעומד בדיוק במוקד? לכוונון עדין, שנו את f במחוון.',
      why:'ב־'+_skM('dₒ = f')+': '+_skM('1/dᵢ = 0')+' — הקרניים המוחזרות יוצאות מקבילות. כך בנוי פנס: הנורה במוקד המראה.',
      done:function(s){return !isFinite(s.di)||Math.abs(s.di)>=10*Math.abs(s.f);}}];
   else M=[
@@ -21934,7 +21939,7 @@ function _optBench(canvas,P){
      hint:'גררו את העצם קרוב ככל האפשר, ועקבו אחרי dᵢ.',
      why:'עם '+_skM('f < 0')+' הביטוי '+_skM('1/dᵢ = 1/f − 1/dₒ')+' שלילי תמיד: התמונה תמיד מאחורי המראה — מדומה, ישרה, בין המראה ל־F, ולעולם לא ממשית.',
      done:function(s){return s.dO<0.35*Math.abs(s.f);}},
-    {text:'צרו תמונה שגובהה חצי מגובה העצם',
+    {text:'צרו תמונה שגובהה חצי מגובה העצם (בדיוק של 6%)',
      hint:'מתי '+_skM('m = |f|/(|f| + dₒ) = ½')+'?',
      why:'כש־'+_skM('dₒ = |f|')+': '+_skM('dᵢ = −|f|/2')+' ו־'+_skM('m = +0.5')+'.',
      done:function(s){return Math.abs(s.m-0.5)<=0.03;}},
