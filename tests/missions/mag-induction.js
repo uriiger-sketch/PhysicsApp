@@ -7,6 +7,8 @@
 // where it opens to `cm` centimetres right of the coil's centre, and held there
 // an answer to the question under the canvas (a move that asks one first runs once it is answered)
 const ANSWER = n => ['click', `.sk-predict .sk-opt:nth-of-type(${n})`];
+// a mission of the simulation on the screen is finished (to wait for a slow approach)
+const DONE = (key, i) => `state.missions&&state.missions['${key}']&&state.missions['${key}']['${i}']`;
 const FD = cm => `(W,H)=>{const s=W/0.42,X0=W*0.58,x0=X0+Math.max(Math.max(-0.33,(10-X0)/s+0.04),-0.19)*s;return [[x0,110],[X0+${cm}*s/100,110]];}`;
 
 module.exports = [
@@ -35,4 +37,14 @@ module.exports = [
     { steps: [['click', 'mgn-flip'], ['click', 'mgn-push'], ANSWER(2), ['wait', 1.5]], band: { open: 'a procedure: flipped, then brought in' } },
     { steps: [['click', 'mgn-cut'], ['click', 'mgn-push'], ANSWER(2), ['wait', 1.5]],
       band: { open: 'a procedure: the ring cut, the magnet moved (0.1 m/s or faster) within 8 cm of it' } }] },
+
+  { sim: 'mag-induction.mag-motional', missions: [
+    // v_t = FR/B²L² = 2.00 m/s: B = 1 T and F = 0.2 N, then R = 2.5 Ω (sliders of 19, 21 and 20 positions);
+    // there the time constant MR/B²L² is 1 s, and v is within 0.1 m/s of v_t after 3 s
+    // (at the defaults R = 2.5 Ω alone gives it too, with 4 s: 12 s)
+    { steps: [['set', 'mgv-B', 1], ['set', 'mgv-F', 0.2], ['set', 'mgv-R', 2.5], ['click', 'mgv-go'], ['until', DONE('mag-induction.mag-motional', 0), 15]],
+      band: { slider: 'mgv-R', values: [2.5, 2.5] } },
+    // at 1 T, v_t = 0.4 m/s and the time constant 0.8 s: within 2% of v_t after about 3 s
+    { steps: [['set', 'mgv-B', 1], ['click', 'mgv-go'], ['until', DONE('mag-induction.mag-motional', 1), 15]],
+      band: { open: 'a procedure: the force on, and a wait until v is within 2% of v_t (Fv and I²R then agree to 2%)' } }] },
 ];

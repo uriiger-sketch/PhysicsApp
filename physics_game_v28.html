@@ -33698,12 +33698,12 @@ MAG_SIMS['mag-motional']=function(canvas){
   var L=0.5, M=0.1, x=0.4, v=0, on=false, drag=false, lastX=null, pT=null, tt=0, hist=[];   // a 100 g rod: terminal speed in a few seconds
   var XL=46, YT=H*0.10, YB=H*0.42, s=(YB-YT)/L;
   var kit=simKit(canvas,{missions:[
-    {text:'הביאו את המוט למהירות סופית של 2 m/s.',
-     hint:_skM('vₜ = FR/B²L²')+' — שנו את F, את R או את B, והפעילו את הכוח.',
+    {text:'כווננו מהירות סופית של 2 m/s, והביאו אליה את המוט (עד 0.1 m/s).',
+     hint:_skM('vₜ = FR/B²L²')+' — שנו את F, את R או את B, והפעילו את הכוח. בשדה חזק המוט מגיע אליה מהר יותר.',
      why:'במהירות הסופית הכוח הבולם B²L²v/R שווה לכוח שמושך: הכוח השקול אפס, והמוט נע במהירות קבועה. שדה חזק יותר בולם חזק יותר — ומהירות סופית קטנה יותר.',
-     done:function(s){return s.on&&Math.abs(s.v-2)<=0.1&&Math.abs(s.vt-2)<=0.1;}},
-    {text:'הראו שבמהירות הסופית כל ההספק שאתם משקיעים הופך לחום: Fv = I²R.',
-     hint:'הפעילו כוח קבוע וחכו שהמוט יגיע למהירות הסופית; השוו את הפסים.',
+     done:function(s){return s.on&&simNear(s.vt,2,0.005)&&simNear(s.v,2,0.1);}},   // v_t as it is shown, 2.00
+    {text:'הראו שבמהירות הסופית כל ההספק שאתם משקיעים הופך לחום: Fv = I²R (עד 2%).',
+     hint:'הפעילו כוח קבוע וחכו שהמוט יגיע למהירות הסופית; השוו את הפסים. בשדה חזק המוט מגיע אליה מהר יותר.',
      why:'השדה אינו מספק אנרגיה, רק ממיר אותה: כשהאנרגיה הקינטית כבר לא גדלה, כל ג׳אול של עבודה שהכוח עושה הופך לחום בנגד.',
      done:function(s){return s.on&&s.vt>0.2&&Math.abs(s.v-s.vt)<0.02*s.vt;}}]});
   var model=magModeler(kit), gate=magPredictor(kit,canvas);
@@ -33723,11 +33723,14 @@ MAG_SIMS['mag-motional']=function(canvas){
     else if(k==='blur')hold=0;else if(k==='enter'&&d)magBtnPress('mgv-go');}});
   function draw(ts){
     if(!magAlive(id,_g))return;
-    var dt=pT?Math.min(0.04,(ts-pT)/1000):0;pT=ts;tt+=dt;
+    // the hand is never slowed: while it moves the rod (a drag, a held arrow)
+    // a slowed clock's frame counts its real length, so v is the hand's own
+    var hand=drag||!!hold,dS=pT?(ts-pT)/1000:0;pT=ts;
+    var dt=Math.min(0.04,hand?dS/(_clk.on?_clk.k:1):dS);tt+=dt;
     var B=magV('mgv-B',0.5),R=magV('mgv-R',2),Fx=on?magV('mgv-F',0.05):0,k=B*B*L*L/R,vt=Fx/k;
     if(hold&&!drag)x=Math.max(0.1,x+hold*0.6*dt);
-    var hand=drag||!!hold;
-    if(hand){if(lastX!==null&&dt>0)v=v*0.6+(x-lastX)/dt*0.4;lastX=x;}
+    // the hand's speed, smoothed over 33 ms of time (it was 0.4 of each frame's)
+    if(hand){if(lastX!==null&&dt>0)v+=((x-lastX)/dt-v)*(1-Math.exp(-dt/0.033));lastX=x;}
     else{for(var i=0;i<10;i++){var h=dt/10;v+=(Fx-k*v)/M*h;x+=v*h;}lastX=null;}
     if(x<0.1){x=0.1;v=Math.max(0,v);}
     var eps=B*L*v,I=eps/R,Fb=-k*v,Pin=hand?-Fb*v:Fx*v,Ph=I*I*R;
