@@ -132,4 +132,11 @@ module.exports = [
     { steps: [['set', 'prism-ang', 45], ['set', 'prism-ang', 62], ['set', 'prism-ang', 54]], band: { slider: 'prism-ang', values: [52, 55] } },
     // violet trapped (θ < 39.2°), red out (θ > 36.3°): the dispersion of flint gives three degrees, of a slider from 30° to 85°
     { steps: [['set', 'prism-ang', 38]], band: { slider: 'prism-ang', values: [37, 39] } }] },
+
+  { sim: 'opt-refraction.fiber-optics', missions: [
+    // θmax = arcsin √(1.50² − 1.46²) = 20.1°: 19° and 20° (2 of 39 positions)
+    { steps: [['set', 'fib-ang', 20]], band: { slider: 'fib-ang', values: [19, 20] } },
+    { steps: [['set', 'fib-n1', 1.4]], band: { open: 'a comparison: n₁ ≤ n₂' } },
+    // the problem's fibre (each index within 0.01: 3 of 51 positions), θmax = 34.1°: 33° and 34°
+    { steps: [['set', 'fib-n1', 1.62], ['set', 'fib-n2', 1.52], ['set', 'fib-ang', 34]], band: { slider: 'fib-ang', values: [33, 34] } }] },
 ];
