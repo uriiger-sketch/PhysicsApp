@@ -37228,6 +37228,18 @@ function simDcSwitch(canvas){
   requestAnimationFrame(draw);
 }
 
+// The time handed to a board's charges (dcBoard's drawCircuit) in the sims of
+// real components and of Kirchhoff's laws, so that they can be followed on
+// every screen. The board runs its fastest charge at k·I, up to 200 px/s:
+// on a phone (W ≈ 364) over half the canvas a second, which no eye follows.
+// Scaled, the fastest charge stays under 0.18 of the canvas width a second,
+// and every branch keeps its speed in proportion to its current.
+function dcFollowDt(bd,W,dt){
+  var mx=0;bd.I.forEach(function(x){if(Math.abs(x)<1e3)mx=Math.max(mx,Math.abs(x));});
+  var v=Math.min(bd.k,200/Math.max(1e-9,mx))*mx;
+  return dt*Math.min(1,0.18*W/Math.max(1e-9,v));
+}
+
 // SECTION: dc-real.dc-meters
 // PEDAGOGY: one meter, two places, two kinds -- four wirings, two of them
 // wrong. The learner puts the meter in the path or across R₂ and switches it
@@ -37248,7 +37260,10 @@ function simDcMeters(canvas){
   var x1=L+(R-L)*0.25,xs=L+(R-L)*0.47,xj=L+(R-L)*0.62,x2=L+(R-L)*0.80;
   // the meter starts out of the circuit: where it goes is the learner's first
   // decision (wired in series from the start, mission 1 was done before it was set)
-  var type='A',pos=null,predicted=false,toast=0,tried={};
+  // pend: the learner asked for the voltmeter in series before predicting --
+  // the answer then wires it; an answer alone wires nothing (mission 4 is
+  // the learner's doing, not the question's)
+  var type='A',pos=null,predicted=false,pend=false,toast=0,tried={};
   var bd=dcBoard(canvas,ctx,W,H,dpr,{
     gnd:'n',k:40,P0:8,
     aria:'מעגל: סוללה, R₁ ו־R₂ בטור, ומכשיר מדידה אחד שאפשר לחבר בטור או על R₂, כאמפרמטר או כוולטמטר. Tab עובר בין שני המקומות, Enter מחליף.',
@@ -37269,10 +37284,10 @@ function simDcMeters(canvas){
   var mode=function(){for(var i=0;i<4;i++)if(ORDER[i][0]===type&&ORDER[i][1]===pos)return i;return -1;};   // -1: not connected yet
   function set(t,p){
     // the voltmeter in series is the prediction's subject: ask first
-    if(t==='V'&&p==='s'&&!predicted){toast=2.6;var q=kit.el&&kit.el.querySelector('.sk-predict');
+    if(t==='V'&&p==='s'&&!predicted){toast=2.6;pend=true;var q=kit.el&&kit.el.querySelector('.sk-predict');
       if(q){q.style.transition='box-shadow .3s';q.style.boxShadow='0 0 0 3px var(--gold)';setTimeout(function(){q.style.boxShadow='';},1300);}
       return;}
-    type=t;pos=p;tried[t+p]=1;bd.touched=true;
+    type=t;pos=p;pend=false;tried[t+p]=1;bd.touched=true;
     var ms=bd.el('ms'),mp=bd.el('mp'),k=t==='A'?'amm':'vm';
     ms.k=k;ms.R=t==='A'?0:RV;ms.ghost=p!=='s';
     mp.k=p==='p'?k:'sw';mp.on=false;mp.R=t==='A'?0:RV;mp.hidden=p!=='p';
@@ -37301,7 +37316,7 @@ function simDcMeters(canvas){
   kit.predict({q:'אם נחבר את הוולטמטר בטור, במקום האמפרמטר — מה הוא יראה?',
     opts:['אפס, כי כמעט אין זרם','את המתח על R₂','כמעט את כל הכא״מ'],correct:2,
     why:'בלי זרם אין ירידת מתח על הנגדים, ולכן כל הכא״מ נופל על הוולטמטר — הנגד הגדול במסלול. בדיוק כמו המתח על מפסק פתוח.'},
-    function(){predicted=true;set('V','s');});
+    function(){predicted=true;if(pend)set('V','s');});
   var VERD=['✓ נכון — הזרם עובר דרכו, והתנגדותו האפסית אינה משנה דבר',
     '✗ קצר! ההתנגדות האפסית עוקפת את R₂ — הזרם קפץ, והמכשיר בסכנה',
     '✓ נכון — הוא מגשר על R₂, ואינו לוקח זרם',
@@ -37322,7 +37337,7 @@ function simDcMeters(canvas){
       ctx.setLineDash([]);ctx.fillStyle='#050d1a';ctx.beginPath();ctx.arc(x2,Tb,14,0,6.2832);ctx.fill();
       ctx.setLineDash([4,4]);ctx.beginPath();ctx.arc(x2,Tb,14,0,6.2832);ctx.stroke();}
     ctx.restore();
-    bd.drawCircuit(dt);
+    bd.drawCircuit(dcFollowDt(bd,W,dt));
     if(pos!=='s')simText(ctx,'?',xs,T+4,'rgba(251,191,36,.85)',11,'center',true);
     if(pos!=='p')simText(ctx,'?',x2,Tb+4,'rgba(251,191,36,.85)',11,'center',true);
     simText(ctx,'R₁ = '+r1.toFixed(0)+' Ω',x1,T-20,'#e2e8f0',10.5,'center',true);
