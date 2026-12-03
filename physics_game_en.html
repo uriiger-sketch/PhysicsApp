@@ -1492,8 +1492,12 @@ var APP_LANGS=[
   {code:'he',name:'עברית',file:'physics_game_v28.html'},
   {code:'en',name:'English',file:'physics_game_en.html'}
 ];
-var APP_VERSION='28.51';
+var APP_VERSION='28.52';
 var APP_CHANGELOG=[
+  {v:'28.52',d:'2026-12-03',notes:[
+    `Electrostatics — energy, capacitors and a pair of charges: every mission was replayed on a phone screen. “Bring the charges to half the distance” snaps to the half when released near it, and releasing a like pair now starts from the middle of the ruler, so it has room to fly. The line in the comparison of a plane and a point charge snaps to the distance at which the field has fallen to 90%, and missions that were solved by the first press of a button (comparing the energy in series and in parallel) or by a drag that only passed through the target now ask for the step they teach`,
+    `The pair of charges opens at a quarter of the speed, and the electron between the plates crosses them more slowly (about three and a half seconds), leaving a trail of the same length on every screen`,
+  ]},
   {v:'28.51',d:'2026-12-03',notes:[
     `Optics — light, reflection, refraction and lenses: every mission was replayed on a phone screen, at the ends of its range, and the wording states the allowed deviation. The image screen of the converging lens snaps to a sharp image from a finger’s width away and no longer opens on it, a ray released near the normal snaps to it, and the missions of the eye, the plane mirror and the critical angle got ranges a hand can hit`,
     `The prism: the minimum deviation is now found after seeing the deviation on both sides of it, and the angle-of-incidence slider starts at 30° — below that every colour is trapped alike`,
@@ -11475,7 +11479,7 @@ var SIM_PACE={
   // electrostatics -- charges and fields, motion in a field
   'elc-scope':1,'elc-field':1,'elc-deflect':1,'elc-millikan':1,
   // electrostatics -- potential, energy, capacitors
-  'elc-upair':0.5,'elc-plates':1,
+  'elc-upair':0.25,'elc-plates':1,
   // circuits -- basics, networks
   'dc-current':1,'dc-ohm':1,'dc-power':1,'dc-series':1,'dc-parallel':1,'dc-mixed':1,'dc-switch':1,
   // circuits -- real components, Kirchhoff's laws
@@ -18598,7 +18602,9 @@ function simElcDielectric(canvas){
     {text:`Disconnect the battery with the slab out, then slide it in: bring the voltage down to a quarter — ${_skM('3 V')}`,
      hint:`Take the slab out, tap the battery to disconnect it, set ${_skM('κ = 4')}, and slide the slab all the way in.`,
      why:`The charge is trapped on the plates: ${_skM('C')} grows by a factor of ${_skM('κ')}, so ${_skM('V = Q/C')} and the field decrease by a factor of ${_skM('κ')}, and ${_skM('U = Q²/2C')} decreases by a factor of ${_skM('κ')} too. The difference is the work the field did pulling the slab in.`,
-     done:function(s){return !s.con&&Math.abs(s.Q-1)<0.02&&Math.abs(s.V-0.25)<0.02;}},
+     // 3 V within 0.06 V: κ = 4 (one position of 15) and the slab all the way in, an end stop
+     // (0.02 also passed 3.12 V, κ = 4 a notch short of the end, and 2.77 V)
+     done:function(s){return !s.con&&Math.abs(s.Q-1)<0.02&&Math.abs(s.V-0.25)<0.005;}},
     {text:`The battery is disconnected and the slab is inside: pull it out. Does the stored energy rise or fall?`,
      hint:`Slide the slab in, disconnect the battery, then drag the slab all the way out. Watch the ${_skM('U')} bar.`,
      why:`The energy rises: the slab is pulled inward, so to pull it out your hands must do work against that pull — and that work is the energy added to the capacitor.`,
@@ -35256,10 +35262,15 @@ function simElcCompare(canvas){
     hit:function(p){return Math.abs(p.x-(GX+GW*rSel/RMAX))<30;},
     down:function(p){drag=true;touched=true;set(p);},
     move:function(p){if(drag)set(p);},
-    up:function(){drag=false;}});
+    up:function(){if(drag)snap90(12);drag=false;}});
   function set(p){rSel=Math.max(0.005,Math.min(RMAX,(p.x-GX)/Math.max(1,GW)*RMAX));}
   var kb=elcKbd(canvas,{n:function(){return 1;},get:function(){return {x:GX+GW*rSel/RMAX,y:200};},
-    set:function(i,x){touched=true;set({x:x});}});
+    set:function(i,x){touched=true;set({x:x});snap90(2);}});
+  // where the sheet's field on its axis is 90% of σ/2ε₀ (5.58 cm, for any Q):
+  // (2/π)·atan(a²/(4z√(z² + a²/2))) = 0.9. In the field view, a line let go
+  // within 12 px of it settles on it (the percentage moves 1% in 2 px of a phone)
+  var Z90=(function(){var c=SA*SA/Math.tan(0.45*Math.PI);return Math.sqrt((Math.sqrt(SA*SA*SA*SA/4+c*c/4)-SA*SA/2)/2);})();
+  function snap90(px){if(!showV&&Math.abs(GW*(rSel-Z90)/RMAX)<=px)rSel=Z90;}
   // the uniformly charged square on its axis, z from its centre (σ in C/m²):
   // E = (σ/πε₀)·atan(a²/(4z√(z² + a²/2))), and V from the same integral
   // (V = 0 far away, like the other two): both checked against summing the
@@ -35271,7 +35282,7 @@ function simElcCompare(canvas){
     {text:`Up close, the sheet is an “infinite plane”: find the distance at which its field has dropped to 90% of ${_skM('σ/2ε₀')}`,
      hint:`In the field view, drag the yellow line away from the sheet, and watch the percentage under the sheet’s column.`,
      why:`About 6 cm — less than a tenth of the sheet’s side. At distances much smaller than the size of the sheet ${_skM('E ≈ σ/2ε₀')} hardly depends on the distance; farther away the edges of the sheet are seen at an angle, and the field falls.`,
-     done:function(s){return !s.V&&Math.abs(s.inf-0.9)<=0.03;}},
+     done:function(s){return !s.V&&!s.drag&&Math.abs(s.inf-0.9)<0.001;}},   // let go near it: it settles on it
     {text:`From far away the sheet looks like a point charge: find a distance at which its field is more than half the field of the point charge`,
      hint:`In the field view, drag the yellow line far from the sheet, and watch the green curve approach the red one.`,
      why:`From far away the details of the shape blur, and the field approaches ${_skM('kQ/r²')} — but always from below: every piece of charge on the sheet is farther from the point of measurement than the point charge is, and it acts at a slant. On the axis of the sheet the point charge is stronger at every distance.`,
@@ -35367,7 +35378,7 @@ function simElcCompare(canvas){
     else kit.model(`At ${_skM(rc)} — point: ${_skM('E = kQ/r² = '+sciTxt(Ept)+' V/m')}, sphere: ${_skM(rSel<R?'E = 0':'E = kQ/r² = '+sciTxt(Esp)+' V/m')}, sheet on its axis: ${_skM('E = '+sciTxt(Esh)+' V/m')}, compared with ${_skM('σ/2ε₀ = '+sciTxt(Einf)+' V/m')}`);
     var esh=Esheet(rSel,sig);
     canvas.__cmp={r:rSel,R:R,V:showV,Ept:K*aQ/(rSel*rSel),Esph:rSel<R?0:K*aQ/(rSel*rSel),Esh:esh,Einf:Einf,Vsh:Vsheet(rSel,sig),Vpt:K*aQ/rSel,lo:lo,hi:hi};   // for the tests
-    kit.check({V:showV,r:rSel,R:R,inf:esh/Einf,pt:esh/(K*aQ/(rSel*rSel))});
+    kit.check({V:showV,drag:drag,r:rSel,R:R,inf:esh/Einf,pt:esh/(K*aQ/(rSel*rSel))});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
@@ -38452,7 +38463,7 @@ function simElcUpair(canvas){
   const S=NAR?40:60, X0=30, PXC=(W-2*X0)/S, cy=H*0.30, SLOW=10, MU=0.005;  // MU: reduced mass (10 g each); shown 10 times slower
   var LTR=document.documentElement.dir==='ltr';
   var x1=W/2-15*PXC, x2=W/2+15*PXC, dragC=null, dOff=0, touched=false, t=0;
-  var released=false, U0=0, qRel=0, Uscale=1, Kmax=0, rMax=0, rKey='';
+  var released=false, U0=0, qRel=0, Uscale=1, Kmax=0, rest=[], rKey='';
   function Q1(){var e=document.getElementById('inp-up-q1');return e?parseFloat(e.value):2;}
   function Q2(){var e=document.getElementById('inp-up-q2');return e?parseFloat(e.value):3;}
   function rad(q){return 11+Math.abs(q)*1.6;}
@@ -38463,7 +38474,10 @@ function simElcUpair(canvas){
   // together: in both, U turns into kinetic energy and U + E_k stays put.
   if(rb)rb.addEventListener('click',function(){
     if(Q1()*Q2()===0)return;
-    released=true; U0=Uof(rOf()); qRel=Q1()*Q2(); Kmax=0;
+    // a like pair flies apart symmetrically: centred on the ruler, it has
+    // room on both sides (r, U and the physics do not change)
+    if(Q1()*Q2()>0){var sh=W/2-(x1+x2)/2;x1+=sh;x2+=sh;}
+    released=true; rest=[]; U0=Uof(rOf()); qRel=Q1()*Q2(); Kmax=0;
     // one scale for the bars for the whole flight: U0 apart, U at contact together
     Uscale=Math.max(Math.abs(U0),qRel<0?Math.abs(Uof((rad(Q1())+rad(Q2()))/PXC/100)):0)||1;
   });
@@ -38473,11 +38487,21 @@ function simElcUpair(canvas){
       if(Math.hypot(p.x-x1,p.y-cy)<rad(Q1())+14)dragC=1;else if(Math.hypot(p.x-x2,p.y-cy)<rad(Q2())+14)dragC=2;
       if(dragC){touched=true;released=false;U0=0;dOff=(dragC===1?x1:x2)-p.x;}},
     move:function(p){if(dragC)place(dragC,p.x+dOff);},
-    up:function(){dragC=null;}});
+    up:function(){if(dragC){halfSnap(dragC,12);if(rest.length<24)rest.push(rOf());}dragC=null;}});
+  // "Half the distance": half of a distance of 20 cm or more at which the pair
+  // stood since its charges were set or it was last released (where it opened
+  // or landed, where a drag left it). Let go within 12 px of such a half and
+  // the charge settles on it: the readings are then exactly those of r/2.
+  function halfOf(r){var b=null;rest.forEach(function(q){if(q>=0.2&&(b===null||Math.abs(r-q/2)<Math.abs(r-b/2)))b=q;});return b;}
+  function halfSnap(i,px){
+    var q=released?null:halfOf(rOf());if(q===null)return;var d=q/2*100*PXC;
+    if(Math.abs((x2-x1)-d)>px)return;
+    if(i===1)place(1,x2-d);else place(2,x1+d);
+    if(Math.abs((x2-x1)-d)>0.01)place(i===1?2:1,i===1?x1+d:x2-d);}
   function place(i,x){var g=rad(Q1())+rad(Q2())+4;
     if(i===1)x1=Math.max(X0,Math.min(x2-g,x));else x2=Math.max(x1+g,Math.min(W-X0,x));}
   var kb=elcKbd(canvas,{n:function(){return 2;},get:function(i){return {x:i?x2:x1,y:cy};},
-    set:function(i,x){touched=true;released=false;U0=0;place(i+1,x);}});
+    set:function(i,x){touched=true;released=false;U0=0;place(i+1,x);halfSnap(i+1,2);}});
   var kit=simKit(canvas,{missions:[
     {text:`Make the energy of the pair negative`,
      hint:`Change the sign of one of the charges.`,
@@ -38490,7 +38514,8 @@ function simElcUpair(canvas){
     {text:`Release a like pair, and watch ${_skM('U')} turn into kinetic energy`,
      hint:`Two charges of the same sign, then “🚀 Release”. Watch the three bars.`,
      why:`The sum ${_skM('U + Eₖ')} is constant: as they move apart ${_skM('U')} falls toward 0, and ${_skM('Eₖ')} rises toward ${_skM('U₀')}.`,
-     done:function(s){return s.rel&&s.qq>0&&s.K>=0.2*s.U0;}},   // reachable on the short phone ruler too
+     // a fifth of U₀ turned into Eₖ, or a whole flight to the end of the ruler
+     done:function(s){return s.rel&&s.qq>0&&(s.K>=0.2*s.U0||(!s.fly&&s.K>0.01*s.U0));}},
     {text:`Now release an unlike pair from rest`,
      hint:`Charges of opposite sign, then “🚀 Release”.`,
      why:`They fall toward each other: ${_skM('U')} becomes more negative and ${_skM('Eₖ = U₀ − U')} grows — and the sum stays ${_skM('U₀ < 0')}.`,
@@ -38522,8 +38547,8 @@ function simElcUpair(canvas){
     }
     var r_m=rOf(), U=Uof(r_m), F=ELC_K*Math.abs(q1*q2)*1e-12/(r_m*r_m), K2=Math.max(0,U0-U);
     if(released||U0)Kmax=Math.max(Kmax,K2);
-    var ky=q1+'|'+q2;if(ky!==rKey){rKey=ky;rMax=0;}
-    if(!released)rMax=Math.max(rMax,r_m);
+    var ky=q1+'|'+q2;if(ky!==rKey){rKey=ky;rest=[r_m];}
+    if(!released&&!rest.length)rest=[r_m];
     var bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#020810');bg.addColorStop(1,'#04101e');
     ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
     // ruler
@@ -38585,7 +38610,8 @@ function simElcUpair(canvas){
       'F = '+F.toFixed(3)+' N   (∝ 1/r²)',
       attract?`Separating to infinity costs ${Math.abs(U).toFixed(3)} J`:`Releasing gives ${U.toFixed(3)} J`]);
     kit.model(`Energy of the pair: ${_skM('U = kq₁q₂/r = 9×10⁹ × ('+elcSg(q1,1)+'×10⁻⁶)('+elcSg(q2,1)+'×10⁻⁶) / '+r_m.toFixed(3)+' = '+(U>0?'+':'')+elcSg(U,3)+' J')} · the force: ${_skM('F = k|q₁q₂|/r² = '+F.toFixed(3)+' N')}`);
-    kit.check({qq:q1*q2,halved:rMax>=0.2&&r_m<=rMax/2+1e-9&&!released,rel:released||U0!==0,K:Kmax,U0:U0});
+    var hq=halfOf(r_m);
+    kit.check({qq:q1*q2,halved:hq!==null&&Math.abs(r_m-hq/2)<1e-6&&!released&&!dragC,rel:released||U0!==0,fly:released,K:Kmax,U0:U0});
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
@@ -38607,7 +38633,9 @@ function simElcNetwork(canvas){
   canvas.addEventListener('click',function(e){var p=simPointerXY(canvas,dpr,e);if(p.y<H0*0.76&&tb)tb.click();});
   canvas.tabIndex=0;
   canvas.addEventListener('keydown',function(e){if((e.key===' '||e.key==='Enter')&&tb){tb.click();e.preventDefault();}});
-  var seen={};
+  // the comparison: there and back between the two modes, nothing else
+  // changed (one press, made on the way to the other missions, compared nothing)
+  var nKey=null,nMode=false,nSw=0;
   var kit=simKit(canvas,{missions:[
     {text:`In series, make the voltage across ${_skM('C₁')} 3 times the voltage across ${_skM('C₂')}`,
      hint:`In series the charge on both capacitors is the same, and ${_skM('V = Q/C')}. Which of them has to be the smaller one?`,
@@ -38618,7 +38646,7 @@ function simElcNetwork(canvas){
      why:`${_skM('1/C = 1/C₁ + 1/C₂')}: for example 4 and 4, or 3 and 6 μF. In series the equivalent capacitance is smaller than either of the two.`,
      done:function(s){return s.ser&&Math.abs(s.C-2)<0.005;}},
     {text:`With the same capacitors and the same battery, compare the energy stored in parallel and in series`,
-     hint:`Read ${_skM('U')} in one arrangement, then switch to the other without changing anything else.`,
+     hint:`Read ${_skM('U')} in one arrangement, switch to the other and back, without changing anything else.`,
      why:`In parallel ${_skM('C = C₁ + C₂')} is larger, and at the same voltage ${_skM('U = ½CV²')} is larger. With two equal capacitors — exactly 4 times as much.`,
      done:function(s){return s.both;}}
   ]});
@@ -38715,9 +38743,9 @@ function simElcNetwork(canvas){
     // ── the lesson's numbers ──
     kit.model(series?`Series, the same charge on both: ${_skM('1/C = 1/C₁ + 1/C₂ ⇒ C = '+Ceq.toFixed(2)+' μF, Q = CV = '+Q1.toFixed(1)+' μC, V₁ = Q/C₁ = '+V1.toFixed(2)+' V, V₂ = Q/C₂ = '+V2.toFixed(2)+' V, U = ½CV² = '+U.toFixed(1)+' μJ')}`
       :`Parallel, the same voltage across both: ${_skM('C = C₁ + C₂ = '+Ceq.toFixed(1)+' μF, Q₁ = C₁V = '+Q1.toFixed(1)+' μC, Q₂ = C₂V = '+Q2.toFixed(1)+' μC, U = ½CV² = '+U.toFixed(1)+' μJ')}`);
-    var key=c1+'|'+c2+'|'+V;if(!seen[key])seen={};seen[key]=seen[key]||{};seen[key][series?'s':'p']=true;
+    var key=c1+'|'+c2+'|'+V;if(key!==nKey){nKey=key;nMode=series;nSw=0;}else if(series!==nMode){nMode=series;nSw++;}
     canvas.__net={C:Ceq,Q1:Q1,Q2:Q2,V1:V1,V2:V2,U:U,series:series};   // for the tests
-    kit.check({ser:series,V1:V1,V2:V2,C:Ceq,both:!!(seen[key].s&&seen[key].p)});
+    kit.check({ser:series,V1:V1,V2:V2,C:Ceq,both:nSw>=2});
     requestAnimationFrame(draw);
   }requestAnimationFrame(draw);
 }
@@ -38826,7 +38854,9 @@ function simElcPlates(canvas){
     }
     // Electron physics: real numbers, display-scaled
     if(elec&&!elec.hit&&!elec.done){
-      var dt=(LP_m/elec.vx)*(fdt*60)/560;                  // time-warped: crossing ≈ 2.3s real time
+      // time-warped: the nanoseconds between the plates take 3.5 s of the
+      // screen's time (0.17 of a phone's width a second), at any v₀
+      var dt=(LP_m/elec.vx)*fdt/3.5/4;
       for(var s2=0;s2<4;s2++){
         elec.t+=dt;elec.x+=elec.vx*dt;
         var _vy0=elec.vy;
@@ -38835,8 +38865,8 @@ function simElcPlates(canvas){
       }
       if(elec.x<LP_m&&Math.abs(elec.y)>d_m/2)elec.hit=true;
       if(PL+elec.x*sxp>W-16)elec.done=true;       // freeze at the edge, keep exit values on screen
-      elec.fr=(elec.fr||0)+1;
-      if(elec.fr%5===0)ghosts.push({x:elec.x,y:elec.y,vy:elec.vy});
+      elec.gt=(elec.gt||0)+fdt;                    // a ghost every eighth of a second (28 between the plates), on any screen
+      if(elec.gt>=0.125){elec.gt-=0.125;ghosts.push({x:elec.x,y:elec.y,vy:elec.vy});}
       if(ghosts.length>80)ghosts.shift();
     }
     var exFn=function(xm){return PL+xm*sxp;};
