@@ -36606,7 +36606,8 @@ function simDcTwoLoop(canvas){
     {text:'אפסו את הזרם בענף המשותף R₃ (עד 0.05 A).',
      hint:'הפכו את הסוללה השנייה. מתי שתי הסוללות דוחפות סביב הלולאה החיצונית זרם שווה?',
      why:dcM('I₃ = I₁ + I₂')+' מתאפס כשהסוללות דוחפות באותו כיוון סביב הלולאה החיצונית ו־'+dcM('ε₁/R₁ = |ε₂|/R₂')+': אז כל הזרם מסתובב בלולאה החיצונית, והצמתים אינם שולחים דבר לענף המשותף.',
-     done:function(s){return Math.abs(s.i3)<0.06&&Math.abs(s.i1)>0.05;}},
+     // within 0.05 A, as the text says and the readout (to 0.01 A) shows: at the opening resistors, ε₂ one step (0.5 V) either side of 12 V
+     done:function(s){return simNear(s.i3,0,0.05)&&Math.abs(s.i1)>0.05;}},
     {text:'גרמו לסוללה הראשונה להיטען.',
      hint:'הסוללה השנייה צריכה להיות חזקה מספיק כדי ״לנצח״.',
      why:'כש־ε₂ גדולה מספיק, '+dcM('I₁ < 0')+': הזרם נכנס לסוללה 1 בקוטב ה־+, והיא קולטת הספק ('+dcM('ε₁·I₁ < 0')+'). מאזן ההספקים עדיין מתקיים — מה שסופק שווה למה שהתפזר ונקלט.',
@@ -36624,7 +36625,7 @@ function simDcTwoLoop(canvas){
     bd.bg();
     ctx.save();ctx.strokeStyle='rgba(251,191,36,.45)';ctx.lineWidth=1.3;ctx.setLineDash([3,4]);
     ctx.beginPath();ctx.arc(Rt,my,30,0,6.2832);ctx.stroke();ctx.restore();     // the second cell can be tapped
-    bd.drawCircuit(dt);
+    bd.drawCircuit(dcFollowDt(bd,W,dt));
     bd.text('ε₁ = '+e1.toFixed(1)+' V',L+30,my+30,'#f87171',10.5,'left',true);
     // a short arrow on the rail: the way this source pushes charge round its loop
     simArrow(ctx,Rt-34,my+(flip>0?11:-11),Rt-34,my+(flip>0?-11:11),flip>0?'#34d399':'#ef4444',2.2,8);
@@ -36770,7 +36771,7 @@ function simDcBridge(canvas){
     var exact=Math.abs(r3-r3s)<1e-9, nulled=reach&&Math.abs(r3-r3s)<=Math.max(0.5,0.02*r3s)+1e-9;
     eG.zero=nulled?1:2e-6;               // the needle (and its ring) read "null" at the dial's best
     bd.bg();
-    bd.drawCircuit(dt);
+    bd.drawCircuit(dcFollowDt(bd,W,dt));
     bd.text('R₁ '+r1.toFixed(0)+' Ω',xl-18,yu+4,'#fbbf24',10,'right',true);
     bd.text('R₃ '+r3.toFixed(0)+' Ω',xl-18,yd+4,'#38bdf8',10,'right',true);
     bd.text('R₂ '+r2.toFixed(0)+' Ω',Rr+18,yu+4,'#a78bfa',10,'left',true);

@@ -70,4 +70,13 @@ module.exports = [
     // I = (ε₁ − ε₂)/12 Ω < −0.05 A: ε₁ ≤ 11 V against ε₂ = 12 V
     { steps: [['click', 'lp-aid'], ['set', 'lp-E2', 12], ['set', 'lp-E1', 6]], band: { slider: 'lp-E1', values: [2, 11] } },
     { steps: [['click', 'lp-dir']], band: { open: 'a button: the walk the other way round' } }] },
+
+  { sim: 'dc-kirchhoff.dc-twoloop', missions: [
+    // ε₁ = 12 V, R₁ = R₂ = 2 Ω, R₃ = 4 Ω: ε₂ charges while under 8 V and charges ε₁ above 18 V;
+    // in between both supply (turning ε₂ round, the button, does it too)
+    { steps: [['set', 'tl-E2', 12]], band: { slider: 'tl-E2', values: [8.5, 17.5] } },
+    // turned round: I₃ = (24 − 2ε₂)/20 A, within 0.05 A from 11.5 to 12.5 V
+    { steps: [['click', 'tl-flip'], ['set', 'tl-E2', 12]], band: { slider: 'tl-E2', values: [11.5, 12.5] } },
+    // I₁ = (72 − 4ε₂)/20 A < 0 above 18 V
+    { steps: [['set', 'tl-E2', 21]], band: { slider: 'tl-E2', values: [18.5, 24] } }] },
 ];
