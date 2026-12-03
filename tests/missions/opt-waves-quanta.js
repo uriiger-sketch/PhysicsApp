@@ -93,4 +93,12 @@ module.exports = [
     { steps: [['set', 'laser-type', 514]], band: { open: 'a choice between three lasers' } },
     // the pump opens at 60%, above the threshold
     { steps: [['set', 'laser-type', 1064]], band: { open: 'a choice between three lasers, above the threshold' } }] },
+
+  { sim: 'opt-quantum.photoelectric', missions: [
+    // sodium, λ₀ = hc/W = 544 nm: from 514 nm (within 30 nm) to 542, on a slider of 2 nm steps
+    { steps: [['set', 'pe-lam', 530]], band: { slider: 'pe-lam', values: [514, 542] } },
+    // 300 nm (within 14 nm): V_s = 1.85 V; from there to 0.25 V above it, 6 of the 101 positions
+    { steps: [['set', 'pe-lam', 300], ['set', 'pe-V', 2]], band: { slider: 'pe-V', values: [1.85, 2.1] } },
+    // zinc, visible light, the intensity from 50% to 100%
+    { steps: [['click', 'sk-pe-zn'], ['set', 'pe-lam', 450], ['set', 'pe-I', 100]], band: { open: 'a procedure: the intensity at least doubled, at one wavelength' } }] },
 ];

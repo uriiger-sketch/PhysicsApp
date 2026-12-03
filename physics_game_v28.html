@@ -11469,7 +11469,7 @@ var SIM_PACE={
   // optics -- light, reflection, refraction, lenses
   'opt-em-wave':1,'opt-refr-index':1,'opt-em-spectrum':1,'opt-reflection':1,'opt-concave-mirror':1,'opt-convex-mirror':1,'opt-snell':1,'opt-tir':1,'opt-prism':1,'opt-fiber':1,'opt-convex-lens':1,'opt-concave-lens':1,'opt-eye':1,'opt-telescope':1,
   // optics -- waves, modern physics, quanta
-  'opt-interference':1,'opt-youngs':1,'opt-diffraction':1,'opt-thin-film':1,'opt-grating':1,'opt-polarization':1,'opt-doppler':1,'opt-laser':1,'photoelectric':0.5,'radioactivity':0.5,
+  'opt-interference':1,'opt-youngs':1,'opt-diffraction':1,'opt-thin-film':1,'opt-grating':1,'opt-polarization':1,'opt-doppler':1,'opt-laser':1,'photoelectric':1,'radioactivity':0.5,
   // electrostatics -- charges and fields, motion in a field
   'elc-scope':1,'elc-field':1,'elc-deflect':1,'elc-millikan':1,
   // electrostatics -- potential, energy, capacitors
@@ -24890,11 +24890,11 @@ function simPhotoelectric(canvas){
   ['inp-pe-lam','inp-pe-I','inp-pe-V'].forEach(function(s){var e=document.getElementById(s);if(e)e.addEventListener('input',read);});
   read();
   var kit=simKit(canvas,{missions:[
-    {text:'מצאו את אורך הגל הארוך ביותר שעדיין משחרר אלקטרונים מנתרן',
+    {text:'מצאו את אורך הגל הארוך ביותר שעדיין משחרר אלקטרונים מנתרן (עד 30 nm)',
      hint:'הגדילו את אורך הגל עד שהזרם נעלם, וחזרו צעד אחד. מה אנרגיית הפוטון שם, לעומת W?',
      why:'בסף, אנרגיית הפוטון שווה בדיוק לפונקציית העבודה: '+_skM('λ₀ = hc/W = 1240/2.28 ≈ 544 nm')+'. פוטון של אורך גל ארוך מזה חלש מדי, ושום עוצמה לא תעזור.',
      done:function(q){return q.thr;}},
-    {text:'האירו נתרן באור של '+_skM('300 nm')+', ומצאו את מתח העצירה: המתח הקטן ביותר שמאפס את הזרם',
+    {text:'האירו נתרן באור של '+_skM('300 nm')+' (עד 14 nm), ומצאו את מתח העצירה: המתח הקטן ביותר שמאפס את הזרם (עד 0.25 V מעליו)',
      hint:'הגדילו את המתח ההפוך עד שמד הזרם מראה אפס — ולא יותר.',
      why:_skM('E = 1240/300 = 4.13 eV')+', ולכן '+_skM('E_k,max = 4.13 − 2.28 = 1.85 eV')+'. המתח שעוצר גם את האלקטרון המהיר ביותר הוא '+_skM('V_s = 1.85 V')+': אלקטרון־וולט אחד לכל וולט.',
      done:function(q){return q.stop;}},
@@ -24916,7 +24916,7 @@ function simPhotoelectric(canvas){
     var dt=Math.min((ts-pT)/1000,0.05);pT=ts;
     var M=METAL[mid], E=1240/lam, Ek=E-M.W, emit=Ek>0, Vs=emit?Ek:0;
     var cur=emit?(V>=Vs-0.005?0:inten*(1-V/Vs)):0;            // percent of the largest current
-    if(mid==='pe-na'&&emit&&lam>=524)flags.thr=true;
+    if(mid==='pe-na'&&emit&&lam>=514)flags.thr=true;                // λ₀ = 544 nm: 514 to 542, 15 of the slider's 276 positions
     if(mid==='pe-na'&&Math.abs(lam-300)<=14&&emit&&cur===0&&V<=Vs+0.25)flags.stop=true;
     if(mid==='pe-zn'&&lam>=400&&!emit&&seen.mx/seen.mn>=2-1e-9)flags.dim=true;
     simBg(ctx,W,H);
@@ -24934,7 +24934,10 @@ function simPhotoelectric(canvas){
     simText(ctx,lam<380?'אולטרה־סגול':'אור נראה',BX,BY-8,lc,NAR?9:10,'center',true);
     accP+=dt*inten*0.22;
     while(accP>=1){accP-=1;phs.push({s:0,o:(Math.random()-0.5)*50});}
-    phs.forEach(function(p){p.s+=dt*1.6;});
+    // no clock to keep here (a photon crosses in a nanosecond): the photons take 2.9 s
+    // from the lamp to the plate, the electrons drift at 20 + 75√K px/s -- 0.2 of a
+    // desktop's canvas a second at most, at 1× (1.6 and 40 + 150√K were four and two times that)
+    phs.forEach(function(p){p.s+=dt*0.35;});
     phs=phs.filter(function(p){return p.s<1;});
     ctx.save();ctx.fillStyle=lc;
     phs.forEach(function(p){var x=BX+(CXp+6-BX)*p.s,y=BY+(MY+p.o*p.s*1.2-BY)*p.s;ctx.beginPath();ctx.arc(x,y,2.4,0,Math.PI*2);ctx.fill();});
@@ -24945,7 +24948,7 @@ function simPhotoelectric(canvas){
     var span=AXp-CXp-14;
     els.forEach(function(q){var K=q.u*Ek-V*(q.x-CXp-7)/span;
       if(q.d>0&&K<=0)q.d=-1;
-      q.x+=q.d*dt*(40+150*Math.sqrt(Math.max(0.03,Math.abs(K))));});
+      q.x+=q.d*dt*(20+75*Math.sqrt(Math.max(0.03,Math.abs(K))));});
     els=els.filter(function(q){return q.x>CXp+5&&q.x<AXp-6;});
     ctx.save();ctx.fillStyle='#38bdf8';
     els.forEach(function(q){ctx.beginPath();ctx.arc(q.x,q.y,2.6,0,Math.PI*2);ctx.fill();});ctx.restore();
