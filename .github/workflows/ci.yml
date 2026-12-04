@@ -149,9 +149,50 @@ jobs:
         if: github.event_name != 'pull_request'
         run: |
           set -euo pipefail
-          for t in check_quizstate check_answers check_sims check_anims check_dock check_pace check_missions; do
+          for t in check_quizstate check_answers check_sims check_anims check_dock; do
             echo "::group::$t"; node "tests/$t.js"; echo "::endgroup::"
           done
+
+  replays:
+    # the pace of everything that moves, and every mission replayed by a range
+    # of values: about 35 min an edition, so a job of its own beside the
+    # browser tests (together they outran the browser job's hour)
+    name: Pace and missions (${{ matrix.edition }})
+    if: github.event_name != 'pull_request'
+    needs: static
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [physics_game_v28.html, physics_game_en.html]
+    env:
+      APP_FILE: ${{ matrix.edition }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Chromium
+        run: |
+          set -euo pipefail
+          ./node_modules/.bin/playwright install --with-deps chromium
+          echo "CHROMIUM=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+
+      - name: Keep the CDN out of reach (the suite's default, offline-formula mode)
+        run: printf '0.0.0.0 %s\n' cdn.jsdelivr.net | sudo tee -a /etc/hosts
+
+      - name: Pace
+        run: node tests/check_pace.js
+
+      - name: Missions
+        run: node tests/check_missions.js
 
   flow:
     # check_flow drives every section through the UI: over 15 min for all
