@@ -96,8 +96,10 @@ module.exports = [
     { steps: [['drag', TRK + 'return [[X(0.5),Y(p.KN[4])],[X(0.5),Y(3.6)]];}'], ['drag', TRK + 'return [[X(0.19),Y(1.2)],[X(0.1),Y(3.2)],[X(0)-8,Y(4)-6]];}'],
         ['until', P + '.crossed', 20]],
       band: { open: 'a threshold: the hill anywhere from 3.4 m up, the cart from the end of the track above it' } },
-    // the run it opens with (from 2.88 m); a hill moved by 0.6 m; the cart put back at that height, by eye
-    { steps: [['until', P + '.run.vmax>7', 12], ['drag', TRK + 'return [[X(0.625),Y(p.KN[5])],[X(0.625),Y(2.0)]];}'],
+    // the run it opens with (from 2.88 m), watched past the bottom (a touch on a hill stops the cart and
+    // ends the run: touched at 7 m/s, 93% of the way, a late machine recorded a top speed 2% short);
+    // a hill moved by 0.6 m; the cart put back at that height, by eye
+    { steps: [['until', '(q=>q.run.vmax>7&&Math.abs(q.v)<0.6*q.run.vmax)(' + P + ')', 12], ['drag', TRK + 'return [[X(0.625),Y(p.KN[5])],[X(0.625),Y(2.0)]];}'],
         ['drag', TRK + 'return [[X(0.19),Y(1.2)],[X(0.14),Y(2.0)],[X(p.prev.xf0),Y(p.prev.h0)]];}'], ['until', P + '.sameBottom', 20]],
       band: { drag: 2, r: 6 } },
     // at rest 2.5 s (of the sim) after the release with μ = 0.4 or 0.5 -- 5 s at the pace of ½ (μ ended at 0.1:
