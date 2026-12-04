@@ -76,6 +76,8 @@ const t = (name, ok, info) => { n++; if (!ok) fail++; if (!ok || process.env.VER
     const kit = window.simKit;
     window.simKit = function (cv, spec) { window.__ms = ((spec && spec.missions) || []).map((m, i) => m.id != null ? String(m.id) : String(i)); return kit.apply(this, arguments); }; });
   const cdp = await ctx.newCDPSession(p);
+  // CPU_THROTTLE=4: the page on a machine four times slower (a CI runner's bad day)
+  if (+process.env.CPU_THROTTLE > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: +process.env.CPU_THROTTLE });
 
   const sims = await p.evaluate(() => [].concat(MECH_CHAPTERS, OPTICS_CHAPTERS, ELECTRO_CHAPTERS, DC_CHAPTERS, MAG_CHAPTERS)
     .map(c => c.sections.map(s => c.id + '.' + s.id)).flat().filter(k => CONTENT[k] && CONTENT[k].sim));
