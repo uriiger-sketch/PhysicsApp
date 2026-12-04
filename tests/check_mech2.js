@@ -63,6 +63,12 @@ const EXPECT = {
   await p.waitForTimeout(700);
   // the physics is checked on the sims' own clock, at 1×: the pace each sim opens at has its own test (check_pace.js)
   await p.evaluate(() => { for (const k in SIM_PACE) SIM_PACE[k] = 1; });
+  // any pendulum kit, of any open, that could award the seconds pendulum: kept for the report
+  await p.evaluate(() => { const kit = window.simKit; window.__pendLog = [];
+    window.simKit = function () { const api = kit.apply(this, arguments), c = api.check, born = (performance.now() / 1000).toFixed(2), cv = arguments[0];
+      api.check = function (s) { if (s && 'Lmine' in s && s.Lmine && s.rel && s.amp < 0.18 && Math.abs(s.T - 2) <= 0.03 && window.__pendLog.length < 4)
+        window.__pendLog.push(`kit born ${born} s, at ${(performance.now() / 1000).toFixed(2)} s, on the page ${cv.isConnected}, slider L ${(document.getElementById('inp-pend-L') || {}).value}, T ${s.T.toFixed(3)}, θ₀ ${s.amp.toFixed(3)}`);
+        return c.apply(this, arguments); }; return api; }; });
   const cdp = await ctx.newCDPSession(p);
 
   const open = async cs => {
@@ -485,11 +491,11 @@ const EXPECT = {
   // the seconds pendulum is built, not found: at the L it opened with (1 m, T = 2.007 s) a 7° swing does not
   // finish it; tried at 1.5 m and tuned back to 1 m by the learner, it does
   await swingTo(7); await p.waitForTimeout(300);
-  const pdm0 = await missionsDone();
+  const pdm0 = await missionsDone(), pLog0 = await p.evaluate(() => window.__pendLog.slice());
   await set('pend-L', 1.5); await p.waitForTimeout(150); await set('pend-L', 1); await set('pend-g', 9.8);
   await swingTo(7); await p.waitForTimeout(300);
   const pdm = await missionsDone();
-  t('pendulum missions: mass does not matter, 10 % longer at large amplitude, the seconds pendulum (once L is the learner\'s own)', pdm0[2] === false && pdm.length === 3 && pdm.every(Boolean), JSON.stringify(pdm0) + ' → ' + JSON.stringify(pdm));
+  t('pendulum missions: mass does not matter, 10 % longer at large amplitude, the seconds pendulum (once L is the learner\'s own)', pdm0[2] === false && pdm.length === 3 && pdm.every(Boolean), JSON.stringify(pdm0) + ' → ' + JSON.stringify(pdm) + (pdm0[2] ? ' | ' + (pLog0.join(' | ') || 'no pendulum kit could award it') : ''));
 
   console.log('\n3h) energy track: a shape the learner draws, the same speed at the bottom, and where the energy goes');
   await open('energy.energy-cons');
