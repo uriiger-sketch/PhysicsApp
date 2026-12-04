@@ -1496,8 +1496,11 @@ var APP_LANGS=[
   {code:'he',name:'עברית',file:'physics_game_v28.html'},
   {code:'en',name:'English',file:'physics_game_en.html'}
 ];
-var APP_VERSION='28.55';
+var APP_VERSION='28.56';
 var APP_CHANGELOG=[
+  {v:'28.56',d:'2026-12-04',notes:[
+    'משימות: כשעוברים מסימולציה לסימולציה, הקודמת נעצרת מיד. עד עכשיו היא רצה עוד כחצי שנייה מול המחוונים של העמוד החדש, ולעיתים נדירות סימנה משימה שלא בוצעה (כך נמצא: ״מטוטלת שניות״ שסומנה בלי שכיוונו את האורך).',
+  ]},
   {v:'28.55',d:'2026-12-04',notes:[
     'בתיאור של חוקי קפלר ושל מהירות המילוט הסימן ״1×״ הוצג הפוך, ״×1״ — הניסוח תוקן ואומר ״במהירות הרגילה״',
   ]},
@@ -11812,6 +11815,9 @@ function simKit(canvas,spec){
   host.addEventListener('touchstart',host._skArmT,{passive:true});host.addEventListener('touchmove',host._skArmT,{passive:true});
   api.check=function(s){
     if(!armed||!items.length)return;
+    // only the sim on the page counts: a loop that outlived its page reads the
+    // next page's controls, and what it "sees" was never done
+    if(!canvas.isConnected)return;
     for(var i=0;i<ms.length;i++){
       if(isDone(i))continue;
       var ok=false;try{ok=!!ms[i].done(s);}catch(e){}
@@ -39541,8 +39547,13 @@ function render(){
   if(state.tab!=='theory')stopTheoryAnims();
   // ...and for the simulation. attachEvents also stops it, but that runs behind
   // the KaTeX retry loop, leaving the old loop drawing into a canvas that is
-  // already off the page for the best part of a second.
-  if(state.tab!=='sim')stopSim('sim-canvas');
+  // already off the page for the best part of a second. That held from one
+  // simulation to the next too: the page is built anew every time (the sim
+  // after it boots on a fresh canvas), and for that half second the old loop
+  // read the NEW page's sliders -- a pendulum whose L the learner had moved
+  // saw L = 1 m again, still remembered that L was the learner's own, and
+  // finished the seconds pendulum that nobody had built.
+  stopSim('sim-canvas');
   // every page starts at normal speed (a slowed clock is the sim's own)
   _clkReset();
   // Preserve sidebar scroll position
