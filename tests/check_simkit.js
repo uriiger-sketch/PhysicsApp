@@ -148,11 +148,38 @@ const t = (name, ok, info) => { n++; if (!ok) fail++; console.log(`   ${ok ? 'PA
       out.xpFinal = state.xp - xp0;
       out.listeners = typeof host._skArm === 'function';
       delete state.missions['kit.__check__']; saveState(); host.remove();
+      // a sim whose mission IS the prediction's answer opts in: kit.arm() from
+      // its callback counts as the touch, and the answer finishes it at once
+      state.section = '__arm__';
+      const h2 = document.createElement('div'); h2.className = 'sim-container';
+      h2.innerHTML = '<div class="sim-canvas-wrap"><canvas width="300" height="100"></canvas></div>';
+      document.getElementById('app').appendChild(h2);
+      const xpA = state.xp; let answered = false;
+      const k2 = simKit(h2.querySelector('canvas'), { missions: [{ text: 'P', why: 'W', done: s => s.answered }] });
+      k2.predict({ q: 'Q?', opts: ['a', 'b'], correct: 0, why: 'W' }, () => { answered = true; k2.arm(); });
+      k2.check({ answered }); out.armBefore = k2.solved(0);
+      h2.querySelectorAll('.sk-opt')[1].click(); k2.check({ answered });
+      out.armSolved = k2.solved(0) && state.xp - xpA === 10;
+      state.xp = xpA; delete state.missions['kit.__arm__']; saveState(); h2.remove();
+      // a sim whose page is gone (its loop outlived it for a moment) finishes
+      // nothing: it reads the next page's controls, not what the learner did
+      state.section = '__gone__';
+      const h3 = document.createElement('div'); h3.className = 'sim-container';
+      h3.innerHTML = '<div class="sim-canvas-wrap"><canvas width="300" height="100"></canvas></div>';
+      document.getElementById('app').appendChild(h3);
+      const xpG = state.xp, k3 = simKit(h3.querySelector('canvas'), { missions: [{ text: 'G', why: 'W', done: s => s.ok }] });
+      k3.arm(); h3.remove(); k3.check({ ok: true });
+      out.goneSolved = k3.solved(0) || state.xp !== xpG;
+      document.getElementById('app').appendChild(h3); k3.check({ ok: true });
+      out.backSolved = k3.solved(0);
+      state.xp = xpG; delete state.missions['kit.__gone__']; saveState(); h3.remove();
       return out;
     });
     t('kit: one panel with its missions, the first marked next', r.panels === 1 && r.items === 2 && r.nextFirst, JSON.stringify(r));
     t('kit: a mission true from the start is not solved before the learner touches the sim', !r.beforeTouch);
     t('kit: a hint opens (aria-expanded) and, like a prediction, is not a touch of the sim', r.hintOpen && !r.afterHintAndPredict && r.predictRole === 'group');
+    t('kit: kit.arm() (a sim whose mission is answering its prediction opts in, from the callback) arms it: the answer finishes the mission at once', !r.armBefore && r.armSolved, r.armBefore + ' ' + r.armSolved);
+    t('kit: a sim whose canvas has left the page finishes no mission (and the same kit on the page does)', r.goneSolved === false && r.backSolved === true, r.goneSolved + ' ' + r.backSolved);
     t('kit: the prediction marks the right answer and the wrong choice, with a sign as well as a colour', r.marks === '-RW' && r.signs === '-✓✗' && r.answerShown, r.marks + ' ' + r.signs);
     t('kit: the prediction calls back once with (choice, correct)', JSON.stringify(r.cb) === '[2,false]' && r.cbAgain, JSON.stringify(r.cb));
     t('kit: after a touch, the mission is solved once: 10 XP, its reason shown, the next one marked', r.solved0 && !r.solved1 && r.xpAfterOne === 10 && r.why0 && !r.why1 && r.nextSecond, JSON.stringify(r));
@@ -268,6 +295,16 @@ const t = (name, ok, info) => { n++; if (!ok) fail++; console.log(`   ${ok ? 'PA
     p = await page(ctx, 'a.html'); await openSim(p, 'opt-light', 'color-mixing');
     const s7 = await st();
     t('colour mixing: and is solved here too', s7.done === '1010' && s7.xp === s6.xp, JSON.stringify(s7));
+    // from one simulation to the next, the old loop stops as the page is built,
+    // not half a second later when the new sim boots (it read the new page's controls)
+    const nx = await p.evaluate(async () => {
+      const running = _simStop['sim-canvas'] === false;
+      state.chapter = 'shm'; state.section = 'pendulum'; state.subject = 'mechanics'; render();
+      const stopped = _simStop['sim-canvas'] === true;
+      for (let i = 0; i < 60 && _simStop['sim-canvas'] !== false; i++) await new Promise(r => setTimeout(r, 50));
+      return { running, stopped, next: _simStop['sim-canvas'] === false };
+    });
+    t('sim to sim: the old loop is stopped as the next page is built, and the next sim runs', nx.running && nx.stopped && nx.next, JSON.stringify(nx));
     await ctx.close();
   }
 

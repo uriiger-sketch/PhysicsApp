@@ -15,6 +15,8 @@ const t=(name,cond,detail)=>(cond?ok:bad).push(name+(detail?' — '+detail:''));
   const p = await (await b.newContext({viewport:{width:900,height:1000}})).newPage();
   const errs=[]; p.on('pageerror',e=>errs.push(e.message));
   await p.goto(F); await p.waitForTimeout(1200);
+  // the physics is checked on the sims' own clock, at 1×: the pace each sim opens at has its own test (check_pace.js)
+  await p.evaluate(() => { for (const k in SIM_PACE) SIM_PACE[k] = 1; });
   await p.evaluate(()=>{if(window.closeOnboarding)closeOnboarding();
     window.showSimTooltip=function(){};});   // the first-visit hint card covers the lower canvas
   const go = async (ch,se)=>{ await p.evaluate(([c,x])=>{state.subject='circuits';state.chapter=c;state.section=x;state.tab='sim';render();},[ch,se]); await p.waitForTimeout(950); };
@@ -288,7 +290,9 @@ const t=(name,cond,detail)=>(cond?ok:bad).push(name+(detail?' — '+detail:''));
 
   // power + ohm: a horizontal drag sets the voltage slider
   for (const [ch,se,id] of [['dc-basics','dc-power','inp-pw-V'],['dc-basics','dc-resistance','inp-ohm-V']]) {
-    await go(ch,se); bx=await box();
+    // in view first: the page keeps its scroll from the section before, and a
+    // longer English page left the canvas above the screen, where the drag missed it
+    await go(ch,se); await inView(); await p.waitForTimeout(150); bx=await box();
     const v0=await val(id);
     await p.mouse.move(bx.x+bx.w*0.25, bx.y+bx.h*0.5); await p.mouse.down();
     await p.mouse.move(bx.x+bx.w*0.80, bx.y+bx.h*0.5); await p.mouse.up();
@@ -296,12 +300,15 @@ const t=(name,cond,detail)=>(cond?ok:bad).push(name+(detail?' — '+detail:''));
     t(se+': a drag sets the voltage', (await val(id))!==v0, `${v0} → ${await val(id)}`);
   }
   // realmeter + emf + cap, already interactive: confirm they still respond
-  await go('dc-real','dc-realmeters'); bx=await box();
+  // (go() keeps the page's scroll: in English the meters' clicks above leave
+  // it some 700 px down, and the emf canvas opened above the screen -- a drag
+  // there touched nothing. Each canvas is brought into view and measured again)
+  await go('dc-real','dc-realmeters'); await inView(); bx=await box();
   let v0=await val('inp-rm-RV');
   await p.mouse.move(bx.x+bx.w*0.2, bx.y+bx.h*0.72); await p.mouse.down(); await p.mouse.move(bx.x+bx.w*0.8, bx.y+bx.h*0.72); await p.mouse.up();
   await p.waitForTimeout(300);
   t('realmeter: the graph drag still works', (await val('inp-rm-RV'))!==v0, `${v0} → ${await val('inp-rm-RV')}`);
-  await go('dc-real','dc-emf'); bx=await box();
+  await go('dc-real','dc-emf'); await inView(); bx=await box();
   v0=await val('inp-emf-R');
   await p.mouse.move(bx.x+bx.w*0.2, bx.y+bx.h*0.68); await p.mouse.down(); await p.mouse.move(bx.x+bx.w*0.7, bx.y+bx.h*0.68); await p.mouse.up();
   await p.waitForTimeout(300);
@@ -601,10 +608,11 @@ const div=document.createElement('div');div.style.cssText='position:absolute;lef
   tx=await grab();
   vc=num((tx.find(s2=>/^\d+\.\d\d V$/.test(s2))||'NaN'));
   t('capacitor: discharged through R₂',near(vc,0),vc+' V');
-  await setS('inp-cap-R1',4);await setS('inp-cap-R2',4);await setS('inp-cap-C',500);await p.waitForTimeout(150);
+  // (the mission's time constant is 2 s: 2 kΩ · 1000 μF)
+  await setS('inp-cap-R1',4);await setS('inp-cap-R2',4);await setS('inp-cap-C',1000);await p.waitForTimeout(150);
   await p.click('#btn-cap-sw');await p.waitForTimeout(150);
   {const mm=await p.evaluate(()=>document.querySelector('#app .sk-model').textContent.replace(/\u00a0/g,' '));
-   t('capacitor: charging, the model line has τ = (R₁∥R₂)·C = 2 kΩ · 500 μF = 1.00 s',mm.includes('τ = (R₁∥R₂)·C = 1.00 s'),mm);}
+   t('capacitor: charging, the model line has τ = (R₁∥R₂)·C = 2 kΩ · 1000 μF = 2.00 s',mm.includes('τ = (R₁∥R₂)·C = 2.00 s'),mm);}
   t('capacitor: all three missions solved by doing them',(await kitCount())==='3/3',await kitCount());
 
   // real voltmeter: 10 kΩ across 10 kΩ of a 12 V divider reads 4 V, 33.3 %
@@ -627,8 +635,8 @@ const div=document.createElement('div');div.style.cssText='position:absolute;lef
   await go('dc-kirchhoff','dc-junction');
   await sets({'inp-jn-I1':3,'inp-jn-I2':2,'inp-jn-I3':6});
   t('junction: I₄ = I₁ + I₂ − I₃ in the model line',(await model()).includes('I₄ = I₁ + I₂ − I₃ = 3.0 + 2.0 − 6.0 = −1.0 A'),await model());
-  await sets({'inp-jn-I3':5});await sets({'inp-jn-I2':3,'inp-jn-I3':4});
-  t('junction: all three missions solved (I₄ < 0, I₄ = 0, I₄ = 2 A from 3 + 3)',(await kitCount())==='3/3',await kitCount());
+  await sets({'inp-jn-I3':5});await sets({'inp-jn-I2':3,'inp-jn-I3':2});
+  t('junction: all three missions solved (I₄ < 0, I₄ = 0, I₄ = 4 A from 3 + 3)',(await kitCount())==='3/3',await kitCount());
   await go('dc-kirchhoff','dc-loop');
   await sets({'inp-lp-E1':12,'inp-lp-E2':12,'inp-lp-R1':4,'inp-lp-R2':8});await p.click('#btn-lp-aid');await p.waitForTimeout(150);
   await sets({'inp-lp-E1':6});
@@ -653,12 +661,13 @@ const div=document.createElement('div');div.style.cssText='position:absolute;lef
   {const mv=await meter(),got=await p.evaluate(()=>!!(state.missions['dc-kirchhoff.dc-bridge']||{})[1]);
    t('bridge: at the dial\'s best null between steps, the residual across G (≈ 0.04 V) counts as the null for mission 2',/^[+−]?0\.0[2-5] V$/.test(mv)&&got,mv+' | solved: '+got);}
   await go('dc-basics','dc-current');
-  // 10 C at 4 A is 2.5 s of the sim's clock (on a busy machine the clock runs
-  // slower: frames are capped at 50 ms), so wait for it rather than a fixed time
-  await sets({'inp-dcc-A':2,'inp-dcc-I':4});await p.waitForTimeout(3200);
+  // 10 C at 4 A is 2.5 s of the sim's clock, counted from the learner's reset
+  // (on a busy machine the clock runs slower: frames are capped at 50 ms), so
+  // wait for it rather than a fixed time
+  await sets({'inp-dcc-A':2,'inp-dcc-I':4});await p.click('#btn-dcc-reset');await p.waitForTimeout(3200);
   for(let k=0;k<20&&(await kitCount())!=='3/3';k++)await p.waitForTimeout(500);
   t('current: the model line gives v_d = I/(nAe)',(await model()).includes('vd = I/(nAe) = 4.0/(8.5×10²⁸·2.0×10⁻⁶·1.6×10⁻¹⁹) = 0.147 mm/s'),await model());
-  t('current: all three missions solved (4× the area, 10 C counted, the current doubled)',(await kitCount())==='3/3',await kitCount());
+  t('current: all three missions solved (4× the area, 10 C counted from a reset, the current doubled)',(await kitCount())==='3/3',await kitCount());
   await go('dc-basics','dc-resistance');
   // the voltage is set in tenths: with an odd R the nearest tenth to 0.25·R counts
   {const m1=async()=>p.evaluate(()=>document.querySelector('#app .sk-m').classList.contains('done'));
@@ -671,11 +680,12 @@ const div=document.createElement('div');div.style.cssText='position:absolute;lef
   await go('dc-basics','dc-power');
   await sets({'inp-pw-R':6,'inp-pw-V':24});await sets({'inp-pw-V':12,'inp-pw-R':4});
   t('power: P = V·I = V²/R = 36 W in the model line',(await model()).includes('P = V·I = 12.0·3.00 = 36.00 W'),await model());
-  // 288 W fills a watt-hour in 12.5 s of the sim's clock (a busy machine's
-  // clock runs slower: frames are capped at 50 ms)
-  await sets({'inp-pw-V':24,'inp-pw-R':2});
+  // 288 W fills a watt-hour in 12.5 s of the meter's clock, 60 times as fast
+  // as the sim's, counted from the learner's reset (a busy machine's clock
+  // runs slower: frames are capped at 50 ms)
+  await sets({'inp-pw-V':24,'inp-pw-R':2});await p.click('#btn-pw-reset');
   for(let k=0;k<45&&(await kitCount())!=='3/3';k++)await p.waitForTimeout(1000);
-  t('power: all three missions solved (×4 for ×2 the voltage, 36 W, one watt-hour)',(await kitCount())==='3/3',await kitCount());
+  t('power: all three missions solved (×4 for ×2 the voltage, 36 W, one watt-hour from a reset)',(await kitCount())==='3/3',await kitCount());
 
   // nothing on any DC simulation prints NaN or Infinity, at either end of every slider
   for(const ch of await p.evaluate(()=>DC_CHAPTERS.map(c=>[c.id,c.sections.map(s2=>s2.id)])))

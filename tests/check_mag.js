@@ -44,6 +44,8 @@ const EXPECT = {
   const p = await b.newPage({ viewport: { width: 1000, height: 1000 } });
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(F); await p.waitForTimeout(900);
+  // the physics is checked on the sims' own clock, at 1×: the pace each sim opens at has its own test (check_pace.js)
+  await p.evaluate(() => { for (const k in SIM_PACE) SIM_PACE[k] = 1; });
   await p.evaluate(() => { if (window.closeOnboarding) closeOnboarding(); window.showSimTooltip = function () {};
     const P = CanvasRenderingContext2D.prototype, o = P.fillText; window.__txt = [];
     P.fillText = function (s, ...r) { if (this.canvas.id === 'sim-canvas') window.__txt.push(String(s).replace(/[⁦-⁩]/g, '')); return o.call(this, s, ...r); }; });
@@ -166,10 +168,10 @@ const EXPECT = {
   await mgPut(-0.27, 0.13); mr = await mgRead();
   t('  one weak magnet, no Earth, far away: |B| = ' + wkB.toFixed(1) + ' μT < 2 μT, yet no "neutral point" warning (no fields cancel)', wkB < 2 && near(mr.B, wkB, 0.15) && !mr.T.some(x => x.includes(L('⚠ נקודה ניטרלית — השדות מבטלים זה את זה, והמחט אינה מתכוונת'))), mr.B + ' μT');
   await open('mag-field', 'mag-wire'); let T = await read();
-  t('wire: B at the probe = μ₀I/2πr (20 A, 4.5 cm)', near(num(T, /B = ([\d.]+) μT/), 2e-7 * 20 / 0.045 * 1e6, 0.2), num(T, /B = ([\d.]+) μT/));
+  t('wire: B at the probe = μ₀I/2πr (20 A, 11 cm)', near(num(T, /B = ([\d.]+) μT/), 2e-7 * 20 / 0.11 * 1e6, 0.2), num(T, /B = ([\d.]+) μT/));
   const wmodel = () => p.evaluate(() => { const e = document.querySelector('.sk-model-tx'); return e ? e.textContent : ''; });
   let WM = await wmodel();
-  t('  the model line: B = μ₀I/2πr = (4π×10⁻⁷ × 20)/(2π × 0.045) = 88.9 μT', WM.includes('B = μ₀I/2πr = (4π×10⁻⁷ × 20)/(2π × 0.045) = 88.9 μT'), WM);
+  t('  the model line: B = μ₀I/2πr = (4π×10⁻⁷ × 20)/(2π × 0.110) = 36.4 μT', WM.includes('B = μ₀I/2πr = (4π×10⁻⁷ × 20)/(2π × 0.110) = 36.4 μT'), WM);
   // reversing the current (a prediction first) turns the probe's field arrow round
   const wArrow = () => p.evaluate(async () => { const cv = document.getElementById('sim-canvas'), o = window.simArrow; let a = null;
     window.simArrow = function (c, x1, y1, x2, y2, col) { if (c.canvas === cv && col === '#34d399') a = [x2 - x1, y2 - y1]; return o.apply(this, arguments); };
@@ -386,12 +388,13 @@ const EXPECT = {
   const WFM = await md();
   t('  B = 0.55 T: F = 0.110 N, tanφ = F/mg = 0.56 ⇒ φ = 29.3° — the 30° mission', WFM.includes('= 0.110 N') && WFM.includes('φ = 29.3°') && await mdone(2), WFM.slice(-30));
   await open('mag-force', 'mag-parallel'); T = await read();
-  t('parallel: 10 A and 10 A at 5 cm, same way: 4.00×10⁻⁴ N/m, attraction', has(T, '4.00×10⁻⁴') && has(T, L('משיכה')));
-  await slide('mgq-I2', -10); T = await read();
-  t('  one current reversed: repulsion, same size', has(T, '4.00×10⁻⁴') && has(T, L('דחייה')));
-  t('  …the repulsion mission', await mdone(0));
-  await slide('mgq-I2', 30); T = await read(); const PM = await md();
-  t('  10 A and 30 A at 5 cm: F/L = 1.20×10⁻³ N/m on EACH wire (model line) — both missions', PM.includes('2×10⁻⁷ × 10 × 30/0.050 = 1.20×10⁻³ N/m') && has(T, '1.20×10⁻³') && await mdone(1) && await mdone(2), PM.slice(0, 70));
+  t('parallel: 20 A and 20 A at 5 cm, same way: 1.60×10⁻³ N/m, attraction', has(T, '1.60×10⁻³') && has(T, L('משיכה')));
+  await slide('mgq-I2', -30); await p.waitForTimeout(600); T = await read();
+  t('  one current reversed to its −30 A stop: repulsion, 2.40×10⁻³ N/m, the repulsion mission — and not the 3:1 one (20 A to 30 A)', has(T, '2.40×10⁻³') && has(T, L('דחייה')) && await mdone(0) && !(await mdone(2)));
+  await slide('mgq-I2', -20); T = await read();
+  t('  -20 A: repulsion, the same size as the attraction', has(T, '1.60×10⁻³') && has(T, L('דחייה')));
+  await slide('mgq-I1', 10); await slide('mgq-I2', 30); await p.waitForTimeout(600); T = await read(); const PM = await md();
+  t('  10 A and 30 A at 5 cm, kept there: F/L = 1.20×10⁻³ N/m on EACH wire (model line) — both missions', PM.includes('2×10⁻⁷ × 10 × 30/0.050 = 1.20×10⁻³ N/m') && has(T, '1.20×10⁻³') && await mdone(1) && await mdone(2), PM.slice(0, 70));
   await open('mag-force', 'mag-motor'); T = await read();
   const kmod = () => p.evaluate(() => (document.querySelector('.sk-model-tx') || {}).textContent || '');
   const MOV = L('ענו על השאלה שמתחת לסימולציה — והגרף יופיע כאן');
@@ -401,6 +404,16 @@ const EXPECT = {
   const MM = await kmod();
   t('  spinning, the model line gives τₘₐₓ = NBIA = 100 × 0.30 × 0.5 × 0.0020 = 0.0300 N·m', MM.includes('τₘₐₓ = NBIA = 100 × 0.30 × 0.5 × 0.0020 = 0.0300 N·m'), MM);
   t('motor: τmax = NBIA = 0.0300 N·m', has(T, '0.0300 N·m'));
+  // from the keyboard: an arrow key held down turns the coil 5° a press and holds it, like a finger -- it locks
+  // at the peak torque (θ = 90°) and holds there: the first mission. Let go, and the coil is free again
+  // (presses stop once the mission is in: after it the lock lets go, and a loaded machine,
+  // whose frames come late, would go on pressing the coil away from the peak)
+  await p.focus('#sim-canvas'); for (let i = 0; i < 80 && !(await mdone(0)); i++) { await p.keyboard.down('ArrowRight'); await p.waitForTimeout(25); }
+  await p.waitForTimeout(700);
+  const kq = await p.evaluate(() => { const q = document.getElementById('sim-canvas')._probe(); return Math.abs(Math.sin(q.phi)); });
+  const kDone = await mdone(0); await p.keyboard.up('ArrowRight'); await p.waitForTimeout(400);
+  const kFree = await p.evaluate(() => document.getElementById('sim-canvas')._probe().rpm);
+  t('motor: an arrow key held turns the coil to the peak torque and holds it there (the first mission, from the keyboard); let go, it turns again', kq < 1e-9 && kDone && kFree > 1, `|sin φ| ${kq} ${kDone} ${kFree.toFixed(0)} rpm`);
   // a 90 ms window with no frame in it (a loaded machine) reads nothing: such
   // windows are left out, and at least 3/4 of them must have read a torque
   // (τ is printed with the typeset minus, U+2212)
@@ -742,7 +755,7 @@ const EXPECT = {
   // where each sim's handle starts, from its own layout (W = canvas width)
   const TOUCH = [
     ['mag-field', 'mag-magnets', W => [[W / 2, 206.8 - 0.125 * W], [W / 2 + 40, 266.8 - 0.125 * W]], '^' + LR('|B| במצפן = ')],
-    ['mag-field', 'mag-wire', W => [[W * 0.65, 144], [W * 0.65 + 30, 154], [W * 0.65 + 50, 124]], '^' + LR('בגשש: B = ')],
+    ['mag-field', 'mag-wire', W => [[W * (0.5 + 0.11 / 0.3), 144], [W * (0.5 + 0.11 / 0.3) - 30, 154], [W * (0.5 + 0.11 / 0.3) - 50, 124]], '^' + LR('בגשש: B = ')],
     ['mag-field', 'mag-loop', W => [[W / 2 + 20, 155], [W / 2 + 50, 155], [W / 2 + 80, 155]], '^' + LR('בגשש (x = ')],
     ['mag-field', 'mag-solenoid', W => [[W * 0.6, 140], [W * 0.7, 150]], '^' + LR('בגשש: ')],
     ['mag-force', 'mag-lorentz', W => [[W * 0.8, 120], [W * 0.85, 100]], '^r = mv/qB'],

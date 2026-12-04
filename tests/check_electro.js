@@ -69,6 +69,8 @@ const sig2 = x => x === 0 ? 0 : Number(x.toPrecision(2));
   });
   await p.goto(F);
   await p.waitForTimeout(700);
+  // the physics is checked on the sims' own clock, at 1×: the pace each sim opens at has its own test (check_pace.js)
+  await p.evaluate(() => { for (const k in SIM_PACE) SIM_PACE[k] = 1; });
   const content = await p.evaluate(() => {
     if (window.closeOnboarding) closeOnboarding();
     const out = {};
@@ -475,7 +477,8 @@ const sig2 = x => x === 0 ? 0 : Number(x.toPrecision(2));
   for (let i = 0; i < 40 && !(await pl()).hit; i++);
   t('plates: a slow electron in a strong field hits a plate -- mission', (await pl()).hit === true && (await solved(1)));
   await click('btn-pl-part'); await setR('inp-elc-v0', 20); await click('btn-pl-launch');
-  t('plates: a proton launched the same way leaves the plates -- mission', await solved(2) || await solved(2));
+  // (the crossing takes 3.5 s of the screen's time)
+  t('plates: a proton launched the same way leaves the plates -- mission', await solved(2) || await solved(2) || await solved(2));
 
   // ── capacitors in series and in parallel ──
   await open('elc-network'); await p.waitForTimeout(400);
@@ -489,7 +492,9 @@ const sig2 = x => x === 0 ? 0 : Number(x.toPrecision(2));
   await setR('inp-net-c1', 4); await setR('inp-net-c2', 4); nw = await net();
   t('series 4 and 4 μF: C = 2 μF -- mission', Math.abs(nw.C - 2) < 1e-12 && (await solved(1)));
   const Us = nw.U; await click('btn-net-mode'); nw = await net();
-  t('equal capacitors: parallel stores 4 times the series energy -- mission', Math.abs(nw.U / Us - 4) < 1e-9 && (await solved(2)));
+  t('equal capacitors: parallel stores 4 times the series energy', Math.abs(nw.U / Us - 4) < 1e-9 && !(await done())[2]);
+  await click('btn-net-mode'); await net();
+  t('there and back between the modes: the comparison -- mission', await solved(2));
 
   // ── dielectric: what is held fixed. Bars read C, Q, V, E, U against the empty capacitor ──
   await open('elc-dielectric'); await p.waitForTimeout(400);

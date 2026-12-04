@@ -61,6 +61,14 @@ const EXPECT = {
   });
   await p.goto(F);
   await p.waitForTimeout(700);
+  // the physics is checked on the sims' own clock, at 1×: the pace each sim opens at has its own test (check_pace.js)
+  await p.evaluate(() => { for (const k in SIM_PACE) SIM_PACE[k] = 1; });
+  // any pendulum kit, of any open, that could award the seconds pendulum: kept for the report
+  await p.evaluate(() => { const kit = window.simKit; window.__pendLog = [];
+    window.simKit = function () { const api = kit.apply(this, arguments), c = api.check, born = (performance.now() / 1000).toFixed(2), cv = arguments[0];
+      api.check = function (s) { if (s && 'Lmine' in s && s.Lmine && s.rel && s.amp < 0.18 && Math.abs(s.T - 2) <= 0.03 && window.__pendLog.length < 4)
+        window.__pendLog.push(`kit born ${born} s, at ${(performance.now() / 1000).toFixed(2)} s, on the page ${cv.isConnected}, slider L ${(document.getElementById('inp-pend-L') || {}).value}, T ${s.T.toFixed(3)}, θ₀ ${s.amp.toFixed(3)}`);
+        return c.apply(this, arguments); }; return api; }; });
   const cdp = await ctx.newCDPSession(p);
 
   const open = async cs => {
@@ -195,10 +203,11 @@ const EXPECT = {
   t('energy track: the cart is dragged to the 2.8 m hill', /×2\.[78]\d =/.test(eh), eh && eh.split('   ')[0]);
 
   await open('shm.shm-spring'); r = await rect(); W = r.w;
-  await p.evaluate(() => document.getElementById('btn-spring-slow').click());   // a quarter of the speed: the finger lands on the block
+  await p.evaluate(() => simSpeed(0.25));   // a quarter of the speed, as the sim opens for a learner: the finger lands on the block
   const sq0 = await p.evaluate(() => document.querySelector('#app canvas')._probe());
   await drag(r, [[sq0.bx, sq0.by], [sq0.EQ + 0.1 * sq0.PPM, sq0.by], [sq0.EQ + 0.2 * sq0.PPM, sq0.by]]);
   await p.waitForTimeout(300);
+  await p.evaluate(() => simSpeed(1));
   const A = await last('^A = ');
   t('spring: the block is dragged to A = 0.20 m on the ruler', /^A = 0\.200 m/.test(A), A);
 
@@ -274,7 +283,10 @@ const EXPECT = {
   await p.evaluate(() => document.getElementById('btn-circ-cut').click());   // tie it again
   await p.waitForTimeout(200);
   const hit = await p.evaluate(async () => {
-    const cv = document.querySelector('#app canvas'), q = cv._probe(), T = q.target, d = Math.hypot(T.x, T.y);
+    // (the first cut can hit the target, which is placed at random: a new one comes 0.9 s later)
+    const cv = document.querySelector('#app canvas');
+    for (let i = 0; i < 60 && !cv._probe().target; i++) await new Promise(r => setTimeout(r, 50));
+    const q = cv._probe(), T = q.target, d = Math.hypot(T.x, T.y);
     const want = Math.atan2(T.y, T.x) - Math.acos(q.R / d);              // counter-clockwise: the tangent through T
     const wrap = a => { a %= 2 * Math.PI; return a < 0 ? a + 2 * Math.PI : a; };
     for (let i = 0; i < 400; i++) {
@@ -325,6 +337,11 @@ const EXPECT = {
   // so the readout must not call this number H
   const rdL = await last('tₜₒₜ = '), mY = rdL && rdL.match(/yₘₐₓ = ([\d.]+) m/);
   t('... the readout gives the top of the path above the ground, yₘₐₓ = h + (v₀sinθ)²/2g (not "H", which the theory measures from the launch point)', !!mY && Math.abs(+mY[1] - (20 + vy * vy / 19.6)) < 0.051 && !/ H = /.test(rdL), rdL && rdL.slice(-24));
+  // the prediction's answer fires the experiment itself -- a demonstration, not the learner's own shot
+  await p.evaluate(() => document.querySelectorAll('#app .sk-opt')[0].click());
+  await p.waitForTimeout(600); lq = await landed();
+  const pjDemo = await missionsDone();
+  t('answering the prediction shows the level shot beside the dropped ball, and does not finish the third mission for the learner', !!lq.twin && lq.shot.th === 0 && lq.shot.demo === true && pjDemo.length === 3 && !pjDemo[2], JSON.stringify(pjDemo));
   // missions: the target at two angles from the ground, then the horizontal shot beside the dropped ball
   await set('proj-h', 0); await p.waitForTimeout(150);
   const T0 = (await pjProbe()).target, v0m = Math.ceil(Math.sqrt(9.8 * T0 / 0.8)), th1 = Math.asin(9.8 * T0 / v0m ** 2) / 2 / D;
@@ -444,7 +461,7 @@ const EXPECT = {
   await set('shm-T', 3.3); await p.waitForTimeout(200);
   const ph1 = (await shp()).th;
   t('changing T (paused) does not make the mass jump: θ = ωt + φ is continuous', Math.abs(ph1 - ph0) < 1e-9, ph0.toFixed(4) + ' → ' + ph1.toFixed(4));
-  await set('shm-A', 8); await set('shm-T', 1); await p.waitForTimeout(200);
+  await set('shm-A', 8); await set('shm-T', 1); await p.waitForTimeout(900);   // a value found is a value stopped at: half a second there
   const shm = await missionsDone();
   t('SHM missions: paused at the fastest point, at the greatest acceleration, vₘₐₓ = 0.50 m/s', shm.length === 3 && shm.every(Boolean), JSON.stringify(shm));
   // drag P outward: the amplitude follows
@@ -474,10 +491,14 @@ const EXPECT = {
   const T60b = await measure();
   t('a bob 4 times heavier, same L, g and amplitude: the same period', !!T60b && Math.abs(T60b / T60 - 1) < 0.003, T60b && T60b.toFixed(4) + ' s');
   await swingTo(70); await p.waitForTimeout(300);
-  await swingTo(7); await p.waitForTimeout(200);
-  await set('pend-L', 1); await set('pend-g', 9.8); await p.waitForTimeout(300);
+  // the seconds pendulum is built, not found: at the L it opened with (1 m, T = 2.007 s) a 7° swing does not
+  // finish it; tried at 1.5 m and tuned back to 1 m by the learner, it does
+  await swingTo(7); await p.waitForTimeout(300);
+  const pdm0 = await missionsDone(), pLog0 = await p.evaluate(() => window.__pendLog.slice());
+  await set('pend-L', 1.5); await p.waitForTimeout(150); await set('pend-L', 1); await set('pend-g', 9.8);
+  await swingTo(7); await p.waitForTimeout(300);
   const pdm = await missionsDone();
-  t('pendulum missions: mass does not matter, 10 % longer at large amplitude, the seconds pendulum', pdm.length === 3 && pdm.every(Boolean), JSON.stringify(pdm));
+  t('pendulum missions: mass does not matter, 10 % longer at large amplitude, the seconds pendulum (once L is the learner\'s own)', pdm0[2] === false && pdm.length === 3 && pdm.every(Boolean), JSON.stringify(pdm0) + ' → ' + JSON.stringify(pdm) + (pdm0[2] ? ' | ' + (pLog0.join(' | ') || 'no pendulum kit could award it') : ''));
 
   console.log('\n3h) energy track: a shape the learner draws, the same speed at the bottom, and where the energy goes');
   await open('energy.energy-cons');
@@ -558,32 +579,40 @@ const EXPECT = {
   // waits on the sim's own clock for the stopwatch's next reading
   const spMeasure = () => p.evaluate(async () => { const cv = document.querySelector('#app canvas'); let q = cv._probe(); const n0 = q.meas;
     for (let i = 0; i < 800; i++) { await new Promise(r => setTimeout(r, 25)); q = cv._probe(); if (q.meas > n0 && q.Tmeas !== null) return q; } return q; });
-  const spTouch = async xm => { await p.evaluate(() => { const b = document.getElementById('btn-spring-slow'); if (!document.querySelector('#app canvas')._probe().slow) b.click(); });
+  // (the block is caught by a finger in the clock's slow motion, ¼×, as a learner has it)
+  const spTouch = async xm => { await p.evaluate(() => simSpeed(0.25));
     const q = await sp(); r = await rect(); await drag(r, [[q.bx, q.by], [(q.bx + q.EQ + xm * q.PPM) / 2, q.by], [q.EQ + xm * q.PPM, q.by]]);
-    await p.evaluate(() => { const b = document.getElementById('btn-spring-slow'); if (document.querySelector('#app canvas')._probe().slow) b.click(); }); };
+    await p.evaluate(() => simSpeed(1)); };
   t('spring: a prediction is asked first (twice the pull: the period?)', await p.evaluate(() => { const q = document.querySelector('#app .sk-predict'); return !!q && !q.hidden && q.querySelectorAll('.sk-opt').length === 3; }));
   let kq = await spMeasure();
   t('k = 50 N/m, m = 1 kg, A = 0.15 m: the stopwatch measures 2π√(m/k) = 0.889 s', !!kq.Tmeas && Math.abs(kq.Tmeas - 2 * Math.PI * Math.sqrt(1 / 50)) < 1e-6, kq.Tmeas && kq.Tmeas.toFixed(6) + ' s');
   const spE = await p.evaluate(async () => { const cv = document.querySelector('#app canvas'); let mx = 0;
     for (let i = 0; i < 60; i++) { const q = cv._probe(); mx = Math.max(mx, Math.abs(0.5 * q.m * q.v * q.v + 0.5 * q.k * q.x * q.x - 0.5 * q.k * q.A * q.A)); await new Promise(r => setTimeout(r, 25)); } return mx; });
   t('... and ½mv² + ½kx² = ½kA² on every frame (the exact step)', spE < 1e-9, spE.toExponential(1) + ' J');
-  await spTouch(0.07); kq = await sp();
-  t('the block is dragged by touch to x = 0.07 m: released from rest, A = 0.07 m', kq.A === 0.07 && kq.rel === 0.07, kq.A + ' m');
-  const T07 = (await spMeasure()).Tmeas;
+  // (on this canvas a centimetre is 4.8 px: the ruler's 5 cm marks catch the block within 10 px, and the keys step by centimetres)
+  await spTouch(0.05); kq = await sp();
+  t('the block is dragged by touch to x = 0.05 m: released from rest, A = 0.05 m', kq.A === 0.05 && kq.rel === 0.05, kq.A + ' m');
+  const T05 = (await spMeasure()).Tmeas;
   kq = await sp();
-  t('... the same period at half the amplitude (mission 1)', Math.abs(T07 - 2 * Math.PI * Math.sqrt(1 / 50)) < 1e-6 && kq.ampSame, T07.toFixed(6) + ' s');
+  t('... the same period at a third of the amplitude (mission 1)', Math.abs(T05 - 2 * Math.PI * Math.sqrt(1 / 50)) < 1e-6 && kq.ampSame, T05.toFixed(6) + ' s');
   await p.evaluate(() => { const c = document.querySelector('#app canvas'); c.focus(); c.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); });
   kq = await sp();
-  t('keyboard: → releases the block 1 cm further out', kq.rel === 0.08 && kq.A === 0.08, kq.rel + ' m');
+  t('keyboard: → releases the block 1 cm further out', kq.rel === 0.06 && kq.A === 0.06, kq.rel + ' m');
+  // a finger 8 px short of the 0.10 m mark (6 px of a phone's screen) is put on the mark
+  await p.evaluate(() => simSpeed(0.25));
+  kq = await sp(); r = await rect(); await drag(r, [[kq.bx, kq.by], [kq.EQ + 0.10 * kq.PPM - 8, kq.by]]);
+  await p.evaluate(() => simSpeed(1)); kq = await sp();
+  t('the ruler\'s 5 cm marks catch the block within 10 px: let go 8 px short of 0.10 m, A = 0.10 m', kq.A === 0.1 && kq.rel === 0.1, kq.A + ' m');
   await set('spring-m', 2); await set('spring-k', 79);
   kq = await spMeasure();
   t('k = 79 N/m, m = 2 kg: a period of 1.00 s by the stopwatch (mission 2)', Math.abs(kq.Tmeas - 2 * Math.PI * Math.sqrt(2 / 79)) < 1e-6 && Math.abs(kq.Tmeas - 1) < 0.01 && kq.T1, kq.Tmeas.toFixed(4) + ' s');
   await set('spring-k', 200);
   await spTouch(0.1);
-  await p.evaluate(() => document.getElementById('btn-spring-slow').click());
+  await p.evaluate(() => simSpeed(0.25));
   kq = await spMeasure();
-  t('the problem rebuilt (k = 200 N/m, m = 2 kg, A = 0.10 m), in slow motion: T = 0.628 s on the sim\'s clock (mission 3)', kq.slow && kq.A === 0.1 && Math.abs(kq.Tmeas - 0.2 * Math.PI) < 1e-6 && kq.problem, kq.Tmeas.toFixed(6) + ' s');
-  await p.evaluate(() => document.getElementById('btn-spring-slow').click());
+  const spK = await p.evaluate(() => (_clk.on ? _clk.k : 1) + '|' + !!document.getElementById('btn-spring-slow'));
+  t('the problem rebuilt (k = 200 N/m, m = 2 kg, A = 0.10 m), in the clock\'s slow motion (¼×; the sim has no switch of its own): T = 0.628 s on the sim\'s clock (mission 3)', spK === '0.25|false' && kq.A === 0.1 && Math.abs(kq.Tmeas - 0.2 * Math.PI) < 1e-6 && kq.problem, kq.Tmeas.toFixed(6) + ' s, ' + spK);
+  await p.evaluate(() => simSpeed(1));
   const sml = await model();
   t('... the model line: vₘₐₓ = Aω = 0.10 × 10.00 = 1.00 m/s', /vₘₐₓ = Aω = 0\.10 × 10\.00 = 1\.00\s*m\/s/.test(sml), sml.slice(-40));
   const sE = await last('½kA² = ');
