@@ -283,7 +283,10 @@ const EXPECT = {
   await p.evaluate(() => document.getElementById('btn-circ-cut').click());   // tie it again
   await p.waitForTimeout(200);
   const hit = await p.evaluate(async () => {
-    const cv = document.querySelector('#app canvas'), q = cv._probe(), T = q.target, d = Math.hypot(T.x, T.y);
+    // (the first cut can hit the target, which is placed at random: a new one comes 0.9 s later)
+    const cv = document.querySelector('#app canvas');
+    for (let i = 0; i < 60 && !cv._probe().target; i++) await new Promise(r => setTimeout(r, 50));
+    const q = cv._probe(), T = q.target, d = Math.hypot(T.x, T.y);
     const want = Math.atan2(T.y, T.x) - Math.acos(q.R / d);              // counter-clockwise: the tangent through T
     const wrap = a => { a %= 2 * Math.PI; return a < 0 ? a + 2 * Math.PI : a; };
     for (let i = 0; i < 400; i++) {
