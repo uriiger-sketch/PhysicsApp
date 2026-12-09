@@ -57,7 +57,7 @@ If any of that changes, so do these answers.
 ### App Review notes (paste into *App Review Information → Notes*)
 
 ```text
-Physfun is a complete, offline physics course for high-school students: 115 topics in five subjects (mechanics, optics, electrostatics, DC circuits, magnetism), in Hebrew and English. Everything is bundled in the app; it makes no network requests and needs no account.
+Physicsfun is a complete, offline physics course for high-school students: 115 topics in five subjects (mechanics, optics, electrostatics, DC circuits, magnetism), in Hebrew and English. Everything is bundled in the app; it makes no network requests and needs no account.
 
 How to try it:
 - The app opens in Hebrew in Israel and in English elsewhere, and after that always in the language of the last session; the 🌐 button at the top switches between Hebrew and English (progress is kept).

@@ -1,4 +1,4 @@
-# Physfun · פיזיכיף on iPhone, iPad and Android
+# Physicsfun · פיזיכיף on iPhone, iPad and Android
 
 This folder turns the game into apps for the **App Store** and **Google
 Play**. The game is the Hebrew master `physics_game_v28.html` and the English
@@ -19,7 +19,7 @@ website's pages and here** (see `CLAUDE.md` at the repository root).
 |---|---|
 | Android Studio project (`android/`), Xcode project (`ios/`) | Developer accounts: Google Play ($25 once), Apple Developer Program ($99 a year) |
 | The app's web bundle, built and checked (`npm run build`, `npm run check`) | The signing keys, kept by you, never in the repository |
-| Icon (from your design), launch screens, feature graphics, 56 screenshots (`store/`) | Running the uploads: the *Store apps* workflow builds, signs and uploads on GitHub's machines (no Mac needed) once your App Store Connect key is in the repository's secrets |
+| Icon, launch screens, feature graphics, 56 screenshots (`store/`) | Running the uploads: the *Store apps* workflow builds, signs and uploads on GitHub's machines (no Mac needed) once your App Store Connect key is in the repository's secrets |
 | Listing texts in Hebrew and English, privacy policy, questionnaire answers (`store/`) | Creating the store entries, uploading, pressing *Submit* |
 
 ## Contents
@@ -32,7 +32,7 @@ mobile-app/
 ├── scripts/
 │   ├── build.mjs           www/ from the root pages + version and id into android/ and ios/
 │   ├── check.mjs           the bundle tested as the app runs it
-│   ├── icon.py             every icon, launch image and the favicon, from resources/icon-source.jpg
+│   ├── icon.mjs            every icon, launch image and the favicon, from resources/icon.svg
 │   ├── art.mjs             the Play feature graphics
 │   ├── appstore-metadata.mjs the App Store listing for fastlane, from store/
 │   ├── screenshots.mjs     the store screenshots
@@ -40,7 +40,7 @@ mobile-app/
 │   └── policy-csp.mjs      the privacy page's CSP hash
 ├── android/                Android Studio project (Gradle; API 36, minimum Android 7.0)
 ├── ios/                    Xcode project (Swift Package Manager; minimum iOS 15)
-├── resources/              icon-source.jpg (the icon's design) and what icon.py makes from it
+├── resources/              icon.svg (the logo), what icon.mjs makes from it, and logo-options/ (the four candidates)
 ├── store/
 │   ├── listing.md          every text field of both stores, he + en
 │   ├── answers.md          Data safety, App Privacy, ratings, review notes
@@ -99,15 +99,15 @@ root.
 | | |
 |---|---|
 | App ID (Android package, iOS bundle ID) | `com.physfun` |
-| Store names | פיזיכיף (Hebrew) · Physfun (English) |
-| Name under the icon | פיזיכיף on a Hebrew device · Physfun on all others |
-| Icon | `resources/icon-source.jpg`; `npm run art` makes every size from it |
+| Store names | פיזיכיף (Hebrew) · Physicsfun (English) |
+| Name under the icon | פיזיכיף on a Hebrew device · Physicsfun on all others |
+| Icon | `resources/icon.svg`, a vector drawing; `npm run art` makes every size from it |
 | Version | the game's `APP_VERSION`: 28.41 → Android versionCode 2804100, iOS build 28.41.0 |
 
 **The app ID is permanent once the app is in a store.** Android requires at
-least two parts separated by a dot, so `Physfun` alone is not possible there;
-`com.physfun` is the shortest valid form. To choose another before the first
-upload:
+least two parts separated by a dot, so a single word is not possible there.
+The ID keeps the app's first English name, Physfun; it shows only in the Play
+Store's web address. To choose another before the first upload:
 1. Set `appId` in `capacitor.config.json`.
 2. Run `npm run build`. It writes the ID into both native projects. Android's
    Java package, `com.physfun`, can stay as it is.
@@ -171,7 +171,7 @@ take their web assets from it; those copies are generated and not committed.
    - **Store listing:** the texts in `store/listing.md`, and the images in
      `store/google-play/`: icon, feature graphic, phone screenshots, 10-inch
      tablet screenshots. Then *Manage translations* to add English (`en-US`,
-     name `Physfun`) with its own texts and screenshots.
+     name `Physicsfun`) with its own texts and screenshots.
    - **App content:** every answer is in `store/answers.md`. The privacy-policy
      address works once this folder is on `main`, because GitHub Pages serves it.
 5. **Testing → Closed testing:** create a release, upload the `.aab`, and add
@@ -187,7 +187,7 @@ and in GitHub:
 
 1. **Register the bundle ID.** developer.apple.com → Account → Certificates,
    Identifiers & Profiles → Identifiers → **+** → App IDs → App:
-   description `Physfun`, Bundle ID *Explicit* `com.physfun`, no capabilities →
+   description `Physicsfun`, Bundle ID *Explicit* `com.physfun`, no capabilities →
    Continue → Register.
 2. **Create the app.** App Store Connect → Apps → **+** → New App: platform
    iOS, name `פיזיכיף`, primary language Hebrew, bundle ID `com.physfun`, SKU
@@ -257,11 +257,20 @@ of the upload tools recognises them.
 2. Run `npm run build` in `mobile-app`. The new version is picked up.
 3. Build and upload as above.
 
-If the icon changes, replace `resources/icon-source.jpg` (the design on a light
-background, as given) and run `npm run art`. It rebuilds every icon, the
-launch images, the feature graphics and the pages' favicon file,
-`resources/favicon-64.png`. The favicon then goes into the `<link rel="icon">`
-of `index.html` and the master as a data URI.
+The logo is one vector drawing, `resources/icon.svg`: a full-bleed 1024
+square in two groups, `<g id="bg">` (the ground) and `<g id="mark">` (the
+mark), with the radius of the circle the mark fits in as `data-r` on the
+root. To change it:
+1. Replace `resources/icon.svg`. `resources/logo-options/` holds the four
+   candidates it was chosen from (`board.png` shows them side by side), each
+   ready to copy over it.
+2. `npm run art`: every icon, the launch images, the feature graphics and
+   the pages' favicon file, `resources/favicon-64.png`.
+3. At the repository root, `node tools/brand.js`: the favicon and the drawing
+   into the master and `index.html`, which carry the logo inside them. Then a
+   new version in the master, and `node tools/i18n.js build en`.
+4. `npm run build`, and `npm run screenshots` (the tablets' screenshots show
+   the logo at the head of the topic list).
 
 For new screenshots, run `npm run screenshots` (after a build).
 

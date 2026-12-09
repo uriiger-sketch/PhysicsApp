@@ -1,6 +1,6 @@
 # Working on this repository
 
-The app is **Physfun · פיזיכיף**: a physics course for the Bagrut, one page per
+The app is **Physicsfun · פיזיכיף**: a physics course for the Bagrut, one page per
 language (`physics_game_v28.html` is the Hebrew master, `physics_game_en.html`
 is generated from it), the landing page `index.html`, and the store apps in
 `mobile-app/`.
@@ -22,6 +22,10 @@ Every change to the app is made in both languages and in both places:
 3. **The landing page** (`index.html`), when its text or behaviour is touched.
    Recompute its CSP hashes (`tests/check_security.js` checks them). The app
    uses this same page as its start page.
+
+   The logo is one drawing, `mobile-app/resources/icon.svg`. The pages carry
+   it inside them, written by `node tools/brand.js` (never by hand); see
+   `mobile-app/README.md` for changing it.
 4. **The store apps:**
    - `cd mobile-app && npm run build`;
    - and, when what the stores show changes, `mobile-app/store/` in both

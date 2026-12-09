@@ -1,10 +1,10 @@
 // The Play Store feature graphics (1024 x 500, 24-bit, no alpha), in Hebrew
 // and English: the app's icon with its name and what it teaches.
 //
-//   python3 scripts/icon.py && node scripts/art.mjs     (npm run art)
+//   node scripts/icon.mjs && node scripts/art.mjs     (npm run art)
 //
 // The icon itself -- every size, for both stores and the pages' favicon -- is
-// made by scripts/icon.py from resources/icon-source.jpg; this script uses its
+// made by scripts/icon.mjs from resources/icon.svg; this script uses its
 // rounded 512 px version and the game's own fonts (Rubik, Heebo).
 
 import fs from 'node:fs';
@@ -12,13 +12,13 @@ import path from 'node:path';
 import { APP, launch, toRGB, pngInfo, gameFonts } from './_tools.mjs';
 
 const ICON = path.join(APP, 'resources', 'icon-rounded-512.png');
-if (!fs.existsSync(ICON)) throw new Error('no resources/icon-rounded-512.png: run python3 scripts/icon.py first');
+if (!fs.existsSync(ICON)) throw new Error('no resources/icon-rounded-512.png: run node scripts/icon.mjs first');
 const iconURI = 'data:image/png;base64,' + fs.readFileSync(ICON).toString('base64');
 
 const FEATURE = {
-  he: { dir: 'rtl', title: 'פיזיכיף', sub: 'מכניקה · אופטיקה · חשמל · מגנטיות',
+  he: { dir: 'rtl', title: 'פיזי<i>כיף</i>', sub: 'מכניקה · אופטיקה · חשמל · מגנטיות',
     tag: 'פיזיקה לבגרות: תיאוריה, סימולציות אינטראקטיביות, חידונים ובעיות מודרכות' },
-  en: { dir: 'ltr', title: 'Physfun', sub: 'Mechanics · Optics · Electricity · Magnetism',
+  en: { dir: 'ltr', title: 'Physics<i>fun</i>', sub: 'Mechanics · Optics · Electricity · Magnetism',
     tag: 'High-school physics: theory, interactive simulations, quizzes and guided problems' },
 };
 
@@ -35,7 +35,8 @@ svg{position:absolute;inset:0}
 .icon{position:absolute;left:${ax - 150}px;top:100px;width:300px;height:300px;border-radius:67px;
   box-shadow:0 0 0 1px rgba(148,163,184,.22),0 24px 60px rgba(0,0,0,.55),0 0 90px rgba(34,211,238,.18)}
 .words{position:absolute;top:0;bottom:0;${rtl ? 'right' : 'left'}:72px;width:560px;display:flex;flex-direction:column;justify-content:center;color:#e6eef8;font-family:Heebo,sans-serif}
-h1{margin:0;font:900 ${rtl ? 92 : 100}px/1.05 Rubik,Heebo,sans-serif;letter-spacing:${rtl ? 0 : '-1px'};color:#fff}
+h1{margin:0;font:900 ${rtl ? 92 : 86}px/1.05 Rubik,Heebo,sans-serif;letter-spacing:${rtl ? 0 : '-1px'};color:#fff}
+h1 i{font-style:normal;color:#fbbf24}
 .sub{margin:22px 0 0;font:600 27px/1.3 Heebo,sans-serif;color:#22d3ee;text-wrap:balance}
 .tag{margin:14px 0 0;font:400 22px/1.45 Heebo,sans-serif;color:#b8c7da;text-wrap:balance}
 </style></head><body><div class="fg">

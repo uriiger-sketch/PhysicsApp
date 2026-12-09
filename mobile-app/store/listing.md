@@ -12,12 +12,12 @@ course changes.
 
 | | Hebrew (he / iw-IL) | English (en-US) |
 |---|---|---|
-| App name, both stores (30) | פיזיכיף | Physfun |
-| Name under the icon (set in the app) | פיזיכיף | Physfun |
+| App name, both stores (30) | פיזיכיף | Physicsfun |
+| Name under the icon (set in the app) | פיזיכיף | Physicsfun |
 | App ID, both stores (permanent) | `com.physfun` | `com.physfun` |
 
 A store name must be unique in its store. If App Store Connect or Play Console
-says one is taken, a descriptive suffix keeps it: `Physfun: Physics Lab`,
+says one is taken, a descriptive suffix keeps it: `Physicsfun: Physics Lab`,
 `פיזיכיף – פיזיקה לבגרות`.
 
 Every change to the app is made in both languages, in the website's pages and
@@ -105,7 +105,7 @@ here (see CLAUDE.md at the repository root).
 
 ### App name (App Store 30, Google Play 30)
 ```text
-Physfun
+Physicsfun
 ```
 
 ### Subtitle (App Store 30)
@@ -130,7 +130,7 @@ physics,bagrut,mechanics,optics,electricity,magnetism,circuits,kinematics,forces
 
 ### Description (App Store 4000, Google Play 4000)
 ```text
-Physfun is a complete high-school physics course on your phone, in English and in Hebrew: clear theory, interactive simulations, quizzes and guided problems in five subjects. Built for the Bagrut, the Israeli matriculation exam.
+Physicsfun is a complete high-school physics course on your phone, in English and in Hebrew: clear theory, interactive simulations, quizzes and guided problems in five subjects. Built for the Bagrut, the Israeli matriculation exam.
 
 FIVE SUBJECTS, 115 TOPICS
 • Mechanics — kinematics, vectors, forces and Newton's laws, friction and springs, statics, projectiles and circular motion, momentum, energy and power, oscillations, gravitation and satellites
@@ -172,7 +172,7 @@ No account, no ads, no tracking. The app collects nothing and connects to nothin
 
 ### What's new (App Store 4000, Google Play release notes 500)
 ```text
-The first release of Physfun: the whole course — five subjects and 115 topics, and five enrichment labs — on iPhone, iPad and Android, offline.
+The first release of Physicsfun: the whole course — five subjects and 115 topics, and five enrichment labs — on iPhone, iPad and Android, offline.
 ```
 
 ---
