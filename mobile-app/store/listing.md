@@ -15,13 +15,17 @@ has one (`scripts/appstore-metadata.mjs` stops on it).
 
 | | Hebrew (he / iw-IL) | English (en-US) |
 |---|---|---|
-| App name, both stores (30) | פיזיכיף | Physicsfun |
+| App name (30) | פיזיכיף | Physicsfun on Google Play · Physicsfun: Physics Lab on the App Store |
 | Name under the icon (set in the app) | פיזיכיף | Physicsfun |
 | App ID, both stores (permanent) | `com.physfun` | `com.physfun` |
 
-A store name must be unique in its store. If App Store Connect or Play Console
-says one is taken, a descriptive suffix keeps it: `Physicsfun: Physics Lab`,
-`פיזיכיף – פיזיקה לבגרות`.
+A name on the App Store must be unique there, and another developer's app
+already holds "Physicsfun" (App Store Connect refused it on 9 December 2026:
+"The app name you entered is already being used"). So the English App Store
+name carries a descriptive suffix, in a field of its own below, *App Store
+name*; inside the app, under the icon and on Google Play the name is
+Physicsfun alone. If the Hebrew name is ever refused the same way, give it an
+*App Store name* field too: `פיזיכיף – פיזיקה לבגרות`.
 
 Every change to the app is made in both languages, in the website's pages and
 here (see CLAUDE.md at the repository root).
@@ -106,9 +110,14 @@ here (see CLAUDE.md at the repository root).
 
 ## English
 
-### App name (App Store 30, Google Play 30)
+### App name (Google Play 30)
 ```text
 Physicsfun
+```
+
+### App Store name (App Store 30)
+```text
+Physicsfun: Physics Lab
 ```
 
 ### Subtitle (App Store 30)

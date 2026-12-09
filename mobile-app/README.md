@@ -99,7 +99,7 @@ root.
 | | |
 |---|---|
 | App ID (Android package, iOS bundle ID) | `com.physfun` |
-| Store names | פיזיכיף (Hebrew) · Physicsfun (English) |
+| Store names | פיזיכיף (Hebrew) · Physicsfun (English; on the App Store, where that name is taken, Physicsfun: Physics Lab) |
 | Name under the icon | פיזיכיף on a Hebrew device · Physicsfun on all others |
 | Icon | `resources/icon.svg`, a vector drawing; `npm run art` makes every size from it |
 | Version | the game's `APP_VERSION`: 28.41 → Android versionCode 2804100, iOS build 28.41.0 |
