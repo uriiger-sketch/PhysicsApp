@@ -211,11 +211,15 @@ jobs:
           rm -f "$key"
           app_id=$(node -p "require('./mobile-app/capacitor.config.json').appId")
           version=$(sed -n "s/^var APP_VERSION='\([0-9.]*\)'.*/\1/p" physics_game_v28.html)
+          # from the listing's own folder: with no ./metadata beside it and no
+          # Deliverfile, deliver asks whether to set itself up, and a question
+          # with nobody to answer it ends the run
+          cd mobile-app/build/appstore
           fastlane "_${FASTLANE_VERSION}_" deliver \
             --api_key_path "$RUNNER_TEMP/asc_api_key.json" \
             --app_identifier "$app_id" --platform ios --app_version "$version" \
-            --metadata_path mobile-app/build/appstore/metadata \
-            --screenshots_path mobile-app/build/appstore/screenshots \
+            --metadata_path metadata \
+            --screenshots_path screenshots \
             --skip_binary_upload true --overwrite_screenshots true --force true \
             --submit_for_review false --automatic_release false --run_precheck_before_submit false
           rm -f "$RUNNER_TEMP/asc_api_key.json"
