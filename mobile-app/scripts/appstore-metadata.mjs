@@ -41,7 +41,12 @@ const LOCALES = {
 const URLS = { privacy_url: url('Privacy policy URL'), support_url: url('Support URL'), marketing_url: url('Marketing URL') };
 
 fs.rmSync(OUT, { recursive: true, force: true });
+// App Store Connect refuses a text with an emoji or a pictograph in it ("An
+// attribute value has invalid characters"), and the upload stops there
+const PICTO = /(?![©®™])[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\uFE0F\u200D\u20E3\u2190-\u21FF\u25A0-\u25FF]/gu;
 const write = (rel, text) => {
+  const bad = [...new Set(text.match(PICTO) || [])];
+  if (bad.length) fail(`${rel}: the App Store takes no emoji or pictograph -- ${bad.join(' ')}`);
   const p = path.join(OUT, rel);
   fs.mkdirSync(path.dirname(p), { recursive: true });
   fs.writeFileSync(p, text.endsWith('\n') ? text : text + '\n');
