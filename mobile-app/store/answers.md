@@ -46,12 +46,13 @@ If any of that changes, so do these answers.
 | Item | Answer |
 |---|---|
 | App Privacy | **Data Not Collected** (“Do you or your third-party partners collect data from this app?” → No) |
-| Age rating | **None / No** to every content and capability question: no unrestricted web access, no user-generated content, no messaging, no ads, no gambling or contests, no in-app purchases, not made for kids specifically. Result: **4+** |
+| Age rating | Nothing ticked under in-app controls (no parental controls, no age assurance) and capabilities (no unrestricted web access, no user-generated content, no social media, no messaging, no shared location, no advertising). **None / No** to every content question: mature themes, medical or wellness, sexuality or nudity, violence, gambling, contests, loot boxes. *Age Categories and Override*: **Not Applicable** (it is not made for kids specifically). Result: **4+** |
 | Category | Primary **Education**; secondary, optional, **Reference** |
 | Content rights | **No**, it does not contain, show or access third-party content. The open-source code and fonts it includes are licensed for this: `www/licenses/NOTICE.txt` |
 | Export compliance | Answered by the build: `ITSAppUsesNonExemptEncryption = NO` in Info.plist (the app uses no encryption of its own), so App Store Connect asks nothing |
 | Sign-in required | **No** |
 | Pricing | Free, all countries (your choice) |
+| Digital Services Act (EU): trader status | **Yours to declare**, once for the account. Apple's test is whether you publish the app for purposes of your trade, business, craft or profession; its example of a non-trader is a hobbyist with no intention of commercialising the app. Nothing in the app is trade: it is free, with no ads and no purchases. A trader's address, phone and email are shown on the product page in the EU; a non-trader gives none |
 | Accessibility labels (optional) | Declare only what you have checked on a device. **Dark Interface** is true: the app opens in a dark theme and has a light one |
 
 ### App Review notes (paste into *App Review Information → Notes*)

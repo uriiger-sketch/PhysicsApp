@@ -210,16 +210,33 @@ and in GitHub:
      promotional texts, URLs, categories, review notes and 28 screenshots.
 
    Nothing is submitted for review.
-7. **In App Store Connect, what only its forms take:**
-   - App Privacy → Get Started → *No, we do not collect data from this app* →
-     Publish;
-   - Age Rating: None / No throughout (4+);
-   - Pricing and Availability: Free;
-   - App Review Information: your name, phone and email (the notes are
-     already there);
-   - Copyright: `2026 <your name>`;
-   - the version page → Build: the uploaded build;
-   - Add for Review → Submit to App Review.
+7. **In App Store Connect, what only its forms take** (Apps → פיזיכיף; each
+   section is in the sidebar):
+   - **App Privacy** → Get Started → *No, we do not collect data from this
+     app* → Save → **Publish**;
+   - **App Information** → Age Ratings → Set Up Age Ratings: nothing ticked,
+     None / No throughout, *Age Categories and Override*: Not Applicable
+     (4+);
+   - **App Information** → Content Rights: *No*, no third-party content;
+   - **Pricing and Availability** → Price Schedule → Add Pricing: 0.00
+     (Free); then App Availability → Set Up Availability: all countries or
+     regions;
+   - **the trader status** that the EU's Digital Services Act asks of every
+     developer: Business → Agreements → Compliance → Digital Services Act.
+     The first submission asks for it if it is not there. It is yours to
+     answer (`store/answers.md`);
+   - **the version's page** (iOS App, *Prepare for Submission*):
+     - Copyright: `2026 <your name>`;
+     - Build → **+**: the uploaded build. It is offered once Apple's email
+       says the build has been processed;
+     - App Review Information: your name, phone (`+`, the country code, the
+       number) and email, *Sign-in required* unticked. The notes are already
+       there;
+     - Save → **Add for Review** → **Submit for Review**.
+
+   The upload leaves the version on *Manually release this version*: once
+   Apple approves it, it waits as *Pending Developer Release* until you press
+   **Release This Version**.
 
 **With a Mac instead:**
 1. Run `npm ci --ignore-scripts && npm run build` in `mobile-app`.
