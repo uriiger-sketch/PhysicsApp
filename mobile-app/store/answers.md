@@ -31,7 +31,8 @@ If any of that changes, so do these answers.
 **Store settings:**
 - category **Education**;
 - tags, up to five, e.g. *Education, Physics, Science, Exam prep*;
-- contact email: yours. It is shown on the listing.
+- contact email: yours. It is shown on the listing;
+- price: **paid, USD 15**. Choose *Paid* when the app is created, and set up the payments profile Play Console asks for: Play does not let an app that was published free become paid.
 
 **Two things reviewers sometimes ask about:**
 - **The `INTERNET` permission.** It is Capacitor's standard web-view setup. The
@@ -51,8 +52,8 @@ If any of that changes, so do these answers.
 | Content rights | **No**, it does not contain, show or access third-party content. The open-source code and fonts it includes are licensed for this: `www/licenses/NOTICE.txt` |
 | Export compliance | Answered by the build: `ITSAppUsesNonExemptEncryption = NO` in Info.plist (the app uses no encryption of its own), so App Store Connect asks nothing |
 | Sign-in required | **No** |
-| Pricing | Free, all countries (your choice) |
-| Digital Services Act (EU): trader status | **Yours to declare**, once for the account. Apple's test is whether you publish the app for purposes of your trade, business, craft or profession; its example of a non-trader is a hobbyist with no intention of commercialising the app. Nothing in the app is trade: it is free, with no ads and no purchases. A trader's address, phone and email are shown on the product page in the EU; a non-trader gives none |
+| Pricing | **Paid: USD 15**, all countries. Base country United States, 14.99 or 15.00 as the price list offers; Apple works out the other countries' prices, and any one of them can be set by hand. A paid app needs the **Paid Apps Agreement** active first: Business → Agreements → Paid Apps, then the bank account and the tax forms there. The tax category stays *App Store software* |
+| Digital Services Act (EU): trader status | **Yours to declare**, once for the account. Apple's test is whether you publish the app for purposes of your trade, business, craft or profession; its example of a non-trader is a hobbyist with no intention of commercialising the app. A paid app is among the signs of a trader that Apple names (“a paid or ad-sponsored app — especially if you're transacting in large volumes”). A trader's address or P.O. box, phone and email are verified and shown on the product page in the EU; a non-trader gives none |
 | Accessibility labels (optional) | Declare only what you have checked on a device. **Dark Interface** is true: the app opens in a dark theme and has a light one |
 
 ### App Review notes (paste into *App Review Information → Notes*)

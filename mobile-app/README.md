@@ -167,7 +167,9 @@ take their web assets from it; those copies are generated and not committed.
      `android/app/build/outputs/bundle/release/app-release.aab`.
    - **No Android Studio:** the *Store apps* workflow below.
 4. **Play Console → Create app.**
-   - App name `פיזיכיף`, default language Hebrew (`iw-IL`), *App*, *Free*.
+   - App name `פיזיכיף`, default language Hebrew (`iw-IL`), *App*, *Paid*
+     (USD 15, `store/answers.md`; an app published free cannot become paid).
+     Play Console asks for a payments profile before a paid app is published.
    - **Store listing:** the texts in `store/listing.md`, and the images in
      `store/google-play/`: icon, feature graphic, phone screenshots, 10-inch
      tablet screenshots. Then *Manage translations* to add English (`en-US`,
@@ -218,9 +220,13 @@ and in GitHub:
      None / No throughout, *Age Categories and Override*: Not Applicable
      (4+);
    - **App Information** → Content Rights: *No*, no third-party content;
-   - **Pricing and Availability** → Price Schedule → Add Pricing: 0.00
-     (Free); then App Availability → Set Up Availability: all countries or
-     regions;
+   - **the Paid Apps Agreement**, which a paid app needs before it can be
+     submitted: Business (top of the page) → Agreements → Paid Apps → View
+     and Agree to Terms, as the Account Holder; then the bank account and the
+     tax forms in the same place;
+   - **Pricing and Availability** → Price Schedule → Add Pricing: base
+     country United States, 14.99 or 15.00 (`store/answers.md`); then App
+     Availability → Set Up Availability: all countries or regions;
    - **the trader status** that the EU's Digital Services Act asks of every
      developer: Business → Agreements → Compliance → Digital Services Act.
      The first submission asks for it if it is not there. It is yours to

@@ -199,4 +199,4 @@ The first release of Physicsfun: the whole course — five subjects and 115 topi
 | Marketing URL (App Store, optional) | `https://uriiger-sketch.github.io/PhysicsApp/` (the website) |
 | Contact email (Google Play, shown publicly) | yours — the stores require one; it is not written anywhere in this repository |
 | Copyright (App Store) | `2026 <your name>` |
-| Price | Free |
+| Price | **USD 15**, in both stores: 14.99 or 15.00, whichever the store's price list offers. The other countries' prices follow from it (`answers.md`) |
