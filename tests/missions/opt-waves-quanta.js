@@ -111,13 +111,16 @@ module.exports = [
     { steps: [['set', 'bh-ni', 1], ['set', 'bh-nf', 7], ['click', 'bh-go']], band: { slider: 'bh-nf', values: [7, 7] } }] },
 
   { sim: 'opt-quantum.radioactivity', missions: [
-    // stop with 200 ± 12 left: from N = 212 the sample (T½ = 3 s) takes 0.52 s to reach 188
-    // (1 s of real time at its pace of ½); the decay is random and a loaded machine
-    // presses late, so 0.3 s of it (0.6 s at ½) is replayed, starting from N = 210,
-    // on a clock of ¼ (k): the machine's lateness then eats a quarter as much of it
-    { steps: [['click', 'rd-go'], ['until', P + '.N<=210', 15], ['wait', 0.15], ['click', 'rd-pause']], band: { time: 2, window: [0, 0.3], k: 0.25 } },
+    // stop with 200 ± 12 left: by the law the sample (T½ = 3 s) takes 0.52 s from N = 212
+    // to 188 (1 s of real time at its pace of ½). The decay is random, so the replay keeps
+    // to the first 0.25 s of it (0.5 s at ½), counted from the top of the band: the
+    // survivors of 212 are then 200 ± 3.4, and fewer than 188 are left once in 2500 samples
+    // (from N = 210 and after 0.3 s it was once in 70, and the far end failed by chance).
+    // It runs on a clock of ¼ (k), so that a loaded machine's late press costs a quarter
+    // as much of the sim's time
+    { steps: [['click', 'rd-go'], ['until', P + '.N<=212', 15], ['wait', 0.125], ['click', 'rd-pause']], band: { time: 2, window: [0, 0.25], k: 0.25 } },
     { steps: [['set', 'rd-T', 2], ['click', 'rd-go'], ['until', P + '.t>=6.1', 15]], band: { open: 'an event: the run passes t = 6 s, with T½ = 2 s' } },
     // two samples, each stopped at the half
-    { steps: [['click', 'rd-go'], ['until', P + '.N<=210', 15], ['wait', 0.15], ['click', 'rd-pause'], ['click', 'rd-reset'],
-      ['click', 'rd-go'], ['until', P + '.N<=210', 15], ['wait', 0.15], ['click', 'rd-pause']], band: { time: 7, window: [0, 0.3], k: 0.25 } }] },
+    { steps: [['click', 'rd-go'], ['until', P + '.N<=212', 15], ['wait', 0.125], ['click', 'rd-pause'], ['click', 'rd-reset'],
+      ['click', 'rd-go'], ['until', P + '.N<=212', 15], ['wait', 0.125], ['click', 'rd-pause']], band: { time: 7, window: [0, 0.25], k: 0.25 } }] },
 ];
