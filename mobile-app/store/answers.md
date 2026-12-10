@@ -46,12 +46,13 @@ If any of that changes, so do these answers.
 | Item | Answer |
 |---|---|
 | App Privacy | **Data Not Collected** (“Do you or your third-party partners collect data from this app?” → No) |
-| Age rating | **None / No** to every content and capability question: no unrestricted web access, no user-generated content, no messaging, no ads, no gambling or contests, no in-app purchases, not made for kids specifically. Result: **4+** |
+| Age rating | Nothing ticked under in-app controls (no parental controls, no age assurance) and capabilities (no unrestricted web access, no user-generated content, no social media, no messaging, no shared location, no advertising). **None / No** to every content question: mature themes, medical or wellness, sexuality or nudity, violence, gambling, contests, loot boxes. *Age Categories and Override*: **Not Applicable** (it is not made for kids specifically). Result: **4+** |
 | Category | Primary **Education**; secondary, optional, **Reference** |
 | Content rights | **No**, it does not contain, show or access third-party content. The open-source code and fonts it includes are licensed for this: `www/licenses/NOTICE.txt` |
 | Export compliance | Answered by the build: `ITSAppUsesNonExemptEncryption = NO` in Info.plist (the app uses no encryption of its own), so App Store Connect asks nothing |
 | Sign-in required | **No** |
 | Pricing | Free, all countries (your choice) |
+| Digital Services Act (EU): trader status | **Yours to declare**, once for the account. Apple's test is whether you publish the app for purposes of your trade, business, craft or profession; its example of a non-trader is a hobbyist with no intention of commercialising the app. Nothing in the app is trade: it is free, with no ads and no purchases. A trader's address, phone and email are shown on the product page in the EU; a non-trader gives none |
 | Accessibility labels (optional) | Declare only what you have checked on a device. **Dark Interface** is true: the app opens in a dark theme and has a light one |
 
 ### App Review notes (paste into *App Review Information → Notes*)
@@ -60,13 +61,17 @@ If any of that changes, so do these answers.
 Physicsfun is a complete, offline physics course for high-school students: 115 topics in five subjects (mechanics, optics, electrostatics, DC circuits, magnetism), in Hebrew and English. Everything is bundled in the app; it makes no network requests and needs no account.
 
 How to try it:
-- The app opens in Hebrew in Israel and in English elsewhere, and after that always in the language of the last session; the 🌐 button at the top switches between Hebrew and English (progress is kept).
-- The topic list is at the side of the screen (on iPhone, behind ☰). Every topic has four tabs: Theory, Simulation (interactive: drag the objects on the diagram), Quiz, and Problem (a guided, multi-step problem that unlocks once the quiz is done).
-- 📐 opens the formula sheet.
-- 🔭 Enrichment labs, at the head of the topic list, opens five open labs (a circuit bench, our velocity through the Universe, a black hole merger, a star's core collapse, the Cherenkov cone). They are computed on the device like everything else; the circuit a learner builds is kept on the device only.
+- The app opens in Hebrew in Israel and in English elsewhere, and after that always in the language of the last session; the globe button at the top switches between Hebrew and English (progress is kept).
+- The topic list is at the side of the screen (on iPhone, behind the menu button, three lines, at the top). Every topic has four tabs: Theory, Simulation (interactive: drag the objects on the diagram), Quiz, and Problem (a guided, multi-step problem that unlocks once the quiz is done).
+- The set-square button at the top opens the formula sheet.
+- "Enrichment labs", at the head of the topic list, opens five open labs (a circuit bench, our velocity through the Universe, a black hole merger, a star's core collapse, the Cherenkov cone). They are computed on the device like everything else; the circuit a learner builds is kept on the device only.
 
-Device feature: 14 mechanics topics include a sensor lab that reads the accelerometer after the user taps "▶ Start sensor" (for example Mechanics → Chapter 10: Harmonic motion → Simple pendulum → Simulation). Readings are drawn on screen and never stored or sent.
+Device feature: 14 mechanics topics include a sensor lab that reads the accelerometer after the user taps "Start sensor" (for example Mechanics > Chapter 10: Harmonic motion > Simple pendulum > Simulation). Readings are drawn on screen and never stored or sent.
 ```
+
+The notes are plain text, like every App Store field: App Store Connect
+refuses emoji and pictographs, so the buttons are named in words
+(`scripts/appstore-metadata.mjs` stops on one).
 
 The same notes in Hebrew, if you prefer them (reviewers read English):
 

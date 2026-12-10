@@ -23,11 +23,15 @@ const section = (from, to) => {
   if (a < 0 || b < 0) fail(`listing.md: no section between "${from}" and "${to}"`);
   return listing.slice(a, b);
 };
-const field = (sec, heading) => {
+const field = (sec, heading, optional) => {
   const m = new RegExp('^### ' + heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[^\\n]*\\n```text\\n([\\s\\S]*?)\\n```', 'm').exec(sec);
+  if (optional && !m) return null;
   if (!m || !m[1].trim()) fail(`listing.md: no "${heading}" text`);
   return m[1].trim();
 };
+// a name on the App Store is unique there: a language whose plain name is
+// taken has an "App Store name" field of its own
+const storeName = (sec) => field(sec, 'App Store name', true) || field(sec, 'App name');
 const url = (row) => {
   const m = new RegExp('^\\| ' + row + '[^|]*\\| `(https://[^`]+)`', 'm').exec(listing);
   if (!m) fail(`listing.md: no ${row}`);
@@ -41,14 +45,19 @@ const LOCALES = {
 const URLS = { privacy_url: url('Privacy policy URL'), support_url: url('Support URL'), marketing_url: url('Marketing URL') };
 
 fs.rmSync(OUT, { recursive: true, force: true });
+// App Store Connect refuses a text with an emoji or a pictograph in it ("An
+// attribute value has invalid characters"), and the upload stops there
+const PICTO = /(?![©®™])[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\uFE0F\u200D\u20E3\u2190-\u21FF\u25A0-\u27BF]/gu;
 const write = (rel, text) => {
+  const bad = [...new Set(text.match(PICTO) || [])];
+  if (bad.length) fail(`${rel}: the App Store takes no emoji or pictograph -- ${bad.join(' ')}`);
   const p = path.join(OUT, rel);
   fs.mkdirSync(path.dirname(p), { recursive: true });
   fs.writeFileSync(p, text.endsWith('\n') ? text : text + '\n');
 };
 
 for (const [loc, sec] of Object.entries(LOCALES)) {
-  write(`metadata/${loc}/name.txt`, field(sec, 'App name'));
+  write(`metadata/${loc}/name.txt`, storeName(sec));
   write(`metadata/${loc}/subtitle.txt`, field(sec, 'Subtitle'));
   write(`metadata/${loc}/promotional_text.txt`, field(sec, 'Promotional text'));
   write(`metadata/${loc}/keywords.txt`, field(sec, 'Keywords'));
@@ -90,4 +99,4 @@ for (const [loc, lang] of [['he', 'he'], ['en-US', 'en']]) {
     }
   }
 }
-console.log(`appstore-metadata: ${Object.keys(LOCALES).join(' + ')} -- names "${field(LOCALES.he, 'App name')}" / "${field(LOCALES['en-US'], 'App name')}", ${shots} screenshots → ${path.relative(APP, OUT)}/`);
+console.log(`appstore-metadata: ${Object.keys(LOCALES).join(' + ')} -- names "${storeName(LOCALES.he)}" / "${storeName(LOCALES['en-US'])}", ${shots} screenshots → ${path.relative(APP, OUT)}/`);

@@ -10,15 +10,22 @@ The facts in the descriptions are the app's own: five subjects, 28 chapters,
 offline, no account, no ads, nothing collected. Change a number here when the
 course changes.
 
+No emoji or pictographs in any field: App Store Connect refuses a text that
+has one (`scripts/appstore-metadata.mjs` stops on it).
+
 | | Hebrew (he / iw-IL) | English (en-US) |
 |---|---|---|
-| App name, both stores (30) | פיזיכיף | Physicsfun |
+| App name (30) | פיזיכיף | Physicsfun on Google Play · Physicsfun: Physics Lab on the App Store |
 | Name under the icon (set in the app) | פיזיכיף | Physicsfun |
 | App ID, both stores (permanent) | `com.physfun` | `com.physfun` |
 
-A store name must be unique in its store. If App Store Connect or Play Console
-says one is taken, a descriptive suffix keeps it: `Physicsfun: Physics Lab`,
-`פיזיכיף – פיזיקה לבגרות`.
+A name on the App Store must be unique there, and another developer's app
+already holds "Physicsfun" (App Store Connect refused it on 9 December 2026:
+"The app name you entered is already being used"). So the English App Store
+name carries a descriptive suffix, in a field of its own below, *App Store
+name*; inside the app, under the icon and on Google Play the name is
+Physicsfun alone. If the Hebrew name is ever refused the same way, give it an
+*App Store name* field too: `פיזיכיף – פיזיקה לבגרות`.
 
 Every change to the app is made in both languages, in the website's pages and
 here (see CLAUDE.md at the repository root).
@@ -64,10 +71,10 @@ here (see CLAUDE.md at the repository root).
 • מגנטיות והשראה — שדות מגנטיים, כוחות מגנטיים ומנועים, השראה ושנאים
 
 כל סעיף בארבעה שלבים
-📚 תיאוריה — הסברים קצרים ומדויקים עם כל הנוסחאות, דוגמאות פתורות ותרשימים.
-🔬 סימולציה — גוררים, משגרים ומודדים: רואים איך נוצרת תמונה מאחורי עדשה, את קווי השדה של סליל, ועגלה שמחליפה אנרגיה קינטית בפוטנציאלית על מסילה שאתם מעצבים. משימות מכוונות מה לנסות. בטלפון התרשים נשאר על המסך יחד עם המחוונים, ותנועה מהירה אפשר להאט לחצי או לרבע מהירות.
-🎯 חידון — שאלות עם רמזים, דוגמאות פתורות והסברים, כך שגם טעות מלמדת.
-📝 בעיה מודרכת — בעיה רב־שלבית שפותרים שלב אחר שלב, עם רמז כשצריך.
+• תיאוריה — הסברים קצרים ומדויקים עם כל הנוסחאות, דוגמאות פתורות ותרשימים.
+• סימולציה — גוררים, משגרים ומודדים: רואים איך נוצרת תמונה מאחורי עדשה, את קווי השדה של סליל, ועגלה שמחליפה אנרגיה קינטית בפוטנציאלית על מסילה שאתם מעצבים. משימות מכוונות מה לנסות. בטלפון התרשים נשאר על המסך יחד עם המחוונים, ותנועה מהירה אפשר להאט לחצי או לרבע מהירות.
+• חידון — שאלות עם רמזים, דוגמאות פתורות והסברים, כך שגם טעות מלמדת.
+• בעיה מודרכת — בעיה רב־שלבית שפותרים שלב אחר שלב, עם רמז כשצריך.
 
 מודדים עם הטלפון
 מעבדת החיישנים הופכת את הטלפון למכשיר מדידה: מודדים את זמן המחזור של מטוטלת, מוצאים את הזווית שבה הטלפון מתחיל להחליק, רואים את המשקל המדומה משתנה במעלית, תופסים את חוסר המשקל בזריקה ומוצאים את מרכז המסה של הטלפון עצמו.
@@ -103,9 +110,14 @@ here (see CLAUDE.md at the repository root).
 
 ## English
 
-### App name (App Store 30, Google Play 30)
+### App name (Google Play 30)
 ```text
 Physicsfun
+```
+
+### App Store name (App Store 30)
+```text
+Physicsfun: Physics Lab
 ```
 
 ### Subtitle (App Store 30)
@@ -140,10 +152,10 @@ FIVE SUBJECTS, 115 TOPICS
 • Magnetism and induction — magnetic fields, magnetic forces and motors, induction and transformers
 
 EVERY TOPIC IN FOUR STEPS
-📚 Theory — short, precise explanations with every formula, worked examples and diagrams.
-🔬 Simulation — drag, launch and measure: see how a lens forms an image, trace the field lines of a solenoid, watch a cart trade kinetic for potential energy on a track you shape. Missions suggest what to try. On a phone the diagram stays on screen with its sliders, and fast motion can be slowed to half or quarter speed.
-🎯 Quiz — questions with hints, worked examples and explanations, so a wrong answer still teaches.
-📝 Guided problem — a multi-step problem, solved one step at a time, with a hint when you need one.
+• Theory — short, precise explanations with every formula, worked examples and diagrams.
+• Simulation — drag, launch and measure: see how a lens forms an image, trace the field lines of a solenoid, watch a cart trade kinetic for potential energy on a track you shape. Missions suggest what to try. On a phone the diagram stays on screen with its sliders, and fast motion can be slowed to half or quarter speed.
+• Quiz — questions with hints, worked examples and explanations, so a wrong answer still teaches.
+• Guided problem — a multi-step problem, solved one step at a time, with a hint when you need one.
 
 MEASURE WITH YOUR PHONE
 The sensor lab turns the phone into a lab instrument: time a pendulum, find the angle at which the phone starts to slide, watch its apparent weight change in an elevator, catch the weightlessness of a toss, and find the phone's own center of mass.
