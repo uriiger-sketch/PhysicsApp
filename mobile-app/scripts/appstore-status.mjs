@@ -79,10 +79,14 @@ await section('App Information', async () => {
     add(L.name && L.privacyPolicyUrl ? 'ok' : 'TODO', `Name, subtitle, privacy URL (${L.locale})`,
       `${L.name || 'no name'} · ${L.subtitle || 'no subtitle'} · privacy policy URL ${set(L.privacyPolicyUrl)}`);
   }
-  // the age rating: every question unanswered (null) until the form is saved
+  // the age rating: every question unanswered (null) until the form is saved.
+  // Three fields stay empty when they do not apply: the Kids category's age
+  // band (an app not made for kids), Korea's classification number, and the
+  // optional age suitability URL
+  const OPTIONAL = new Set(['kidsAgeBand', 'gracRatingClassificationNumber', 'developerAgeRatingInfoUrl']);
   try {
     const d = (await get(`/v1/appInfos/${info.id}/ageRatingDeclaration`)).data;
-    const q = Object.entries(d.attributes || {});
+    const q = Object.entries(d.attributes || {}).filter(([k]) => !OPTIONAL.has(k));
     const open = q.filter(([, v]) => v === null).map(([k]) => k);
     const notNone = q.filter(([, v]) => v !== null && v !== 'NONE' && v !== false).map(([k, v]) => `${k}=${v}`);
     add(open.length ? 'TODO' : 'ok', 'Age rating (App Information → Age Ratings)',
