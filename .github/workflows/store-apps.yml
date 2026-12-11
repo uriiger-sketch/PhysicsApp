@@ -9,7 +9,10 @@
 #     promotional texts, URLs, categories, review notes and 28 screenshots, in
 #     Hebrew and English, from mobile-app/store/ (fastlane deliver; nothing is
 #     submitted for review);
-#   - Android: the App Bundle, signed when its secrets are set, on a draft release.
+#   - Android: the App Bundle, signed when its secrets are set, on a draft release;
+#   - what is left: App Store Connect read back after the uploads, item by
+#     item, and what is still to do before the version can be submitted
+#     (scripts/appstore-status.mjs; it only reads).
 #
 # Secrets (Settings → Secrets and variables → Actions → New repository secret):
 #   iOS and the listing -- an App Store Connect API key: App Store Connect →
@@ -47,6 +50,10 @@ on:
         default: true
       ios_listing:
         description: 'App Store listing: texts and screenshots, Hebrew and English (no submission)'
+        type: boolean
+        default: true
+      ios_status:
+        description: 'What is left: App Store Connect read back, and what is still to do before submitting (reads only)'
         type: boolean
         default: true
       android:
@@ -223,6 +230,31 @@ jobs:
             --skip_binary_upload true --overwrite_screenshots true --force true \
             --submit_for_review false --automatic_release false --run_precheck_before_submit false
           rm -f "$RUNNER_TEMP/asc_api_key.json"
+
+  ios-status:
+    # after the uploads, so that it reports what they left; the log is public,
+    # like the repository, and the script shows no personal detail
+    name: App Store Connect, what is left
+    needs: [ios, ios-listing]
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.ios_status
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      - name: Read App Store Connect (GET requests only)
+        working-directory: mobile-app
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: node scripts/appstore-status.mjs
 
   android:
     name: Android app (compile check)
