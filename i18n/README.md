@@ -15,6 +15,7 @@ The app is one page per language, all generated from one master:
 | `tests/check_i18n_progress.js` | progress, XP and every quiz answer are the same after switching language with the 🌐 menu |
 | `tests/check_i18n_labels.js` | no canvas label is lost in translation (a label that does not fit is not drawn), every slider at both ends |
 | `tests/check_labs.js` | the enrichment labs (which live in shadow roots, out of reach of the tests above): on an edition, no Hebrew in a lab's text, labels or canvas; on the master, every number, unit and formula inside a lab's Hebrew reads left to right on screen |
+| `tests/check_academy.js` | the Academy on any edition: its catalogue, pages, addresses and saved place, lessons with fewer than four stages, and (on an edition) no Hebrew in it |
 | `tests/_lang.js` | gives every subject test the words of the page's language, so the same test runs on any edition |
 
 The 🌐 menu in the header (`APP_LANGS` in the master) lists the languages; a
@@ -46,6 +47,20 @@ list and the overlay in `labs.json` and every lab in a file of its own
 (`lab-circuit.json`, `lab-whichway.json`, `lab-merger.json`,
 `lab-collapse.json`, `lab-cherenkov.json`), between its
 `// ==== LAB:<NAME> BEGIN` and `END` lines.
+
+The Academy (the university-level track) has its own files:
+
+| File | What is in it |
+|---|---|
+| `academy-courses.json` | the catalogue (`ACADEMY`): every course's name, tagline, lede and background line, every chapter and lesson title |
+| `academy.json` | the Academy's own pages and words (`ACADEMY:CODE`) |
+| `academy-<course id>.json` | a course's lessons (`ACAD_CONTENT['<key>-…']`) and its formula sheet (`ACAD_FORMULAS`); the file appears with the course's first lesson |
+| `sims-academy.json` | its simulations and theory animations (`ACADEMY:SIMS`) |
+
+A lesson's file is chosen by the course key its chapter id begins with
+(`qm-` → `academy-quantum-theory.json`; `acadKeys` in `tools/i18n.js` reads
+the keys from the catalogue). The university terms are in the glossary's
+Academy section.
 
 ## Translation files
 

@@ -358,3 +358,75 @@ would not know it. A lab's name is a proper name, in title case.
 - **A circuit as text** (the Circuit Bench's “Copy the circuit as text”) is
   data: its keywords (`resistor`, `battery`, `emf=`…) are the same in every
   language and are never translated.
+
+## Terms added with the Academy (v28.58)
+
+The Academy is the university-level track. Its catalogue is in
+`academy-courses.json`, its own pages in `academy.json`, each course's
+lessons in `academy-<course id>.json` and its simulations in
+`sims-academy.json`. Its register is that of a first-degree textbook
+(Griffiths, Goldstein, Taylor, Schroeder, Townsend): the standard
+English term of the field, not a high-school paraphrase. A course's name is in
+sentence case ("Statistical mechanics"). A lesson's formula line is the same
+formula in both languages; only the words around it are translated.
+
+| Hebrew | English |
+|---|---|
+| האקדמיה · מסלול · קורס · שיעור · תכנית הקורס | the Academy · track · course · lesson · course plan |
+| בגרות (שם המסלול) · בגרות: מכניקה | High school (the track’s name) · High school: Mechanics |
+| בקרוב · נפתח · השיעור הושלם | Soon · Opened · Lesson completed |
+| → כל הקורסים | ← All courses (the arrow turns with the page) |
+| כלים מתמטיים | Mathematical methods |
+| מכניקה אנליטית · יחסות פרטית · אלקטרודינמיקה | Analytical mechanics · Special relativity · Electrodynamics |
+| תרמודינמיקה · מכניקה סטטיסטית · תורת הקוונטים | Thermodynamics · Statistical mechanics · Quantum theory |
+| ניתוח ממדים · טור טיילור · קירוב ליניארי | dimensional analysis · Taylor series · linear approximation |
+| מספר מרוכב · ערך מוחלט · ארגומנט · צמוד · פאזור | complex number · modulus · argument · conjugate · phasor |
+| הפרדת משתנים · שיטת אוילר · פתרון נומרי | separation of variables · Euler’s method · numerical solution |
+| תנודות מרוסנות · מאולצות · תהודה · משרעת | damped · driven oscillations · resonance · amplitude (of an oscillation) |
+| נגזרת חלקית · גרדיאנט · דיברגנץ · רוטור · שטף | partial derivative · gradient · divergence · curl · flux |
+| מקורות ובורות · צירקולציה · שדה משמר · אינטגרל קווי / משטחי | sources and sinks · circulation · conservative field · line / surface integral |
+| שונות · סטיית תקן · צפיפות הסתברות · הילוך מקרי | variance · standard deviation · probability density · random walk |
+| ערך עצמי · וקטור עצמי · לכסון · בסיס אורתונורמלי | eigenvalue · eigenvector · diagonalization · orthonormal basis |
+| טור פורייה · התמרת פורייה · חבילת גלים | Fourier series · Fourier transform · wave packet |
+| התמרה (פורייה) · טרנספורמציה (לורנץ, קנונית) | transform (Fourier) · transformation (Lorentz, canonical) |
+| עקרון הפעולה המינימלית · פונקציונל · לגראנז׳יאן | principle of least action · functional · Lagrangian |
+| קואורדינטות מוכללות · דרגות חופש · אילוץ הולונומי | generalized coordinates · degrees of freedom · holonomic constraint |
+| כופלי לגראנז׳ · קואורדינטה ציקלית · תנע מוכלל · משפט נתר | Lagrange multipliers · cyclic coordinate · generalized momentum · Noether’s theorem |
+| מסה מצומצמת · הפוטנציאל האפקטיבי · חתך פעולה | reduced mass · effective potential · cross-section |
+| אופנים נורמליים · משוואות מצומדות · פעימות | normal modes · coupled equations · beats |
+| טנזור ההתמד · צירים ראשיים · נקיפה · נוטציה | inertia tensor · principal axes · precession · nutation |
+| מרחב הפאזה · דיוקן הפאזה · סוגרי פואסון | phase space · phase portrait · Poisson brackets |
+| התארכות הזמן · התקצרות האורך · יחסיות הבו־זמניות | time dilation · length contraction · relativity of simultaneity |
+| האינטרוול · קו עולם · חרוט האור · זמן עצמי | (spacetime) interval · world line · light cone · proper time |
+| דמוי־זמן · דמוי־מרחב · דמוי־אור | timelike · spacelike · lightlike |
+| ארבע־וקטור · מערכת מרכז התנע · אנרגיית סף · פחת מסה | four-vector · center-of-momentum frame · threshold energy · mass defect |
+| בעיות שפה · משפט היחידות · שיטת הדמויות · הפיתוח המולטיפולי | boundary-value problems · uniqueness theorem · method of images · multipole expansion |
+| קיטוב · מטענים כבולים · שדה ההעתקה · דיאלקטרי ליניארי | polarization · bound charges · displacement field · linear dielectric |
+| הפוטנציאל הווקטורי · מגנוט · זרמים כבולים · היסטרזיס | vector potential · magnetization · bound currents · hysteresis |
+| זרם ההעתקה · וקטור פוינטינג · לחץ קרינה | displacement current · Poynting vector · radiation pressure |
+| חופש הכיול · פוטנציאלים מעוכבים · קרינת דיפול | gauge freedom · retarded potentials · dipole radiation |
+| משתני מצב · משוואת מצב · תהליך קוואזי־סטטי · פונקציית מצב | state variables · equation of state · quasistatic process · state function |
+| קיבול חום · תהליך אדיאבטי · נצילות · מקדם הביצוע | heat capacity · adiabatic process · efficiency · coefficient of performance |
+| הזהות התרמודינמית · אנרגיה חופשית · יחסי מקסוול · פוטנציאל כימי | thermodynamic identity · free energy · Maxwell relations · chemical potential |
+| פאזה (של חומר; וגם פאזה קוונטית) · מופע (של גל קלאסי) | phase (of matter; also a quantum phase) · phase (of a classical wave) |
+| קווי דו־קיום · נקודה משולשת · נקודה קריטית · חום כמוס | coexistence lines · triple point · critical point · latent heat |
+| גז ממשי · משוואת ון דר ואלס · הלולאה של ון דר ואלס | real gas · the van der Waals equation · the van der Waals loop |
+| מצב מיקרוסקופי / מקרוסקופי · ריבוי · צבר | microstate / macrostate · multiplicity · ensemble |
+| גורם בולצמן · פונקציית החלוקה · משפט החלוקה השווה | Boltzmann factor · partition function · equipartition theorem |
+| צפיפות המצבים · אכלוס · גז מנוון · לחץ הניוון | density of states · occupancy · degenerate gas · degeneracy pressure |
+| עיבוי בוז־איינשטיין · קירוב השדה הממוצע · פלוקטואציות | Bose–Einstein condensation · mean-field approximation · fluctuations |
+| אמפליטודה · וקטור המצב · כלל בורן · ערך תוחלת | (probability) amplitude · state vector · Born rule · expectation value |
+| קומוטטור · עקרון אי־הוודאות · מצבים סטציונריים | commutator · uncertainty principle · stationary states |
+| שזירה · מתאמים · משתנים חבויים · דה־קוהרנציה | entanglement · correlations · hidden variables · decoherence |
+| פונקציית הגל · מנהור · אנרגיית נקודת האפס · אופרטורי סולם | wave function · tunneling · zero-point energy · ladder operators |
+| הרמוניות ספריות · ניוון · עקרון האיסור של פאולי · תורת ההפרעות | spherical harmonics · degeneracy · Pauli exclusion principle · perturbation theory |
+
+Conventions of the Academy, in both languages:
+
+- **Signs**: `ΔU = Q + W`, with `W` the work done on the system
+  (`W = −∫P dV`); the spacetime interval is `s² = (cΔt)² − Δx²`; SI units in
+  electrodynamics.
+- **Names in a pair** take an en dash (Stern–Gerlach, Euler–Lagrange,
+  Bose–Einstein); a possessive takes ’ (Gauss’s law, Stokes’ theorem).
+- **An index or a power in plain text** is written `T_c`, `e^(iθ)`; the page
+  sets it. A translation keeps a formula exactly as the Hebrew has it.

@@ -6,7 +6,7 @@
 //   APP_BUILD=1 npm run build     a second store upload of the same game version
 //   npm run build -- --no-sync    www/ only, the native projects left as they are
 //
-// The app is the website's pages with four differences, each an exact text
+// The app is the website's pages with five differences, each an exact text
 // substitution counted here -- anything unexpected stops the build, so a change
 // in the master can never be shipped half-adapted:
 //
@@ -19,7 +19,12 @@
 //  3. 🖨 (print a progress summary) is hidden and window.open returns null: a
 //     phone's web view has no print dialog, and on Android the blank window
 //     would replace the course instead of opening beside it.
-//  4. The start page is the website's own index.html: the language of the
+//  4. The Academy (the university-level track) is shown once it has a
+//     lesson to learn: where the website previews the whole plan
+//     (ACADEMY_SHOW='preview'), the app waits for the first lesson ('ready').
+//     A track made only of lessons "to come" is the placeholder content a
+//     store review turns down.
+//  5. The start page is the website's own index.html: the language of the
 //     last visit, otherwise Hebrew in Israel and English elsewhere.
 //
 // The version shown in the stores is the game's APP_VERSION (28.40 -> 28.40),
@@ -152,6 +157,12 @@ for (const ed of EDITIONS) {
   src = src.slice(0, headEnd) + APP_NOTE + src.slice(headEnd);
   swap(src, 'class="theme-btn print-btn"', '', 1, `${ed.file} print button`);
 
+  // 4. the Academy: in the stores once it has a lesson, never as a plan alone
+  const acad = src.split("let ACADEMY_SHOW='");
+  if (acad.length !== 2 || !/^(preview|ready|off)';/.test(acad[1]))
+    fail(`${ed.file}: expected one let ACADEMY_SHOW='preview'|'ready'|'off'; -- update scripts/build.mjs`);
+  src = acad[0] + "let ACADEMY_SHOW='" + acad[1].replace(/^preview/, 'ready');
+
   // what the app must never carry: the CDN, or any other site
   if (/cdn\.jsdelivr\.net/.test(src)) fail(`${ed.file}: a reference to jsDelivr is left`);
   const sites = (src.match(/[a-z]+:\/\/[A-Za-z0-9.-]+[^\s"'`)<>\\]*/g) || [])
@@ -166,7 +177,7 @@ for (const ed of EDITIONS) {
   appVersion = v;
 }
 
-// ── 4. the start page: the website's own index.html, byte for byte ─────────
+// ── 5. the start page: the website's own index.html, byte for byte ─────────
 // One rule for the site and the app: the language of the last visit, else
 // Hebrew in Israel and English elsewhere. Its CSP allows its one script and
 // one style by hash, so it is copied untouched -- and only if it still sends

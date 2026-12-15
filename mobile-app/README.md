@@ -55,7 +55,7 @@ both apps (see *The Store apps workflow* below).
 
 ## How the app differs from the website
 
-`scripts/build.mjs` copies both editions into `www/` with three changes. Each
+`scripts/build.mjs` copies both editions into `www/` with four changes. Each
 is an exact substitution it counts, so a change in the master that it does
 not expect stops the build instead of shipping:
 
@@ -69,6 +69,13 @@ not expect stops the build instead of shipping:
 3. **🖨 (print a progress summary) is hidden**, and `window.open` returns
    nothing. A phone's web view has no print dialog, and on Android the blank
    window would replace the course.
+
+4. **The Academy appears once it has a lesson.** The website previews the
+   whole plan of the university-level track (`ACADEMY_SHOW='preview'` in the
+   master); the app is built with `'ready'`, so the track is shown from the
+   first lesson that is written and not before. A track made only of lessons
+   "to come" is the placeholder content a store review turns down. Nothing
+   needs changing when lessons arrive.
 
 **The start page is the website's own `index.html`, byte for byte**, so the
 site and the app open by one rule:

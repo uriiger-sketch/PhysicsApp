@@ -34,6 +34,17 @@ Every change to the app is made in both languages and in both places:
 
    See `mobile-app/README.md`.
 
+## The Academy
+
+The app has two tracks: the Bagrut course and the **Academy**, university-level
+courses in the same short lessons. The whole plan is one catalogue in the
+master (`ACADEMY`), and a lesson opens when its content is written
+(`ACAD_CONTENT`); nothing else switches it on. To write lessons, add a course
+or change the plan, follow `.claude/skills/academy-chapter/SKILL.md`.
+`tests/check_academy.js` holds the track's behaviour on both editions.
+
+## Checks
+
 Pull requests that touch the app or the game also run the *Store apps*
 workflow (`.github/workflows/store-apps.yml`): both store apps compiled on
 GitHub's machines. Run by hand, it uploads the iOS build and the App Store
