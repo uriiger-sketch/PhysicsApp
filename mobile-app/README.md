@@ -244,6 +244,17 @@ and in GitHub:
    Apple approves it, it waits as *Pending Developer Release* until you press
    **Release This Version**.
 
+**What is left, read from App Store Connect.** Actions → Store apps → Run
+workflow with only *What is left* ticked (it is also ticked by default after
+an upload): `scripts/appstore-status.mjs` reads the app back through Apple's
+API and lists each item as ok or to do: content rights, categories, names,
+the age rating, the version, the copyright, the build chosen, the review
+contact, the texts and screenshots of each language, the builds, the price,
+the countries and the submissions. It only reads. The agreements, bank and
+tax, App Privacy and the EU trader status are not in Apple's API; it lists
+them to check by eye. The log is public, like the repository, so the review
+contact and the copyright are reported as set or missing, never shown.
+
 **With a Mac instead:**
 1. Run `npm ci --ignore-scripts && npm run build` in `mobile-app`.
 2. Run `npm run ios:open`.
