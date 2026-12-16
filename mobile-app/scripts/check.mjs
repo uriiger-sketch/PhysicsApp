@@ -10,7 +10,7 @@
 // In the browser: the start page opens the edition chosen before, else the
 // device's language; each edition typesets with the app's own KaTeX, breaks no
 // rule of its CSP, throws nothing, reaches for no other site, hides 🖨, opens
-// no window; 🌐 keeps the topic; topics and tabs go into the history (the
+// no window, and shows the Academy only once it has a lesson; 🌐 keeps the topic; topics and tabs go into the history (the
 // Android back button walks it); the sensor lab has the secure context it
 // needs; every enrichment lab opens and draws, and "back" closes it.
 
@@ -37,10 +37,14 @@ for (const [lang, file] of Object.entries(EDITIONS)) {
   t(`${file}: as many lines as the page at the root`, rest.length === orig.length, `${rest.length} vs ${orig.length}`);
   const changed = rest.map((l, i) => (l === orig[i] ? null : i)).filter((i) => i !== null);
   const kinds = changed.map((i) => (/http-equiv="Content-Security-Policy"/.test(orig[i]) ? 'csp'
-    : /var D='https:\/\/cdn\.jsdelivr\.net/.test(orig[i]) ? 'katex' : /rel="preconnect"/.test(orig[i]) ? 'preconnect' : `line ${i + 1}`));
-  t(`${file}: differs from the root page only in the CSP, the KaTeX path and the preconnect`,
-    kinds.sort().join() === 'csp,katex,preconnect', kinds.join(', '));
+    : /var D='https:\/\/cdn\.jsdelivr\.net/.test(orig[i]) ? 'katex' : /rel="preconnect"/.test(orig[i]) ? 'preconnect'
+    : /^let ACADEMY_SHOW='preview';/.test(orig[i]) ? 'academy' : `line ${i + 1}`));
+  // (the Academy's switch differs only where the website previews the plan)
+  const preview = orig.some((l) => /^let ACADEMY_SHOW='preview';/.test(l));
+  t(`${file}: differs from the root page only in the CSP, the KaTeX path, the preconnect and the Academy's switch`,
+    kinds.sort().join() === (preview ? 'academy,' : '') + 'csp,katex,preconnect', kinds.join(', '));
   const src = app.join('\n');
+  t(`${file}: the Academy waits for its first lesson`, /^let ACADEMY_SHOW='(ready|off)';/m.test(src) && !/ACADEMY_SHOW='preview';/.test(src));
   t(`${file}: no jsDelivr left`, !/cdn\.jsdelivr\.net/.test(src));
   t(`${file}: is the ${lang} edition`, src.includes(`var APP_LANG='${lang}';`));
   for (const f of ['katex.min.css', 'katex.min.js', 'contrib/auto-render.min.js']) {
@@ -118,6 +122,15 @@ for (const [lang, file] of Object.entries(EDITIONS)) {
   t(`${file}: 🖨 hidden`, r.print === 'none', r.print);
   t(`${file}: window.open opens nothing`, r.open === null);
   t(`${file}: secure context (the sensor lab needs it)`, r.secure);
+  // the Academy: on screen exactly when it has a lesson; its address opens nothing before that
+  const ac = await s.page.evaluate(() => ({ on: _acadOn(), open: ACADEMY.some((c) => !!_firstOpen(c)), sw: !!document.querySelector('.track-switch') }));
+  t(`${file}: the Academy is shown exactly when a lesson is open`, ac.on === ac.open && ac.sw === ac.open, JSON.stringify(ac));
+  if (!ac.open) {
+    await s.page.evaluate(() => { location.hash = '#/academy'; });
+    await s.page.waitForTimeout(500);
+    t(`${file}: before that, the Academy's address stays in the course`, await s.page.evaluate(() => state.page === '' && !document.querySelector('.acad') && location.hash === '#/kinematics/distance-time/theory'),
+      await s.page.evaluate(() => location.hash));
+  }
 
   // topics and tabs go into the history: Android's back button steps through them
   const h0 = await s.page.evaluate(() => history.length);

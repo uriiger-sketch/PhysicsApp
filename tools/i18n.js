@@ -192,6 +192,21 @@ function nonScriptChunks(s) {            // the HTML outside <script> and <style
 }
 
 // ── area of a unit (which translation file it lives in) ──────────────────
+// the Academy's courses by the key their chapter and lesson ids begin with
+// ({id:'quantum-theory',key:'qm',…} in the master's ACADEMY), filled by collect()
+let ACAD_KEYS = {};
+function acadKeys(code) {
+  const a = code.indexOf('// ==== ACADEMY:CATALOG BEGIN'), b = code.indexOf('// ==== ACADEMY:CATALOG END');
+  const out = {}; if (a < 0 || b < a) return out;
+  const block = code.slice(a, b);
+  const re = /\{\s*id\s*:\s*['"]([a-z0-9-]+)['"]\s*,\s*key\s*:\s*['"]([a-z]+)['"]/g; let m, n = 0;
+  while ((m = re.exec(block))) { out[m[2]] = m[1]; n++; }
+  // a course written otherwise would send its lessons to a file named for
+  // its key, silently: every key of the catalogue must have been read here
+  const keys = (block.match(/\bkey\s*:\s*['"]/g) || []).length;
+  if (keys !== n) die(`ACADEMY: ${keys} course keys in the catalogue, ${n} read; write a course as {id:'…',key:'…',…}`);
+  return out;
+}
 const MECH_A = new Set(['kinematics', 'vectors', 'forces', 'newton2', 'forces2']);
 const OPT_A = new Set(['opt-light', 'opt-reflection', 'opt-refraction']);
 function areaOf(u, topIdx) {
@@ -204,6 +219,14 @@ function areaOf(u, topIdx) {
   if (/^ELECTRO_CONTENT\b/.test(at)) return 'content-electro';
   if (/^DC_CONTENT\b/.test(at)) return 'content-circuits';
   if (/^MAG_CONTENT\b/.test(at)) return 'content-magnetism';
+  // the Academy: a course's lessons in a file of its own (ACAD_CONTENT['qm-…'] -> academy-quantum-theory),
+  // its formula sheet with them, the catalogue of courses in another
+  m = /^ACAD_CONTENT(?:\['|\.)([a-z]+)-/.exec(at);
+  if (m) return 'academy-' + (ACAD_KEYS[m[1]] || m[1]);
+  m = /^ACAD_FORMULAS(?:\['|\.)([a-z0-9-]+)/.exec(at);
+  if (m) return 'academy-' + m[1];
+  if (/^ACADEMY\b/.test(at)) return 'academy-courses';
+  if (/^SUBJECTS\b/.test(at)) return 'ui';
   if (/^[A-Z]+_CHAPTERS\b/.test(at)) return 'chapters';
   if (/^(FORMULA_DATA|FORMULA_BY_SUBJECT)\b/.test(at)) return 'formulas';
   if (/^APP_CHANGELOG\b/.test(at)) return 'changelog';
@@ -226,6 +249,11 @@ function codeRegions(code, base) {
     [/^\/\/ ═══ ELECTROSTATICS THEORY ANIMATIONS/m, 'sims-electro'],
     [/^\/\/ ==== MAGNETISM:CODE BEGIN/m, 'sims-magnetism'],
     [/^\/\/ ==== MAGNETISM:CODE END/m, 'sims-electro'],
+    // the Academy: its simulations and animations, and (further down) its own pages;
+    // an END line gives the lines after it back to the area they were in before
+    [/^\/\/ ==== ACADEMY:SIMS BEGIN/m, 'sims-academy'],
+    [/^\/\/ ==== ACADEMY:CODE BEGIN/m, 'academy'],
+    [/^\/\/ ==== ACADEMY:(?:SIMS|CODE) END/m, null],
     [/^\/\/ ── a small kit shared by the DC circuit simulations/m, 'sims-circuits'],
     [/^\/\/ RENDER ENGINE/m, 'ui'],
     [/^\/\/ PHONE SENSOR LABS/m, 'sensors'],
@@ -246,6 +274,10 @@ function codeRegions(code, base) {
     while ((m = r.exec(code))) at.push([base + code.slice(0, m.index).split('\n').length - 1, area]);
   }
   at.sort((x, y) => x[0] - y[0]);
+  for (let i = 0, cur = 'ui', before = 'ui'; i < at.length; i++) {
+    if (at[i][1] === null) at[i][1] = before; else before = cur;
+    cur = at[i][1];
+  }
   return (line) => { let a = 'ui'; for (const [l, ar] of at) { if (l <= line) a = ar; else break; } return a; };
 }
 
@@ -260,6 +292,7 @@ const idOf = (text) => crypto.createHash('sha1').update(text).digest('hex').slic
 function collect() {
   const M = readMaster();
   const base = M.before.split('\n').length;            // line of the first code line
+  ACAD_KEYS = acadKeys(M.code);
   const { units, logic } = scanCode(M.code, base);
   const region = codeRegions(M.code, base);
   const byId = new Map();

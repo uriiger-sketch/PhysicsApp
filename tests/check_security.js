@@ -241,13 +241,15 @@ function staticChecks(name, src, isApp) {
   // ── 5. "reset all progress" leaves no record of the learner behind
   const reset = await p.evaluate(async (k) => {
     localStorage.setItem('simtip_' + k, '1');
+    // (which course the other track was left in is a record of the learner too)
+    const ac = SUBJECTS.find(x => x.track === 'academy'); if (ac) state.last.academy = ac.id;
     window.confirm = () => true;
     resetAllProgress(); await new Promise(r => setTimeout(r, 200));
     const left = Object.keys(localStorage).filter(x => /^simtip_/.test(x));
     const s = JSON.parse(localStorage.getItem('phys_game_state_v2') || '{}');
-    return { left, xp: s.xp, done: Object.keys(s.completed || {}).length, ps: Object.keys(s.problemState || {}).length };
+    return { left, xp: s.xp, done: Object.keys(s.completed || {}).length, ps: Object.keys(s.problemState || {}).length, was: ac ? ac.id : '', other: s.last ? s.last.academy : null };
   }, key);
-  t('reset: no sim-tip record, no XP, no completion, no typed answer', !reset.left.length && !reset.xp && !reset.done && !reset.ps, JSON.stringify(reset));
+  t('reset: no sim-tip record, no XP, no completion, no typed answer, no course of the other track', !reset.left.length && !reset.xp && !reset.done && !reset.ps && !!reset.was && reset.other === '', JSON.stringify(reset));
 
   // ── 6. the page broke no rule of its own CSP, and asked no other site
   const viol = await p.evaluate(() => window.__csp);
