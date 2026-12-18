@@ -9,10 +9,13 @@
 // menu: the edition must open the same topic and tab, and show the same XP,
 // the same completed sections and every quiz exactly as it was left: the same
 // answers on the same questions, the same score. Then a question is answered in
-// the edition, and the Hebrew page must show it.
+// the edition, and the Hebrew page must show it. Once the Academy has a written
+// lesson with a quiz (tests/_academy.js), the first such quiz is finished in
+// Hebrew too, and must come out the same in the edition.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
+const academy = require('./_academy.js');
 const lang = process.argv[2] || 'en';
 const ROOT = path.resolve(__dirname, '..');
 const CONF = JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', lang, 'config.json'), 'utf8'));
@@ -33,6 +36,7 @@ const t = (name, ok, info) => { checks++; if (!ok) fail++; console.log(`   ${ok 
     if (FILES[name]) return r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: fs.readFileSync(FILES[name]) });
     return r.abort();
   });
+  await academy(ctx);
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', e => errs.push(e.message));
@@ -41,7 +45,7 @@ const t = (name, ok, info) => { checks++; if (!ok) fail++; console.log(`   ${ok 
     await p.evaluate(() => { if (window.closeOnboarding) closeOnboarding(); }); };
   const open = (key, tab) => p.evaluate(([key, tab]) => {
     const [c, s] = key.split('.');
-    state.subject = c.startsWith('opt-') ? 'optics' : c.startsWith('elc-') ? 'electro' : c.startsWith('dc-') ? 'circuits' : c.startsWith('mag-') ? 'magnetism' : 'mechanics';
+    state.subject = _subjectOf(c);
     state.chapter = c; state.section = s; state.tab = tab; render();
   }, [key, tab]).then(() => p.waitForTimeout(80));
   const answer = async (which) => {
@@ -70,14 +74,16 @@ const t = (name, ok, info) => { checks++; if (!ok) fail++; console.log(`   ${ok 
     const pick = (chs, ci, si) => chs[ci].id + '.' + chs[ci].sections[si].id;
     return [pick(MECH_CHAPTERS, 0, 1), pick(OPTICS_CHAPTERS, 1, 0), pick(MAG_CHAPTERS, 0, 1)];
   });
-  for (const key of keys.slice(0, 2)) {
+  // (and the first quiz of the Academy's written lessons, finished like the first two)
+  const all = keys.concat(await p.evaluate(() => [].concat(...__acad().map(c => c.sections.map(s => c.id + '.' + s.id))).filter(k => (CONTENT[k].quiz || []).length).slice(0, 1)));
+  for (const key of keys.slice(0, 2).concat(all.slice(3))) {
     await open(key, 'quiz');
     const n = await p.evaluate(k => CONTENT[k].quiz.length, key);
     for (let qi = 0; qi < n; qi++) { await answer(qi % 3 === 0 ? 'wrong' : 'right'); await next(); }
   }
   await open(keys[2], 'quiz'); await answer('right'); await next(); await answer('wrong');
   await open(keys[1], 'sim'); await p.waitForTimeout(200);
-  const he = await snapshot(keys);
+  const he = await snapshot(all);
   t('Hebrew: two quizzes finished with a score, a third in progress', he[keys[0]].done && he[keys[1]].done && he[keys[0]].score && !he[keys[2]].done, JSON.stringify(he));
 
   // ── the 🌐 menu: the same topic and tab, in the edition
@@ -92,10 +98,10 @@ const t = (name, ok, info) => { checks++; if (!ok) fail++; console.log(`   ${ok 
   t('the same topic and tab are open', where === keys[1] + '.sim', where);
 
   // ── every saved fact is the same
-  const ed = await snapshot(keys);
+  const ed = await snapshot(all);
   t('XP is the same', ed.xp === he.xp, he.xp + ' vs ' + ed.xp);
   t('the completed sections are the same', ed.completed === he.completed, ed.completed);
-  for (const k of keys) {
+  for (const k of all) {
     t(`${k}: the same answers on the same questions`, ed[k].ans === he[k].ans && ed[k].cur === he[k].cur && ed[k].done === he[k].done, JSON.stringify([he[k], ed[k]]));
     t(`${k}: the same progress dots and marked options`, ed[k].dots === he[k].dots && ed[k].marked === he[k].marked, JSON.stringify([he[k].dots, ed[k].dots, he[k].marked, ed[k].marked]));
     if (he[k].done) t(`${k}: the same score`, ed[k].score === he[k].score, he[k].score + ' vs ' + ed[k].score);

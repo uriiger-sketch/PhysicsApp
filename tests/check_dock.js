@@ -7,7 +7,8 @@
 // On a phone or a tablet a simulation is docked (_simDockSet in the master):
 // upright, the canvas stays at the top of the screen and the rest scrolls
 // beneath it, its sliders first; on its side, the canvas sits beside the rest.
-// For every simulation, scrolled to where it docks:
+// For every simulation (of the five subjects, and of the Academy's lessons
+// that are written and have one), scrolled to where it docks:
 //   - the canvas is whole on the screen, and so is the first row of its
 //     controls: under it (upright) or beside it (on its side);
 //   - it is no smaller than the rule allows: 72% of its size, or 62% of the
@@ -58,9 +59,10 @@ async function page(b, w, h, touch) {
 }
 
 // every simulation's place: [subject, chapter, section, type]
+// (an Academy course is a subject; of its lessons, CONTENT has the written ones)
 const SIMS = p => p.evaluate(() => {
   const out = [];
-  ['mechanics', 'optics', 'electro', 'circuits', 'magnetism'].forEach(s => {
+  ['mechanics', 'optics', 'electro', 'circuits', 'magnetism'].concat(ACADEMY.map(a => a.id)).forEach(s => {
     state.subject = s;
     getChapters().forEach(c => c.sections.forEach(x => {
       const k = c.id + '.' + x.id;

@@ -18,6 +18,9 @@
 // + problem; theory alone) and walked to the end -- tabs, number keys, "on to
 // the next stage", the arrows, the dots, the two tracks' counts, the search,
 // the mixed review, the printed summary, the place kept for the next visit.
+// The formula sheet: a course that has none says so; a course that has one
+// shows its own rows, then what all the subjects share -- and no course or
+// subject ever shows another's.
 // The save and the address bar as an attacker writes them: no script runs, no
 // blank page, nothing but a registry course is a course.
 // ACADEMY_SHOW: 'off' hides it all, 'ready' shows it once a lesson is open --
@@ -25,10 +28,15 @@
 // A phone: the drawer carries the same switch and list, nothing is wider than
 // the screen. An edition: no Hebrew is left on any Academy page.
 //
-// None of this depends on which lessons happen to be written: the walk runs
-// on a copy of the page in which no Academy lesson is open (the fixture), and
-// what IS written is checked on the page itself -- it is in the catalogue,
-// and it opens on each of its stages.
+// None of this depends on which lessons or formula sheets happen to be
+// written: the walk runs on a copy of the page in which no Academy lesson is
+// open and no course has a sheet (the fixture), and what IS written is checked
+// on the page itself -- it is in the catalogue, it opens on each of its
+// stages and meets the learning standards of tests/mech_learning.js, every
+// numeric step of its guided problem has a tolerance of its own, under 10 %
+// of its answer (the rule check_dc.js holds for the circuits lessons; no
+// other test looks at it, and the checker accepts whatever it is told), and a
+// sheet is its course's, rows of a formula and its words.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -43,16 +51,19 @@ const SAVE_KEY = 'phys_game_state_v2';
 
 // ── the page, with other lessons written and another switch ────────────────
 // A copy of the page that differs from it in the one line of ACADEMY_SHOW and
-// in the lessons its source holds: none (unless `keep`), then those of
-// `plant`. The page boots from it as it would from the real file.
+// in the lessons and formula sheets its source holds: none (unless `keep`),
+// then the lessons of `plant`. The page boots from it as it would from the
+// real file.
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'acad-'));
 process.on('exit', () => { try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) {} });
-const SWITCH = /^let ACADEMY_SHOW='(preview|ready|off)';/mg, MERGE = 'Object.assign(CONTENT,ACAD_CONTENT);';
+// (the sheets are written after the lessons, down to the line that ends them)
+const SWITCH = /^let ACADEMY_SHOW='(preview|ready|off)';/mg, MERGE = 'Object.assign(CONTENT,ACAD_CONTENT);', SHEETS = '// ==== ACADEMY:CONTENT END';
 function variant(src, name, o) {
-  if ((src.match(SWITCH) || []).length !== 1 || src.split(MERGE).length !== 2) return null;
+  if ((src.match(SWITCH) || []).length !== 1 || src.split(MERGE).length !== 2 || src.split(SHEETS).length !== 2 || src.indexOf(SHEETS) < src.indexOf(MERGE)) return null;
+  const none = (what) => o.keep ? '' : 'Object.keys(' + what + ').forEach(function(k){delete ' + what + '[k];});';
   const plant = (o.plant || []).map(k => 'ACAD_CONTENT[' + JSON.stringify(k) + ']={theory:{html:"<p>fixture, written in the source</p>"}};').join('');
   const out = src.replace(SWITCH, "let ACADEMY_SHOW='" + o.show + "';")
-    .replace(MERGE, (o.keep ? '' : 'Object.keys(ACAD_CONTENT).forEach(function(k){delete ACAD_CONTENT[k];});') + plant + MERGE);
+    .replace(MERGE, none('ACAD_CONTENT') + plant + MERGE).replace(SHEETS, none('ACAD_FORMULAS') + '\n' + SHEETS);
   const dir = path.join(TMP, name); fs.mkdirSync(dir);
   fs.writeFileSync(path.join(dir, path.basename(FILE)), out);
   return 'file://' + path.join(dir, path.basename(FILE));
@@ -148,7 +159,7 @@ const HEB = /[֐-׿]/;
   const until = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 8000 }).then(() => true, () => false);
   // the fixture: the page with no Academy lesson open, shown as 'preview'
   const EMPTY = variant(src, 'empty', { show: 'preview' });
-  t('the page has the one line of ACADEMY_SHOW and the one line that opens the lessons', !!EMPTY);
+  t('the page has the one line of ACADEMY_SHOW, the one that opens the lessons and the one that ends them', !!EMPTY);
   if (!EMPTY) { await b.close(); console.log('check_academy: the fixture could not be made'); process.exit(1); }
 
   // ── the catalogue ────────────────────────────────────────────────────────
@@ -198,9 +209,9 @@ const HEB = /[֐-׿]/;
     });
     // what is written: in the catalogue, with a theory page, its simulation drawn by code
     const inCat = {}; ACADEMY.forEach(c => c.chapters.forEach(ch => ch.sections.forEach(se => { inCat[ch.id + '.' + se.id] = 1; })));
-    out.open = 0;
+    out.open = 0; out.written = []; out.tol = []; out.steps = 0;
     Object.keys(ACAD_CONTENT).forEach(k => {
-      out.open++;
+      out.open++; if (out.written.indexOf(k.split('.')[0]) < 0) out.written.push(k.split('.')[0]);
       const c = ACAD_CONTENT[k];
       if (!inCat[k]) out.bad.push('a lesson outside the catalogue: ' + k);
       if (!c.theory || !c.theory.html) out.bad.push('no theory page: ' + k);
@@ -208,8 +219,18 @@ const HEB = /[֐-׿]/;
       // (a worked example is shown above the quiz, and nowhere else)
       if (c.example && !c.quiz) out.bad.push('a worked example without a quiz is never shown: ' + k);
       if (CONTENT[k] !== c) out.bad.push('not in CONTENT: ' + k);
+      // a numeric step: a tolerance of its own, 0 to 10 % of its answer (a word answer is -1)
+      ((c.problem && c.problem.steps) || []).forEach((st, i) => { const a = parseFloat(st.answer), tol = st.tolerance;
+        if (tol === -1 || !isFinite(a)) return; out.steps++;
+        if (typeof tol !== 'number' || !(tol >= 0) || tol > Math.abs(a) * 0.1 + 1e-12) out.tol.push(k + ' #' + (i + 1) + ': ' + tol + ' for ' + st.answer); });
     });
-    Object.keys(ACAD_FORMULAS).forEach(k => { const s = _subj(k); if (!s || s.track !== 'academy') out.bad.push('a formula sheet for no course: ' + k); });
+    const str = (x) => typeof x === 'string' && !!x.trim();
+    out.sheets = Object.keys(ACAD_FORMULAS);
+    out.sheets.forEach(k => { const s = _subj(k);
+      if (!s || s.track !== 'academy') out.bad.push('a formula sheet for no course: ' + k);
+      // (a sheet is what FORMULA_DATA is: chapters, each with rows of a formula and its words)
+      const sh = ACAD_FORMULAS[k];
+      if (!Array.isArray(sh) || !sh.length || !sh.every(c => c && str(c.ch) && Array.isArray(c.rows) && c.rows.length && c.rows.every(r => r && str(r.f) && str(r.d)))) out.bad.push('a formula sheet that is not chapters of rows {f,d}: ' + k); });
     out.show = ACADEMY_SHOW; out.on = _acadOn();
     out.ids = ACADEMY.map(c => c.id);
     const c0 = ACADEMY[0].chapters[0];
@@ -218,6 +239,7 @@ const HEB = /[֐-׿]/;
   });
   t('the catalogue has courses, each with chapters and lessons', cat.n >= 5 && cat.chapters >= cat.n * 4 && cat.lessons >= cat.chapters * 2, `${cat.n} courses, ${cat.chapters} chapters, ${cat.lessons} lessons`);
   t('every id is an address and a save key, begins with its course\'s key and is used once', !cat.bad.length, cat.bad.slice(0, 8).join(' | '));
+  t(`every numeric step of a written lesson has a tolerance of its own, under 10 % of its answer (${cat.steps} steps)`, !cat.tol.length, cat.tol.slice(0, 6).join(' | '));
   const EDITION = cat.lang !== 'he';
   if (cat.show !== 'preview') console.log(`   (ACADEMY_SHOW is '${cat.show}': the pages are checked as 'preview' shows them)`);
   await p.evaluate(() => { ACADEMY_SHOW = 'preview'; _validPos(); render(); });
@@ -232,10 +254,14 @@ const HEB = /[֐-׿]/;
     })));
     return { n, bad }; });
   t('every lesson that is written opens on each of its stages', !v.bad.length && v.n === cat.open, v.n + ' of ' + cat.open + ' open; ' + v.bad.slice(0, 5).join(' | '));
+  // ...and is held to the learning standards of the Bagrut lessons (tests/mech_learning.js)
+  if (cat.open) await require('./mech_learning')(p, cat.written, t);
   await p.close();
 
   // ── the two tracks (from here: the fixture, no lesson open) ──────────────
   p = await open({ url: EMPTY });
+  v = await p.evaluate(() => ({ lessons: Object.keys(ACAD_CONTENT).length, open: _progress('academy').all, sheets: Object.keys(ACAD_FORMULAS).length }));
+  t('the fixture: no Academy lesson is open in it, and no course has a formula sheet', !v.lessons && !v.open && !v.sheets, JSON.stringify(v));
   v = await p.evaluate(() => ({ sw: document.querySelectorAll('#sidebar-nav .track-btn').length, on: [...document.querySelectorAll('#sidebar-nav .track-btn')].map(x => x.getAttribute('aria-pressed')).join(),
     tabs: document.querySelectorAll('#sidebar-nav .subject-tab').length, badge: (document.querySelector('.done-badge') || {}).textContent || '', track: _track(), hash: location.hash }));
   t('the Bagrut course opens as before, with the track switch above its subjects', v.sw === 2 && v.on === 'true,false' && v.tabs === 5 && v.track === 'bagrut', JSON.stringify(v));
@@ -273,6 +299,15 @@ const HEB = /[֐-׿]/;
   t('"all courses" leads home', await p.evaluate(() => state.page === 'academy' && location.hash === '#/academy'));
   await p.click('#sidebar-nav .track-btn:not(.t-acad)'); await settle(p);
   t('the switch leads back to the Bagrut lesson', await p.evaluate((h) => location.hash === h && state.page === '' && _track() === 'bagrut', bagrutHash));
+  // the end of the Bagrut course leads on to the Academy (else it was found only behind ☰)
+  const bagrutEnd = () => { const S = _trackSubjects('bagrut'), sj = S[S.length - 1], ls = _lessons(sj), l = ls[ls.length - 1];
+    state.page = ''; state.subject = sj.id; state.chapter = l.c; state.section = l.s; state.tab = 'quiz'; getQS(l.c, l.s).done = true; render();
+    const bt = [...document.querySelectorAll('#main-content .done-banner [onclick^="openCourse"]')];
+    return { n: bt.length, on: bt.length ? bt[0].getAttribute('onclick') : '', want: `openCourse('${ACADEMY[0].id}')`, name: !!bt.length && bt[0].textContent.indexOf(ACADEMY[0].name) >= 0 }; };
+  v = await p.evaluate(bagrutEnd);
+  t('the end of the Bagrut course leads on to the Academy\'s first course', v.n === 1 && v.on === v.want && v.name, JSON.stringify(v));
+  if (v.n) { await p.click('#main-content .done-banner [onclick^="openCourse"]'); await settle(p); }
+  t('...and opens its outline', v.n && await p.evaluate(() => state.page === 'course' && state.course === ACADEMY[0].id && location.hash === '#/academy/' + ACADEMY[0].id));
   // what a course leans on is a way to it
   const needy = await p.evaluate(() => { const c = ACADEMY.find(x => (x.needs || []).length); if (!c) return null; openCourse(c.id); return { id: c.id, needs: c.needs }; });
   if (needy) {
@@ -504,10 +539,34 @@ const HEB = /[֐-׿]/;
   v = await p.evaluate(() => ({ pool: _rvPool().length, rv: !!document.querySelector('#sidebar-nav .rv-btn') }));
   t('the Academy\'s review draws on the Academy\'s quiz', v.pool === 2 && v.rv, JSON.stringify(v));
   // the formula sheet of a course without one says so, and shows no other subject's formulas
-  await p.evaluate(() => openFormulaPanel()); await settle(p);
-  v = await p.evaluate(() => { const fp = document.getElementById('formula-panel'); return { note: !!fp.querySelector('.fp-note'), ref: !!fp.querySelector('#fp-ref'), rows: fp.querySelectorAll('.formula-row').length, refRows: FORMULA_REF.reduce((a, c) => a + c.rows.length, 0) }; });
-  t('a course with no formula sheet yet: a note, and the shared constants only', v.note && v.ref && v.rows === v.refRows, JSON.stringify(v));
-  await p.evaluate(() => closeFormulaPanel());
+  const sheet = async () => { await p.evaluate(() => openFormulaPanel()); await settle(p);
+    const r = await p.evaluate(() => { const fp = document.getElementById('formula-panel'), ref = fp.querySelector('#fp-ref'), own = (e) => !!(ref && e.compareDocumentPosition(ref) & 4);
+      const heads = [...fp.querySelectorAll('.formula-chapter')], rows = [...fp.querySelectorAll('.formula-row')];
+      return { note: !!fp.querySelector('.fp-note'), ref: !!ref, rows: rows.length, refRows: FORMULA_REF.reduce((a, c) => a + c.rows.length, 0),
+        own: rows.filter(own).map(e => e.querySelector('.formula-math').textContent + ' | ' + e.querySelector('.formula-desc').textContent), ownHeads: heads.filter(own).map(e => e.textContent),
+        shared: heads.filter(e => !own(e)).map(e => e.textContent).join('|') === FORMULA_REF.map(c => { const d = document.createElement('div'); d.innerHTML = c.ch; return d.textContent; }).join('|') }; });
+    await p.evaluate(() => closeFormulaPanel()); return r; };
+  v = await sheet();
+  t('a course with no formula sheet yet: a note, and the shared constants only', v.note && v.ref && v.rows === v.refRows && !v.own.length && !v.ownHeads.length && v.shared, JSON.stringify(v));
+  // ...and one is planted for the course of lesson A: two rows of its own
+  const ROWS = ['zeta = 1 | the first planted row', 'eta = 2 | the second planted row'];
+  await p.evaluate((id) => { ACAD_FORMULAS[id] = [{ ch: 'Fixture sheet', rows: [{ f: 'zeta = 1', d: 'the first planted row' }, { f: 'eta = 2', d: 'the second planted row' }] }]; }, fx.course);
+  v = await sheet();
+  t('a course with a formula sheet: its own rows and no note, then the shared constants', !v.note && v.ref && v.ownHeads.join() === 'Fixture sheet' && v.own.join() === ROWS.join() && v.rows === 2 + v.refRows && v.shared, JSON.stringify(v));
+  await p.evaluate((id) => openCourse(id), fx.course); await settle(p);
+  v = await sheet();
+  t('...on the course\'s outline too', !v.note && v.own.join() === ROWS.join() && v.rows === 2 + v.refRows, JSON.stringify(v));
+  await p.evaluate((id) => openCourse(id), cat.ids[1]); await settle(p);
+  v = await sheet();
+  t('...and another course shows none of them: its own note, and the shared constants only', v.note && !v.own.length && v.rows === v.refRows && v.shared, JSON.stringify(v));
+  await p.evaluate(() => openAcademy()); await settle(p);
+  v = await sheet();
+  t('...nor does the Academy\'s home, which is no course', !v.own.length && v.rows === v.refRows, JSON.stringify(v));
+  await p.evaluate(() => switchTrack('bagrut')); await settle(p);
+  v = await sheet();
+  const bagrutRows = await p.evaluate(() => _formulaSheet().reduce((a, c) => a + c.rows.length, 0));
+  t('...nor a Bagrut subject, whose sheet is its own as before', !v.note && bagrutRows > 0 && v.own.length === bagrutRows && v.own.indexOf(ROWS[0]) < 0 && v.ownHeads.indexOf('Fixture sheet') < 0 && v.rows === bagrutRows + v.refRows, JSON.stringify({ note: v.note, own: v.own.length, bagrutRows, rows: v.rows, refRows: v.refRows }));
+  await p.evaluate((f) => openLesson(f.ch, f.a), fx); await settle(p);
 
   // the place is kept: the lesson is in the save, and the two tracks remember their subjects
   await p.evaluate(() => { switchSubject('optics'); }); await settle(p);
@@ -585,6 +644,8 @@ const HEB = /[֐-׿]/;
   t('\'off\': no switch, no page, the Bagrut course as it always was', !v.on && v.page === '' && v.sw === 0 && v.track === 'bagrut' && v.tabs === 5 && v.after === '', JSON.stringify(v));
   await p.evaluate(() => { location.hash = '#/academy'; }); await settle(p);
   t('...and its address is no place', await p.evaluate(() => state.page === '' && location.hash.indexOf('#/academy') !== 0));
+  v = await p.evaluate(bagrutEnd);
+  t('...and the end of the Bagrut course leads to no Academy', v.n === 0, JSON.stringify(v));
   await p.close();
   // ...and as the page BOOTS with it, a save and a link pointing into the Academy
   const k1 = cat.first.ch + '.' + cat.first.se;
@@ -654,7 +715,9 @@ const HEB = /[֐-׿]/;
     const scan = async (where) => { const tx = await p.evaluate(() => { const g = (s) => [...document.querySelectorAll(s)].map(e => e.innerText + ' ' + [...e.querySelectorAll('[title],[aria-label]')].map(x => (x.getAttribute('title') || '') + ' ' + (x.getAttribute('aria-label') || '')).join(' ')).join(' ');
       return g('#app') + ' ' + g('#formula-panel'); }); const m = HEB.exec(tx); if (m) heb.push(where + ': …' + tx.slice(Math.max(0, m.index - 30), m.index + 40).replace(/\s+/g, ' ')); };
     await p.evaluate(() => openAcademy()); await settle(p); await scan('home');
-    for (const id of cat.ids) { await p.evaluate((id) => openCourse(id), id); await settle(p); await scan(id); }
+    for (const id of cat.ids) { await p.evaluate((id) => openCourse(id), id); await settle(p); await scan(id);
+      // (a sheet that is written is read under its course; the note of the others, below)
+      if (cat.sheets.indexOf(id) >= 0) { await p.evaluate(() => openFormulaPanel()); await settle(p); await scan(id + ', formula sheet'); await p.evaluate(() => closeFormulaPanel()); } }
     await p.evaluate((f) => openLesson(f.ch, f.a), fx); await settle(p); await scan('lesson A');
     await p.evaluate((f) => { markCompleted(f.ch, f.a, 'theory', 0); openLesson(f.ch, f.b); }, fx); await settle(p); await scan('lesson B');
     await p.evaluate(() => { finishTheory(); }); await settle(p, 300); await scan('lesson B, simulation');

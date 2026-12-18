@@ -1,9 +1,12 @@
 // Theory animations: every one of them is driven by runAnim and must respond to
-// the pointer the same way -- tap to pause, drag to scrub through time.
+// the pointer the same way -- tap to pause, drag to scrub through time. In every
+// section of the five subjects and every written lesson of the Academy
+// (tests/_academy.js).
 //
 //   node tests/check_anims.js
 const { chromium } = require('playwright');
 const path = require('path');
+const academy = require('./_academy.js');
 const F = 'file://' + (process.env.APP_FILE ? path.resolve(process.env.APP_FILE) : path.resolve(__dirname, '..', 'physics_game_v28.html'));   // APP_FILE: test a language build
 
 let fail = 0;
@@ -18,17 +21,18 @@ const t = (name, got, want) => {
   const p = await b.newPage();
   const errs = [];
   p.on('pageerror', e => errs.push(e.message));
+  await academy(p);
   await p.goto(F);
   await p.waitForTimeout(800);
   await p.evaluate(() => { if (window.closeOnboarding) closeOnboarding(); });
 
-  const chapters = await p.evaluate(() => [].concat(MECH_CHAPTERS, OPTICS_CHAPTERS, ELECTRO_CHAPTERS, DC_CHAPTERS, MAG_CHAPTERS)
+  const chapters = await p.evaluate(() => [].concat(MECH_CHAPTERS, OPTICS_CHAPTERS, ELECTRO_CHAPTERS, DC_CHAPTERS, MAG_CHAPTERS, __acad())
     .map(c => ({ id: c.id, s: c.sections.map(x => x.id) })));
 
   let seen = 0, noHandler = [], noScrub = [], noPause = [], blank = [], noCap = [];
   for (const ch of chapters) for (const se of ch.s) {
     const r = await p.evaluate(async ([c, x]) => {
-      state.subject = c.startsWith('opt-') ? 'optics' : c.startsWith('elc-') ? 'electro' : c.startsWith('dc-') ? 'circuits' : c.startsWith('mag-') ? 'magnetism' : 'mechanics';
+      state.subject = _subjectOf(c);
       state.chapter = c; state.section = x; state.tab = 'theory'; render();
       await new Promise(r2 => setTimeout(r2, 700));
       const out = [];
@@ -81,9 +85,9 @@ const t = (name, got, want) => {
   // had been -- so: render at 6, go back to 3, return to 6, compare pixels.
   const impure = await p.evaluate(async () => {
     const bad = [];
-    const chapters = [].concat(MECH_CHAPTERS, OPTICS_CHAPTERS, ELECTRO_CHAPTERS, DC_CHAPTERS, MAG_CHAPTERS);
+    const chapters = [].concat(MECH_CHAPTERS, OPTICS_CHAPTERS, ELECTRO_CHAPTERS, DC_CHAPTERS, MAG_CHAPTERS, __acad());
     for (const ch of chapters) for (const se of ch.sections) {
-      state.subject = ch.id.startsWith('opt-') ? 'optics' : ch.id.startsWith('elc-') ? 'electro' : ch.id.startsWith('dc-') ? 'circuits' : ch.id.startsWith('mag-') ? 'magnetism' : 'mechanics';
+      state.subject = _subjectOf(ch.id);
       state.chapter = ch.id; state.section = se.id; state.tab = 'theory'; render();
       await new Promise(r => setTimeout(r, 620));
       for (const id of Object.keys(_anim)) {
@@ -94,8 +98,10 @@ const t = (name, got, want) => {
             cv.offsetWidth || 680, parseInt(cv.style.height) || 140, t);
           return cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data.slice(); };
         const a = shot(6), b2 = shot(3), c2 = shot(6);
+        // every tenth pixel, all four channels: an animation paints an opaque
+        // background, so its alpha alone is the same whatever it drew
         let diff = 0;
-        for (let i = 3; i < a.length; i += 40) if (a[i] !== c2[i]) diff++;
+        for (let i = 0; i < a.length; i += 40) if (a[i] !== c2[i] || a[i + 1] !== c2[i + 1] || a[i + 2] !== c2[i + 2] || a[i + 3] !== c2[i + 3]) diff++;
         if (diff > 3) bad.push(ch.id + '.' + se.id + '/' + id + ' (' + diff + ')');
         st.paused = false;
       }
@@ -108,9 +114,9 @@ const t = (name, got, want) => {
   // worked examples and enrichment asides fold, and give everything back
   const folds = await p.evaluate(async () => {
     const out = { ex: 0, en: 0, hidden: 0, revealed: 0, lost: 0, chars: [0, 0] };
-    const chapters = [].concat(MECH_CHAPTERS, OPTICS_CHAPTERS, ELECTRO_CHAPTERS, DC_CHAPTERS, MAG_CHAPTERS);
+    const chapters = [].concat(MECH_CHAPTERS, OPTICS_CHAPTERS, ELECTRO_CHAPTERS, DC_CHAPTERS, MAG_CHAPTERS, __acad());
     for (const ch of chapters) for (const se of ch.sections) {
-      state.subject = ch.id.startsWith('opt-') ? 'optics' : ch.id.startsWith('elc-') ? 'electro' : ch.id.startsWith('dc-') ? 'circuits' : ch.id.startsWith('mag-') ? 'magnetism' : 'mechanics';
+      state.subject = _subjectOf(ch.id);
       state.chapter = ch.id; state.section = se.id; state.tab = 'theory'; render();
       await new Promise(r => setTimeout(r, 620));
       const host = document.getElementById('app');

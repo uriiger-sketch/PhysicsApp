@@ -4,10 +4,15 @@
 //   node tests/check_pace.js                      everything
 //   node tests/check_pace.js anims | sims         one part
 //   node tests/check_pace.js mechanics            one subject (mechanics, optics,
-//                                                 electro, circuits, magnetism)
+//                                                 electro, circuits, magnetism;
+//                                                 academy, or one of its courses
+//                                                 by its id: math-methods)
 //   node tests/check_pace.js planar.projectile …  the named sections
 //   REPORT=1 node tests/check_pace.js …           print every measurement
 //   APP_FILE=<edition.html> node tests/check_pace.js
+//
+// The five subjects, and the Academy's written lessons (tests/_academy.js):
+// the animations of their theory, and the simulations of those that have one.
 //
 // 1. Theory animations. Each is a function of its own time, so it is stepped
 //    here through 24 s of that time, a sixtieth of a second at a step, and
@@ -31,8 +36,8 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const F = 'file://' + (process.env.APP_FILE ? path.resolve(process.env.APP_FILE) : path.join(ROOT, 'physics_game_v28.html'));
 const REPORT = !!process.env.REPORT;
-const SUBJECT = c => c.startsWith('opt-') ? 'optics' : c.startsWith('elc-') ? 'electro' : c.startsWith('dc-') ? 'circuits' : c.startsWith('mag-') ? 'magnetism' : 'mechanics';
-const SUBJECTS = ['mechanics', 'optics', 'electro', 'circuits', 'magnetism'];
+const academy = require('./_academy.js');
+const SUBJECTS = ['mechanics', 'optics', 'electro', 'circuits', 'magnetism'];   // and, from the page: academy, and its courses
 
 // what an animation is slowed for (a quarter of the canvas a second, with a
 // tenth of room for the measurement), and what none may exceed at its pace
@@ -117,6 +122,7 @@ const stats = sp => { const a = sp.slice().sort((x, y) => x - y), q = f => a.len
     p.on('pageerror', e => errs.push(e.message));
     p.on('dialog', d => d.dismiss().catch(() => {}));
     await p.addInitScript(INIT);
+    await academy(p);
     await p.goto(F);
     await p.waitForFunction(() => typeof render === 'function' && typeof simKit === 'function', null, { timeout: 30000 });
     await p.waitForTimeout(500);
@@ -124,13 +130,16 @@ const stats = sp => { const a = sp.slice().sort((x, y) => x - y), q = f => a.len
     return p;
   };
   const p = await page({ width: 1280, height: 900 });
-  const all = await p.evaluate(() => [].concat(MECH_CHAPTERS, OPTICS_CHAPTERS, ELECTRO_CHAPTERS, DC_CHAPTERS, MAG_CHAPTERS)
-    .map(c => c.sections.map(s => ({ key: c.id + '.' + s.id, type: CONTENT[c.id + '.' + s.id] && CONTENT[c.id + '.' + s.id].sim && CONTENT[c.id + '.' + s.id].sim.type }))).flat());
-  const picked = k => !args.some(x => SUBJECTS.includes(x) || x.includes('.')) || args.includes(k) || args.includes(SUBJECT(k.split('.')[0]));
-  const go = (key, tab) => p.evaluate(([c, s, subj, tab]) => {
+  const all = await p.evaluate(() => [].concat(MECH_CHAPTERS, OPTICS_CHAPTERS, ELECTRO_CHAPTERS, DC_CHAPTERS, MAG_CHAPTERS, __acad())
+    .map(c => c.sections.map(s => ({ key: c.id + '.' + s.id, subj: _subjectOf(c.id), track: _subj(_subjectOf(c.id)).track,
+      type: CONTENT[c.id + '.' + s.id] && CONTENT[c.id + '.' + s.id].sim && CONTENT[c.id + '.' + s.id].sim.type }))).flat());
+  SUBJECTS.push('academy', ...await p.evaluate(() => ACADEMY.map(a => a.id)));
+  const OF = {}; all.forEach(x => { OF[x.key] = x; });
+  const picked = k => !args.some(x => SUBJECTS.includes(x) || x.includes('.')) || args.includes(k) || args.includes(OF[k].subj) || args.includes(OF[k].track);
+  const go = (key, tab) => p.evaluate(([c, s, tab]) => {
     try { localStorage.setItem('simtip_' + c + '.' + s, '1'); } catch (e) {}
-    state.subject = subj; state.chapter = c; state.section = s; state.tab = tab; render(); window.scrollTo(0, 0);
-  }, [...key.split('.'), SUBJECT(key.split('.')[0]), tab]);
+    state.subject = _subjectOf(c); state.chapter = c; state.section = s; state.tab = tab; render(); window.scrollTo(0, 0);
+  }, [...key.split('.'), tab]);
 
   // ── 1. theory animations ────────────────────────────────────────────────
   if (part('anims') && !args.includes('sims')) {
@@ -254,8 +263,8 @@ const stats = sp => { const a = sp.slice().sort((x, y) => x - y), q = f => a.len
       if (paced) {
         for (const [name, vp, mob] of [['desktop', { width: 1280, height: 900 }, false], ['phone', { width: 390, height: 844 }, true]]) {
           const q = await page(vp, mob);
-          const r = await q.evaluate(async ([key, subj]) => {
-            const [c, s] = key.split('.'); state.subject = subj; state.chapter = c; state.section = s; state.tab = 'sim'; render();
+          const r = await q.evaluate(async key => {
+            const [c, s] = key.split('.'); state.subject = _subjectOf(c); state.chapter = c; state.section = s; state.tab = 'sim'; render();
             for (let i = 0; i < 80 && !Object.keys(_simStop).some(k => _simStop[k] === false); i++) await new Promise(r => setTimeout(r, 50));
             await new Promise(r => setTimeout(r, 400));
             const sp = document.querySelector('#app .sim-speed'), lit = () => document.querySelector('#app .sim-sp[aria-pressed=true]').dataset.k;
@@ -263,7 +272,7 @@ const stats = sp => { const a = sp.slice().sort((x, y) => x - y), q = f => a.len
             document.querySelector('#app .sim-sp[data-k="1"]').click(); out.k1 = _clk.k; out.lit1 = lit();
             restartSim(); await new Promise(r => setTimeout(r, 700)); out.kRestart = _clk.k; out.litRestart = lit();
             return out;
-          }, [paced.key, SUBJECT(paced.key.split('.')[0])]);
+          }, paced.key);
           t(`${name}: ${paced.key} opens at ${paced.k}×, its buttons on the screen`, r.vis && r.k === paced.k && +r.lit === paced.k, JSON.stringify(r));
           t(`${name}: 1× is a tap away, and a restart keeps it`, r.k1 === 1 && r.lit1 === '1' && r.kRestart === 1 && r.litRestart === '1', JSON.stringify(r));
           await q.context().close();

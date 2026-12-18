@@ -3,10 +3,13 @@
 //   node tests/check_feedback.js
 //   APP_FILE=physics_game_en.html node tests/check_feedback.js
 //
-// Every numeric step of every guided problem is given, through the real
+// Every numeric step of every guided problem (the five subjects', and those of
+// the Academy's written lessons that have one, tests/_academy.js) is given, through the real
 // checker, the classic slips of its own answer: the opposite sign, a thousand
 // times too large and too small, double, the square, 7 % off, and a number
-// that is simply wrong. Each must draw its own diagnosis -- and only when the
+// that is simply wrong (the opposite sign of an answer with no unit, an
+// exponent or a ratio, is named without a direction to look for). Each must
+// draw its own diagnosis -- and only when the
 // number leaves no doubt: a miss that fits two slips at once gets none, a
 // number that is merely wrong gets "try again", and nothing a learner may type
 // is ever accepted because of the diagnosis. The line must also survive the
@@ -14,6 +17,7 @@
 const { chromium } = require('playwright');
 const path = require('path');
 const { L } = require('./_lang.js');   // the words of the page's language
+const academy = require('./_academy.js');
 const F = 'file://' + (process.env.APP_FILE ? path.resolve(process.env.APP_FILE) : path.resolve(__dirname, '..', 'physics_game_v28.html'));
 
 let fail = 0, checks = 0;
@@ -21,6 +25,8 @@ const t = (name, ok, info) => { checks++; if (!ok) { fail++; console.log(`   FAI
 
 const MSG = {
   sign: L('הגודל נכון, אבל הסימן הפוך. בדקו איזה כיוון נקבע כחיובי ומה השאלה מבקשת.'),
+  // an answer with no unit (an exponent, a ratio) has no direction to look for
+  bare: L('הגודל נכון, אבל הסימן הפוך. בדקו את הסימן בשלב האחרון של החישוב.'),
   up: L('הספרות נכונות, אבל התשובה גדולה פי ⟦0⟧ מהנדרש. בדקו המרת יחידות וחזקות של 10.').replace('⟦0⟧', '1000'),
   down: L('הספרות נכונות, אבל התשובה קטנה פי ⟦0⟧ מהנדרש. בדקו המרת יחידות וחזקות של 10.').replace('⟦0⟧', '1000'),
   unit: L('היחידה הנדרשת כתובה ליד השדה.'),
@@ -35,6 +41,7 @@ const MSG = {
   const b = await chromium.launch({ executablePath: require('./_browser'), args: ['--no-sandbox'] });
   const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } });
   await ctx.route(/^(https?|wss?):/, r => r.abort());
+  await academy(ctx);
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', e => errs.push(e.message));
@@ -44,16 +51,18 @@ const MSG = {
 
   // every numeric step, every slip of its own answer
   const r = await p.evaluate((MSG) => {
-    const out = { steps: 0, seen: { sign: 0, up: 0, down: 0, two: 0, sq: 0, near: 0, plain: 0 }, bad: [], longest: 0, accepted: [] };
+    const out = { steps: 0, bareSteps: 0, seen: { sign: 0, bare: 0, up: 0, down: 0, two: 0, sq: 0, near: 0, plain: 0 }, bad: [], longest: 0, accepted: [] };
     const SUBJ = { mechanics: MECH_CHAPTERS, optics: OPTICS_CHAPTERS, electro: ELECTRO_CHAPTERS, circuits: DC_CHAPTERS, magnetism: MAG_CHAPTERS };
     const say = (x) => (Math.abs(x) >= 1e-3 && Math.abs(x) < 1e7 ? String(+x.toPrecision(10)) : x.toExponential(8));
-    for (const [subj, chapters] of Object.entries(SUBJ)) for (const ch of chapters) for (const se of ch.sections) {
-      const key = ch.id + '.' + se.id, steps = CONTENT[key].problem.steps;
+    // (a lesson of the Academy may have no guided problem)
+    for (const [subj, chapters] of Object.entries(SUBJ).concat(__acadCourses())) for (const ch of chapters) for (const se of ch.sections) {
+      const key = ch.id + '.' + se.id, steps = (CONTENT[key].problem || { steps: [] }).steps;
       state.subject = subj; state.chapter = ch.id; state.section = se.id; state.tab = 'problem';
       steps.forEach((step, si) => {
         const ans = parseFloat(step.answer), tol = step.tolerance || 0;
         if (step.tolerance === -1 || isNaN(ans) || !ans) return;
         out.steps++;
+        if (!step.unit) out.bareSteps++;
         // the band the checker accepts the answer in (chkStep's own rule)
         const sf2 = 0.5 * Math.pow(10, Math.floor(Math.log10(Math.abs(ans))) - 1);
         const band = Math.max(tol, Math.abs(ans) * 0.04, sf2) * (1 + 1e-9);
@@ -76,9 +85,9 @@ const MSG = {
           out.longest = Math.max(out.longest, String(got).length);
           if (ps.solved[si]) out.accepted.push(key + '#' + si + ' ' + kind + ' ' + say(x));
           else if (got !== expect) out.bad.push(key + '#' + (si + 1) + ' ' + kind + ' (' + say(x) + ' for ' + step.answer + '): ' + got);
-          else out.seen[near(x) ? 'near' : kind]++;
+          else out.seen[near(x) ? 'near' : kind === 'sign' && !step.unit ? 'bare' : kind]++;
         };
-        tryIt(-ans, 'sign', MSG.sign);
+        tryIt(-ans, 'sign', step.unit ? MSG.sign : MSG.bare);
         tryIt(ans * 1000, 'up', MSG.up + unit);
         tryIt(ans / 1000, 'down', MSG.down + unit);
         tryIt(ans * 2, 'two', MSG.two);
@@ -92,7 +101,9 @@ const MSG = {
   }, MSG);
   t(`every slip of every numeric step draws its own line (${r.steps} steps)`, r.bad.length === 0, r.bad.slice(0, 6).join(' || '));
   t('no slip was accepted as an answer', r.accepted.length === 0, r.accepted.slice(0, 4).join(' | '));
-  for (const k of Object.keys(r.seen)) t(`the "${k}" line was exercised on many steps`, r.seen[k] > 40, String(r.seen[k]));
+  for (const k of Object.keys(r.seen)) if (k !== 'bare') t(`the "${k}" line was exercised on many steps`, r.seen[k] > 40, String(r.seen[k]));
+  // (the Bagrut's numeric steps all have a unit; the Academy's exponents do not)
+  t(`every step without a unit had its opposite sign named without a direction (${r.bareSteps} steps)`, r.seen.bare === r.bareSteps, r.seen.bare + ' of ' + r.bareSteps);
   t('the longest line fits the save (300 characters)', r.longest > 60 && r.longest <= 300, String(r.longest));
 
   // a miss that fits two slips at once is not diagnosed: 4 for an answer of 2
@@ -104,15 +115,16 @@ const MSG = {
   t('an answer of zero, nothing typed, or not a number: no diagnosis', amb[3] === '' && amb[4] === '' && amb[5] === '', JSON.stringify(amb.slice(3)));
   // large powers of ten are written with a superscript; a comma read both ways counts once
   // (a comma is read both ways -- "5,000" is 5000 and 5 -- and either reading may carry the slip)
-  const pw = await p.evaluate(() => [_missWhy([3.2e-10], 3.2e-16, 1.3e-17, false), _missWhy([5000, 5], 2.5, 0.1, false), _missWhy([-5], 5, 0.2, false)]);
+  const pw = await p.evaluate(() => [_missWhy([3.2e-10], 3.2e-16, 1.3e-17, false), _missWhy([5000, 5], 2.5, 0.1, false), _missWhy([-5], 5, 0.2, true), _missWhy([-0.5], 0.5, 0.02, false)]);
   t('a million times too large is written 10⁶', pw[0].includes('10⁶') && !pw[0].includes('1000000'), pw[0]);
   t('"5,000" for 2.5: its reading as 5 is the doubled answer', pw[1] === MSG.two, pw[1]);
   t('the opposite sign is named', pw[2] === MSG.sign, pw[2]);
+  t('...and with no unit, without a direction to look for (an exponent: −½ for ½)', pw[3] === MSG.bare, pw[3]);
 
   // on the page: the line is shown under the field, survives a reload, and fits a phone
   await p.setViewportSize({ width: 360, height: 760 });
   const key = await p.evaluate(() => {
-    const find = () => { for (const k of Object.keys(CONTENT)) { const s = CONTENT[k].problem.steps[0]; const a = parseFloat(s.answer); if (s.tolerance !== -1 && a > 3 && s.unit) return k; } };
+    const find = () => { for (const k of Object.keys(CONTENT)) { const s = ((CONTENT[k].problem || {}).steps || [])[0]; if (!s) continue; const a = parseFloat(s.answer); if (s.tolerance !== -1 && a > 3 && s.unit) return k; } };
     const k = find(), [c, s] = k.split('.');
     state.subject = _subjectOf(c); state.chapter = c; state.section = s; state.tab = 'problem';
     state.completed[k + '.quiz'] = true;
@@ -136,6 +148,6 @@ const MSG = {
 
   t('no page errors', errs.length === 0, errs.slice(0, 2).join(' | '));
   await b.close();
-  console.log(`check_feedback: ${checks - fail}/${checks} passed (${r.steps} numeric steps; sign ${r.seen.sign}, ×1000 ${r.seen.up}, ÷1000 ${r.seen.down}, ×2 ${r.seen.two}, squared ${r.seen.sq}, near ${r.seen.near}, plain ${r.seen.plain})`);
+  console.log(`check_feedback: ${checks - fail}/${checks} passed (${r.steps} numeric steps; sign ${r.seen.sign}, sign without a unit ${r.seen.bare}, ×1000 ${r.seen.up}, ÷1000 ${r.seen.down}, ×2 ${r.seen.two}, squared ${r.seen.sq}, near ${r.seen.near}, plain ${r.seen.plain})`);
   process.exit(fail ? 1 : 0);
 })();

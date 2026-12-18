@@ -256,6 +256,10 @@ function staticChecks(name, src, isApp) {
   t('no CSP violation anywhere above', !viol.length, viol.slice(0, 5).join(' | '));
   const other = away.filter(u => !u.startsWith(KATEX));
   t('no request to any site but KaTeX\'s path on jsDelivr', !other.length, other.slice(0, 5).join(' '));
+  // the Π face (a 'Heebo' face for U+03A0, registered by the KaTeX loader):
+  // its file is KaTeX's own, from KaTeX's own path, which the CSP's font-src lets through
+  t('the Π face asks KaTeX\'s own path for KaTeX_Main, and the CSP lets it through',
+    away.includes(KATEX + 'fonts/KaTeX_Main-Regular.woff2') && !viol.some(v => /^font-src/.test(v)), away.filter(u => /fonts\//.test(u)).join(' ') + ' ' + viol.join(' | '));
 
   // ── 7. the landing page: the language of the last visit, else Hebrew in
   // Israel (its time zone, or an Israeli region in the device's languages) and

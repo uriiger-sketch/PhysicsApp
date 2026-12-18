@@ -4,7 +4,10 @@
 // solved, the prediction and its answer, the live model line, the mode bar --
 // are built after the page's render and change as the learner works, so
 // check_bidi (which scans each tab as it first opens) sees few of them. Here
-// every simulation of every subject is opened with all its missions solved,
+// every simulation of every subject (and of the Academy's written lessons,
+// tests/_academy.js) is opened with all its missions solved -- and their list
+// opened, which the kit shuts when every mission is done (so its texts, hints
+// and reasons were off the screen, and unmeasured) --,
 // every hint open and its prediction answered (each option in turn), at a
 // phone's width and a desktop's, and every run of mathematics in those texts
 // and in the simulation's description is measured where it really lands: the
@@ -29,6 +32,7 @@
 const { chromium } = require('playwright');
 const path = require('path');
 const { LANG } = require('./_lang.js');
+const academy = require('./_academy.js');
 const F = 'file://' + (process.env.APP_FILE ? path.resolve(process.env.APP_FILE) : path.resolve(__dirname, '..', 'physics_game_v28.html'));
 const WIDTHS = (process.env.WIDTHS || '390,1366').split(',').map(Number);
 
@@ -91,13 +95,14 @@ const SCAN = (roots, hebOnly) => {
 (async () => {
   const b = await chromium.launch({ executablePath: require('./_browser'), args: ['--no-sandbox'] });
   const errs = [];
-  let checked = 0;
+  let checked = 0, shutLeft = 0, whys = 0;
   const bad = [];
   const kinds = { rel: 0, frac: 0, prime: 0 };
   for (const W of WIDTHS) {
     const p = await b.newPage({ viewport: { width: W, height: 900 } });
     p.on('pageerror', e => errs.push(W + ': ' + e.message));
     await p.route(/^https?:/, r => r.abort());
+    await academy(p);
     await p.goto(F); await p.waitForTimeout(1200);
     await p.evaluate(() => { if (window.closeOnboarding) closeOnboarding(); window.showSimTooltip = function () {}; });
 
@@ -125,7 +130,7 @@ const SCAN = (roots, hebOnly) => {
 
     const list = await p.evaluate(() => {
       const o = [];
-      for (const [sub, chs] of [['mechanics', MECH_CHAPTERS], ['optics', OPTICS_CHAPTERS], ['electro', ELECTRO_CHAPTERS], ['circuits', DC_CHAPTERS], ['magnetism', MAG_CHAPTERS]])
+      for (const [sub, chs] of [['mechanics', MECH_CHAPTERS], ['optics', OPTICS_CHAPTERS], ['electro', ELECTRO_CHAPTERS], ['circuits', DC_CHAPTERS], ['magnetism', MAG_CHAPTERS]].concat(__acadCourses()))
         for (const ch of chs) for (const s of ch.sections) if (CONTENT[ch.id + '.' + s.id] && CONTENT[ch.id + '.' + s.id].sim) o.push([sub, ch.id, s.id]);
       return o;
     });
@@ -138,6 +143,8 @@ const SCAN = (roots, hebOnly) => {
         }, [sub, c, se]);
         await p.waitForTimeout(650);
         await p.evaluate((opt) => {
+          // every mission solved, the kit starts with its list shut: open it, as a learner does
+          document.querySelectorAll('#app .sk-missions.shut > .sk-head').forEach(h => h.click());
           document.querySelectorAll('#app .sk-hint-b').forEach(h => { if (h.getAttribute('aria-expanded') !== 'true') h.click(); });
           const o = document.querySelectorAll('#app .sk-opt')[opt]; if (o) o.click();
         }, opt);
@@ -145,9 +152,11 @@ const SCAN = (roots, hebOnly) => {
         const res = await p.evaluate(([scan, hebOnly]) => {
           const S = eval(scan), app = document.getElementById('app');
           const roots = [app.querySelector('.sk-panel'), app.querySelector('.sk-tabs'), app.querySelector('.sim-container > .sim-controls > p')];
-          return { runs: S(roots, hebOnly), panel: !!roots[0], opts: app.querySelectorAll('.sk-opt').length };
+          return { runs: S(roots, hebOnly), panel: !!roots[0], opts: app.querySelectorAll('.sk-opt').length,
+            shut: app.querySelectorAll('.sk-missions.shut').length,
+            whys: [].filter.call(app.querySelectorAll('.sk-why'), e => !e.hidden && e.getBoundingClientRect().width > 0).length };
         }, ['(' + SCAN.toString() + ')', LANG === 'he']);
-        if (res.panel && opt === 0) panels++;
+        if (res.panel && opt === 0) { panels++; shutLeft += res.shut; whys += res.whys; }
         for (const r of res.runs) {
           checked++;
           if (/[=<>≤≥≈≠]/.test(r.s)) kinds.rel++;
@@ -167,6 +176,7 @@ const SCAN = (roots, hebOnly) => {
   if (uniq.length) { console.log(`   ${uniq.length} broken, first few:`); uniq.slice(0, 15).forEach(x => console.log('      ' + x)); }
   t('every run of mathematics in the kit texts reads left to right', uniq.length === 0, uniq.length + ' broken');
   t('the scan measured the runs it should (relations, fractions and primes among them)', checked > 500 && kinds.frac > 0 && kinds.prime > 0, JSON.stringify(kinds));
+  t(`every list of solved missions was open, the reasons on screen (${whys})`, shutLeft === 0 && whys > 0, shutLeft + ' lists left shut, ' + whys + ' reasons shown');
   t('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   await b.close();
   console.log(`check_kit_bidi: ${n - fail}/${n} passed`);

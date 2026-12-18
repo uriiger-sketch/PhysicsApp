@@ -6,9 +6,12 @@
 // Every SI badge on a symbol chip or a formula-box parameter is worked out
 // from the master's Hebrew wording (tools/i18n.js writes it into the edition).
 // This opens every section's theory in the master and in the edition and
-// compares the badges one by one, in order.
+// compares the badges one by one, in order. The Academy's written lessons too
+// (tests/_academy.js): there a unit is written out beside its symbol, and the
+// edition must show the same one.
 const { chromium } = require('playwright');
 const path = require('path');
+const academy = require('./_academy.js');
 const lang = process.argv[2] || 'en';
 const ROOT = path.resolve(__dirname, '..');
 const MASTER = 'file://' + path.join(ROOT, 'physics_game_v28.html');
@@ -20,11 +23,12 @@ async function badges(b, url) {
   const errs = [];
   p.on('pageerror', e => errs.push(e.message));
   await p.route(/^https?:/, r => r.abort());
+  await academy(p);
   await p.goto(url); await p.waitForTimeout(1200);
   const out = await p.evaluate(async () => {
     if (window.closeOnboarding) closeOnboarding();
     const wait = (ms) => new Promise(r => setTimeout(r, ms)), o = {};
-    for (const [s, chs] of [['mechanics', MECH_CHAPTERS], ['optics', OPTICS_CHAPTERS], ['electro', ELECTRO_CHAPTERS], ['circuits', DC_CHAPTERS], ['magnetism', MAG_CHAPTERS]])
+    for (const [s, chs] of [['mechanics', MECH_CHAPTERS], ['optics', OPTICS_CHAPTERS], ['electro', ELECTRO_CHAPTERS], ['circuits', DC_CHAPTERS], ['magnetism', MAG_CHAPTERS]].concat(__acadCourses()))
       for (const c of chs) for (const x of c.sections) {
         state.subject = s; state.chapter = c.id; state.section = x.id; state.tab = 'theory'; render(); await wait(30);
         o[c.id + '.' + x.id] = [...document.querySelectorAll('#app .param-wrap')].map(w => {

@@ -12,9 +12,12 @@
 // stays text), nothing typed is stored, the field keeps its place and its
 // caret while it is typed in, Escape and the ✕ bring the topic list back, and
 // on a phone the field is always in view at the head of the drawer.
+// The search is its track's own: the Academy's index holds its written lessons
+// (tests/_academy.js), found by title, term and caption as the topics are.
 const { chromium } = require('playwright');
 const path = require('path');
 const { L, LANG } = require('./_lang.js');   // the words of the page's language
+const academy = require('./_academy.js');
 const F = 'file://' + (process.env.APP_FILE ? path.resolve(process.env.APP_FILE) : path.resolve(__dirname, '..', 'physics_game_v28.html'));
 
 let fail = 0, checks = 0;
@@ -25,6 +28,7 @@ const t = (name, ok, info) => { checks++; if (!ok) { fail++; console.log(`   FAI
   const open = async (vw, vh, mobile) => {
     const ctx = await b.newContext({ viewport: { width: vw, height: vh }, hasTouch: !!mobile, isMobile: !!mobile });
     await ctx.route(/^(https?|wss?):/, r => r.abort());
+    await academy(ctx);
     await ctx.addInitScript(() => {
       try { localStorage.setItem('phys_onboarded', '1'); } catch (e) {}
       window.__csp = [];
@@ -62,6 +66,29 @@ const t = (name, ok, info) => { checks++; if (!ok) { fail++; console.log(`   FAI
   t('every topic is found by its own title', ix.miss.sec.length === 0, ix.miss.sec.slice(0, 5).join(' | '));
   t('every term is found by its name', ix.miss.def.length === 0, ix.miss.def.slice(0, 5).join(' | '));
   t('every formula is found by its caption', ix.miss.frm.length === 0, ix.miss.frm.slice(0, 5).join(' | '));
+
+  // the Academy's own index, in a course of it: its written lessons, found the same way
+  const ax = await p.evaluate(() => {
+    const written = __acad().reduce((n, c) => n + c.sections.length, 0);
+    if (!written) return null;
+    const was = [state.subject, state.page];
+    state.subject = __acadCourses()[0][0]; state.page = '';
+    const ix = _searchIndex(), key = (at) => at.c + '.' + at.s, miss = { sec: [], def: [], frm: [] };
+    ix.sec.forEach(e => { const r = _searchFind(e.at.title); if (!r || !r.sec.some(x => key(x.e.at) === key(e.at) && x.r <= 1)) miss.sec.push(e.at.title); });
+    ix.def.forEach(e => { const r = _searchFind(e.name); if (!r || !r.def.some(x => x.e === e)) miss.def.push(e.name); });
+    ix.frm.forEach(e => { const r = _searchFind(e.name); if (!r || !r.frm.some(x => x.e === e)) miss.frm.push(e.name); });
+    const out = { written, n: { sec: ix.sec.length, def: ix.def.length, frm: ix.frm.length, txt: ix.txt.length }, miss,
+      foreign: ix.sec.filter(e => _subj(e.at.subj).track !== 'academy').length,
+      emptyText: ix.txt.filter(e => e.text.length < 200).length,
+      glued: ix.txt.filter(e => /katex-mathml|<\/?(span|div|p|b|i|sub|sup|canvas|button|annotation)\b/i.test(e.text)).length };
+    state.subject = was[0]; state.page = was[1]; _searchIndex();   // and back to the Bagrut course's
+    return out;
+  });
+  if (ax) {
+    t(`the Academy's index holds its ${ax.written} written lessons, and no topic of the Bagrut course`, ax.n.sec === ax.written && ax.n.txt === ax.written && ax.foreign === 0, JSON.stringify(ax.n));
+    t('every lesson there has its theory text, as text', ax.emptyText === 0 && ax.glued === 0, `${ax.emptyText} short, ${ax.glued} with markup`);
+    t('every lesson, term and formula of the Academy is found by its own name', ax.miss.sec.length + ax.miss.def.length + ax.miss.frm.length === 0, [].concat(ax.miss.sec, ax.miss.def, ax.miss.frm).slice(0, 5).join(' | '));
+  }
 
   const find = (q) => p.evaluate((q) => { const r = _searchFind(q); return r && { n: r.n, sec: r.sec.map(x => x.e.at.c + '.' + x.e.at.s), def: r.def.map(x => x.e.name),
     frm: r.frm.map(x => x.e.at.c + '.' + x.e.at.s), txt: r.txt.map(x => x.e.at.c + '.' + x.e.at.s) }; }, q);
@@ -219,6 +246,6 @@ const t = (name, ok, info) => { checks++; if (!ok) { fail++; console.log(`   FAI
   await ctx.close();
 
   await b.close();
-  console.log(`check_search: ${checks - fail}/${checks} passed (${ix.n.sec} topics, ${ix.n.def} terms, ${ix.n.frm} formulas; index in ${Math.round(ix.ms)} ms)`);
+  console.log(`check_search: ${checks - fail}/${checks} passed (${ix.n.sec} topics, ${ix.n.def} terms, ${ix.n.frm} formulas${ax ? `; the Academy: ${ax.n.sec} lessons, ${ax.n.def} terms, ${ax.n.frm} formulas` : ''}; index in ${Math.round(ix.ms)} ms)`);
   process.exit(fail ? 1 : 0);
 })();

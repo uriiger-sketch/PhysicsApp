@@ -4,8 +4,12 @@
 //   node tests/check_readable.js            (everything)
 //   node tests/check_readable.js dom        (page text only)
 //   node tests/check_readable.js canvas     (canvas labels only)
-//   node tests/check_readable.js <mode> <subject>   (one subject)
+//   node tests/check_readable.js <mode> <subject>   (one subject: mechanics,
+//                                            optics, electro, circuits, magnetism;
+//                                            academy, or one of its courses' ids)
 //
+// Every section of the five subjects and every written lesson of the Academy
+// (tests/_academy.js), each on the stages it has.
 // Page text: every visible text node's colour (with opacity) is composited
 // against the backgrounds actually behind it and must reach 4.5:1 (3:1 for
 // large or bold-large type). Canvas text: each fillText is intercepted, the
@@ -13,11 +17,16 @@
 // must reach 3.5:1 against them. Bidi: every string mixing Hebrew with Latin,
 // digits or symbols is laid out by the browser (for canvas labels, in an
 // identical DOM span) and checked for reversed formulas, signs cut off their
-// numbers, and brackets that do not enclose their contents.
+// numbers, and brackets that do not enclose their contents; a canvas label,
+// also for a ×, √ or ∑ before its operand, or a sign right after a maqaf,
+// left outside the isolates (U+2066…U+2069) that keep it with its number.
+// Also, a subject's first lesson with its quiz finished and its last lesson
+// with its last stage done: the banners, the ways on, the end of the course.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const K = require('./_katex');   // KATEX=local: with KaTeX loaded
+const academy = require('./_academy.js');
 const F = 'file://' + (process.env.APP_FILE ? path.resolve(process.env.APP_FILE) : path.resolve(__dirname, '..', 'physics_game_v28.html'));   // APP_FILE: test a language build
 const MODE = process.argv[2] || 'all', ONLY = process.argv[3] || '';
 const OUT = process.env.READABLE_OUT || '';
@@ -170,31 +179,45 @@ const CVEVAL = `(function(rows,pageBg){
       lint(sp.firstChild).forEach(function(h){res.push({kind:'canvas-bidi-'+h[0],id:r.id,txt:h[1],ctx:r.s.slice(0,80)});});
       host.removeChild(sp);
     }
+    // a prefix operator (×N, √N, ∑F) or a sign right after a maqaf, outside
+    // U+2066…U+2069 in a Hebrew label: the line sets it on the far side of its
+    // operand ("4.09×"). An independent rule: the lint above finds its runs
+    // with the app's own _mathRuns, and so could not see what that misses.
+    if(/[\\u0590-\\u05FF]/.test(r.s)){var dep=0;
+      for(var i=0;i<r.s.length;i++){var c=r.s[i],nx=r.s[i+1]||'',pv=i?r.s[i-1]:' ';
+        if(c==='\\u2066'||c==='\\u2067'||c==='\\u2068')dep++;else if(c==='\\u2069')dep=Math.max(0,dep-1);
+        else if(!dep&&((/[\\u00D7\\u221A\\u2211]/.test(c)&&/[\\s\\u05D0-\\u05EA\\u05BE]/.test(pv))||(/[\\u2212-]/.test(c)&&pv==='\\u05BE'))&&/[0-9A-Za-z\\u0370-\\u03FF(]/.test(nx))
+          res.push({kind:'canvas-bidi-prefix',id:r.id,txt:r.s.slice(Math.max(0,i-8),i+6),ctx:r.s.slice(0,80)});}
+    }
   });
   return res;})`;
 
 (async () => {
   const b = await chromium.launch({ executablePath: require('./_browser'), args: ['--no-sandbox'] });
-  const found = [];
+  const found = []; let views = 0;
   for (const theme of ['dark', 'light']) {
     const ctx = await b.newContext({ viewport: { width: 1100, height: 900 } });
     const p = await ctx.newPage();
     const errs = []; p.on('pageerror', e => errs.push(e.message));
     await p.addInitScript(HOOK);
     await K.route(p);
+    await academy(p);
     await p.goto(F); await p.waitForTimeout(900);
     await K.ready(p);
     await p.addStyleTag({ content: '*,*::before,*::after{transition:none!important;animation:none!important}' });
     await p.evaluate(th => { if (window.closeOnboarding) closeOnboarding(); window.showSimTooltip = function () {}; applyTheme(th); }, theme);
     const subjects = await p.evaluate(() => [['mechanics', MECH_CHAPTERS], ['optics', OPTICS_CHAPTERS], ['electro', ELECTRO_CHAPTERS], ['circuits', DC_CHAPTERS], ['magnetism', MAG_CHAPTERS]]
-      .map(q => ({ s: q[0], ch: q[1].map(c => ({ id: c.id, se: c.sections.map(x => x.id) })) })));
+      .concat(__acadCourses().map(a => [a[0], a[1], 'academy']))
+      .map(q => ({ s: q[0], t: q[2], ch: q[1].map(c => ({ id: c.id, se: c.sections.map(x => x.id) })) })));
     const pageBg = await p.evaluate(() => { const m = getComputedStyle(document.body).backgroundColor.match(/\d+/g).map(Number); return [m[0], m[1], m[2], 1]; });
     for (const S of subjects) {
-      if (ONLY && S.s !== ONLY) continue;
+      if (ONLY && S.s !== ONLY && S.t !== ONLY) continue;
       for (const ch of S.ch) for (const se of ch.se) {
         const where = `${theme}:${S.s}/${ch.id}.${se}`;
         const tabs = MODE === 'canvas' ? ['theory', 'sim'] : ['theory', 'quiz', 'problem', 'sim'];
         for (const tab of tabs) {
+          // (a lesson of the Academy has the stages it was given)
+          if (!(await p.evaluate(([c, x, tb]) => _stages(CONTENT[c + '.' + x]).indexOf(tb) >= 0, [ch.id, se, tab]))) continue;
           const nq = tab === 'quiz' ? await p.evaluate(([c, x]) => (CONTENT[c + '.' + x].quiz || []).length, [ch.id, se]) : 1;
           for (let qi = 0; qi < nq; qi++) {
             await p.evaluate(([sub, c, x, tb, i]) => {
@@ -205,6 +228,7 @@ const CVEVAL = `(function(rows,pageBg){
                 ps.done = false; ps.idx = n; ps.solved = []; for (let k = 0; k < n - 1; k++) ps.solved[k] = true; }
               window.__cv = []; window.__cvRec = true; render();
             }, [S.s, ch.id, se, tab, qi]);
+            views++;
             await p.waitForTimeout(tab === 'sim' ? 1300 : tab === 'theory' ? (MODE === 'dom' ? 150 : 1300) : 60);
             if (tab === 'theory') await p.evaluate(() => document.querySelectorAll('.fold-btn').forEach(b2 => { if (!b2.closest('.open')) b2.click(); }));
             if (tab === 'problem') await p.evaluate(() => { document.querySelectorAll('.hint-btn').forEach(h => { h.click(); }); document.querySelectorAll('.hint-btn').forEach(h => { h.click(); }); });
@@ -218,6 +242,26 @@ const CVEVAL = `(function(rows,pageBg){
               r.forEach(x => found.push(Object.assign({ where: where + '/' + tab }, x)));
             }
           }
+        }
+      }
+      // the end of a lesson, which no stage above shows: the first lesson's quiz
+      // finished (its banner and the way on), and the last lesson's last stage
+      // done -- a problem's explanation kept above its banner, the next subject,
+      // or what follows the course
+      if (MODE !== 'canvas') {
+        const ends = await p.evaluate((sub) => { const ls = _lessons(_subj(sub)); if (!ls.length) return [];
+          const st = (l) => { const c = CONTENT[l.c + '.' + l.s] || {}; return c.problem ? 'problem' : (c.quiz || []).length ? 'quiz' : ''; };
+          return [[ls[0], (CONTENT[ls[0].c + '.' + ls[0].s].quiz || []).length ? 'quiz' : ''], [ls[ls.length - 1], st(ls[ls.length - 1])]]
+            .filter(e => e[1]).map(e => [e[0].c, e[0].s, e[1]]); }, S.s);
+        for (const [c, x, tb] of ends) {
+          await p.evaluate(([sub, c, x, tb]) => { state.subject = sub; state.chapter = c; state.section = x; state.tab = tb;
+            markCompleted(c, x, 'quiz', 0); markCompleted(c, x, 'theory', 0);
+            if (tb === 'quiz') { const qs = getQS(c, x); qs.done = true; qs.cur = 0; qs.ans = (CONTENT[c + '.' + x].quiz || []).map(() => 0); }
+            else { const ps = getPS(c, x); ps.done = true; ps.idx = CONTENT[c + '.' + x].problem.steps.length; }
+            render(); }, [S.s, c, x, tb]);
+          views++; await p.waitForTimeout(60);
+          const r = await p.evaluate(DOMSCAN);
+          r.forEach(q => found.push(Object.assign({ where: `${theme}:${S.s}/${c}.${x}/${tb}-done` }, q)));
         }
       }
     }
@@ -240,6 +284,7 @@ const CVEVAL = `(function(rows,pageBg){
     (agg[k] = agg[k] || Object.assign({ n: 0, places: [] }, f)).n++; if (agg[k].places.length < 3) agg[k].places.push(f.where); });
   const list = Object.values(agg);
   if (OUT) fs.writeFileSync(OUT, JSON.stringify(list, null, 1));
+  console.log(`   ${views} views scanned (both themes)`);
   const kinds = {};
   list.forEach(f => { kinds[f.kind] = (kinds[f.kind] || 0) + 1; });
   Object.keys(kinds).sort().forEach(k => console.log(`   ${k}: ${kinds[k]} distinct`));

@@ -1,9 +1,18 @@
 // Every quiz item and every guided problem step, driven through the real UI:
-// the stated answer must be accepted, and the marked option must score.
+// the stated answer must be accepted, and the marked option must score. In the
+// five subjects and in every written lesson of the Academy (tests/_academy.js;
+// a lesson there may have no quiz, or no problem).
+//
+// First, read from the content itself: every quiz item of every lesson (all of
+// CONTENT, both tracks) has at least two options and its key, `correct`, is
+// the index of one of them -- an integer from 0 to (number of options - 1).
+// The app does not complain about any other key: it takes option 0 as the
+// right one (quizView), so "correct:4" with four options marks the first.
 //
 //   node tests/check_answers.js
 const { chromium } = require('playwright');
 const path = require('path');
+const academy = require('./_academy.js');
 const F = 'file://' + (process.env.APP_FILE ? path.resolve(process.env.APP_FILE) : path.resolve(__dirname, '..', 'physics_game_v28.html'));   // APP_FILE: test a language build
 
 let fail = 0;
@@ -18,16 +27,38 @@ const t = (name, got, want) => {
   const p = await b.newPage();
   const errs = [];
   p.on('pageerror', e => errs.push(e.message));
+  await academy(p);
   await p.goto(F);
   await p.waitForTimeout(800);
   await p.evaluate(() => { if (window.closeOnboarding) closeOnboarding(); });
 
+  // ── every quiz key names one of its options ──
+  const keys = await p.evaluate(() => {
+    const out = { items: 0, lessons: 0, acad: 0, bad: [] };
+    const acad = new Set(__acad().map(c => c.id));
+    for (const k of Object.keys(CONTENT)) {
+      const qz = CONTENT[k] && CONTENT[k].quiz;
+      if (!qz) continue;
+      out.lessons++; if (acad.has(k.split('.')[0])) out.acad++;
+      if (!Array.isArray(qz)) { out.bad.push(k + ' (quiz is not a list)'); continue; }
+      qz.forEach((q, i) => {
+        out.items++;
+        const n = q && Array.isArray(q.opts) ? q.opts.length : 0;
+        if (n < 2) out.bad.push(k + '#' + i + ' (' + n + ' options)');
+        else if (!Number.isInteger(q.correct) || q.correct < 0 || q.correct >= n) out.bad.push(k + '#' + i + ' (correct: ' + JSON.stringify(q.correct) + ' of ' + n + ' options)');
+      });
+    }
+    return out;
+  });
+  console.log(`   ${keys.items} quiz items in ${keys.lessons} lessons read (${keys.acad} of them in the Academy)`);
+  t('every quiz key is the index of one of its options', keys.bad.slice(0, 6).join(' ') || 'none', 'none');
+
   const r = await p.evaluate(async () => {
     const out = { quiz: 0, quizOk: 0, quizBad: [], steps: 0, stepsOk: 0, stepsBad: [], noOpts: [] };
-    const chapters = [].concat(MECH_CHAPTERS, OPTICS_CHAPTERS, ELECTRO_CHAPTERS, DC_CHAPTERS, MAG_CHAPTERS);
+    const chapters = [].concat(MECH_CHAPTERS, OPTICS_CHAPTERS, ELECTRO_CHAPTERS, DC_CHAPTERS, MAG_CHAPTERS, __acad());
     for (const ch of chapters) for (const se of ch.sections) {
       const key = ch.id + '.' + se.id, c = CONTENT[key];
-      state.subject = ch.id.startsWith('opt-') ? 'optics' : ch.id.startsWith('elc-') ? 'electro' : ch.id.startsWith('dc-') ? 'circuits' : ch.id.startsWith('mag-') ? 'magnetism' : 'mechanics';
+      state.subject = _subjectOf(ch.id);
       state.chapter = ch.id; state.section = se.id;
 
       // ── quiz: click the option the content marks correct ──
@@ -52,7 +83,7 @@ const t = (name, got, want) => {
       // ── problem: type the stated answer into each step ──
       const steps = (c.problem && c.problem.steps) || [];
       if (!steps.length) continue;
-      // the problem tab is gated behind the quiz, so mark it done
+      // the problem tab is gated behind the quiz (where there is one), so mark it done
       markCompleted(ch.id, se.id, 'quiz', 0);
       state.problemState = {};
       state.tab = 'problem'; render();

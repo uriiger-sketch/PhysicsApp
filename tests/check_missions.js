@@ -4,14 +4,18 @@
 //
 //   node tests/check_missions.js                 every simulation
 //   node tests/check_missions.js mechanics       one subject (mechanics, optics,
-//                                                electro, circuits, magnetism)
+//                                                electro, circuits, magnetism;
+//                                                academy, or one of its courses
+//                                                by its id: math-methods)
 //   node tests/check_missions.js kinematics.freefall …   the named simulations
 //   APP_FILE=<edition.html> node tests/check_missions.js
 //
 // The page is a phone's (390 × 844, touch): the narrowest sliders and the
 // smallest canvas, where a value is hardest to reach. For every mission of a
 // simulation described in tests/missions/<subject>.js there is a recipe (a
-// simulation with no recipes yet is counted, not failed): the steps a
+// simulation with no recipes yet is counted, not failed; the simulations of
+// the Academy's written lessons are among them, tests/_academy.js, with a
+// file a course: tests/missions/acad-<course id>.js): the steps a
 // learner takes to finish it (sliders, buttons, drags on the canvas, waiting)
 // and its band -- what may be off, and by how much, with the mission still
 // finished:
@@ -47,7 +51,7 @@ const ROOT = path.resolve(__dirname, '..');
 const F = 'file://' + (process.env.APP_FILE ? path.resolve(process.env.APP_FILE) : path.join(ROOT, 'physics_game_v28.html'));
 
 const RULES = { travel: 0.05, coarse: 31, exactMax: 41, dragPx: 6, realSec: 0.5 };
-const SUBJECT = c => c.startsWith('opt-') ? 'optics' : c.startsWith('elc-') ? 'electro' : c.startsWith('dc-') ? 'circuits' : c.startsWith('mag-') ? 'magnetism' : 'mechanics';
+const academy = require('./_academy.js');
 
 // the recipes: every file of tests/missions/
 const RECIPES = {};
@@ -68,6 +72,7 @@ const t = (name, ok, info) => { n++; if (!ok) fail++; if (!ok || process.env.VER
   const errs = [];
   p.on('pageerror', e => errs.push(e.message));
   p.on('dialog', d => d.dismiss().catch(() => {}));
+  await academy(p);
   await p.goto(F);
   await p.waitForFunction(() => typeof render === 'function' && typeof simKit === 'function', null, { timeout: 30000 });
   await p.waitForTimeout(500);
@@ -79,20 +84,21 @@ const t = (name, ok, info) => { n++; if (!ok) fail++; if (!ok || process.env.VER
   // CPU_THROTTLE=4: the page on a machine four times slower (a CI runner's bad day)
   if (+process.env.CPU_THROTTLE > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: +process.env.CPU_THROTTLE });
 
-  const sims = await p.evaluate(() => [].concat(MECH_CHAPTERS, OPTICS_CHAPTERS, ELECTRO_CHAPTERS, DC_CHAPTERS, MAG_CHAPTERS)
-    .map(c => c.sections.map(s => c.id + '.' + s.id)).flat().filter(k => CONTENT[k] && CONTENT[k].sim));
+  // (with the subject a simulation is in, and its track: a subject argument is either)
+  const sims = await p.evaluate(() => [].concat(MECH_CHAPTERS, OPTICS_CHAPTERS, ELECTRO_CHAPTERS, DC_CHAPTERS, MAG_CHAPTERS, __acad())
+    .map(c => c.sections.map(s => ({ key: c.id + '.' + s.id, subj: _subjectOf(c.id), track: _subj(_subjectOf(c.id)).track }))).flat().filter(x => CONTENT[x.key] && CONTENT[x.key].sim));
   const args = process.argv.slice(2);
-  const want = sims.filter(k => !args.length || args.includes(k) || args.includes(SUBJECT(k.split('.')[0])));
+  const want = sims.filter(x => !args.length || args.includes(x.key) || args.includes(x.subj) || args.includes(x.track)).map(x => x.key);
 
   // ── the page, as a learner has it ─────────────────────────────────────
   const open = async key => {
     const [c, s] = key.split('.');
-    await p.evaluate(([c, s, subj]) => {
+    await p.evaluate(([c, s]) => {
       try { localStorage.setItem('simtip_' + c + '.' + s, '1'); } catch (e) {}
       window.__ms = null;
       if (state.missions) delete state.missions[c + '.' + s];
-      state.subject = subj; state.chapter = c; state.section = s; state.tab = 'sim'; render(); window.scrollTo(0, 0);
-    }, [c, s, SUBJECT(c)]);
+      state.subject = _subjectOf(c); state.chapter = c; state.section = s; state.tab = 'sim'; render(); window.scrollTo(0, 0);
+    }, [c, s]);
     await p.waitForFunction(() => !!document.querySelector('#app .sk-panel') && Object.keys(_simStop).some(k => _simStop[k] === false), null, { timeout: 15000 });
     await p.waitForTimeout(300);
     // The sim of the attempt before this one ran on for a moment after the

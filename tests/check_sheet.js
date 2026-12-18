@@ -9,7 +9,9 @@
 // the same four shared sections; the button at its head brings them into
 // view; the constants are the values the lessons work with; every row fits a
 // 360 px phone without scrolling sideways or cutting a formula; and the
-// conditions that a formula needs are written beside it.
+// conditions that a formula needs are written beside it. A course of the
+// Academy that has a sheet (ACAD_FORMULAS) is held to the same: its own
+// chapters and rows and no other subject's, then the shared sections.
 const { chromium } = require('playwright');
 const path = require('path');
 const { L, LANG } = require('./_lang.js');
@@ -31,9 +33,9 @@ const t = (name, ok, info) => { checks++; if (!ok) { fail++; console.log(`   FAI
   await p.waitForTimeout(300);
 
   const SHARED = [L('קבועים פיזיקליים'), L('קידומות — חזקות של 10'), L('יחידות'), L('המרות')];
-  const per = await p.evaluate(() => {
+  const sheets = (list) => p.evaluate((list) => {
     const out = {};
-    for (const s of ['mechanics', 'optics', 'electro', 'circuits', 'magnetism']) {
+    for (const s of list) {
       state.subject = s; openFormulaPanel();
       const pn = document.getElementById('formula-panel'), rows = [...pn.querySelectorAll('.formula-row')];
       const ref = document.getElementById('fp-ref');
@@ -43,16 +45,29 @@ const t = (name, ok, info) => { checks++; if (!ok) { fail++; console.log(`   FAI
         cut: rows.filter(r => { const m = r.querySelector('.formula-math'); return m.scrollWidth > m.clientWidth + 1; }).map(r => r.textContent.slice(0, 30)),
         out: rows.filter(r => { const q = r.getBoundingClientRect(), w = pn.getBoundingClientRect(); return q.left < w.left - 1 || q.right > w.right + 1; }).length,
         empty: rows.filter(r => !r.querySelector('.formula-math').textContent.trim() || !r.querySelector('.formula-desc').textContent.trim()).length,
-        raw: rows.filter(r => /_[A-Za-z0-9]/.test(r.textContent)).map(r => r.textContent.slice(0, 30)) };
+        raw: rows.filter(r => /_[A-Za-z0-9]/.test(r.textContent)).map(r => r.textContent.slice(0, 30)),
+        tex: rows.filter(r => /\\[A-Za-z]/.test(r.textContent)).map(r => r.textContent.slice(0, 30)) };
       closeFormulaPanel();
     }
-    return out; });
+    return out; }, list);
+  const per = await sheets(['mechanics', 'optics', 'electro', 'circuits', 'magnetism']);
   const subj = Object.keys(per);
   t('every subject\'s sheet ends with the four shared sections', subj.every(s => per[s].chapters.slice(-4).join('|') === SHARED.join('|')), JSON.stringify(per.optics.chapters.slice(-4)));
   t('and opens on its own chapters', subj.every(s => per[s].chapters.length >= 7 && per[s].own >= 15) && new Set(subj.map(s => per[s].chapters[0])).size === 5, JSON.stringify(subj.map(s => [per[s].chapters.length, per[s].own])));
   t('the shared part is the same 36 rows everywhere', new Set(subj.map(s => per[s].rows - per[s].own)).size === 1 && per.mechanics.rows - per.mechanics.own === 36, JSON.stringify(subj.map(s => per[s].rows - per[s].own)));
   t('on a 360 px phone nothing scrolls sideways and no formula is cut', subj.every(s => per[s].sideways <= 0 && per[s].page <= 0 && per[s].cut.length === 0 && per[s].out === 0), JSON.stringify(subj.map(s => [per[s].sideways, per[s].cut])));
   t('no row is empty, and no subscript is left as an underscore', subj.every(s => per[s].empty === 0 && per[s].raw.length === 0), JSON.stringify(subj.map(s => per[s].raw)));
+
+  // the Academy's courses that have a sheet: the course's own, and the same shared part
+  const want = await p.evaluate(() => { const o = {}; ACADEMY.forEach(a => { if (Object.prototype.hasOwnProperty.call(ACAD_FORMULAS, a.id)) o[a.id] = { ch: ACAD_FORMULAS[a.id].map(c => c.ch.replace(/<[^>]+>/g, '')), rows: ACAD_FORMULAS[a.id].reduce((n, c) => n + c.rows.length, 0) }; }); return o; });
+  const courses = Object.keys(want), acad = await sheets(courses);
+  if (courses.length) {
+    t(`an Academy course's sheet is its own chapters and rows, then the four shared sections (${courses.join(', ')})`,
+      courses.every(s => want[s].rows > 0 && acad[s].own === want[s].rows && acad[s].rows - acad[s].own === per.mechanics.rows - per.mechanics.own && acad[s].chapters.join('|') === want[s].ch.concat(SHARED).join('|')), JSON.stringify(courses.map(s => [acad[s].chapters, acad[s].own, want[s].rows])));
+    t('there too nothing scrolls sideways on a 360 px phone and no formula is cut', courses.every(s => acad[s].sideways <= 0 && acad[s].page <= 0 && acad[s].cut.length === 0 && acad[s].out === 0), JSON.stringify(courses.map(s => [acad[s].sideways, acad[s].cut])));
+    // (the sheet sets plain text; a row written as LaTeX would be printed as its source)
+    t('and no row is empty, no subscript left as an underscore, no LaTeX printed as its source', courses.every(s => acad[s].empty === 0 && acad[s].raw.length === 0 && acad[s].tex.length === 0), JSON.stringify(courses.map(s => acad[s].raw.concat(acad[s].tex))));
+  }
 
   // the values the lessons work with
   await p.evaluate(() => { state.subject = 'electro'; openFormulaPanel(); });
@@ -89,6 +104,6 @@ const t = (name, ok, info) => { checks++; if (!ok) { fail++; console.log(`   FAI
   t('no page errors', errs.length === 0, errs.slice(0, 2).join(' | '));
   await ctx.close();
   await b.close();
-  console.log(`check_sheet: ${checks - fail}/${checks} passed (${subj.map(s => per[s].own).join(' + ')} formulas + ${per.mechanics.rows - per.mechanics.own} shared rows; ${LANG})`);
+  console.log(`check_sheet: ${checks - fail}/${checks} passed (${subj.map(s => per[s].own).join(' + ')} formulas + ${per.mechanics.rows - per.mechanics.own} shared rows${courses.length ? '; the Academy: ' + courses.map(s => acad[s].own).join(' + ') + ' formulas' : ''}; ${LANG})`);
   process.exit(fail ? 1 : 0);
 })();

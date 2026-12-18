@@ -5,13 +5,15 @@
 //
 // A simulation or animation label that does not fit the canvas is not drawn
 // (_fitLabel returns null), so a translation longer than its Hebrew can make a
-// label silently disappear. This opens every section's simulation and theory,
+// label silently disappear. This opens every section's simulation and theory
+// (and those of the Academy's written lessons, tests/_academy.js),
 // at phone and desktop width — and every slider at both ends — in the master
 // and in the edition, records every
 // label that was dropped, and fails where the edition drops more labels than
 // the Hebrew does in the same view.
 const { chromium } = require('playwright');
 const path = require('path');
+const academy = require('./_academy.js');
 const lang = process.argv[2] || 'en';
 const ROOT = path.resolve(__dirname, '..');
 const MASTER = 'file://' + path.join(ROOT, 'physics_game_v28.html');
@@ -26,6 +28,7 @@ async function drops(b, url, width) {
   await p.route(/^https?:/, r => r.abort());
   // the same random numbers in both pages (a projectile's target, a noise
   // trace), so the two editions draw exactly the same scenes
+  await academy(p);
   await p.addInitScript(() => { let s = 20261013; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; });
   await p.goto(url); await p.waitForTimeout(1200);
   const out = await p.evaluate(async () => {
@@ -34,8 +37,9 @@ async function drops(b, url, width) {
     let rec = null;
     const fit = window._fitLabel;
     window._fitLabel = function (ctx, txt) { const r = fit.apply(this, arguments); if (r === null && rec) rec.add(String(txt).replace(/[‎‏⁦-⁩]/g, '').replace(/-?\d+([.,]\d+)?/g, '#')); return r; };
-    for (const [s, chs] of [['mechanics', MECH_CHAPTERS], ['optics', OPTICS_CHAPTERS], ['electro', ELECTRO_CHAPTERS], ['circuits', DC_CHAPTERS], ['magnetism', MAG_CHAPTERS]])
+    for (const [s, chs] of [['mechanics', MECH_CHAPTERS], ['optics', OPTICS_CHAPTERS], ['electro', ELECTRO_CHAPTERS], ['circuits', DC_CHAPTERS], ['magnetism', MAG_CHAPTERS]].concat(__acadCourses()))
       for (const c of chs) for (const x of c.sections) for (const tab of ['sim', 'theory']) {
+        if (_stages(CONTENT[c.id + '.' + x.id]).indexOf(tab) < 0) continue;   // (a lesson of the Academy may have no simulation)
         state.subject = s; state.chapter = c.id; state.section = x.id; state.tab = tab; render();
         rec = new Set(); await wait(tab === 'sim' ? 900 : 1200);
         // every slider at its two ends: the states where captions change

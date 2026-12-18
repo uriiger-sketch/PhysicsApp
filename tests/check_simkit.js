@@ -19,14 +19,16 @@
 //    of the page, and is the same in the other language (both pages served
 //    from one origin, so they share localStorage, as on the site); one solved
 //    there is solved here.
-// 3. Every simulation that uses the kit: a restart leaves exactly one panel
-//    and at most one mode bar.
+// 3. Every simulation that uses the kit, in the five subjects and in the
+//    Academy's written lessons (tests/_academy.js): a restart leaves exactly
+//    one panel and at most one mode bar.
 // No page errors anywhere.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
+const academy = require('./_academy.js');
 const ROOT = path.resolve(__dirname, '..');
 const MASTER = path.join(ROOT, 'physics_game_v28.html');
 const UNDER = process.env.APP_FILE ? path.resolve(process.env.APP_FILE) : MASTER;
@@ -54,6 +56,7 @@ const t = (name, ok, info) => { n++; if (!ok) fail++; console.log(`   ${ok ? 'PA
       if (FILES[name]) return r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: fs.readFileSync(FILES[name]) });
       return r.abort();
     });
+    await academy(ctx);
     return ctx;
   };
   const page = async (ctx, file) => {
@@ -67,7 +70,7 @@ const t = (name, ok, info) => { n++; if (!ok) fail++; console.log(`   ${ok ? 'PA
     return p;
   };
   const openSim = (p, c, s) => p.evaluate(async ([c, s]) => {
-    state.subject = c.startsWith('opt-') ? 'optics' : c.startsWith('elc-') ? 'electro' : c.startsWith('dc-') ? 'circuits' : c.startsWith('mag-') ? 'magnetism' : 'mechanics';
+    state.subject = _subjectOf(c);
     state.chapter = c; state.section = s; state.tab = 'sim'; render();
     for (let i = 0; i < 60 && !document.querySelector('#app .sk-panel'); i++) await new Promise(r => setTimeout(r, 50));
     await new Promise(r => setTimeout(r, 250));
@@ -313,7 +316,7 @@ const t = (name, ok, info) => { n++; if (!ok) fail++; console.log(`   ${ok ? 'PA
     const ctx = await newCtx(), p = await page(ctx, 'a.html');
     const r = await p.evaluate(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms)), bad = [], used = [];
-      for (const [s, chs] of [['mechanics', MECH_CHAPTERS], ['optics', OPTICS_CHAPTERS], ['electro', ELECTRO_CHAPTERS], ['circuits', DC_CHAPTERS], ['magnetism', MAG_CHAPTERS]])
+      for (const [s, chs] of [['mechanics', MECH_CHAPTERS], ['optics', OPTICS_CHAPTERS], ['electro', ELECTRO_CHAPTERS], ['circuits', DC_CHAPTERS], ['magnetism', MAG_CHAPTERS]].concat(__acadCourses()))
         for (const c of chs) for (const x of c.sections) {
           const C = CONTENT[c.id + '.' + x.id]; if (!C || !C.sim) continue;
           state.subject = s; state.chapter = c.id; state.section = x.id; state.tab = 'sim'; render();

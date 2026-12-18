@@ -1,9 +1,12 @@
 // Simulations: every one must take direct manipulation or offer real controls,
 // must actually respond to that input, and must stop when the learner leaves.
+// The simulations of the five subjects, and of the Academy's written lessons
+// that have one (tests/_academy.js).
 //
 //   node tests/check_sims.js
 const { chromium } = require('playwright');
 const path = require('path');
+const academy = require('./_academy.js');
 const F = 'file://' + (process.env.APP_FILE ? path.resolve(process.env.APP_FILE) : path.resolve(__dirname, '..', 'physics_game_v28.html'));   // APP_FILE: test a language build
 
 let fail = 0;
@@ -25,17 +28,20 @@ const t = (name, got, want) => {
       return O.call(this, ty, ...r);
     };
   });
+  await academy(p);
   await p.goto(F);
   await p.waitForTimeout(800);
   await p.evaluate(() => { if (window.closeOnboarding) closeOnboarding(); });
 
-  const chapters = await p.evaluate(() => [].concat(MECH_CHAPTERS, OPTICS_CHAPTERS, ELECTRO_CHAPTERS, DC_CHAPTERS, MAG_CHAPTERS)
+  const chapters = await p.evaluate(() => [].concat(MECH_CHAPTERS, OPTICS_CHAPTERS, ELECTRO_CHAPTERS, DC_CHAPTERS, MAG_CHAPTERS, __acad())
     .map(c => ({ id: c.id, s: c.sections.map(x => x.id) })));
 
   let n = 0, noInput = [], deaf = [], noHint = [], falseHint = [];
   for (const ch of chapters) for (const se of ch.s) {
     const r = await p.evaluate(async ([c, x]) => {
-      state.subject = c.startsWith('opt-') ? 'optics' : c.startsWith('elc-') ? 'electro' : c.startsWith('dc-') ? 'circuits' : c.startsWith('mag-') ? 'magnetism' : 'mechanics';
+      // (a lesson of the Academy may have no simulation: the page would show its theory, and an animation's canvas there)
+      if (!(CONTENT[c + '.' + x] || {}).sim) return null;
+      state.subject = _subjectOf(c);
       state.chapter = c; state.section = x; state.tab = 'sim'; render();
       await new Promise(r2 => setTimeout(r2, 800));
       const cv = document.querySelector('#app canvas');
