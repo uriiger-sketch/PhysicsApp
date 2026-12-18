@@ -29,6 +29,9 @@ const SHOTS = [
   // an enrichment lab (the labs open on their own address, #/labs/<id>); its animation is given time to start
   { route: 'labs/merger', wait: 3200,
     he: 'מעבדות העשרה: מהמעגל שבניתם ועד חורים שחורים', en: 'Enrichment labs: from your own circuit to black holes' },
+  // the Academy: a lesson of its first course (its simulations open on the lesson's own address, like the Bagrut's)
+  { route: 'mm-calculus/mm-taylor-series/sim',
+    he: 'האקדמיה: קורסים לתואר ראשון', en: 'The Academy: university-level courses' },
 ];
 
 // w x h logical px at dpr = the store's pixel size; cap = headline band; m = side margin

@@ -6,7 +6,9 @@
 //   node tests/check_readable.js canvas     (canvas labels only)
 //   node tests/check_readable.js <mode> <subject>   (one subject: mechanics,
 //                                            optics, electro, circuits, magnetism;
-//                                            academy, or one of its courses' ids)
+//                                            academy, or one of its courses' ids;
+//                                            one that selects no lesson fails)
+//   READABLE_WIDTHS=1100,390 node tests/check_readable.js   (the default)
 //
 // Every section of the five subjects and every written lesson of the Academy
 // (tests/_academy.js), each on the stages it has.
@@ -19,7 +21,15 @@
 // identical DOM span) and checked for reversed formulas, signs cut off their
 // numbers, and brackets that do not enclose their contents; a canvas label,
 // also for a ×, √ or ∑ before its operand, or a sign right after a maqaf,
-// left outside the isolates (U+2066…U+2069) that keep it with its number.
+// left outside the isolates (U+2066…U+2069) that keep it with its number, and
+// for a key hint's two classes (B-92): an arrow pair ("←→", "↑↓") outside the
+// isolates, which the line turns round, and two Latin tokens joined by " · "
+// in one run ("Enter · L"), which the line sets as one formula, the key on
+// the far side of its action. A simulation's canvas is read twice: as it
+// opens, and with the keyboard on it (focused, after a Tab), when the kit
+// draws its key hint. Page text and canvases are read at 1100 px; canvases
+// at a phone's 390 px as well, where a simulation lays out and words its
+// labels for the narrow screen.
 // Also, a subject's first lesson with its quiz finished and its last lesson
 // with its last stage done: the banners, the ways on, the end of the course.
 const { chromium } = require('playwright');
@@ -188,6 +198,16 @@ const CVEVAL = `(function(rows,pageBg){
         if(c==='\\u2066'||c==='\\u2067'||c==='\\u2068')dep++;else if(c==='\\u2069')dep=Math.max(0,dep-1);
         else if(!dep&&((/[\\u00D7\\u221A\\u2211]/.test(c)&&/[\\s\\u05D0-\\u05EA\\u05BE]/.test(pv))||(/[\\u2212-]/.test(c)&&pv==='\\u05BE'))&&/[0-9A-Za-z\\u0370-\\u03FF(]/.test(nx))
           res.push({kind:'canvas-bidi-prefix',id:r.id,txt:r.s.slice(Math.max(0,i-8),i+6),ctx:r.s.slice(0,80)});}
+      // a key hint (B-92): an arrow pair outside the isolates turns round
+      // ("→←"); " · " between two Latin tokens with no isolate between them
+      // makes the key, the separator and the next key one formula
+      dep=0;
+      for(var j=0;j<r.s.length;j++){var d=r.s[j];
+        if(d==='\\u2066'||d==='\\u2067'||d==='\\u2068')dep++;else if(d==='\\u2069')dep=Math.max(0,dep-1);
+        else if(!dep&&/[\\u2190-\\u2193]/.test(d)&&/^\\s?[\\u2190-\\u2193]/.test(r.s.slice(j+1,j+3))){
+          res.push({kind:'canvas-bidi-arrows',id:r.id,txt:r.s.slice(Math.max(0,j-4),j+8),ctx:r.s.slice(0,80)});break;}}
+      var dot=/([A-Za-z0-9\\u0370-\\u03FF\\u2080-\\u209F\\u2070-\\u207F\\u00B2\\u00B3\\u00B9]) \\u00B7 (?=[A-Za-z0-9\\u0370-\\u03FF])/g,mm;
+      while((mm=dot.exec(r.s)))res.push({kind:'canvas-bidi-keys',id:r.id,txt:r.s.slice(Math.max(0,mm.index-8),mm.index+12),ctx:r.s.slice(0,80)});
     }
   });
   return res;})`;
@@ -195,8 +215,13 @@ const CVEVAL = `(function(rows,pageBg){
 (async () => {
   const b = await chromium.launch({ executablePath: require('./_browser'), args: ['--no-sandbox'] });
   const found = []; let views = 0;
-  for (const theme of ['dark', 'light']) {
-    const ctx = await b.newContext({ viewport: { width: 1100, height: 900 } });
+  const WIDTHS = (process.env.READABLE_WIDTHS || '1100,390').split(',').map(Number);
+  for (const W of WIDTHS) for (const theme of ['dark', 'light']) {
+    // past the first width, the canvases only: page text does not change its
+    // colours with the width, and its bidi is read by check_bidi at a phone's
+    const mode = W === WIDTHS[0] ? MODE : MODE === 'dom' ? null : 'canvas', tag = theme + (W === WIDTHS[0] ? '' : '@' + W);
+    if (!mode) continue;
+    const ctx = await b.newContext({ viewport: { width: W, height: W < 600 ? 844 : 900 } });
     const p = await ctx.newPage();
     const errs = []; p.on('pageerror', e => errs.push(e.message));
     await p.addInitScript(HOOK);
@@ -213,8 +238,8 @@ const CVEVAL = `(function(rows,pageBg){
     for (const S of subjects) {
       if (ONLY && S.s !== ONLY && S.t !== ONLY) continue;
       for (const ch of S.ch) for (const se of ch.se) {
-        const where = `${theme}:${S.s}/${ch.id}.${se}`;
-        const tabs = MODE === 'canvas' ? ['theory', 'sim'] : ['theory', 'quiz', 'problem', 'sim'];
+        const where = `${tag}:${S.s}/${ch.id}.${se}`;
+        const tabs = mode === 'canvas' ? ['theory', 'sim'] : ['theory', 'quiz', 'problem', 'sim'];
         for (const tab of tabs) {
           // (a lesson of the Academy has the stages it was given)
           if (!(await p.evaluate(([c, x, tb]) => _stages(CONTENT[c + '.' + x]).indexOf(tb) >= 0, [ch.id, se, tab]))) continue;
@@ -229,15 +254,22 @@ const CVEVAL = `(function(rows,pageBg){
               window.__cv = []; window.__cvRec = true; render();
             }, [S.s, ch.id, se, tab, qi]);
             views++;
-            await p.waitForTimeout(tab === 'sim' ? 1300 : tab === 'theory' ? (MODE === 'dom' ? 150 : 1300) : 60);
+            await p.waitForTimeout(tab === 'sim' ? 1300 : tab === 'theory' ? (mode === 'dom' ? 150 : 1300) : 60);
             if (tab === 'theory') await p.evaluate(() => document.querySelectorAll('.fold-btn').forEach(b2 => { if (!b2.closest('.open')) b2.click(); }));
             if (tab === 'problem') await p.evaluate(() => { document.querySelectorAll('.hint-btn').forEach(h => { h.click(); }); document.querySelectorAll('.hint-btn').forEach(h => { h.click(); }); });
-            if (MODE !== 'canvas' && !(tab === 'sim' && MODE === 'dom' && false)) {
+            if (mode !== 'canvas') {
               const r = await p.evaluate(DOMSCAN);
               r.forEach(x => found.push(Object.assign({ where: where + '/' + tab + (tab === 'quiz' ? '#' + qi : '') }, x)));
             }
-            if (MODE !== 'dom' && (tab === 'theory' || tab === 'sim')) {
+            if (mode !== 'dom' && (tab === 'theory' || tab === 'sim')) {
               const rows = await p.evaluate(() => { window.__cvRec = false; return window.__cv.splice(0); });
+              // the simulation with the keyboard on its canvas: what it draws then (its key hint)
+              if (tab === 'sim') rows.push(...await p.evaluate(async () => {
+                const cv = document.getElementById('sim-canvas'); if (!cv) return [];
+                window.__cvRec = true; cv.focus();
+                cv.dispatchEvent(new KeyboardEvent('keyup', { key: 'Tab', bubbles: true }));
+                await new Promise(ok => setTimeout(ok, 450));
+                window.__cvRec = false; cv.blur(); return window.__cv.splice(0); }));
               const r = await p.evaluate(`${CVEVAL}(${JSON.stringify(rows)},${JSON.stringify(pageBg)})`);
               r.forEach(x => found.push(Object.assign({ where: where + '/' + tab }, x)));
             }
@@ -248,7 +280,7 @@ const CVEVAL = `(function(rows,pageBg){
       // finished (its banner and the way on), and the last lesson's last stage
       // done -- a problem's explanation kept above its banner, the next subject,
       // or what follows the course
-      if (MODE !== 'canvas') {
+      if (mode !== 'canvas') {
         const ends = await p.evaluate((sub) => { const ls = _lessons(_subj(sub)); if (!ls.length) return [];
           const st = (l) => { const c = CONTENT[l.c + '.' + l.s] || {}; return c.problem ? 'problem' : (c.quiz || []).length ? 'quiz' : ''; };
           return [[ls[0], (CONTENT[ls[0].c + '.' + ls[0].s].quiz || []).length ? 'quiz' : ''], [ls[ls.length - 1], st(ls[ls.length - 1])]]
@@ -261,20 +293,20 @@ const CVEVAL = `(function(rows,pageBg){
             render(); }, [S.s, c, x, tb]);
           views++; await p.waitForTimeout(60);
           const r = await p.evaluate(DOMSCAN);
-          r.forEach(q => found.push(Object.assign({ where: `${theme}:${S.s}/${c}.${x}/${tb}-done` }, q)));
+          r.forEach(q => found.push(Object.assign({ where: `${tag}:${S.s}/${c}.${x}/${tb}-done` }, q)));
         }
       }
     }
-    if (MODE !== 'canvas' && !ONLY) {
+    if (mode !== 'canvas' && !ONLY) {
       // chrome around the content: header, drawer, formula panel, changelog
       for (const act of ['', 'openDrawer()', 'openFormulaPanel()', 'openChangelog()']) {
         await p.evaluate(a => { closeDrawer(); closeFormulaPanel(); closeChangelog(); state.subject = 'mechanics'; state.chapter = 'kinematics'; state.section = 'distance-time'; state.tab = 'theory'; render(); if (a) eval(a); }, act);
         await p.waitForTimeout(150);
         const r = await p.evaluate(DOMSCAN.replace("[document.getElementById('app')]", "[document.body]"));
-        r.forEach(x => found.push(Object.assign({ where: theme + ':chrome/' + (act || 'page') }, x)));
+        r.forEach(x => found.push(Object.assign({ where: tag + ':chrome/' + (act || 'page') }, x)));
       }
     }
-    if (errs.length) found.push({ where: theme, kind: 'page-error', txt: errs.slice(0, 3).join(' | ') });
+    if (errs.length) found.push({ where: tag, kind: 'page-error', txt: errs.slice(0, 3).join(' | ') });
     await ctx.close();
   }
   await b.close();
@@ -284,7 +316,9 @@ const CVEVAL = `(function(rows,pageBg){
     (agg[k] = agg[k] || Object.assign({ n: 0, places: [] }, f)).n++; if (agg[k].places.length < 3) agg[k].places.push(f.where); });
   const list = Object.values(agg);
   if (OUT) fs.writeFileSync(OUT, JSON.stringify(list, null, 1));
-  console.log(`   ${views} views scanned (both themes)`);
+  console.log(`   ${views} views scanned (both themes; ${WIDTHS.join(' and ')} px)`);
+  // a subject that selects no written lesson scanned nothing: no pass
+  if (ONLY && !views) { console.log(`\n❌ the subject ${JSON.stringify(ONLY)} selects no written lesson`); process.exit(1); }
   const kinds = {};
   list.forEach(f => { kinds[f.kind] = (kinds[f.kind] || 0) + 1; });
   Object.keys(kinds).sort().forEach(k => console.log(`   ${k}: ${kinds[k]} distinct`));

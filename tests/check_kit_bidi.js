@@ -15,10 +15,11 @@
 // (the bidi algorithm laid it out right to left, "A 2.0" or "³x/1").
 //
 // A run is a number with its unit ("2.0 A", "6×10¹⁹ C"), a relation
-// ("θc = 41.8°", "B′ = 2B"), a fraction ("1/x³", "v²/r", "n₂/n₁") or a primed
-// symbol ("B′"): the last two are what check_bidi's pattern misses (a prime
-// is a neutral character that a right-to-left line takes to the far side of
-// its letter; ¹ ² ³ are not in the ⁰–⁹ block).
+// ("θc = 41.8°", "B′ = 2B"), a fraction ("1/x³", "v²/r", "n₂/n₁"), a primed
+// symbol ("B′") or a prefix operator with its operand ("√6", "×2", "∑F"): the
+// last three are what check_bidi's pattern misses (a prime, √, ∑ and × are
+// neutral characters that a right-to-left line takes to the far side of
+// their letter or number, "6√"; ¹ ² ³ are not in the ⁰–⁹ block).
 //
 // On the Hebrew master only runs inside Hebrew text are judged. On a
 // left-to-right edition every run in those texts is, and must read left to
@@ -57,6 +58,8 @@ const SCAN = (roots, hebOnly) => {
     `[+\\-−±]?\\d[\\d.,]*(?:\\s?×\\s?10[${SUP}]+)?\\s?(?:[${L}µΩ][${L}/·${SUP}Ω]*|×\\s?10[${SUP}]+)`,
     // a primed symbol: B′, x″
     `[${L}][${SUB}]*[${PR}]+`,
+    // a prefix operator and its operand: √6, ×2, ∑F, √(L
+    `[√∑×][\\d${L}(][\\d.,${L}${SUB}${SUP}]*`,
   ].join('|'), 'g');
   const out = [];
   const seen = new Set();
@@ -77,8 +80,9 @@ const SCAN = (roots, hebOnly) => {
         // sentence punctuation is the sentence's, not the run's
         const run = m[0].replace(/[.,;:]+$/, '').trim();
         if (run.length < 2 || HEB.test(run)) continue;
-        // a bare symbol or number is no run; a prime, a slash, a relation, a power, a space are
-        if (!/[\s=<>≤≥≈≠/′″×]/.test(run)) continue;
+        // a bare symbol or number is no run; a prime, a slash, a relation, a power,
+        // a prefix operator, a space are
+        if (!/[\s=<>≤≥≈≠/′″×√∑]/.test(run)) continue;
         const a = s.indexOf(run, m.index), z = a + run.length - 1;
         const rg = document.createRange();
         rg.setStart(nd, a); rg.setEnd(nd, a + 1); const b1 = rg.getBoundingClientRect();
@@ -97,7 +101,7 @@ const SCAN = (roots, hebOnly) => {
   const errs = [];
   let checked = 0, shutLeft = 0, whys = 0;
   const bad = [];
-  const kinds = { rel: 0, frac: 0, prime: 0 };
+  const kinds = { rel: 0, frac: 0, prime: 0, prefix: 0 };
   for (const W of WIDTHS) {
     const p = await b.newPage({ viewport: { width: W, height: 900 } });
     p.on('pageerror', e => errs.push(W + ': ' + e.message));
@@ -115,17 +119,18 @@ const SCAN = (roots, hebOnly) => {
         host.style.cssText = 'position:absolute;top:0;left:0;width:340px;font:16px Heebo,sans-serif';
         // (a letter first holds a run together on its own -- "v²/r", "I = 2.0 A";
         // a number first, or a prime last, is what the line pulls apart)
-        const raw = ['השדה ב־B′ גדל', 'הכוח יורד כמו 1/x³ כאן', 'הזרם 2.0 A בענף'];
+        const raw = ['השדה ב־B′ גדל', 'הכוח יורד כמו 1/x³ כאן', 'הזרם 2.0 A בענף', 'הזמן קטן פי √6 כאן', 'השטח גדל ×2 כאן'];
         host.innerHTML = raw.map(x => '<p>' + x + '</p>').join('') +
-          '<p>השדה ב־' + _skM('B′') + ' גדל, הכוח כמו ' + _skM('1/x³') + ' כאן, ו־' + _skM('v²/r') + ' ו־' + _skM('2.0 A') + ' ו־' + _skM('n₂/n₁') + '.</p>';
+          '<p>השדה ב־' + _skM('B′') + ' גדל, הכוח כמו ' + _skM('1/x³') + ' כאן, ו־' + _skM('v²/r') + ' ו־' + _skM('2.0 A') + ' ו־' + _skM('n₂/n₁') +
+          ', קטן פי ' + _skM('√6') + ' וגדל ' + _skM('×2') + '.</p>';
         document.body.appendChild(host);
         const ps = host.querySelectorAll('p');
         const rawRes = SCAN([].slice.call(ps, 0, raw.length), true), kitRes = SCAN([ps[raw.length]], true);
         host.remove();
         return { raw: rawRes.map(r => r.s + (r.ok ? ':ok' : ':broken')), kit: kitRes.map(r => r.s + (r.ok ? ':ok' : ':broken')) };
       }, ['(' + SCAN.toString() + ')']);
-      t('the probe finds raw B′, 1/x³ and 2.0 A in a right-to-left line broken', ['B′', '1/x³', '2.0 A'].every(r => self.raw.includes(r + ':broken')), self.raw.join(' '));
-      t('the probe finds the same maths intact once it is kit maths (_skM)', self.kit.length >= 5 && self.kit.every(r => /:ok$/.test(r)), self.kit.join(' '));
+      t('the probe finds raw B′, 1/x³, 2.0 A, √6 and ×2 in a right-to-left line broken', ['B′', '1/x³', '2.0 A', '√6', '×2'].every(r => self.raw.includes(r + ':broken')), self.raw.join(' '));
+      t('the probe finds the same maths intact once it is kit maths (_skM)', self.kit.length >= 7 && self.kit.every(r => /:ok$/.test(r)), self.kit.join(' '));
     }
 
     const list = await p.evaluate(() => {
@@ -162,6 +167,7 @@ const SCAN = (roots, hebOnly) => {
           if (/[=<>≤≥≈≠]/.test(r.s)) kinds.rel++;
           if (/\//.test(r.s)) kinds.frac++;
           if (/[′″]/.test(r.s)) kinds.prime++;
+          if (/^[√∑×]/.test(r.s)) kinds.prefix++;
           if (!r.ok) bad.push(`${W} ${c}.${se}${res.opts ? ' (prediction ' + (opt + 1) + ')' : ''}: «${r.s}» in «${r.ctx}»`);
         }
         if (opt + 1 >= res.opts) break;          // every option answered once (none: one pass)
@@ -172,7 +178,7 @@ const SCAN = (roots, hebOnly) => {
     await p.close();
   }
   const uniq = [...new Set(bad)];
-  console.log(`   ${checked} runs measured (${kinds.rel} relations, ${kinds.frac} fractions, ${kinds.prime} with a prime), in ${LANG === 'he' ? 'Hebrew lines' : 'every line'}`);
+  console.log(`   ${checked} runs measured (${kinds.rel} relations, ${kinds.frac} fractions, ${kinds.prime} with a prime, ${kinds.prefix} after a prefix operator), in ${LANG === 'he' ? 'Hebrew lines' : 'every line'}`);
   if (uniq.length) { console.log(`   ${uniq.length} broken, first few:`); uniq.slice(0, 15).forEach(x => console.log('      ' + x)); }
   t('every run of mathematics in the kit texts reads left to right', uniq.length === 0, uniq.length + ' broken');
   t('the scan measured the runs it should (relations, fractions and primes among them)', checked > 500 && kinds.frac > 0 && kinds.prime > 0, JSON.stringify(kinds));

@@ -13,9 +13,11 @@
 // The page is a phone's (390 × 844, touch): the narrowest sliders and the
 // smallest canvas, where a value is hardest to reach. For every mission of a
 // simulation described in tests/missions/<subject>.js there is a recipe (a
-// simulation with no recipes yet is counted, not failed; the simulations of
-// the Academy's written lessons are among them, tests/_academy.js, with a
-// file a course: tests/missions/acad-<course id>.js): the steps a
+// Bagrut simulation with no recipes yet is counted, not failed). The
+// simulations of the Academy's written lessons are walked too
+// (tests/_academy.js), with a file a course, tests/missions/acad-<course id>.js;
+// there a written lesson whose simulation has no recipes fails: a lesson is
+// written with its recipes, and a mission changed with its recipe. A recipe: the steps a
 // learner takes to finish it (sliders, buttons, drags on the canvas, waiting)
 // and its band -- what may be off, and by how much, with the mission still
 // finished:
@@ -89,6 +91,7 @@ const t = (name, ok, info) => { n++; if (!ok) fail++; if (!ok || process.env.VER
     .map(c => c.sections.map(s => ({ key: c.id + '.' + s.id, subj: _subjectOf(c.id), track: _subj(_subjectOf(c.id)).track }))).flat().filter(x => CONTENT[x.key] && CONTENT[x.key].sim));
   const args = process.argv.slice(2);
   const want = sims.filter(x => !args.length || args.includes(x.key) || args.includes(x.subj) || args.includes(x.track)).map(x => x.key);
+  const ACAD = new Map(sims.filter(x => x.track === 'academy').map(x => [x.key, x.subj]));   // (its subject: its course)
 
   // ── the page, as a learner has it ─────────────────────────────────────
   const open = async key => {
@@ -183,10 +186,13 @@ const t = (name, ok, info) => { n++; if (!ok) fail++; if (!ok || process.env.VER
       return false; } finally { clockK = 1; }
   };
 
-  const bare = [];      // simulations whose missions have no recipe yet: listed, not failed
+  const bare = [];      // Bagrut simulations whose missions have no recipe yet: listed, not failed
+  const lost = [];      // Academy simulations without recipes: failed
   for (const key of want) {
     const R = RECIPES[key];
     const geo = await open(key);
+    // an Academy lesson opens with its recipes (tests/missions/acad-<course id>.js)
+    if (!R && ACAD.has(key)) { lost.push(key); t(key + ': its missions have recipes', false, 'none in tests/missions/acad-' + ACAD.get(key) + '.js'); continue; }
     if (!R) { bare.push(key); continue; }
     const ids = geo.ms;
     t(key + ': a recipe for every mission', R.missions.length === ids.length, R.missions.length + ' recipes, ' + ids.length + ' missions');
@@ -231,7 +237,7 @@ const t = (name, ok, info) => { n++; if (!ok) fail++; if (!ok || process.env.VER
       } catch (e) { t(name + ': the band runs', false, e.message.split('\n')[0]); }
     }
   }
-  console.log(`   ${want.length - bare.length} simulations replayed, ${n} checks` + (bare.length ? `; ${bare.length} without recipes yet` + (process.env.VERBOSE ? ': ' + bare.join(' ') : '') : ''));
+  console.log(`   ${want.length - bare.length - lost.length} simulations replayed, ${n} checks` + (bare.length ? `; ${bare.length} without recipes yet` + (process.env.VERBOSE ? ': ' + bare.join(' ') : '') : ''));
   console.log('   page errors:', errs.length ? errs.slice(0, 3).join(' | ') : 'NONE');
   if (errs.length) fail++;
   await b.close();

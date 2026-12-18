@@ -60,8 +60,10 @@ it at the top of the course's block in `ACAD_CONTENT`.
 
 ## 2. What a lesson is
 
-One idea, about ten minutes. The catalogue entry is the brief: `title` is
-the idea, `sub` is the formula or fact the learner leaves with.
+One idea. On a phone, a strong first-year student takes about half an hour
+to forty minutes over all its stages, the theory ten to fourteen of them.
+The catalogue entry is the brief: `title` is the idea, `sub` is the formula
+or fact the learner leaves with.
 
 - **Theory** opens with a phenomenon or a question, never a definition.
   Concept before equation; every symbol named when it first appears; the
@@ -69,6 +71,13 @@ the idea, `sub` is the formula or fact the learner leaves with.
   limiting case, an order of magnitude). Mathematics at the level the
   course's `bg` line promises, and a tool the learner has not met is built
   on the spot or pointed to in *Mathematical methods* (`needs`).
+- **Its length.** The theory keeps the hook, the worked reasoning (`ex-block`s),
+  the misconceptions (`mis-block`s) and whatever a mission, the quiz or the
+  problem relies on; that list comes before the length. What lies beyond
+  the one idea (history, a second example, an aside) goes into
+  `theory.enrich = {title, html}`, which the page folds behind
+  "✨ קראו עוד". A chapter budgets each theory when its lessons are planned
+  (the blueprint), not by cuts after the review.
 - **Simulation**, where seeing it move teaches something the page cannot.
   A lesson may have none. It must compute the physics it shows (integrate
   the equation, diagonalise the matrix): a hand-drawn curve that only looks
@@ -88,7 +97,7 @@ is shown above the quiz, so only a lesson with a quiz may have one.
 
 ```js
 ACAD_CONTENT['qm-spin-amplitudes.qm-stern-gerlach']={
-  theory:{title:'…',html:`…`,enrich:`…`},          // required
+  theory:{title:'…',html:`…`,enrich:{title:'…',html:`…`}},   // required (enrich: beyond the one idea, folded)
   sim:{type:'qm-stern-gerlach',desc:'…'},           // optional
   example:{title:'…',text:`…`,steps:[{q:'…',a:`…`}]},
   quiz:[{q:'…',opts:['…','…','…','…'],correct:1,explain:'…'}],

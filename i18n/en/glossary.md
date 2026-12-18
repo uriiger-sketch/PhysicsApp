@@ -421,6 +421,43 @@ formula in both languages; only the words around it are translated.
 | פונקציית הגל · מנהור · אנרגיית נקודת האפס · אופרטורי סולם | wave function · tunneling · zero-point energy · ladder operators |
 | הרמוניות ספריות · ניוון · עקרון האיסור של פאולי · תורת ההפרעות | spherical harmonics · degeneracy · Pauli exclusion principle · perturbation theory |
 
+### Mathematical methods, chapter A: thinking like a physicist (v28.60)
+
+The terms the course's first chapter fixes (its notation is in the comment at
+the head of the course's lessons). The standard term of a first-degree text
+(Boas; Riley, Hobson and Bence; Taylor).
+
+| Hebrew | English |
+|---|---|
+| ממד · חסר ממדים · מספר טהור | dimension · dimensionless · pure number (״יחידה״ is a unit, never a dimension) |
+| סדר גודל · ״~״ (שווה עד כדי מספר טהור) | order of magnitude · "~" (equal up to a pure number) |
+| דיפרנציאל · שינוי יחסי | differential · relative (fractional) change |
+| צפיפות אורכית | linear density (not "line density") |
+| פולינום טיילור · סדר (קירוב מסדר n) · נקודת הפיתוח | Taylor polynomial · order (nth-order approximation) · expansion point |
+| פרמטר קטן · האיבר המוביל · תיקון מסדר שני | small parameter · leading term · second-order correction |
+| הקירוב הבינומי · קירוב הזוויות הקטנות | binomial approximation · small-angle approximation |
+| בור פוטנציאל · שיווי משקל יציב / לא יציב | potential well · stable / unstable equilibrium |
+| פונקציה קדומה · כלל השרשרת · עצרת | antiderivative · chain rule · factorial |
+| תג (על משתנה / על פונקציה) · משתנה הסיכום | prime (on a variable / on a function) · dummy (integration) variable |
+| הערכה ביתר / בחסר | overestimate / underestimate |
+| קנה מידה (של זמן) · גובה אופייני | (time) scale · scale height (״הגובה האופייני של האטמוספרה״ = H) |
+| אינטרפולציה · מספר מדומה · קירוב מבוקר | interpolation · imaginary number · controlled approximation |
+| החודש הכוכבי · מטוטלת ״סבכה״ | sidereal month · gridiron pendulum |
+| מופע (של תנודה) | phase (of an oscillation) (B-32: ״המופע של התנודה״) |
+| אזור ה־1% | 1% zone (the sim's measured band in lesson 4; the general idea is "the region where the polynomial can be trusted"; ״אזור האמון״ is retired, B-94) |
+| סטייה מהישר | deviation from the straight line (the zoom lens's measure in lesson 2, a fraction of the window's height; not the optics term "minimum deviation"); on the canvas, where room is short, "Deviation from the line" |
+| שגיאת התחזית · פער · שגיאה יחסית | prediction error · gap · relative error (lesson 2's step card: its title, then its two rows, the absolute gap with its unit and the percentage; B-39) |
+| מוט קל | light rod (lesson 1's pendulum, B-26; "massless rod" stays for the Bagrut's מוט חסר משקל) |
+| משקולת (של מטוטלת) · נקודת התלייה · כוח מחזיר · נקודת המפנה | bob · point of suspension · restoring force · turning point |
+| ממדי יסוד · יחידות היסוד · צירוף חסר ממדים · פאי גדולה (Π) | base dimensions · base units · dimensionless combination · capital pi |
+| קצב שינוי · חוק חזקה · סימון לייבניץ · קליפה דקה · פינה (בגרף) | rate of change · power law · Leibniz notation · thin shell · corner (on a graph) |
+| פרוסה · לפרוס · הסכום המצטבר | slice · to slice · running sum |
+| תחום ההתכנסות · סכומים חלקיים · טור קטוע · האיבר הראשון שהושמט | interval of convergence · partial sums · truncated series · first omitted term |
+| פונקציה זוגית / אי־זוגית · עד כדי סימן | even / odd function · up to sign |
+| גשש · רצועה (בסימולציה) | probe · band (the sims' draggable probe and shaded band) |
+| הגדלה (של תצוגת גרף) | magnification (the zoom of lesson 2's graph; the unit is shared with the optics term) |
+| ״🔬 חזרה לסימולציה״ (בסוף ״קראו עוד״) | "🔬 Back to the simulation" (not the tab's name: the button marks the theory done and returns to the sim) |
+
 Conventions of the Academy, in both languages:
 
 - **Signs**: `ΔU = Q + W`, with `W` the work done on the system

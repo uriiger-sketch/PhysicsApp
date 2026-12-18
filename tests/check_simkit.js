@@ -22,6 +22,18 @@
 // 3. Every simulation that uses the kit, in the five subjects and in the
 //    Academy's written lessons (tests/_academy.js): a restart leaves exactly
 //    one panel and at most one mode bar.
+// 4. Every simulation drawn with the Academy's figure kit (acadCanvas, which
+//    promises that a turn of the phone keeps what the learner made: K.keep,
+//    K.kept) and with a probe (canvas._probe(), its state as the tests read
+//    it), on a phone: the learner presses its controls (answers its question,
+//    picks another mode, moves its first slider a step), turns the phone
+//    (390 × 844 → 844 × 390) and back, and finds the state left: the probe at
+//    390 px is what it was before the turns. What the probe shows moving on
+//    its own (a clock, a swing) is left out: the parts that stand still in two
+//    readings 0.4 s apart are compared. A sim that kept its state through one
+//    turn and lost it on the second (the kit rebuilt with nothing to keep,
+//    B-09) fails here. (A Bagrut simulation is rebuilt by a turn, its sliders
+//    kept and its run started again: it promises no more.)
 // No page errors anywhere.
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -331,6 +343,65 @@ const t = (name, ok, info) => { n++; if (!ok) fail++; console.log(`   ${ok ? 'PA
     });
     console.log(`   ${r.used.length} simulations use the kit: ${r.used.join(' ')}`);
     t('every simulation with the kit: two restarts leave one panel and at most one mode bar', r.used.length >= 1 && r.bad.length === 0, r.bad.join(' | '));
+    await ctx.close();
+  }
+
+  // ── 4. the figure kit: a turn of the phone and back, the state left is the state found ──
+  {
+    const ctx = await newCtx({ viewport: { width: 390, height: 844 } }), p = await page(ctx, 'a.html');
+    const list = await p.evaluate(() => {
+      const o = [];
+      for (const [s, chs] of [['mechanics', MECH_CHAPTERS], ['optics', OPTICS_CHAPTERS], ['electro', ELECTRO_CHAPTERS], ['circuits', DC_CHAPTERS], ['magnetism', MAG_CHAPTERS]].concat(__acadCourses()))
+        for (const c of chs) for (const x of c.sections) if (CONTENT[c.id + '.' + x.id] && CONTENT[c.id + '.' + x.id].sim) o.push([s, c.id, x.id]);
+      return o;
+    });
+    // the probe as a flat list of leaves: path → value
+    const read = () => p.evaluate(() => {
+      const out = {}, cv = document.querySelector('#app .sim-container canvas');
+      const walk = (v, k, d) => { if (d > 6) return;
+        if (v && typeof v === 'object') { for (const q of Object.keys(v)) walk(v[q], k + '.' + q, d + 1); }
+        else if (typeof v !== 'function') out[k] = typeof v === 'number' ? +v.toFixed(4) : v; };
+      walk(cv && cv._probe ? cv._probe() : null, '', 0);
+      return out;
+    });
+    const bad = [], turned = [];
+    for (const [s, c, x] of list) {
+      await p.setViewportSize({ width: 390, height: 844 });
+      const has = await p.evaluate(async ([s, c, x]) => {
+        state.subject = s; state.chapter = c; state.section = x; state.tab = 'sim'; render();
+        await new Promise(r => setTimeout(r, 500));
+        const cv = document.querySelector('#app .sim-container canvas'), host = cv && cv.closest('.sim-container');
+        return !!(document.querySelector('#app .sk-panel') && cv && typeof cv._probe === 'function' && host && host._acadKeep);
+      }, [s, c, x]);
+      if (!has) continue;
+      // the learner's presses: the question answered, another mode, the first slider a step on
+      const pressed = await p.evaluate(async () => {
+        const did = [], app = document.getElementById('app');
+        const o = app.querySelector('.sk-predict .sk-opt'); if (o) { o.click(); did.push('answer'); }
+        await new Promise(r => setTimeout(r, 150));
+        const tb = app.querySelector('.sk-tabs button:not([aria-pressed="true"]):not([aria-selected="true"]):not(.on):not(.active)');
+        if (tb) { tb.click(); did.push('mode'); }
+        await new Promise(r => setTimeout(r, 150));
+        const sl = app.querySelector('.sim-container input[type=range]');
+        if (sl) { const st = +sl.step || 1, v = +sl.value; sl.value = String(v + st <= +sl.max ? v + st : v - st);
+          sl.dispatchEvent(new Event('input', { bubbles: true })); sl.dispatchEvent(new Event('change', { bubbles: true })); did.push(sl.id); }
+        return did;
+      });
+      await p.waitForTimeout(600);
+      const a1 = await read(); await p.waitForTimeout(400); const a2 = await read();
+      const still = Object.keys(a2).filter(k => k in a1 && a1[k] === a2[k]);
+      await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(1500);
+      await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(1500);
+      const z = await read();
+      const lost = still.filter(k => z[k] !== a2[k]);
+      turned.push(x + (pressed.length ? '' : ' (nothing to press)'));
+      if (lost.length) bad.push(c + '.' + x + ' after ' + (pressed.join('+') || 'no press') + ': ' + lost.slice(0, 4).map(k => k.slice(1) + ' ' + JSON.stringify(a2[k]) + ' → ' + JSON.stringify(z[k])).join(', ') + (lost.length > 4 ? ' …' : ''));
+    }
+    console.log(`   ${turned.length} simulations of the figure kit with a probe turned and turned back: ${turned.join(' ') || 'none'}`);
+    // (none on a page without a written Academy lesson; with one, the walk must have found some)
+    const BAGRUT = ['mechanics', 'optics', 'electro', 'circuits', 'magnetism'], acadN = list.filter(x => !BAGRUT.includes(x[0])).length;
+    t('every simulation of the figure kit with a probe: turned to 844 × 390 and back, the state it had', bad.length === 0 && (!acadN || turned.length > 0),
+      bad.join(' | ') || `${acadN} Academy simulations written, none turned`);
     await ctx.close();
   }
 

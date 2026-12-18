@@ -6,9 +6,11 @@ text here is within it (`node scripts/listing-check.mjs` counts them).
 
 The facts in the descriptions are the app's own: five subjects, 28 chapters,
 115 topics, each with theory, a simulation, a quiz and a guided problem;
-14 sensor labs in mechanics; five enrichment labs beyond the syllabus;
-offline, no account, no ads, nothing collected. Change a number here when the
-course changes.
+14 sensor labs in mechanics; five enrichment labs beyond the syllabus; the
+Academy, university-level courses in the same lessons, of which one chapter is
+open (Mathematical methods, chapter 1: five lessons); offline, no account, no
+ads, nothing collected. Change a number here when the course changes, and the
+Academy's lines when a chapter of it opens.
 
 No emoji or pictographs in any field: App Store Connect refuses a text that
 has one (`scripts/appstore-metadata.mjs` stops on it).
@@ -46,7 +48,7 @@ here (see CLAUDE.md at the repository root).
 
 ### Promotional text · טקסט קידום (App Store 170)
 ```text
-115 סעיפים במכניקה, אופטיקה, חשמל ומגנטיות — בכל אחד תיאוריה, סימולציה אינטראקטיבית, חידון ובעיה מודרכת. בלי חשבון, בלי פרסומות, ועובד גם בלי אינטרנט.
+115 סעיפים לבגרות במכניקה, אופטיקה, חשמל ומגנטיות, ואחריהם האקדמיה: קורסים לתואר ראשון. בכל סעיף תיאוריה, סימולציה, חידון ובעיה מודרכת. בלי חשבון ובלי פרסומות.
 ```
 
 ### Short description · תיאור קצר (Google Play 80)
@@ -87,6 +89,9 @@ here (see CLAUDE.md at the repository root).
 • ספירה לאחור לקריסת הליבה — חייו של כוכב מסיבי, עד הסופרנובה
 • חרוט צ׳רנקוב — חלקיק שנע מהר יותר מהאור שבמים
 
+האקדמיה: אחרי הבגרות
+קורסים לתואר ראשון, באותם שיעורים קצרים: תיאוריה, סימולציה, חידון ובעיה מודרכת. הפרק הראשון פתוח: ״לחשוב כמו פיזיקאים״, בקורס כלים מתמטיים — ניתוח ממדים, הנגזרת, האינטגרל, טור טיילור וקירובים לגדלים קטנים.
+
 ועוד
 • חזרה מעורבת: שאלות מכל הנושאים שסיימתם, בסדר מעורב — קודם אלה שטעיתם בהן
 • חיפוש של נושא, מושג או נוסחה בכל הקורס
@@ -103,7 +108,7 @@ here (see CLAUDE.md at the repository root).
 
 ### What's new · מה חדש (App Store 4000, Google Play release notes 500)
 ```text
-הגרסה הראשונה של פיזיכיף: הקורס כולו — חמישה נושאים ו־115 סעיפים, וחמש מעבדות העשרה — באייפון, באייפד וב־Android, גם בלי אינטרנט.
+הגרסה הראשונה של פיזיכיף: הקורס כולו — חמישה נושאים ו־115 סעיפים, וחמש מעבדות העשרה — והפרק הראשון של האקדמיה, באייפון, באייפד וב־Android, גם בלי אינטרנט.
 ```
 
 ---
@@ -127,7 +132,7 @@ High-school physics, hands-on
 
 ### Promotional text (App Store 170)
 ```text
-115 topics in mechanics, optics, electricity and magnetism, each with theory, an interactive simulation, a quiz and a guided problem. No account, no ads, works offline.
+115 high-school topics in mechanics, optics, electricity and magnetism, then the Academy's university courses. Each lesson has theory, a simulation, a quiz and a problem.
 ```
 
 ### Short description (Google Play 80)
@@ -168,6 +173,9 @@ Five open labs beyond the syllabus, where the physics of the course meets the fr
 • Countdown to Core Collapse — the life of a massive star, up to the supernova
 • Cherenkov Cone Lab — a particle moving faster than light does in water
 
+THE ACADEMY: AFTER HIGH SCHOOL
+First-year university courses, in the same short lessons: theory, a simulation, a quiz and a guided problem. The first chapter is open: "Thinking like a physicist", in Mathematical methods — dimensional analysis, the derivative, the integral, Taylor series and small approximations.
+
 ALSO
 • Mixed review: questions from every topic you have finished, in mixed order, the ones you got wrong first
 • Search for a topic, a term or a formula across the whole course
@@ -184,7 +192,7 @@ No account, no ads, no tracking. The app collects nothing and connects to nothin
 
 ### What's new (App Store 4000, Google Play release notes 500)
 ```text
-The first release of Physicsfun: the whole course — five subjects and 115 topics, and five enrichment labs — on iPhone, iPad and Android, offline.
+The first release of Physicsfun: the whole course — five subjects and 115 topics, and five enrichment labs — and the first chapter of the Academy, on iPhone, iPad and Android, offline.
 ```
 
 ---

@@ -11,6 +11,9 @@
 //   REPORT=1 node tests/check_pace.js …           print every measurement
 //   APP_FILE=<edition.html> node tests/check_pace.js
 //
+// A subject or a section named that selects no written lesson fails: nothing
+// was measured.
+//
 // The five subjects, and the Academy's written lessons (tests/_academy.js):
 // the animations of their theory, and the simulations of those that have one.
 //
@@ -21,7 +24,10 @@
 //    faster than a quarter of the canvas's width a second (nine tenths of
 //    what moves, over the moments something does) opens in slow motion
 //    (ANIM_PACE), and at the pace it opens at nothing exceeds three tenths.
-//    Its 🐢 button shows that pace and steps through 1×, ½×, ¼×.
+//    Its 🐢 button shows that pace and steps through 1×, ½×, ¼×. An
+//    animation whose pace its design decided (ANIM_DECIDED below: its motion
+//    is at the edge of the measure, and the design chose) opens at that pace
+//    once its lesson is written: an ANIM_PACE entry lost fails here.
 // 2. Simulations, on a clock driven from here: frame after frame, each with
 //    the timestamp of a 60 Hz or of a 120 Hz screen.
 //    • One pace on every screen: what a sim draws moves as fast (in pixels a
@@ -42,6 +48,15 @@ const SUBJECTS = ['mechanics', 'optics', 'electro', 'circuits', 'magnetism'];   
 // what an animation is slowed for (a quarter of the canvas a second, with a
 // tenth of room for the measurement), and what none may exceed at its pace
 const ANIM_SLOW = 0.25 * 1.1, ANIM_MAX = 0.3;
+// animations slowed by their design's decision, not by the measure above: on a
+// phone's canvas their fastest moment is near a quarter of it a second, under
+// the line this test draws, and the design chose the slower pace. Each opens
+// at its pace once its lesson is written (ANIM_PACE, set by the lesson's
+// content); a lesson written whose animation is not found fails too.
+const ANIM_DECIDED = {
+  // the Earth bob at ~0.23 of a 310-px canvas a second at 1× (design D-12; B-07)
+  'anim-mm-twin-pendulums': { lesson: 'mm-calculus.mm-dimensional-analysis', pace: 0.5 },
+};
 
 let fail = 0, n = 0;
 const t = (name, ok, info) => { n++; if (!ok) fail++; if (!ok || REPORT) console.log(`   ${ok ? 'PASS' : 'FAIL'} ${name}${info !== undefined && info !== '' ? ': ' + info : ''}`); };
@@ -136,6 +151,7 @@ const stats = sp => { const a = sp.slice().sort((x, y) => x - y), q = f => a.len
   SUBJECTS.push('academy', ...await p.evaluate(() => ACADEMY.map(a => a.id)));
   const OF = {}; all.forEach(x => { OF[x.key] = x; });
   const picked = k => !args.some(x => SUBJECTS.includes(x) || x.includes('.')) || args.includes(k) || args.includes(OF[k].subj) || args.includes(OF[k].track);
+  let walked = 0;   // animations and simulations measured
   const go = (key, tab) => p.evaluate(([c, s, tab]) => {
     try { localStorage.setItem('simtip_' + c + '.' + s, '1'); } catch (e) {}
     state.subject = _subjectOf(c); state.chapter = c; state.section = s; state.tab = tab; render(); window.scrollTo(0, 0);
@@ -144,7 +160,7 @@ const stats = sp => { const a = sp.slice().sort((x, y) => x - y), q = f => a.len
   // ── 1. theory animations ────────────────────────────────────────────────
   if (part('anims') && !args.includes('sims')) {
     console.log('\n1) theory animations: what is faster than a quarter of the canvas a second opens in slow motion');
-    let count = 0; const seenIds = {};
+    let count = 0; const seenIds = {}, paceOf = {};
     for (const { key } of all.filter(x => picked(x.key))) {
       await go(key, 'theory');
       await p.waitForTimeout(450);
@@ -172,7 +188,7 @@ const stats = sp => { const a = sp.slice().sort((x, y) => x - y), q = f => a.len
         return out;
       });
       for (const a of rs) {
-        if (seenIds[a.id]) continue; seenIds[a.id] = 1; count++;
+        if (seenIds[a.id]) continue; seenIds[a.id] = 1; count++; paceOf[a.id] = a.pace;
         if (a.err) { t(`${a.id}: draws at every moment`, false, a.err); continue; }
         // what moves in fewer than a twentieth of the moments is a jump (a new run begins), not a motion
         const rel = a.active >= 0.05 ? a.p90 / a.W : 0, at = rel * a.pace;
@@ -181,7 +197,13 @@ const stats = sp => { const a = sp.slice().sort((x, y) => x - y), q = f => a.len
         t(`${a.id}: opens at its pace, and says so`, a.k === a.pace && !!a.btn && a.btn.indexOf(a.pace === 1 ? '1×' : a.pace === 0.5 ? '½×' : '¼×') >= 0, `k ${a.k}, button "${a.btn}"`);
       }
     }
-    console.log(`   ${count} animations`);
+    // the paces a design decided, where the lesson is written and walked
+    for (const [id, d] of Object.entries(ANIM_DECIDED)) {
+      if (!OF[d.lesson] || !picked(d.lesson)) continue;
+      t(`${id} (${d.lesson}): opens at the pace its design decided, ${d.pace}×`, paceOf[id] === d.pace,
+        id in paceOf ? `ANIM_PACE gives ${paceOf[id]}×` : 'not found in the lesson\'s theory');
+    }
+    console.log(`   ${count} animations`); walked += count;
     // the button steps through the three paces, and the animation's time runs at each
     await go('kinematics.const-velocity', 'theory');
     await p.waitForTimeout(600);
@@ -254,7 +276,7 @@ const stats = sp => { const a = sp.slice().sort((x, y) => x - y), q = f => a.len
       if (own) t(`${key}: its time is the learner's hand, never slowed`, !A.shown0 && A.k0 === 1, `shown ${A.shown0}, clock ${A.k0}`);
     }
     t('every simulation that moves by itself is listed in SIM_PACE', unlisted.length === 0, unlisted.join(', '));
-    console.log(`   ${sims.length} simulations`);
+    console.log(`   ${sims.length} simulations`); walked += sims.length;
 
     // on a phone as on a desktop; the buttons change the pace; a restart keeps the learner's choice
     if (!args.some(x => SUBJECTS.includes(x) || x.includes('.'))) {
@@ -283,6 +305,8 @@ const stats = sp => { const a = sp.slice().sort((x, y) => x - y), q = f => a.len
 
   console.log(`   ${n} checks`);
   console.log('   page errors:', errs.length ? errs.slice(0, 3).join(' | ') : 'NONE');
+  // a subject or section that selects no written lesson measured nothing: no pass
+  if (args.some(x => SUBJECTS.includes(x) || x.includes('.')) && !walked) { console.log('\n❌ the subject or section named selects no written lesson'); fail++; }
   if (errs.length) fail++;
   await b.close();
   console.log(fail ? `\n❌ ${fail} FAILED` : '\n✅ EVERYTHING THAT MOVES CAN BE FOLLOWED');

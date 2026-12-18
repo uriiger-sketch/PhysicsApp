@@ -93,10 +93,16 @@ const t = (name, got, want) => {
         // A grid can still fall between two 26 px handles, so ask the sim where
         // it draws them: simHandle marks every drag point, and a stroke that
         // starts on one is the stroke a learner makes.
+        // A static figure draws only when something happens to it (the Academy's
+        // kit has no redraw at rest), so the pointer passes over the canvas,
+        // with no button held, and the sim draws its handles for us to see.
         const handles = async () => {
           const seen = [], orig = window.simHandle;
           if (typeof orig !== 'function') return false;
           window.simHandle = function (c, x, y) { if (c && c.canvas === cv) seen.push([x, y]); return orig.apply(this, arguments); };
+          const hover = { clientX: rect.left + rect.width * 0.5, clientY: rect.top + rect.height * 0.5, bubbles: true, cancelable: true, buttons: 0 };
+          cv.dispatchEvent(new MouseEvent('mousemove', hover));
+          if (window.PointerEvent) cv.dispatchEvent(new PointerEvent('pointermove', Object.assign({ pointerId: 1, isPrimary: true, pointerType: 'mouse' }, hover)));
           await new Promise(r2 => setTimeout(r2, 250));
           window.simHandle = orig;
           const W = rect.width, Hh = rect.height;      // sims draw in CSS pixels
