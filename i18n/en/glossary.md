@@ -577,3 +577,88 @@ Conventions of the Academy, in both languages:
 | מסך נצנוץ · אבץ גופרי | scintillation screen · zinc sulfide |
 | מודל הקיטוע החד · פוטנציאל וודס–סקסון | sharp-cutoff model · Woods–Saxon potential |
 | מערכת מרכז המסה · מערכת המעבדה | center-of-mass frame · laboratory (lab) |
+
+## Terms added with Mathematical methods, chapter 3 (v28.63)
+
+| Hebrew | English |
+|---|---|
+| משוואה דיפרנציאלית · פתרון (של משוואה) · תנאי התחלה | differential equation · solution · initial condition(s) |
+| משוואה מסדר ראשון · מסדר שני | first-order · second-order equation |
+| דעיכה מעריכית · גידול מעריכי | exponential decay · exponential growth |
+| קבוע הזמן · זמן ההכפלה · אורך החיים הממוצע | time constant · doubling time · mean life (mean lifetime) |
+| ציר לוגריתמי · זנב (של עקומה) | logarithmic axis · tail (of a curve) |
+| התקרבות לערך סופי · הפער (מהערך הסופי) | approach to a final value · the gap (to the final value) |
+| צעד הזמן · צעד אוילר · שיטה מסדר ראשון | time step · Euler step · first-order method |
+| יציב · מתפוצץ (פתרון נומרי) | stable · blows up (of a numerical solution) |
+| נקודת האמצע (שיטת נקודת האמצע) | midpoint (the midpoint method) |
+| פתרון ניסיון · המשוואה האופיינית · שורש (של המשוואה האופיינית) | trial solution · characteristic equation · root |
+| מתנד הרמוני · משוואת המתנד ההרמוני · תדירות עצמית | harmonic oscillator · the harmonic oscillator equation · natural frequency |
+| ליניארי · ליניאריות · סכום של פתרונות | linear · linearity · sum (superposition) of solutions |
+| מתנד מרוסן · קבוע הריסון · מרסן | damped oscillator · damping constant · damper |
+| ריסון חלש · ריסון קריטי · ריסון חזק | weak damping (underdamped) · critical damping · strong damping (overdamped) |
+| מעטפת (של תנודה דועכת) | envelope (of a decaying oscillation) |
+| גורם האיכות | quality factor (the Q factor) |
+| חריגה (לצד השני) · רצועה (של סטייה מותרת) | overshoot · (tolerance) band |
+| חצייה (של שיווי המשקל) | crossing (of equilibrium) |
+| כוח מאלץ · תדירות האילוץ · מתנד מאולץ | driving force · driving frequency · driven oscillator |
+| המצב המתמיד · מצב המעבר | steady state · transient |
+| פיגור (במופע) · רבע מחזור | (phase) lag · a quarter of a period |
+| רוחב התהודה · נקודות חצי ההספק · עקומת התהודה | resonance width · half-power points · resonance curve |
+| המתיחה הסטטית | static displacement (static stretch) |
+| ריפרוף | flutter (aeroelastic flutter) |
+| מחזיר דלת · בולם זעזועים · מתלה · מהמורה | door closer · shock absorber · suspension · bump |
+| כסף מופעל · איזוטופ | activated silver · isotope |
+| צונחת · מהירות סופית | skydiver · terminal velocity |
+| עגלה (על מסילת אוויר) · מסילת אוויר | glider (on an air track) · air track |
+| מזלג קול · מקלט (רדיו) · גלים בינוניים | tuning fork · (radio) receiver · medium wave |
+| הקו השבור (של אוילר) | polygonal line (never "broken line", which reads as dashed) |
+| המכפיל (של צעד) | factor ("each step multiplies by a factor of …") |
+| האיברים המעורבים | cross terms |
+| המעריך (e^(rt)) | exponent; "the exponential e^(rt)" when the function is meant |
+| זחילה · לזחול חזרה | a crawl · crawl back |
+| צלצול (Q גדול) | a long ring |
+| קצה (של תנודה) | endpoint |
+| פתרון מדויק | exact solution |
+| סטייה (בצעד אחד) | the error of one step |
+| מה שנשאר / הכמות | what is left / the quantity |
+| ״גובה מחצית״ | "half-height" |
+| לאלץ (מתנד) · כשמאלצים לאט / מהר | drive · when the driving is slow / fast |
+| ההספק הממוצע | average power |
+| משרעת ההעתק / המהירות / התאוצה | displacement / velocity / acceleration amplitude |
+| קפיץ פיתול | torsion spring |
+| נטרקת · משקוף | slam · (door) frame |
+| מרכב (המכונית) | car body |
+| גלים בינוניים · תחום הגלים הבינוניים | medium-wave (adj.) · medium-wave band |
+| חיכוך יבש | dry friction |
+| לזייף (בשירה) | be off pitch |
+| לצעוד בקצב אחד · להפסיק | in unison · break step |
+| אוילר־קרומר · רונגה־קוטה מסדר רביעי | Euler–Cromer method · fourth-order Runge–Kutta method |
+| מגילות קומראן / המגילות העתיקות | parchment from the Qumran caves / the Dead Sea Scrolls |
+
+- **״ריסון חלש / חזק״** are the lessons' words; give the standard English pair
+  once in each lesson ("weak damping, also called underdamped") and then keep
+  one form. ״ריסון קריטי״ is always "critical damping", and its fixed wording
+  is "the fastest return that does not cross equilibrium", never "the fastest
+  decay".
+- **״פיגור״** is a "lag" and is spoken as a positive size ("lags by 90°", "a
+  lag of a quarter of a period") while the formula carries a negative `φ`
+  (`φ = −90°`). Do not translate ״פיגור של 90°״ as "a phase of 90°".
+- **״מופע״** stays "phase" (of an oscillation), as in chapter B; ״מצב המעבר״ is
+  "the transient", not "transition state"; ״המצב המתמיד״ is "the steady
+  state".
+- **״תדירות עצמית״** is "natural frequency" (not "eigenfrequency", which the
+  course keeps for chapter D); ״תדירות האילוץ״ is "driving frequency".
+- **״קבוע הזמן״** (τ) and **״קבוע הדעיכה״** (λ) are different quantities, each
+  the reciprocal of the other: "time constant", "decay constant". ״קבוע
+  הריסון״ (γ) is "damping constant".
+- **״החטאה״** stays "miss" for the signed, relative distance of a numerical
+  solution from the exact one; "error" is kept for ״שגיאה״. The one exception
+  in lesson 2: ״הסטייה בצעד אחד״ is "the error of one step", against
+  ״ההחטאה הכוללת״, "the total miss".
+- **Resonance peaks.** Where the Hebrew says ״שיא משרעת ההעתק״, ״שיא ההספק״,
+  keep the noun: "the displacement amplitude peaks", "the power peaks". Never
+  shorten either to "the resonance frequency".
+- Formula-sheet rows follow the existing rule: no leading article, a colon
+  where the Hebrew has one.
+- **"Weak" and "very weak" damping:** weak means γ < ω₀. Where the text needs γ ≪ ω₀ (the peaks almost
+  coincide, the half-power width) it says "very weak".

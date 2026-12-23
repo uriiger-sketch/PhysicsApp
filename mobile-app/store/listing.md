@@ -7,8 +7,8 @@ text here is within it (`node scripts/listing-check.mjs` counts them).
 The facts in the descriptions are the app's own: five subjects, 28 chapters,
 115 topics, each with theory, a simulation, a quiz and a guided problem;
 14 sensor labs in mechanics; six enrichment labs beyond the syllabus; the
-Academy, university-level courses in the same lessons, of which two chapters
-are open (Mathematical methods, chapters 1 and 2: nine lessons); offline, no account, no
+Academy, university-level courses in the same lessons, of which three chapters
+are open (Mathematical methods, chapters 1 to 3: fourteen lessons); offline, no account, no
 ads, nothing collected. Change a number here when the course changes, and the
 Academy's lines when a chapter of it opens.
 
@@ -91,7 +91,7 @@ here (see CLAUDE.md at the repository root).
 • פיזור רתרפורד — חלקיקי α על רדיד זהב, והניסוי שגילה את גרעין האטום
 
 האקדמיה: אחרי הבגרות
-קורסים לתואר ראשון, באותם שיעורים קצרים: תיאוריה, סימולציה, חידון ובעיה מודרכת. שני הפרקים הראשונים של הקורס כלים מתמטיים פתוחים: ״לחשוב כמו פיזיקאים״ — ניתוח ממדים, הנגזרת, האינטגרל, טור טיילור וקירובים לגדלים קטנים — ו״מספרים מרוכבים״: המישור המרוכב, כפל כסיבוב ומתיחה, נוסחת אוילר ופאזורים.
+קורסים לתואר ראשון, באותם שיעורים קצרים: תיאוריה, סימולציה, חידון ובעיה מודרכת. שלושת הפרקים הראשונים של הקורס כלים מתמטיים פתוחים: ״לחשוב כמו פיזיקאים״ — ניתוח ממדים, הנגזרת, האינטגרל, טור טיילור וקירובים לגדלים קטנים; ״מספרים מרוכבים״: המישור המרוכב, כפל כסיבוב ומתיחה, נוסחת אוילר ופאזורים; ו״משוואות דיפרנציאליות״: דעיכה מעריכית, שיטת אוילר, המתנד ההרמוני, ריסון ותהודה.
 
 ועוד
 • חזרה מעורבת: שאלות מכל הנושאים שסיימתם, בסדר מעורב — קודם אלה שטעיתם בהן
@@ -109,7 +109,7 @@ here (see CLAUDE.md at the repository root).
 
 ### What's new · מה חדש (App Store 4000, Google Play release notes 500)
 ```text
-הגרסה הראשונה של פיזיכיף: הקורס כולו — חמישה נושאים ו־115 סעיפים, ושש מעבדות העשרה — ושני הפרקים הראשונים של האקדמיה, באייפון, באייפד וב־Android, גם בלי אינטרנט.
+הגרסה הראשונה של פיזיכיף: הקורס כולו — חמישה נושאים ו־115 סעיפים, ושש מעבדות העשרה — ושלושת הפרקים הראשונים של האקדמיה, באייפון, באייפד וב־Android, גם בלי אינטרנט.
 ```
 
 ---
@@ -176,7 +176,7 @@ Six open labs beyond the syllabus, where the physics of the course meets the fro
 • Rutherford Scattering — α particles on a gold foil, and the experiment that revealed the atomic nucleus
 
 THE ACADEMY: AFTER HIGH SCHOOL
-First-year university courses, in the same short lessons: theory, a simulation, a quiz and a guided problem. The first two chapters of Mathematical methods are open: "Thinking like a physicist" — dimensional analysis, the derivative, the integral, Taylor series and small approximations — and "Complex numbers": the complex plane, multiplication as rotation and stretch, Euler's formula and phasors.
+First-year university courses, in the same short lessons: theory, a simulation, a quiz and a guided problem. The first three chapters of Mathematical methods are open: "Thinking like a physicist" — dimensional analysis, the derivative, the integral, Taylor series and small approximations; "Complex numbers": the complex plane, multiplication as rotation and stretch, Euler's formula and phasors; and "Differential equations": exponential decay, Euler's method, the harmonic oscillator, damping and resonance.
 
 ALSO
 • Mixed review: questions from every topic you have finished, in mixed order, the ones you got wrong first
@@ -194,7 +194,7 @@ No account, no ads, no tracking. The app collects nothing and connects to nothin
 
 ### What's new (App Store 4000, Google Play release notes 500)
 ```text
-The first release of Physicsfun: the whole course — five subjects and 115 topics, and six enrichment labs — and the first two chapters of the Academy, on iPhone, iPad and Android, offline.
+The first release of Physicsfun: the whole course — five subjects and 115 topics, and six enrichment labs — and the first three chapters of the Academy, on iPhone, iPad and Android, offline.
 ```
 
 ---

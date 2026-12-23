@@ -16,7 +16,9 @@ module.exports = async function mechLearning(p, chapterIds, t) {
   const r = await p.evaluate(([ids, WSRC]) => {
     const txt = h => { const d = document.createElement('template'); d.innerHTML = String(h || '').replace(/<\/(div|p|li|td|th)>/g, ' </$1>'); return d.content.textContent.replace(/\s+/g, ' ').trim(); };
     const heb = s => (s.match(new RegExp(WSRC, 'g')) || []).length;   // words of the page's language
-    const glue = /(\d)(km\/h|m\/s²|m\/s|kg|km|cm|mm|Hz|rad|J|W|N|s|m)(?![A-Za-zא-ת₀-ₜₐ-ₜ₀-₉])/;
+    // (b/2m is a quotient of letters, b over 2m, not two metres; nor is the 2mγ of
+    // F₀/(2mγω₀): a unit is not followed by a Greek letter)
+    const glue = /(?<![A-Za-zα-ω]\/)(\d)(km\/h|m\/s²|m\/s|kg|km|cm|mm|Hz|rad|J|W|N|s|m)(?![A-Za-zα-ωא-ת₀-ₜₐ-ₜ₀-₉])/;
     const o = { secs: 0, noMis: [], q: 0, longest: 0, loud: [], weakHint: [], longHint: [], answerHint: [], glued: [] };
     // (a chapter is looked for in every subject of the registry)
     for (const ch of [].concat(...SUBJECTS.map(s => s.chapters))) {

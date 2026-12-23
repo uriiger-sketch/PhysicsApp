@@ -346,4 +346,190 @@ module.exports = [
         ['set', 'mm-ph-tau', 0.76], ['set', 'mm-ph-y', 0], NOT_YET(PH, 'delay', 'τ = 0.76 ms, 0.106 A₁'),
         ['click', 'mm-ph-tau-dn'], NOW(PH, 'delay')],
       band: { open: 'the nudge buttons (or ← →): τ 0.72 … 0.75 ms finish it (4 of the τ slider\'s 151 positions); 0.75, the first from 0.76, here, and 0.76 held open' } }] },
+  // chapter C · mm-exponential-decay
+  ...(() => {
+  // ── chapter C (mm-differential-equations) ──
+  const ED = 'mm-differential-equations.mm-exponential-decay';
+  // ״פריקה״, then ״לסוף״: the run completed, its half-time and its remainder judged on the way
+  const DISCHARGE = [['click', 'mm-ed-run'], ['click', 'mm-ed-run']];
+  const RC = (R, C) => [['set', 'mm-ed-R', R], ['set', 'mm-ed-C', C]];
+
+  return [
+    // ── the capacitor: 32 of the 4,416 settings (R, C) halve every 2.0 ± 0.05 s, 20 leave 0.9–1.1 % after 10 s
+    { sim: ED, missions: [
+      // 1 product: ״פריקה״ pressed before the answer runs nothing; the answer's own two runs (20 kΩ, 100 μF) judge
+      // nothing. RC = 2.0 s (1.386 s, the half-life taken for τ), 2.8 s (1.94 s) and 3.0 s (2.08 s) leave it open; from
+      // 30 kΩ and 100 μF, R − once: 29 kΩ, 2.01 s
+      { steps: [FRESH(ED), ['click', 'mm-ed-run'], NOT_YET(ED, null, 'the run button before the answer'), ANSWER(2),
+          ['until', "document.getElementById('sim-canvas')._probe().rev===3", 15], NOT_YET(ED, null, 'the answer\'s own runs'),
+          ...RC(20, 100), ...DISCHARGE, NOT_YET(ED, 'product', 'RC = 2.0 s, 1.39 s'),
+          ...RC(28, 100), ...DISCHARGE, NOT_YET(ED, 'product', 'RC = 2.8 s, 1.94 s'),
+          ...RC(30, 100), ...DISCHARGE, NOT_YET(ED, 'product', 'RC = 3.0 s, 2.08 s'),
+          ['click', 'mm-ed-R-dn'], NOT_YET(ED, 'product', '29 kΩ set, not run'), ...DISCHARGE],
+        band: { open: 'the nudge button: at 100 μF only 29 kΩ finishes it, at 50 μF 57 to 59 kΩ, 32 pairs (R, C) in all, RC from 2.82 to 2.95 s; 28 and 30 kΩ held open' } },
+      // 2 percent: mission 1's setting (24 kΩ, 120 μF: 3.1 %), RC = 2.5 s (1.8 %) and RC = 2.0 s (0.67 %, ״after 5τ״)
+      // leave it open; from there R + once, 21 kΩ (0.86 %), open, twice, 22 kΩ (1.06 %), finishes it
+      { steps: [FRESH(ED), ANSWER(2), ...RC(24, 120), ...DISCHARGE, NOT_YET(ED, 'percent', 'RC = 2.88 s, 3.1 %'),
+          ...RC(25, 100), ...DISCHARGE, NOT_YET(ED, 'percent', 'RC = 2.5 s, 1.8 %'),
+          ...RC(20, 100), ...DISCHARGE, NOT_YET(ED, 'percent', 'RC = 2.0 s, 0.67 %'),
+          ['click', 'mm-ed-R-up'], ...DISCHARGE, NOT_YET(ED, 'percent', '21 kΩ, 0.86 %'),
+          ['click', 'mm-ed-R-up'], ...DISCHARGE],
+        band: { open: 'the nudge button: at 100 μF only 22 kΩ finishes it, 20 pairs (R, C) in all, RC from 2.15 to 2.21 s; 21 kΩ held open' } },
+      // 3 tail: needs no answer. The right slope with the probe at 30 s (110 % off), and at 400 s the slopes 100 s (38 %),
+      // 33 s, 70 s (123 %) and 200 s (32 %) leave it open; at 400 s the slider's 136 … 150 s finish it (135 and 151 do not)
+      { steps: [FRESH(ED), ['click', 'sk-mm-ed-silver'], ['set', 'mm-ed-ts', 30], ['set', 'mm-ed-Th', 143], NOT_YET(ED, null, '143 s through the point at 30 s'),
+          ['set', 'mm-ed-Th', 100], ['set', 'mm-ed-ts', 400], NOT_YET(ED, null, '100 s'),
+          ...[33, 70, 200, 135, 151].flatMap(v => [['set', 'mm-ed-Th', v], NOT_YET(ED, null, v + ' s')]),
+          ['set', 'mm-ed-Th', 143]],
+        band: { slider: 'mm-ed-Th', values: [136, 150] } }] },
+  ];
+  })(),
+  // chapter C · mm-euler-method
+  ...(() => {
+  const EM = 'mm-differential-equations.mm-euler-method';
+  // one run of the present tab, whole: ״הרצה״, then ״לסוף״
+  const RUN = [['click', 'mm-em-run'], ['click', 'mm-em-run'], ['until', `${PR}.state==='done'`, 2]];
+  // a setting tried and run, the mission still open; `cond` holds the probe to the value meant
+  const TRY = (slider, i, id, cond, what) => [['set', slider, i], ...RUN, ['until', `(p=>${cond})(${PR})`, 1], NOT_YET(EM, id, what)];
+
+  return [
+    { sim: EM, missions: [
+      // 1 tenth: |miss| at t = τ from 0.45 % to 0.55 %: Δt = 0.02 s alone (0.502 %). Open: 0.2 s, the
+      // opening (5.22 %); 0.1 s, half the step (2.55 %); 0.05 s, for a miss that goes as Δt² (1.26 %);
+      // 0.025 s (0.63 %) and 0.01 s (0.25 %), the neighbours. Set without a run it finishes nothing
+      { steps: [FRESH(EM),
+          ...TRY('mm-em-dt', 7, 'tenth', 'Math.abs(p.miss+0.05219)<1e-4', 'Δt = 0.2 s'),
+          ...TRY('mm-em-dt', 6, 'tenth', 'Math.abs(p.miss+0.02553)<1e-4', 'Δt = 0.1 s'),
+          ...TRY('mm-em-dt', 4, 'tenth', 'Math.abs(p.miss+0.01263)<1e-4', 'Δt = 0.05 s'),
+          ...TRY('mm-em-dt', 2, 'tenth', 'Math.abs(p.miss+0.00628)<1e-4', 'Δt = 0.025 s'),
+          ...TRY('mm-em-dt', 0, 'tenth', 'Math.abs(p.miss+0.00251)<1e-4', 'Δt = 0.01 s'),
+          ['set', 'mm-em-dt', 1], NOT_YET(EM, 'tenth', 'Δt = 0.02 s, not run'), ...RUN, NOW(EM, 'tenth')],
+        band: { slider: 'mm-em-dt', values: [1, 1] } },
+      // 2 edge: |V| within 2 % of 8 V after six steps: Δt = 4 s alone. The slider ends at 1 s until the
+      // question is answered; its answer plays 5 s and finishes nothing. Open: 2 s (0 V), 3 s (0.13 V),
+      // 5 s (91 V), 6 s (512 V); and 0.01 s, whose six steps have hardly begun (7.76 V, 3 % off)
+      { steps: [FRESH(EM), ['set', 'mm-em-dt', 14], ['until', `${PR}.iDt===11`, 1],
+          ANSWER(4), ['until', `${PR}.state==='done'&&${PR}.iDt===15`, 8], NOT_YET(EM, null, 'the question answered, 5 s played'),
+          ...TRY('mm-em-dt', 0, 'edge', 'Math.abs(p.v6-7.763)<1e-3', 'Δt = 0.01 s'),
+          ...TRY('mm-em-dt', 12, 'edge', 'p.v6===0', 'Δt = 2 s'),
+          ...TRY('mm-em-dt', 13, 'edge', 'p.v6===0.125', 'Δt = 3 s'),
+          ...TRY('mm-em-dt', 15, 'edge', 'p.v6===91.125', 'Δt = 5 s'),
+          ...TRY('mm-em-dt', 16, 'edge', 'p.v6===512', 'Δt = 6 s'),
+          ['set', 'mm-em-dt', 14], NOT_YET(EM, 'edge', 'Δt = 4 s, not run'), ...RUN, NOW(EM, 'edge')],
+        band: { slider: 'mm-em-dt', values: [14, 14] } },
+      // 3 energy: E/E₀ ≤ 1.10 after one period, by Euler's rule: 500 (×1.082) or 1000 (×1.040) steps a
+      // period. Open: 10 (×27.9), 20 (×6.57), 50 (×2.19), 100, the opening (×1.48), 200 (×1.22)
+      { steps: [FRESH(EM), ['click', 'sk-mm-em-osc'],
+          ...TRY('mm-em-n', 0, 'energy', 'Math.abs(p.E-27.866)<1e-3', '10 steps'),
+          ...TRY('mm-em-n', 1, 'energy', 'Math.abs(p.E-6.570)<1e-3', '20 steps'),
+          ...TRY('mm-em-n', 2, 'energy', 'Math.abs(p.E-2.189)<1e-3', '50 steps'),
+          ...TRY('mm-em-n', 3, 'energy', 'Math.abs(p.E-1.483)<1e-3', '100 steps'),
+          ...TRY('mm-em-n', 4, 'energy', 'Math.abs(p.E-1.218)<1e-3', '200 steps'),
+          ['set', 'mm-em-n', 5], NOT_YET(EM, 'energy', '500 steps, not run'), ...RUN, NOW(EM, 'energy')],
+        band: { slider: 'mm-em-n', values: [5, 6] } }] },
+  ];
+  })(),
+  // chapter C · mm-harmonic-oscillator
+  ...(() => {
+  // ── chapter C, lesson 3 ──
+  const HO = 'mm-differential-equations.mm-harmonic-oscillator';
+  // a release, and the same button completes the run (the judging is at the second maximum)
+  const GO = [['click', 'mm-ho-run'], ['click', 'mm-ho-run']];
+  // the prediction answered, its two releases completed: nothing is judged by them (C-10)
+  const OPEN = [FRESH(HO), ANSWER(3), ['click', 'mm-ho-run'], ['click', 'mm-ho-run'], NOT_YET(HO, null, 'the prediction\'s two releases')];
+  // a start tried and refused
+  const TRY = (x, v, id) => [...(x == null ? [] : [['set', 'mm-ho-x0', x]]), ['set', 'mm-ho-v0', v], ...GO, NOT_YET(HO, id, `x₀ = ${x == null ? '6.0 (locked)' : x} cm, v₀ = ${v} cm/s`)];
+  // the plane on the canvas, from the probe: the start's handle to (its own Re, im)
+  const DOWN = im => ['drag', `(W,H,p)=>[[p.hx,p.hy],[p.hx,p.oy-(${im})*p.s]]`];
+  // mission 1 solved: x₀ is free from there on
+  const FIRST = [...OPEN, ['set', 'mm-ho-v0', 80], ...GO, NOW(HO, 'amp')];
+
+  const AMP = [...OPEN, ...TRY(null, 40, 'amp'), ...TRY(null, 60, 'amp'), ...TRY(null, 75, 'amp'), ['set', 'mm-ho-v0', 0], DOWN(-9.5), ...GO, NOW(HO, 'amp')];
+
+  return [
+    // ── the start chooses the arrow: x₀ and v₀, a release, A and φ measured from the run
+    { sim: HO, missions: [
+      // 1 amp: x₀ locked at 6.0 cm, A = 10.0 ± 0.1 cm: v₀ = +80 or −80 cm/s, the ends of the travel (the hand pulls the
+      // start to the bottom of the plane and past it).
+      // Open with 40 (7.21 cm: "4 cm are missing"), 60 (8.49) and 75 (9.60)
+      { steps: AMP, band: { drag: AMP.findIndex(q => q[0] === 'drag'), r: 6, axis: 'y' } },
+      // 2 late: φ between −100° and −80°, A = 4.0 ± 0.1 cm: v₀ = +40 with x₀ −0.5 … 0.5 cm.
+      // Open with −40 (+90°, a lead), (4.0, 0) (0°) and (1.0, 40) (−76°)
+      { steps: [...FIRST, ...TRY(0, -40, 'late'), ...TRY(4, 0, 'late'), ...TRY(1, 40, 'late'), ['set', 'mm-ho-x0', 0], ...GO, NOW(HO, 'late')],
+        band: { slider: 'mm-ho-x0', values: [-0.5, 0.5] } },
+      // 3 match (C-10: x₀ = −2.0 cm, v₀ = −50 cm/s; A within 0.3 cm and φ within 10°): with −50, x₀ −2.5 … −1.5 cm.
+      // Open with the slope's sign (−2, +50), rest (−2, 0), the worked example (3, 40) and its three reflections
+      { steps: [...FIRST, ...TRY(-2, 50, 'match'), ...TRY(-2, 0, 'match'), ...TRY(3, 40, 'match'), ...TRY(-3, 40, 'match'), ...TRY(3, -40, 'match'), ...TRY(-3, -40, 'match'),
+          ['set', 'mm-ho-v0', -50], ['set', 'mm-ho-x0', -2], ...GO, NOW(HO, 'match')],
+        band: { slider: 'mm-ho-x0', values: [-2.5, -1.5] } }] },
+  ];
+  })(),
+  // chapter C · mm-damped-oscillator
+  ...(() => {
+  // ── chapter C, lesson 4 ──
+  const DO = 'mm-differential-equations.mm-damped-oscillator';
+  // the run button twice: ▶ and ⏭, a run and its end. After the answer the two runs of the reveal
+  // are skipped in the same way; nothing is finished by them
+  const RUN_DO = [['click', 'mm-do-run'], ['click', 'mm-do-run']];
+  const REVEALED_DO = [FRESH(DO), ANSWER(3), ...RUN_DO, NOT_YET(DO, null, 'the reveal')];
+
+  return [
+    // ── one mass, one damping: runs are integrated, the roots are drawn beside them
+    { sim: DO, missions: [
+      // 1 half: the measured ratio of the second maximum to the first, 0.50 ± 0.02: γ = 1.1 (0.499).
+      // Open: 1.0 (0.532), 1.2 (0.468). Judged on a run only. From 1.2, γ − gives 1.1
+      { steps: [...REVEALED_DO, ['set', 'mm-do-g', 1], ...RUN_DO, NOT_YET(DO, 'half', 'γ = 1.0, ratio 0.532'),
+          ['set', 'mm-do-g', 1.2], ...RUN_DO, NOT_YET(DO, 'half', 'γ = 1.2, ratio 0.468'),
+          ['click', 'mm-do-g-dn'], NOT_YET(DO, 'half', 'γ = 1.1, not released yet'), ...RUN_DO, NOW(DO, 'half')],
+        band: { open: 'the nudge buttons: one press from the opening γ = 1.0 (γ + ) or from 1.2 (γ −); only 1.1 of the slider\'s 151 positions gives a half' } },
+      // 2 twin: a run (S-09) at a γ above 10 with the slow root within 0.1 of −5.0: γ 12.4 … 12.6.
+      // Open: 5.0 (weak), 10.0 (−10), 12.3 (−5.14), 12.7 (−4.87). From 12.7, γ − gives 12.6 (−4.93), open until it is released
+      { steps: [...REVEALED_DO, ['set', 'mm-do-g', 5], ...RUN_DO, NOT_YET(DO, 'twin', 'γ = 5.0'), ['set', 'mm-do-g', 10], ...RUN_DO, NOT_YET(DO, 'twin', 'γ = 10.0'),
+          ['set', 'mm-do-g', 12.3], ...RUN_DO, NOT_YET(DO, 'twin', 'γ = 12.3, −5.14'), ['set', 'mm-do-g', 12.7], ...RUN_DO, NOT_YET(DO, 'twin', 'γ = 12.7, −4.87'),
+          ['click', 'mm-do-g-dn'], NOT_YET(DO, 'twin', '12.6, not released yet'), ...RUN_DO, NOW(DO, 'twin')],
+        band: { open: 'the nudge buttons: γ 12.4 … 12.6 finish it (3 of the slider\'s 151 positions); 12.6, the first from 12.7, here, and 12.7 and 12.3 held open' } },
+      // 3 band: the measured entry into ±5% for good, 0.32 s as it is shown: γ 7.0 (0.290) … 7.7 (0.322).
+      // Open: 10 (0.474), 6.9 (0.438: the overshoot leaves the strip), 7.8 (0.328). From 7.8, γ − gives 7.7
+      { steps: [...REVEALED_DO, ['set', 'mm-do-g', 10], ...RUN_DO, NOT_YET(DO, 'band', 'γ = 10.0, 0.47 s'),
+          ['set', 'mm-do-g', 6.9], ...RUN_DO, NOT_YET(DO, 'band', 'γ = 6.9, 0.44 s'), ['set', 'mm-do-g', 7.8], ...RUN_DO, NOT_YET(DO, 'band', 'γ = 7.8, 0.33 s'),
+          ['click', 'mm-do-g-dn'], ...RUN_DO, NOW(DO, 'band')],
+        band: { open: 'the nudge buttons: γ 7.0 … 7.7 finish it (8 of the slider\'s 151 positions, 4.7% of its travel); 7.7, the first from 7.8, here, and 7.8 and 6.9 held open' } }] },
+  ];
+  })(),
+  // chapter C · mm-resonance
+  ...(() => {
+  // ── lesson 5 of chapter C: the driven oscillator ──
+  const RE = 'mm-differential-equations.mm-resonance';
+  // a run to its end (״הרצה״, then ״לסוף״), and its two measurements on the probe
+  const RUN = (A, lag) => [['click', 'mm-re-run'], ['until', `${PR}.state==='run'`, 2], ['click', 'mm-re-run'],
+    ['until', `${PR}.state==='done'&&Math.abs(${PR}.A-${A})<0.006*${A}&&Math.abs(${PR}.lag-${lag})<0.6`, 2]];
+  // the prediction is answered; its two runs leave 2.64 and 2.66 cm, finish nothing, and free γ
+  const REVEAL = [FRESH(RE), ['set', 'mm-re-g', 3], ['until', `${PR}.g===1&&${PR}.shut`, 2], ANSWER(3), ['until', `${PR}.stage===1`, 2], ['click', 'mm-re-run'],
+    ['until', `${PR}.stage===3`, 4], ['click', 'mm-re-run'], ['until', `${PR}.stage===4&&Math.abs(${PR}.rev.a-2.643)<0.006&&Math.abs(${PR}.rev.b-2.661)<0.006`, 2],
+    NOT_YET(RE, null, 'the prediction\'s two runs')];
+
+  return [
+    { sim: RE, missions: [
+      // peak (S-14): the highest dot at γ = 3.0 from 8.9 to 9.2 rad/s, with a dot on each side of it. Wrong with 9.0 alone, then
+      // at ω₀ itself (3.33 cm); after ״נקו את הגרף״ with 10, 8.5 and 9.3 (the highest), and with 9.0 at γ = 2.9
+      { steps: [...REVEAL, ['set', 'mm-re-g', 3], ['set', 'mm-re-w', 9], ...RUN(3.492, 70.6), NOT_YET(RE, 'peak', 'ω = 9.0 alone'),
+          ['set', 'mm-re-w', 10], ...RUN(3.333, 90), NOT_YET(RE, 'peak', 'ω = 9.0 and 10.0, none below'), ['click', 'mm-re-clear'],
+          ...RUN(3.333, 90), NOT_YET(RE, 'peak', 'ω = 10.0, 3.33 cm'),
+          ['set', 'mm-re-w', 8.5], ...RUN(3.447, 61.5), NOT_YET(RE, 'peak', 'ω = 8.5'), ['set', 'mm-re-g', 2.9], ['set', 'mm-re-w', 9], ...RUN(3.602, 70), NOT_YET(RE, 'peak', 'γ = 2.9, ω = 9.0'),
+          ['set', 'mm-re-g', 3], ['set', 'mm-re-w', 9.3], ...RUN(3.483, 76.4), NOT_YET(RE, 'peak', 'ω = 9.3'),
+          ['click', 'mm-re-w-dn'], NOT_YET(RE, 'peak', 'ω = 9.2 set, not run'), ...RUN(3.490, 74.5), NOW(RE, 'peak')],
+        band: { open: 'the nudge button: ω from 8.9 to 9.2 at γ = 3.0, between two other dots, finishes it (4 of the ω slider\'s 181 positions); 9.2, the first from 9.3, here, and 9.3, 8.5 and 10.0 held open' } },
+      // quarter: two runs at γ = 3.0, 45° ± 2° (7.3 … 7.5) and 135° ± 2° (13.2 … 13.7), in either order; one is not both; not at another γ
+      { steps: [...REVEAL, ['set', 'mm-re-g', 3], ['set', 'mm-re-w', 10], ...RUN(3.333, 90), ['set', 'mm-re-w', 13.8], ...RUN(1.631, 137.5), ['until', `!${PR}.found.b`, 1],
+          ['click', 'mm-re-w-dn'], ...RUN(1.664, 136.8), ['until', `!!${PR}.found.b`, 1], ['click', 'mm-re-clear'], NOT_YET(RE, 'quarter', '135° alone'),
+          ['set', 'mm-re-w', 9.5], ['set', 'mm-re-g', 1], ...RUN(9.365, 62.8), ['set', 'mm-re-w', 7.6], ['set', 'mm-re-g', 3], ...RUN(3.218, 47.2), NOT_YET(RE, 'quarter', 'ω = 7.6, 47.2°'),
+          ['click', 'mm-re-w-dn'], ...RUN(3.187, 45.8), NOW(RE, 'quarter')],
+        band: { open: 'the nudge button: ω 7.3, 7.4 and 7.5, and 13.2 … 13.7, at γ = 3.0 (3 and 6 of the ω slider\'s 181 positions); 13.7 from 13.8 and 7.5 from 7.6 here, both held open one step before' } },
+      // gain: Q = 10 at ω₀; wrong at γ = 1.0, 0.4 and 0.6, and at ω = 10.1
+      { steps: [...REVEAL, ['set', 'mm-re-g', 1], ['set', 'mm-re-w', 10], ...RUN(9.98, 90), NOT_YET(RE, 'gain', 'γ = 1.0'), ['set', 'mm-re-g', 0.4], ...RUN(24.93, 90), NOT_YET(RE, 'gain', 'γ = 0.4'),
+          ['set', 'mm-re-g', 0.6], ...RUN(16.62, 90), NOT_YET(RE, 'gain', 'γ = 0.6'), ['set', 'mm-re-g', 0.5], ['set', 'mm-re-w', 10.1], ...RUN(19.41, 101.2), NOT_YET(RE, 'gain', 'ω = 10.1'),
+          ['click', 'mm-re-w-dn'], ...RUN(19.96, 90), NOW(RE, 'gain')],
+        band: { open: 'the nudge button: ω = 9.9 and 10.0 at γ = 0.5, 9.7 and 10.3 at γ = 0.4, and 10.4 at γ = 0.3, the amplitude as it is shown (5 of the 8,869 settings); 10.0, the first from 10.1, here, and 10.1 held open' } }] },
+  ];
+  })(),
 ];

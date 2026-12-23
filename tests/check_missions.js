@@ -153,13 +153,25 @@ const t = (name, ok, info) => { n++; if (!ok) fail++; if (!ok || process.env.VER
     } else if (op === 'tap' || op === 'drag') {
       // a finger: down on the first point, through the others, up -- held
       // {hold} seconds before it lifts, or left down ({keep:true}) until 'lift'
-      // the options: the item after the points ({ms}, {hold}, {keep})
+      // the options: the item after the points ({ms}, {hold}, {keep}, {moving})
       const o = (b2 && typeof b2 === 'object' && !Array.isArray(b2) ? b2 : c2) || {};
-      const raw = op === 'tap' ? [await points(a, geo)].map(q => Array.isArray(q[0]) ? q[0] : q) : await points(a, geo);
-      const pts = [];
-      for (const q of raw) pts.push(await onScreen(q));
-      if (alt && alt.off) { const L = pts[pts.length - 1]; L.x += alt.off[0]; L.y += alt.off[1]; }
-      await touch('touchStart', [pts[0]]);
+      const read = async () => { const out = [];
+        for (const q of op === 'tap' ? [await points(a, geo)].map(q => Array.isArray(q[0]) ? q[0] : q) : await points(a, geo)) out.push(await onScreen(q));
+        return out; };
+      let pts;
+      for (let tries = 1; ; tries++) {
+        pts = await read();
+        if (alt && alt.off) { const L = pts[pts.length - 1]; L.x += alt.off[0]; L.y += alt.off[1]; }
+        await touch('touchStart', [pts[0]]);
+        // {moving:true}: what is taken moves by itself (a block on its spring), and on a busy machine it has
+        // left the place where it was seen (measured on shm-spring: a touch 120 ms late misses it more often
+        // than not). What is in hand stays under the finger; if it does not, the finger lifts and reaches again.
+        if (!o.moving || tries === 12) break;
+        const held = async () => { const q = (await read())[0]; return Math.hypot(q.x - pts[0].x, q.y - pts[0].y); };
+        const d1 = await held(); await p.waitForTimeout(60); const d2 = await held();
+        if (d1 < 12 && Math.abs(d1 - d2) < 0.5) break;
+        await touch('touchEnd', []); await p.waitForTimeout(40);
+      }
       for (let i = 1; i < pts.length; i++) {
         // a finger does not jump: the stretch is covered in steps of 12 px at most
         const A = pts[i - 1], B = pts[i], k = Math.max(1, Math.ceil(Math.hypot(B.x - A.x, B.y - A.y) / 12));
@@ -240,6 +252,8 @@ const t = (name, ok, info) => { n++; if (!ok) fail++; if (!ok || process.env.VER
   console.log(`   ${want.length - bare.length - lost.length} simulations replayed, ${n} checks` + (bare.length ? `; ${bare.length} without recipes yet` + (process.env.VERBOSE ? ': ' + bare.join(' ') : '') : ''));
   console.log('   page errors:', errs.length ? errs.slice(0, 3).join(' | ') : 'NONE');
   if (errs.length) fail++;
+  // (a name that fits no simulation replays nothing, and must not pass)
+  if (!n) { fail++; console.log('   ❌ nothing was replayed: the subject or simulation named has no recipes'); }
   await b.close();
   console.log(fail ? `\n❌ ${fail} FAILED` : '\n✅ EVERY MISSION CAN BE FINISHED, BY A SPECTRUM OF VALUES');
   process.exit(fail ? 1 : 0);

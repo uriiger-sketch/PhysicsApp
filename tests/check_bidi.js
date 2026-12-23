@@ -371,14 +371,18 @@ const SCAN = `((host) => {
     const prod = ['ולכן a*b = 6 כאן', 'ולכן 2*3 = 6 כאן'].filter(s => { const r = _mathRuns(s); return !(r.length === 1 && s.slice(r[0][0], r[0][1]).indexOf('= 6') > 0); });
     // a sign after its symbol ("Re ±", the buttons Re − and Re +) and a power of an absolute value ("|z|³") are
     // in their run
-    const PF = [['בכפתורי Re ± ו־Im ± (צעד של 0.01)', ['Re ±', 'Im ±']], ['הכפתורים y ± מזיזים', ['y ±']], ['אורכו של z³ הוא |z|³. כמה', ['|z|³']], ['כלומר |w|⁸ צריך', ['|w|⁸']]].filter(([s, w]) => JSON.stringify(_mathRuns(s).map(r => s.slice(r[0], r[1]))) !== JSON.stringify(w)).map(x => x[0]);
+    const PF = [['בכפתורי Re ± ו־Im ± (צעד של 0.01)', ['Re ±', 'Im ±']], ['הכפתורים y ± מזיזים', ['y ±']], ['אורכו של z³ הוא |z|³. כמה', ['|z|³']], ['כלומר |w|⁸ צריך', ['|w|⁸']],
+      // (a number and °C, and °C by itself: the degree sign opens its unit)
+      ['כוס קפה ב־80 °C עומדת בחדר של 20 °C, וכעבור', ['80 °C', '20 °C']], ['מתארך לכל °C אחת', ['°C']]].filter(([s, w]) => JSON.stringify(_mathRuns(s).map(r => s.slice(r[0], r[1]))) !== JSON.stringify(w)).map(x => x[0]);
     // ...and where they land: in a Hebrew line each of "Re ±", "Im ±", "y ±", "τ ±", "|z|³" and "|w|⁸" reads
     // in order on screen ("±Re", "±y", "±τ", "z|³|" and "w|⁸|" on v28.60; "Im ±" read in order there already,
     // the bracket after it closing its run: a guard)
     const SEEN = [['הסתכלו על הלוח הימני: כשמזיזים את z מעט, z³ זז הרבה יותר. התקרבו לאט, בכפתורי Re ± ו־Im ± (צעד של 0.01).', ['Re ±', 'Im ±']],
       ['הכפתורים y ± מזיזים אותו ב־5 מילימטרים. עם הכפתורים τ ± לצעדים של 0.01 ms.', ['y ±', 'τ ±']],
       ['אורכו של z³ הוא |z|³. כמה צריך להיות |z|?', ['|z|³']],
-      ['הזוויות מתחברות: שמונה צעדים שווים לסיבוב אחד. והאורכים מוכפלים: |w|⁸ צריך להיות 0.5.', ['|w|⁸']]];
+      ['הזוויות מתחברות: שמונה צעדים שווים לסיבוב אחד. והאורכים מוכפלים: |w|⁸ צריך להיות 0.5.', ['|w|⁸']],
+      // ("C° 80" on v28.62)
+      ['כוס קפה ב־80 °C עומדת בחדר של 20 °C, וכעבור חמש דקות היא ב־50 °C.', ['80 °C', '20 °C', '50 °C']]];
     const seen = [];
     SEEN.forEach(([s, subs]) => {
       const d = document.createElement('p'); d.textContent = s; host.appendChild(d); fixInlineMath(d);
@@ -400,8 +404,8 @@ const SCAN = `((host) => {
   t('an icon beside a word is not taken for maths', tok.keep, '');
   t('a Latin letter with a mark of its own stays in its run ("x̂×(−ẑ)=+ŷ", "ẍ = −ω²x", "Ã = A e^(iφ)")', tok.runs.join(' | '), '');
   t('a conjugate\'s star stays with its letter ("z + z*", "(z*)³", "z* = x − iy"), a star between operands is a product', tok.star.join(' | '), '');
-  t('a postfix ± and a power of an absolute value stay in their run ("Re ±", "|z|³")', tok.pf.join(' | '), '');
-  t('in a Hebrew line "Re ±", "Im ±", "y ±", "τ ±", "|z|³" and "|w|⁸" read in order', tok.seen.join(' | '), '');
+  t('a postfix ± and a power of an absolute value stay in their run ("Re ±", "|z|³"), and °C with its number', tok.pf.join(' | '), '');
+  t('in a Hebrew line "Re ±", "Im ±", "y ±", "τ ±", "|z|³", "|w|⁸" and "80 °C" read in order', tok.seen.join(' | '), '');
 
   // ── a power typed with a caret is raised outside KaTeX, as an index is
   // lowered ("e^(iπ/2)", "e^z", "(½)^(t/T½)"); the caret of a number, which
@@ -564,7 +568,8 @@ const SCAN = `((host) => {
     console.log(`   ${total} misordered formulas in ${keys.length} places, first few:`);
     keys.slice(0, 12).forEach(k => console.log(`      ${k}: ${[...new Set(bad[k])].slice(0, 4).map(x => JSON.stringify(x)).join(', ')}`));
   }
-  if (!ONLY.length) t('the walk scanned the lessons', scanned > 0, true);
+  // (also with a filter: a name that fits no chapter, such as a lesson's key, scans nothing and must not pass)
+  t('the walk scanned the lessons', scanned > 0, true);
   t('no formula renders right-to-left', total - split - prefix - star - unread - stacked - unseen - notip, 0);
   t('no relation split over two elements renders right-to-left', split, 0);
   t('no √, ∑ or × is left out of its operand\'s run in a Hebrew line', prefix, 0);

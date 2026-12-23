@@ -102,7 +102,8 @@ const SCAN = (roots, hebOnly) => {
   let checked = 0, shutLeft = 0, whys = 0;
   const bad = [];
   const kinds = { rel: 0, frac: 0, prime: 0, prefix: 0 };
-  for (const W of WIDTHS) {
+  // (the widths are independent: each has a page of its own, side by side)
+  await Promise.all(WIDTHS.map(async W => {
     const p = await b.newPage({ viewport: { width: W, height: 900 } });
     p.on('pageerror', e => errs.push(W + ': ' + e.message));
     await p.route(/^https?:/, r => r.abort());
@@ -176,7 +177,7 @@ const SCAN = (roots, hebOnly) => {
     // (88 of 107 when this test was written: the scan must not quietly find none)
     t(`${W} px: the simulations' kit panels were scanned (${panels} of ${list.length} sims have one)`, panels >= 0.75 * list.length, panels + ' panels');
     await p.close();
-  }
+  }));
   const uniq = [...new Set(bad)];
   console.log(`   ${checked} runs measured (${kinds.rel} relations, ${kinds.frac} fractions, ${kinds.prime} with a prime, ${kinds.prefix} after a prefix operator), in ${LANG === 'he' ? 'Hebrew lines' : 'every line'}`);
   if (uniq.length) { console.log(`   ${uniq.length} broken, first few:`); uniq.slice(0, 15).forEach(x => console.log('      ' + x)); }
