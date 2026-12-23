@@ -458,6 +458,102 @@ the head of the course's lessons). The standard term of a first-degree text
 | הגדלה (של תצוגת גרף) | magnification (the zoom of lesson 2's graph; the unit is shared with the optics term) |
 | ״🔬 חזרה לסימולציה״ (בסוף ״קראו עוד״) | "🔬 Back to the simulation" (not the tab's name: the button marks the theory done and returns to the sim) |
 
+### Mathematical methods, chapter B: complex numbers (v28.61)
+
+The terms the course's second chapter fixes. The standard term of a
+first-degree text (Boas; Riley, Hobson and Bence; Griffiths for the tilde
+convention).
+
+| Hebrew | English |
+|---|---|
+| היחידה המדומה · החלק הממשי · החלק המדומה | imaginary unit · real part · imaginary part (the imaginary part is a real number: Im(3 − 4i) = −4) |
+| המישור המרוכב (מישור גאוס) · הציר הממשי · הציר המדומה · מעגל היחידה | complex plane (Argand plane) · real axis · imaginary axis · unit circle |
+| הצגה קרטזית · הצגה קוטבית (ההצגה הקוטבית: אורך כפול כיוון) | Cartesian form · polar form ("length times direction") |
+| תמונת ראי · שיקוף (בציר הממשי) | mirror image · reflection (in the real axis) |
+| סיבוב · מתיחה · ״האורכים מוכפלים, הזוויות מתחברות״ | rotation · stretch (scaling) · "lengths multiply, angles add" |
+| נוסחת אוילר · נוסחת דה־מואבר · שורשי היחידה | Euler's formula · De Moivre's formula · roots of unity |
+| המשפט היסודי של האלגברה · ״המקרה האי־פריק״ | fundamental theorem of algebra · *casus irreducibilis*, "the irreducible case" (keep the Latin, as the Hebrew does) |
+| שורש מסדר n · מתפרק לגורמים / אי־פריק | n-th root · factors / irreducible (of a polynomial) |
+| עותק (של חץ) | copy (of an arrow; never ״העתק״, which is "displacement") |
+| טילדה (הסימן ~ מעל אות) | tilde (the ~ over a letter; never "wave") |
+| קווטרניונים · ריבית דריבית · טור הנדסי | quaternions · compound interest · geometric series |
+| משרעת מרוכבת · מופע התחלתי · הפרש מופע · מקדים / מפגר במופע | complex amplitude · initial phase · phase difference · leads / lags in phase |
+| היטל · צל (של חץ מסתובב) | projection · shadow (of a rotating arrow) |
+| איבר ההתאבכות · עוצמה (של גל) | interference term · intensity (of a wave; not the optics "power" of a lens) |
+| תלת־פאזי · ״פאזה״ (של רשת החשמל) · חוט האפס · עומס מאוזן | three-phase · phase (a line of the grid) · neutral wire · balanced load |
+| מקדם ההספק | power factor (lesson 1's guided problem only) |
+| אבן שנתקעה בצמיג | stone stuck in the tire's tread (lesson 3's guided problem; the tracked point is on the tire, not a valve on the rim) |
+| לחץ הקול p(t) | sound pressure p(t) |
+| מיתר (של מעגל היחידה) | chord (of the unit circle; lesson 4's problem; the glossary's "secant line" is the row for a graph) |
+| אוזניות מבטלות רעש · ביטול רעשים אקטיבי · ״אנטי־רעש״ | noise-canceling headphones · active noise cancellation · "anti-noise" |
+| שגיאת המופע · השהיה · מה שנשאר (משרעת שיורית) | phase error · delay · what is left (residual amplitude) |
+| הליכה (בצעדים) · החטאה | (stepwise) walk · miss (the sims' distance from the target, a ring or, in lesson 2, the dashed outline; not "error") |
+| ראש לזנב · הילוך איטי | head to tail · slow motion |
+
+Notes for the translator:
+
+- **The tilde.** A complex amplitude carries a tilde and its length does not:
+  Ã (complex amplitude, "phasor"), A = |Ã| (the amplitude), likewise Ã₁, Ã₂,
+  Ṽ_R, Ṽ_C (complex voltages), θ̃₀ (the pendulum's), B̃ (quiz 6 of lesson 4).
+  The formula lines stay exactly as written. The prose names Ã "the complex
+  amplitude"; ״פאזור״ is "phasor" (already in the glossary).
+- **מופע and פאזה are both "phase".** The Hebrew keeps ״מופע״ for the angle and
+  ״פאזה״ for a line of the grid (״שלוש פאזות״ = "three phases"). Lesson 4 bridges
+  once to the Bagrut course's names, ״(בקורס הבגרות: ״פאזה ראשונית״; ומה שנקרא שם
+  ״הפרש פאזה״ נקרא כאן ״הפרש מופע״)״ (B-44); in English, where both editions say
+  "phase" ("initial phase", "phase difference"), the bridge reads "(the φ of the
+  Bagrut course)" or is dropped, and its second half is always dropped.
+- **z\*, not z̄.** Lesson 1 says once that school books may write z̄ ("if you met
+  it"); keep that "if". Lesson 2's nod to `r cis α` is phrased the same way.
+- **arg z** is in (−180°, 180°]; lesson 1 says once that some books use
+  [0°, 360°). "Argument", not "phase", for arg z.
+- **i, not j.** Lesson 1's enrich explains why engineers write j; keep it.
+- **Degrees describe; radians compute.** Every exponent is in radians
+  (e^(iπ/2), never e^(i90°)); lesson 3's misconception box rests on the
+  difference. Keep both units as written.
+- **"Miss" (החטאה) and "error" (שגיאה) stay apart**, as in chapter A ("gap" ·
+  "error", B-39): a miss is a distance on the plane; lesson 4's "phase error"
+  is an error of the headphones' electronics.
+- **Titles quoted inside lessons** (״טור טיילור״, ״קירובים לגדלים קטנים״,
+  ״הנגזרת״, ״תנודות מרוסנות״, ״מטריצה היא העתקה ליניארית״, ״מטוטלות מצומדות
+  ופעימות״, ״קיטוב ליניארי, מעגלי ואליפטי״, ״מצבים סטציונריים: רק פאזה משתנה״,
+  ״תנודה היא היטל של סיבוב״, ״המישור המרוכב״) take the English titles of those
+  lessons in `academy-courses.json`, word for word.
+- **Feynman's words** in lesson 3's hook are quotations from *The Feynman
+  Lectures on Physics*, vol. I, ch. 22: "our jewel" and "the most remarkable
+  formula in mathematics". Use Feynman's English exactly.
+
+Decisions of the language edit of chapter B (they bind later chapters):
+
+- **שקע → "outlet"** (a wall outlet; never "socket"). ״מה שהשקע מראה״ → "what the outlet shows".
+- **משוואה ממעלה שלישית → "cubic equation"; שורש שלישי → "cube root"; חזקה שלישית → "cube", "cubed"**; a higher
+  power is "to the eighth power"; "an nth root" for ״שורש מסדר n״. A bare ״שורש של מספר שלילי״ is "square root of
+  a negative number".
+- **ראי (the operation) → "a mirror"**, said with "be" ("multiplication cannot be a mirror"); תמונת ראי → "mirror
+  image"; שיקוף → "reflection".
+- **באותו מופע → "in phase"; במופע הפוך → "in opposite phase"; מקדים / מפגר ב־90° → "leads / lags by 90°".**
+- **רבע מחזור → "a quarter of a period"; חצי מחזור → "half a period"; רבע / חצי / סיבוב שלם → "a quarter turn / a
+  half turn / a full turn".** A count of rotations is "turns"; the operation is "rotation".
+- **״בדיקה לכל השיעור.״** (the bold lead of a theory's closing check) → "A check for the whole lesson." The ban on
+  "A check:" is for the worked examples' "Check:" label.
+- **בחשמל, of the engineers' custom → "in electrical engineering"**; רשת החשמל, where the three-phase supply is
+  meant → "the power grid" / "the grid" ("household supply" stays for the high-school course).
+- **סליל stays "coil"** in the Academy too, as in the high-school course (not "inductor").
+- **Explanations of a quiz:** a sentence that names an option which is a bare number or letter opens
+  "The answer 3A …"; no sentence opens with a numeral.
+- **Stems that open with formulas in Hebrew** (״⟦0⟧ ו־⟦1⟧. מהו ⟦2⟧?״) → "Given ⟦0⟧ and ⟦1⟧, what is ⟦2⟧?"; with a
+  description, "An oscillation is given by ⟦0⟧, with ⟦1⟧. What …?".
+- **A quotation ending in a formula** takes the period or comma after the closing quotation mark; otherwise US
+  order (inside).
+- **Formula-sheet rows and formula-box names** have no leading article; a box's description (the tooltip's second
+  line) is a phrase that may have one.
+- **Simulation microcopy:** "Go back to the … tab" / "Switch to the … tab"; "(to within N)" in a mission,
+  "(need N or less)" in a chip; "Miss"; nudge labels "one step less / more"; key hints without the bidi isolates;
+  "Top view"; "Up close".
+- **A short option that an older unit already holds** (״אינסוף״, ״פי 2״) takes that unit's English, whatever the
+  question; where that reads wrongly, the master gives the option a text of its own (״אינסוף מספרים״ →
+  "Infinitely many").
+
 Conventions of the Academy, in both languages:
 
 - **Signs**: `ΔU = Q + W`, with `W` the work done on the system

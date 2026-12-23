@@ -69,6 +69,38 @@ const t = (name, ok, info) => { checks++; if (!ok) { fail++; console.log(`   FAI
     t('and no row is empty, no subscript left as an underscore, no LaTeX printed as its source', courses.every(s => acad[s].empty === 0 && acad[s].raw.length === 0 && acad[s].tex.length === 0), JSON.stringify(courses.map(s => acad[s].raw.concat(acad[s].tex))));
   }
 
+  // A sign that opens a run of symbols or digits -- "−ω²Ã", "±1" -- stands on the left of its run. A
+  // description is a line of Hebrew, right to left, and the sheet writes it as it is: a minus between a
+  // Hebrew word and a symbol is a neutral there, and the line sets it on the far side of the symbol ("תאוצה
+  // −ω²Ã" was drawn with the minus after the Ã) unless the expression is isolated (<bdi dir="ltr">). No
+  // width shows that, so it is measured where it is drawn: each character's own box (a Range), as
+  // tests/check_bidi.js measures. A sign opens a run when a letter (Latin, Greek) or a digit follows it
+  // at once and nothing, a blank, an opening bracket, a mark of punctuation or a relation stands before
+  // it: the minus of "r₂ − r₁" and the hyphen of a Hebrew prefix ("ב-45°") are not such signs.
+  const signs = (list) => p.evaluate((list) => {
+    const RUN = /[0-9A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u0370-\u03FF\u1E00-\u1EFF]/, SIGN = /[\u2212+\u00B1\u2213\-]/;
+    const OPEN = /[\s\u00A0(\[{,;:=\u2248\u2260<>\u2264\u2265~\u221D\u2192\u05BE\u2013\u2014|\/\u00B7\u00D7]/;
+    const scan = (root) => { const bad = [], rg = document.createRange(); let n = 0;
+      root.querySelectorAll('.formula-desc').forEach(d => { const ch = [], tw = document.createTreeWalker(d, NodeFilter.SHOW_TEXT); let x;
+        while ((x = tw.nextNode())) for (let i = 0; i < x.length; i++) ch.push([x, i, x.nodeValue[i]]);
+        const box = (c) => { rg.setStart(c[0], c[1]); rg.setEnd(c[0], c[1] + 1); return rg.getBoundingClientRect(); };
+        ch.forEach((c, k) => { if (!SIGN.test(c[2]) || !ch[k + 1] || !RUN.test(ch[k + 1][2]) || (k && !OPEN.test(ch[k - 1][2]))) return;
+          const A = box(c), B = box(ch[k + 1]); if (!A.width || !B.width) return; n++;
+          const where = Math.abs((A.top + A.bottom) - (B.top + B.bottom)) > A.height ? 'on another row than' : A.left < B.left ? '' : 'on the right of';
+          if (where) bad.push(d.parentElement.querySelector('.formula-math').textContent.trim() + ': "' + c[2] + '" ' + where + ' "' + ch.slice(k + 1, k + 7).map(q => q[2]).join('') + '" in "' + d.textContent.trim().slice(0, 50) + '"'); }); });
+      return { n, bad }; };
+    const out = { n: 0, bad: [] };
+    for (const s of list) { state.subject = s; openFormulaPanel(); const r = scan(document.getElementById('formula-panel'));
+      out.n += r.n; r.bad.forEach(x => out.bad.push(s + ' · ' + x)); closeFormulaPanel(); }
+    // the measurement itself, on a row made for it: a Hebrew word, then "−ω²A" as it is and isolated
+    state.subject = list[0]; openFormulaPanel(); const pn = document.getElementById('formula-panel'), host = document.createElement('div');
+    const row = (html) => { host.innerHTML = '<div class="formula-row"><div class="formula-math">x</div><div class="formula-desc" dir="rtl">' + html + '</div></div>'; return scan(host); };
+    pn.appendChild(host); out.raw = row('\u05D0\u05D1\u05D2 \u2212\u03C9\u00B2A'); out.iso = row('\u05D0\u05D1\u05D2 <bdi dir="ltr">\u2212\u03C9\u00B2A</bdi>'); host.remove(); closeFormulaPanel();
+    return out; }, list);
+  const sg = await signs(subj.concat(courses));
+  t(`in every description a sign that opens a run of symbols or digits stands on its left (−ω²Ã, ±1; ${sg.n} such signs measured)`, sg.bad.length === 0, sg.bad.slice(0, 6).join(' | '));
+  t('...and the measurement sees a sign set on the far side of its run, and none where the run is isolated', sg.raw.n === 1 && sg.raw.bad.length === 1 && sg.iso.n === 1 && sg.iso.bad.length === 0, JSON.stringify([sg.raw, sg.iso]));
+
   // the values the lessons work with
   await p.evaluate(() => { state.subject = 'electro'; openFormulaPanel(); });
   await p.waitForTimeout(300);

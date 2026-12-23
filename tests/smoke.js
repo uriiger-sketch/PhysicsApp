@@ -183,6 +183,72 @@ const t = (name, got, want) => {
     t(`Π in the page's text has it too (${pi.text})`, Math.abs(pi.text - pi.katex) < 0.6, true);
   }
 
+  // With KaTeX, no formula of a lesson or a formula sheet is one KaTeX could
+  // not read: tex() asks for no throw, so a bad formula is drawn as its red
+  // source ("\argṼ", a command run into a letter with a mark, in five places
+  // of chapter B's first draft) and every other check passes it.
+  if (K.ON) {
+    const bad = await p.evaluate(() => {
+      const out = [], seen = new Set();
+      const walk = (o, where, d) => {
+        if (o == null || d > 9) return;
+        if (typeof o === 'string') {
+          const re = /class="katex-error"[^>]*>([^<]*)</g; let m;
+          while ((m = re.exec(o))) out.push(where + ': ' + m[1].slice(0, 60));
+          return;
+        }
+        if (typeof o !== 'object' || seen.has(o)) return;
+        seen.add(o); for (const k of Object.keys(o)) walk(o[k], where + '.' + k, d + 1);
+      };
+      walk(CONTENT, 'CONTENT', 0);
+      if (typeof FORMULA_DATA !== 'undefined') walk(FORMULA_DATA, 'FORMULA_DATA', 0);
+      if (typeof ACAD_FORMULAS !== 'undefined') walk(ACAD_FORMULAS, 'ACAD_FORMULAS', 0);
+      return out;
+    });
+    bad.slice(0, 10).forEach(x => console.log('   KaTeX could not read ' + x));
+    t('every formula of the lessons and the sheets is one KaTeX reads', bad.length, 0);
+
+    // a formula in a simulation's tip is as wide as the same formula anywhere else (the tip's text-wrap
+    // reached into KaTeX and stacked z = a + iθ into three rows on L3's first visit)
+    await p.evaluate(() => { try { localStorage.removeItem('simtip_mm-complex-numbers.mm-euler-formula'); } catch (e) {}
+      openLesson('mm-complex-numbers', 'mm-euler-formula'); setTab('sim'); });
+    await p.waitForSelector('.sim-tip>span', { timeout: 5000 }).catch(() => {});
+    const tipBad = await p.evaluate(() => {
+      const tip = document.querySelector('.sim-tip>span'); if (!tip) return ['no tip'];
+      const x = document.createElement('span'); x.innerHTML = ' ' + M('z=a+i\\theta') + ' ' + M('e^{z}') + ' ' + M('1+z/N'); tip.appendChild(x);
+      const bad = [];
+      tip.querySelectorAll('.katex').forEach(k => { const c = document.createElement('span');
+        c.style.cssText = 'position:absolute;left:0;top:0;white-space:nowrap;font-size:' + getComputedStyle(k.parentElement).fontSize;
+        c.appendChild(k.cloneNode(true)); document.body.appendChild(c);
+        const a = k.getBoundingClientRect().width, z = c.firstChild.getBoundingClientRect().width; c.remove();
+        if (a < z - 1) bad.push(k.textContent + ' ' + Math.round(a) + ' px (alone ' + Math.round(z) + ')'); });
+      x.remove(); return bad; });
+    tipBad.slice(0, 3).forEach(x => console.log('   in the tip: ' + x));
+    t('a formula in a simulation\'s tip is laid out as it is anywhere else', tipBad.length, 0);
+
+    // A complex number a + bi is ONE number. In a right-to-left box of every width from 80 to 360 px, none is
+    // split over two lines: in a formula (tex() braces a complex number: KaTeX breaks an inline formula after
+    // every binary operator at its outer level) and in plain text (inside a run longer than 14 characters,
+    // fixInlineMath gives each one a no-break span).
+    const cx = await p.evaluate(() => {
+      const host = document.createElement('div'); host.dir = 'rtl'; host.lang = 'he'; host.style.cssText = 'position:absolute;top:0;left:0;font:16px Heebo,sans-serif;line-height:1.7';
+      document.body.appendChild(host);
+      const html = 'בדיקה: ' + M('(-1+2i)^2+2(-1+2i)+5=(-3-4i)+(-2+4i)+5=0') + ' וגם (1 − 0.95 cos ε) + 0.95i sin ε = 0.0519 + 0.0597i, שאורכו 0.0791.';
+      const out = [];
+      for (let w = 80; w <= 360; w += 4) {
+        host.style.width = w + 'px'; host.innerHTML = html; fixInlineMath(host);
+        const tw = document.createTreeWalker(host, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest('.katex-mathml') ? 2 : 1 }); const map = []; let flat = '', n;
+        while ((n = tw.nextNode())) for (let i = 0; i < n.length; i++) { map.push([n, i]); flat += n.nodeValue[i]; }
+        const re = /[−\-]?\d+(?:\.\d+)?\s*[+−\-]\s*\d*(?:\.\d+)?i(?![A-Za-z])/g, rg = document.createRange(); let m;
+        while ((m = re.exec(flat))) { const ys = []; for (let k = m.index; k < m.index + m[0].length; k++) { if (/\s/.test(flat[k])) continue; rg.setStart(map[k][0], map[k][1]); rg.setEnd(map[k][0], map[k][1] + 1); const r = rg.getBoundingClientRect(); if (r.height) ys.push(r.bottom); }
+          if (Math.max(...ys) - Math.min(...ys) > 12) out.push(w + ' px: ' + m[0]); }
+      }
+      host.remove(); return out;
+    });
+    if (cx.length) console.log('   split over two lines: ' + [...new Set(cx.map(x => x.split(': ')[1]))].join(', ') + ' (' + cx.length + ' times)');
+    t('a complex number is never split over two lines', cx.length, 0);
+  }
+
   console.log('   page errors:', errs.length ? errs.join(' | ') : 'NONE');
   if (errs.length) fail++;
   await b.close();

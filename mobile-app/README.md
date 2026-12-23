@@ -76,7 +76,8 @@ not expect stops the build instead of shipping:
    first lesson that is written and not before. A track made only of lessons
    "to come" is the placeholder content a store review turns down. Nothing
    needs changing when lessons arrive. The first chapter (Mathematical
-   methods, five lessons) arrived in v28.60, so from that build on the apps
+   methods, five lessons) arrived in v28.60 and the second (complex numbers,
+   four lessons) in v28.61, so from v28.60 on the apps
    show the track, and `npm run check` opens its page and its first lesson's
    simulation in the app.
 

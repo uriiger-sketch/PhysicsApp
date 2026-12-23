@@ -45,6 +45,32 @@ const F = 'file://' + (process.env.APP_FILE ? path.resolve(process.env.APP_FILE)
     return bad;
   };
 
+  // Probes, before the walk: islands the lessons may hold, set by the page's own pass in a right-to-left
+  // quiz option, each first character left of its last. A postfix ± naming a pair of buttons ("Re ±"), a
+  // power of an absolute value ("|z|³") and a conjugate ("(z*)³", "z + z*"), P4-31's eight. All eight
+  // already read in order on v28.60 with no Hebrew around them (a maths token is isolated whole): guards,
+  // for the same strings in a Hebrew line see check_bidi.
+  const PROBES = ['Re ±', 'Im ±', 'y ±', 'τ ±', '|z|³', '|w|⁸', '(z*)³', 'z + z*'];
+  const probe = await p.evaluate((S) => {
+    const host = document.createElement('div'); host.dir = 'rtl'; host.lang = 'he';
+    host.style.cssText = 'position:absolute;top:0;left:0;width:900px;font:16px Heebo,sans-serif';
+    document.body.appendChild(host);
+    const bad = S.filter(s => {
+      const b2 = document.createElement('button'); b2.className = 'quiz-opt';
+      const x = document.createElement('span'); x.className = 'quiz-opt-text'; x.textContent = s; b2.appendChild(x); host.appendChild(b2);
+      fixInlineMath(b2);
+      const w = document.createTreeWalker(x, NodeFilter.SHOW_TEXT), ns = []; let n;
+      while ((n = w.nextNode())) ns.push(n);
+      const first = ns[0], last = ns[ns.length - 1], r = document.createRange();
+      r.setStart(first, 0); r.setEnd(first, 1); const a = r.getBoundingClientRect();
+      r.setStart(last, last.length - 1); r.setEnd(last, last.length); const z = r.getBoundingClientRect();
+      return !(a.left < z.left);
+    });
+    host.remove();
+    return bad;
+  }, PROBES);
+  console.log(`   probes: ${PROBES.length - probe.length} of ${PROBES.length} read left to right` + (probe.length ? ', REVERSED: ' + probe.map(s => JSON.stringify(s)).join(' ') : ''));
+
   const subjects = await p.evaluate(() => [['mechanics', MECH_CHAPTERS, 'CONTENT'], ['optics', OPTICS_CHAPTERS, 'OPTICS_CONTENT'],
     ['electro', ELECTRO_CHAPTERS, 'ELECTRO_CONTENT'], ['circuits', DC_CHAPTERS, 'DC_CONTENT'], ['magnetism', MAG_CHAPTERS, 'MAG_CONTENT']]
     .concat(__acadCourses().map(a => [a[0], a[1], 'ACAD_CONTENT']))
@@ -79,7 +105,7 @@ const F = 'file://' + (process.env.APP_FILE ? path.resolve(process.env.APP_FILE)
   keys.slice(0, 40).forEach(k => console.log('   REVERSED ' + JSON.stringify(k) + ' @' + found[k][0]));
   console.log(`   page errors: ${errs.length ? errs.slice(0, 3).join(' | ') : 'NONE'}`);
   await b.close();
-  const ok = !keys.length && !errs.length;
-  console.log(ok ? '\n✅ NO NUMBER AND UNIT SWAP PLACES OUTSIDE HEBREW TEXT' : `\n❌ ${keys.length} REVERSED LEFT-TO-RIGHT ISLANDS`);
+  const ok = !keys.length && !errs.length && !probe.length;
+  console.log(ok ? '\n✅ NO NUMBER AND UNIT SWAP PLACES OUTSIDE HEBREW TEXT' : `\n❌ ${keys.length + probe.length} REVERSED LEFT-TO-RIGHT ISLANDS`);
   process.exit(ok ? 0 : 1);
 })();

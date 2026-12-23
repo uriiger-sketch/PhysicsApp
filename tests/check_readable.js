@@ -95,8 +95,13 @@ const DOMSCAN = `(function(){
       var g=cs.backgroundImage;if(g&&g!=='none'){var st=g.match(/rgba?\\([^)]+\\)/g);if(st){var acc=[0,0,0,0];st.forEach(function(x){var q=_parse(x);for(var k=0;k<4;k++)acc[k]+=q[k]/st.length;});c=_over(acc,c);}}
       var b=_parse(cs.backgroundColor);if(b&&b[3]>0)c=_over(b,c);}
     return c;}
+  // (a box clipped to nothing -- the screen reader's live region, .visually-
+  // hidden -- draws no text: a reader hears its words in their order, so it
+  // has no colours or line order to read here. The hint it spoke last was
+  // measured in a 1 px box and reported "reversed".)
   function visible(el){for(var e=el;e&&e!==document.documentElement;e=e.parentElement){var cs=getComputedStyle(e);
-      if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)<0.05)return false;}
+      if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)<0.05)return false;
+      if(/^rect\\(0(px)?,? 0(px)?,? 0(px)?,? 0(px)?\\)$/.test(cs.clip))return false;}
     var r=el.getBoundingClientRect();return r.width>0&&r.height>0;}
   function opac(el){var o=1;for(var e=el;e&&e!==document.documentElement;e=e.parentElement)o*=parseFloat(getComputedStyle(e).opacity);return o;}
   var roots=[document.getElementById('app')].concat([].slice.call(document.querySelectorAll('.drawer-panel.open,.formula-panel.open,#onboard-overlay,.onboard,.chapter-summary,.modal,.summary-overlay')));

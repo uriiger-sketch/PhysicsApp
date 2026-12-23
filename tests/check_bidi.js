@@ -25,6 +25,23 @@
 // Every tab of every section of the five subjects, and every stage of every
 // written lesson of the Academy (tests/_academy.js).
 //
+// A lesson of the Academy is walked further, into the views a learner opens
+// one press later and three faults once sat in unseen: its quiz with every
+// question answered (each explanation, and a hint where there is one), its
+// guided problem with both hints of every step open and again with every step
+// solved (each explanation), and its simulation with the first-visit tip
+// shown. (The folds of the theory page are opened for every lesson.) And the
+// scan looks, in every view of every lesson, for three things no pattern above
+// calls a formula out of order:
+//  • a conjugate's star -- "z*" after a Hebrew prefix, "ו־z* מקיף" -- that the
+//    line set on the far side of its letter ("*z");
+//  • with KaTeX (KATEX=local): a formula KaTeX could not read, drawn as its
+//    red source ("\argṼ", in a problem's hint);
+//  • with KaTeX: a formula in a simulation's tip stacked into a column (the
+//    tip's text-wrap reached into KaTeX: "z = a + iθ" in three rows).
+// Before the walk, each of the three is planted and must be found, and the
+// same line as the page's own pass sets it must not.
+//
 //   node tests/check_bidi.js                 (everything)
 //   node tests/check_bidi.js <name> …        (only these: a subject -- mechanics,
 //                                             optics, electro, circuits,
@@ -169,6 +186,60 @@ const SCAN = `((host) => {
       if (a.width && c.width && Math.abs(a.top - c.top) < 4 && a.left > c.left + 1) { out.push('KaTeX: ' + k.textContent.slice(0, 40)); break; }
     }
   });
+  // A conjugate's star -- z*, (z³)*, Ã* -- is its letter's own mark. A star
+  // that no operand follows, after a Latin or Greek letter (or a bracket that
+  // closes one), is a neutral: left loose in a Hebrew line it is set on the far
+  // side of its letter ("ו־z* מקיף" read "*z", and "z + z* ממשי" read
+  // "*z + z"). Wherever such a star is, it must stand just right of the
+  // character before it (P3-05's measure), whichever text node that is in.
+  {
+    const SYM = /[A-Za-z\\u00C0-\\u024F\\u0370-\\u03FF\\u1E00-\\u1EFF\\u0300-\\u036F)\\]²³⁰-⁹₀-₉]/, OPND = /^[ \\t]*[A-Za-z0-9\\u0370-\\u03FF(\\[{√∑]/;
+    const shown = m => !!m.parentElement && !m.parentElement.closest('script,style,.katex-mathml,annotation');
+    const blockOf = e => { while (e && e !== host && getComputedStyle(e).display.indexOf('inline') === 0) e = e.parentElement; return e; };
+    const tw = document.createTreeWalker(host, NodeFilter.SHOW_TEXT), w4 = document.createTreeWalker(host, NodeFilter.SHOW_TEXT, FILTER);
+    const r = document.createRange(), rect = (q, j) => { r.setStart(q, j); r.setEnd(q, j + 1); return r.getBoundingClientRect(); };
+    let q;
+    while ((q = w4.nextNode())) {
+      const s = q.nodeValue;
+      if (s.indexOf('*') < 0) continue;
+      const blk = blockOf(q.parentElement);
+      if (!blk || !HEB.test(blk.textContent) || getComputedStyle(blk).direction !== 'rtl') continue;
+      for (let i = s.indexOf('*'); i >= 0; i = s.indexOf('*', i + 1)) {
+        if (OPND.test(s.slice(i + 1))) continue;                       // a product: an operand follows
+        // the character before the star: in this node, or the last one of the text before it in the block
+        let pn = q, pj = i - 1;
+        if (pj < 0) { tw.currentNode = q; pn = null;
+          for (let k = 0; k < 40; k++) { const m = tw.previousNode(); if (!m) break; if (!m.nodeValue || !shown(m)) continue; pn = m; pj = m.nodeValue.length - 1; break; }
+          if (!pn || blockOf(pn.parentElement) !== blk) continue; }
+        // (a letter's own mark -- the tilde of Ã -- has no width of its own: the letter under it is measured)
+        while (pj > 0 && pn.nodeValue.charCodeAt(pj) >= 0x300 && pn.nodeValue.charCodeAt(pj) <= 0x36F) pj--;
+        const c = pn.nodeValue[pj];
+        if (!SYM.test(c)) continue;                                    // a footnote's star after a word, a list's bullet
+        if ((c === ')' || c === ']') && pj > 0 && HEB.test(pn.nodeValue[pj - 1])) continue;
+        const a = rect(pn, pj), b = rect(q, i);
+        if (!a.width || !b.width || Math.abs(a.top - b.top) > 6) continue;   // not on screen, or wrapped
+        if (Math.abs(b.left - a.right) > 3) out.push('star: ' + (pn === q ? s.slice(Math.max(0, i - 10), i + 8) : pn.nodeValue.slice(-8) + s.slice(0, i + 8)).replace(/\\s+/g, ' ').trim());
+      }
+    }
+  }
+  // With KaTeX (KATEX=local). A formula KaTeX could not read: tex() asks for
+  // no throw, so it is drawn as its red source, and every pattern above passes it.
+  host.querySelectorAll('.katex-error').forEach(e => out.push('unread: ' + e.textContent.slice(0, 40)));
+  // A formula in a simulation's first-visit tip is laid out as it is anywhere
+  // else: each of KaTeX's blocks (.base -- it never wraps inside; a formula at
+  // the end of a row may wrap between two) is as wide as in a copy of the
+  // formula set alone. (.sim-tip span{text-wrap:pretty} reached every span of
+  // KaTeX: "z =" was 18 × 63 px for 32 × 22.)
+  host.querySelectorAll('.sim-tip .katex').forEach(k => {
+    const c = document.createElement('span');
+    c.style.cssText = 'position:absolute;left:0;top:0;white-space:nowrap;font-size:' + getComputedStyle(k.parentElement).fontSize;
+    c.appendChild(k.cloneNode(true)); document.body.appendChild(c);
+    const a = k.querySelectorAll('.base'), z = c.querySelectorAll('.base');
+    let thin = false;
+    for (let i = 0; i < a.length && i < z.length; i++) if (a[i].getBoundingClientRect().width < z[i].getBoundingClientRect().width - 1) thin = true;
+    c.remove();
+    if (thin) out.push('tip: ' + k.textContent.slice(0, 40));
+  });
   return out;
 })`;
 
@@ -259,6 +330,86 @@ const SCAN = `((host) => {
   t('_mathRuns("מ־−4.95 m/s", single) takes the sign', eng.runs, '[[2,11]]');
   t('a canvas label isolates ×N, √N and a sign after a maqaf', eng.canvas.join(' | '), '');
   t('the walk\'s guard finds a loose "פי √6", and none once the page has set it', eng.guard.join(','), '1,0');
+
+  // ── a maths token with no Hebrew around it: a quiz option of one run with a
+  // mark at its edge ("−1" read "1−" in a Bagrut quiz; "−30°", "3!", "x′",
+  // "z*", "Ar⁺", "≈ 3", "−½"), each first character left of its last after the
+  // page's pass; and a Latin letter with a mark of its own (ẑ, ŷ, ẍ, Ã) stays
+  // inside its run in a Hebrew line ("x̂×(−ẑ)=+ŷ" broke at ẑ) ──
+  const tok = await p.evaluate(() => {
+    const host = document.createElement('div'); host.dir = 'rtl'; host.lang = 'he';
+    host.style.cssText = 'position:absolute;top:0;left:0;width:900px;font:16px Heebo,sans-serif';
+    document.body.appendChild(host);
+    const OPTS = ['−1', '+1', '−0.25', '−30°', '+∞', '√2', '3√5', '−½', 'Ar⁺', 'e⁻', '−ΔE', '3!', '~10', '≈ 3', 'x′', 'f″', 'z*', 'zz*', '2+', '−8i', 'Ã*'];
+    const order = (s) => {
+      const b = document.createElement('button'); b.className = 'quiz-opt';
+      const t = document.createElement('span'); t.className = 'quiz-opt-text'; t.textContent = s; b.appendChild(t); host.appendChild(b);
+      if (typeof fixInlineMath === 'function') fixInlineMath(b);
+      const w = document.createTreeWalker(t, NodeFilter.SHOW_TEXT), nodes = []; let n;
+      while ((n = w.nextNode())) nodes.push(n);
+      const first = nodes[0], last = nodes[nodes.length - 1], r = document.createRange();
+      r.setStart(first, 0); r.setEnd(first, 1); const a = r.getBoundingClientRect();
+      r.setStart(last, last.length - 1); r.setEnd(last, last.length); const z = r.getBoundingClientRect();
+      return a.left < z.left ? '' : s;
+    };
+    const opts = OPTS.map(order).filter(Boolean);
+    // an icon beside a word is not maths: it keeps its place
+    const icon = document.createElement('span'); icon.textContent = '★ XP!'; host.appendChild(icon);
+    if (typeof fixInlineMath === 'function') fixInlineMath(host);
+    const keep = icon.querySelector('.ltr-run') ? 'isolated' : '';
+    const runs = ['כיוון הכוח: x̂×(−ẑ)=+ŷ ולכן', 'התאוצה ẍ = −ω²x בכל רגע', 'המשרעת המרוכבת Ã = A e^(iφ) כאן'].map((s) => {
+      const r = _mathRuns(s), want = s.match(/[A-Za-zÀ-ɏḀ-ỿ][^\u0590-\u05FF]*[A-Za-z0-9À-ɏḀ-ỿ²)]/)[0];
+      return r.some(([x, y]) => s.slice(x, y) === want) ? '' : s + ' → ' + JSON.stringify(r.map(([x, y]) => s.slice(x, y)));
+    }).filter(Boolean);
+    // a conjugate's star stays just right of its letter in a Hebrew line, and a star between operands is a product
+    const STAR = ['z + z* ממשי, והוא פותר', 'ו־z* מקיף בכיוון ההפוך', '(z*)³ הוא תמונת הראי', 'הצמוד z* = x − iy, ולכן', 'המכפלה zz* = |z|² ממשית'];
+    const star = STAR.filter(s => { const d = document.createElement('p'); d.textContent = s; host.appendChild(d); fixInlineMath(d);
+      const nodes = [], w = document.createTreeWalker(d, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) nodes.push(n);
+      const flat = []; nodes.forEach(n => { for (let i = 0; i < n.length; i++) flat.push([n, i]); });
+      const r = document.createRange(), box = ([n, i]) => { r.setStart(n, i); r.setEnd(n, i + 1); return r.getBoundingClientRect(); };
+      return flat.some(([n, i], k) => n.nodeValue[i] === '*' && k > 0 && Math.abs(box(flat[k]).left - box(flat[k - 1]).right) > 3); });
+    const prod = ['ולכן a*b = 6 כאן', 'ולכן 2*3 = 6 כאן'].filter(s => { const r = _mathRuns(s); return !(r.length === 1 && s.slice(r[0][0], r[0][1]).indexOf('= 6') > 0); });
+    // a sign after its symbol ("Re ±", the buttons Re − and Re +) and a power of an absolute value ("|z|³") are
+    // in their run
+    const PF = [['בכפתורי Re ± ו־Im ± (צעד של 0.01)', ['Re ±', 'Im ±']], ['הכפתורים y ± מזיזים', ['y ±']], ['אורכו של z³ הוא |z|³. כמה', ['|z|³']], ['כלומר |w|⁸ צריך', ['|w|⁸']]].filter(([s, w]) => JSON.stringify(_mathRuns(s).map(r => s.slice(r[0], r[1]))) !== JSON.stringify(w)).map(x => x[0]);
+    // ...and where they land: in a Hebrew line each of "Re ±", "Im ±", "y ±", "τ ±", "|z|³" and "|w|⁸" reads
+    // in order on screen ("±Re", "±y", "±τ", "z|³|" and "w|⁸|" on v28.60; "Im ±" read in order there already,
+    // the bracket after it closing its run: a guard)
+    const SEEN = [['הסתכלו על הלוח הימני: כשמזיזים את z מעט, z³ זז הרבה יותר. התקרבו לאט, בכפתורי Re ± ו־Im ± (צעד של 0.01).', ['Re ±', 'Im ±']],
+      ['הכפתורים y ± מזיזים אותו ב־5 מילימטרים. עם הכפתורים τ ± לצעדים של 0.01 ms.', ['y ±', 'τ ±']],
+      ['אורכו של z³ הוא |z|³. כמה צריך להיות |z|?', ['|z|³']],
+      ['הזוויות מתחברות: שמונה צעדים שווים לסיבוב אחד. והאורכים מוכפלים: |w|⁸ צריך להיות 0.5.', ['|w|⁸']]];
+    const seen = [];
+    SEEN.forEach(([s, subs]) => {
+      const d = document.createElement('p'); d.textContent = s; host.appendChild(d); fixInlineMath(d);
+      const map = [], w = document.createTreeWalker(d, NodeFilter.SHOW_TEXT); let n, full = '';
+      while ((n = w.nextNode())) for (let i = 0; i < n.length; i++) { map.push([n, i]); full += n.nodeValue[i]; }
+      const r = document.createRange();
+      subs.forEach(x => {
+        const at = full.indexOf(x); if (at < 0) { seen.push(x + ' (not in the line)'); return; }
+        const ch = [];
+        for (let k = 0; k < x.length; k++) if (x[k] !== ' ') { r.setStart(map[at + k][0], map[at + k][1]); r.setEnd(map[at + k][0], map[at + k][1] + 1); ch.push([r.getBoundingClientRect().left, x[k]]); }
+        const vis = ch.sort((a, b) => a[0] - b[0]).map(c => c[1]).join('');
+        if (vis !== x.replace(/ /g, '')) seen.push(x + ' drawn ' + vis);
+      });
+    });
+    host.remove();
+    return { opts, keep, runs, star: star.concat(prod), pf: PF, seen };
+  });
+  t('a maths token with no Hebrew around it reads left to right ("−1", "−30°", "3!", "x′", "z*", "Ar⁺", "≈ 3", "−½", …)', tok.opts.join(' | '), '');
+  t('an icon beside a word is not taken for maths', tok.keep, '');
+  t('a Latin letter with a mark of its own stays in its run ("x̂×(−ẑ)=+ŷ", "ẍ = −ω²x", "Ã = A e^(iφ)")', tok.runs.join(' | '), '');
+  t('a conjugate\'s star stays with its letter ("z + z*", "(z*)³", "z* = x − iy"), a star between operands is a product', tok.star.join(' | '), '');
+  t('a postfix ± and a power of an absolute value stay in their run ("Re ±", "|z|³")', tok.pf.join(' | '), '');
+  t('in a Hebrew line "Re ±", "Im ±", "y ±", "τ ±", "|z|³" and "|w|⁸" read in order', tok.seen.join(' | '), '');
+
+  // ── a power typed with a caret is raised outside KaTeX, as an index is
+  // lowered ("e^(iπ/2)", "e^z", "(½)^(t/T½)"); the caret of a number, which
+  // tells a learner how to type a power ("2.25×10^8"), is kept ──
+  const sup = await p.evaluate(() => { const d = document.createElement('p'); d.dir = 'rtl';
+    d.textContent = 'המעריך e^(iπ/2) = i, ו־e^z = −2, ו־N₀·(½)^(t/T½), אבל אפשר להקליד 2.25×10^8 או 3.74×10^-19';
+    document.body.appendChild(d); fixInlineMath(d); const r = [...d.querySelectorAll('sup')].map(e => e.textContent).join(',') + ' | ' + (d.textContent.match(/10\^-?\d+/g) || []).join(','); d.remove(); return r; });
+  t('a caret power is raised ("e^(iπ/2)", "e^z", "(½)^(t/T½)"), a typed number\'s caret is kept', sup, 'iπ/2,z,t/T½ | 10^8,10^-19');
   // ...and in every text of every lesson -- all its quiz questions, options
   // and explanations, and every problem step, most of which the walk below
   // never opens: each √, ∑ or × before its operand in Hebrew text, and each
@@ -292,20 +443,57 @@ const SCAN = `((host) => {
   });
   t(`no lesson text leaves a √, ∑, × or a sign after a maqaf out of its operand's run${loose.length ? ` (${loose.length})` : ''}`, loose.slice(0, 8).join(' | '), '');
 
+  // ── what the walk looks for beyond a formula out of order, planted: a
+  // conjugate's star after a Hebrew prefix, loose in the line and then as the
+  // page's pass sets it; and, with KaTeX, a formula it could not read and a
+  // formula in a simulation's tip, stacked and then as the page sets it ──
+  const more = await p.evaluate(([scan, kx]) => {
+    const runScan = eval('(' + scan + ')');
+    const host = document.createElement('div'); host.dir = 'rtl'; host.lang = 'he';
+    host.style.cssText = 'position:absolute;top:0;left:0;width:560px;font:16px Heebo,sans-serif';
+    document.body.appendChild(host);
+    const count = (kind, e) => runScan(e).filter(h => h.indexOf(kind + ':') === 0).length;
+    const P = (html, text) => { const q = document.createElement('p'); if (text) q.textContent = html; else q.innerHTML = html; host.appendChild(q); return q; };
+    const out = {};
+    // the caption of the lesson's animation, loose; "z + z" set apart and its star left behind, as the pass once set it; the page's own
+    const a = P('הנקודה z מקיפה את הראשית ו־z* מקיף בכיוון ההפוך', true), b = P('<span class="ltr-run">z + z</span>* ממשי, והוא פותר'),
+      c = P('הנקודה z מקיפה את הראשית ו־z* מקיף בכיוון ההפוך, וגם z + z* ממשי', true), d = P('כוכבית של הערה* ושל רשימה (ראו למטה)* ומכפלה 2*3 = 6 אינן צמוד', true);
+    // (and after a letter with a mark of its own, A with its tilde: loose, and as the page sets it)
+    const e = P('המשרעת המרוכבת A' + String.fromCharCode(0x303) + '* מסתובבת בכיוון ההפוך', true), g = P('המשרעת המרוכבת A' + String.fromCharCode(0x303) + '* מסתובבת בכיוון ההפוך', true);
+    fixInlineMath(c); fixInlineMath(d); fixInlineMath(g);
+    out.star = [count('star', a), count('star', b), count('star', e), count('star', c), count('star', d), count('star', g)].join(',');
+    if (kx) {
+      const bad = P('הזווית ' + tex('\\argV\u0303=-\\arctan(184/138)') + ' שלילית'), ok = P('הזווית ' + tex('\\arg V\u0303=-\\arctan(184/138)') + ' שלילית');
+      out.unread = [count('unread', bad), count('unread', ok)].join(',');
+      // a tip as showSimTooltip builds it; "stacked" is the fault itself, the rule that reached every span inside
+      const css = document.createElement('style'); css.textContent = '.bidi-probe-stacked span{text-wrap:pretty}'; host.appendChild(css);
+      const tip = (stack) => { const e = document.createElement('div'); e.className = 'sim-tip' + (stack ? ' bidi-probe-stacked' : ''); e.innerHTML = '<span>🔬 משמאל ' + tex('z=a+i\\theta') + ', מימין ' + tex('e^{z}') + ' והדרך ' + tex('1+z/N') + '</span>';
+        host.appendChild(e); return e; };
+      out.tip = [count('tip', tip(true)), count('tip', tip(false))].join(',');
+    }
+    host.remove();
+    return out;
+  }, [SCAN, K.ON]);
+  t('the walk finds a conjugate\'s star set on the far side of its letter ("ו־z* מקיף", "z + z" and then "* ממשי", "Ã*"); none once the page has set the line, and none in a footnote\'s star or a product', more.star, '1,1,1,0,0,0');
+  if (K.ON) {
+    t('the walk finds a formula KaTeX could not read ("\\argṼ"), and none in the same formula written rightly', more.unread, '1,0');
+    t('the walk finds the formulas of a simulation\'s tip stacked by text-wrap, and none in the tip as the page sets it', more.tip, '3,0');
+  }
+
   // (named on the command line: a subject, academy, a course or a chapter)
   const ONLY = process.argv.slice(2);
   const chapters = await p.evaluate(only => {
     const acad = __acad().map(c => c.id);
     return [].concat(MECH_CHAPTERS, OPTICS_CHAPTERS, ELECTRO_CHAPTERS, DC_CHAPTERS, MAG_CHAPTERS, __acad())
       .filter(c => !only.length || only.includes(c.id) || only.includes(_subjectOf(c.id)) || (only.includes('academy') && acad.includes(c.id)))
-      .map(c => ({ id: c.id, s: c.sections.map(x => x.id) }));
+      .map(c => ({ id: c.id, s: c.sections.map(x => x.id), acad: acad.includes(c.id) }));
   }, ONLY);
 
   const bad = {};
-  let scanned = 0;
+  let scanned = 0, further = 0, tips = 0;
   for (const ch of chapters) for (const se of ch.s) {
     for (const tab of ['theory', 'quiz', 'problem', 'sim']) {
-      const hits = await p.evaluate(async ([c, x, tb, scan]) => {
+      const hits = await p.evaluate(async ([c, x, tb, scan, acad]) => {
         // compiled before the first await: the page's CSP has no 'unsafe-eval',
         // and only the synchronous start of an evaluate runs as DevTools code
         const runScan = eval('(' + scan + ')');
@@ -314,6 +502,8 @@ const SCAN = `((host) => {
         state.subject = _subjectOf(c);
         state.chapter = c; state.section = x; state.tab = tb;
         markCompleted(c, x, 'quiz', 0);
+        // (an Academy simulation is scanned as a first visit shows it, its tip above the controls)
+        if (acad && tb === 'sim') try { localStorage.removeItem('simtip_' + c + '.' + x); } catch (e) {}
         render();
         await new Promise(r => setTimeout(r, tb === 'theory' ? 620 : tb === 'sim' ? 750 : 120));
         if (tb === 'theory') document.querySelectorAll('.fold-btn').forEach(b2 => b2.click());
@@ -321,26 +511,73 @@ const SCAN = `((host) => {
           const o = document.querySelector('#app .quiz-opt'); if (o) o.click();
           await new Promise(r => setTimeout(r, 40));
         }
-        return runScan(document.getElementById('app'));
-      }, [ch.id, se, tab, SCAN]);
+        const found = runScan(document.getElementById('app'));
+        // (an Academy lesson's folds were all open under the scan)
+        if (acad && tb === 'theory' && [].some.call(document.querySelectorAll('#app .fold-body'), f => f.style.display === 'none')) found.push('not shown');
+        if (acad && tb === 'sim' && CONTENT[c + '.' + x].sim.desc) found.push(document.querySelector('#app .sim-tip') ? 'tip shown' : 'no tip');
+        return found;
+      }, [ch.id, se, tab, SCAN, !!ch.acad]);
       if (!hits) continue;
       scanned++;
+      if (ch.acad && tab === 'sim') { if (hits.indexOf('tip shown') >= 0) tips++; hits.splice(0, hits.length, ...hits.filter(h => h !== 'tip shown')); }
       hits.forEach(h => { const k = `${ch.id}.${se}/${tab}`; (bad[k] = bad[k] || []).push(h); });
     }
+    if (!ch.acad) continue;
+    // The further views of an Academy lesson: every question of its quiz answered (wrongly: both marks, the
+    // explanation, and the formula a wrong answer is shown) with its hint open; every step of its guided
+    // problem open with both of its hints; every step solved, each with its explanation.
+    const views = await p.evaluate(async ([c, x, scan]) => {
+      const runScan = eval('(' + scan + ')');   // (before the first await, as above)
+      const k = c + '.' + x, C = CONTENT[k], st = _stages(C), out = [], app = () => document.getElementById('app');
+      const show = async (tb) => { state.subject = _subjectOf(c); state.chapter = c; state.section = x; state.tab = tb; markCompleted(c, x, 'quiz', 0); render(); await new Promise(r => setTimeout(r, 120)); };
+      if (st.indexOf('quiz') >= 0) {
+        for (let qi = 0; qi < C.quiz.length; qi++) {
+          const q = C.quiz[qi], qs = getQS(c, x);
+          qs.cur = qi; qs.done = false; qs.ans = []; qs.ans[qi] = (quizView(q).ci + 1) % q.opts.length; qs.v = 2;
+          if (q.hint) { qs.hints = {}; qs.hints[qi] = true; }
+          await show('quiz');
+          out.push(['quiz, question ' + (qi + 1), document.querySelector('#app .quiz-feedback') ? runScan(app()) : ['not shown']]);
+        }
+        delete state.quizState[k];
+      }
+      if (st.indexOf('problem') >= 0) {
+        const n = C.problem.steps.length;
+        let ps = getPS(c, x); ps.done = false; ps.idx = n - 1; ps.solved = []; ps.feedback = []; ps.hints = Array(n).fill(2);
+        await show('problem');
+        out.push(['problem, hints', document.querySelectorAll('#app .hint-box').length >= n ? runScan(app()) : ['not shown']]);
+        ps = getPS(c, x); ps.done = false; ps.idx = n - 1; ps.solved = Array(n).fill(true); ps.feedback = []; ps.hints = [];
+        await show('problem');
+        out.push(['problem, solved', document.querySelectorAll('#app .step-fb.ok').length === n ? runScan(app()) : ['not shown']]);
+        delete state.problemState[k];
+      }
+      return out;
+    }, [ch.id, se, SCAN]);
+    views.forEach(([view, hits]) => { further++; hits.forEach(h => { const k = `${ch.id}.${se}/${view}`; (bad[k] = bad[k] || []).push(h); }); });
   }
   const keys = Object.keys(bad);
   const total = keys.reduce((a, k) => a + bad[k].length, 0);
-  const split = keys.reduce((a, k) => a + bad[k].filter(h => /^split:/.test(h)).length, 0);
-  const prefix = keys.reduce((a, k) => a + bad[k].filter(h => /^prefix/.test(h)).length, 0);
+  const of = (re) => keys.reduce((a, k) => a + bad[k].filter(h => re.test(h)).length, 0);
+  const split = of(/^split:/), prefix = of(/^prefix/), star = of(/^star:/), unread = of(/^unread:/), stacked = of(/^tip:/), unseen = of(/^not shown$/), notip = of(/^no tip$/);
   console.log(`   ${scanned} tab-renders scanned` + (ONLY.length ? ` (${ONLY.join(', ')})` : ''));
+  if (further) console.log(`   ${further} further views of the Academy's lessons (each quiz question answered, a problem's hints, its steps solved), ${tips} simulations with their tip shown`);
   if (total) {
     console.log(`   ${total} misordered formulas in ${keys.length} places, first few:`);
     keys.slice(0, 12).forEach(k => console.log(`      ${k}: ${[...new Set(bad[k])].slice(0, 4).map(x => JSON.stringify(x)).join(', ')}`));
   }
   if (!ONLY.length) t('the walk scanned the lessons', scanned > 0, true);
-  t('no formula renders right-to-left', total - split - prefix, 0);
+  t('no formula renders right-to-left', total - split - prefix - star - unread - stacked - unseen - notip, 0);
   t('no relation split over two elements renders right-to-left', split, 0);
   t('no √, ∑ or × is left out of its operand\'s run in a Hebrew line', prefix, 0);
+  t('no conjugate\'s star is set apart from its letter', star, 0);
+  if (K.ON) {
+    t('no formula is drawn as its red source (one KaTeX could not read)', unread, 0);
+    t('no formula of a simulation\'s tip is stacked into a column', stacked, 0);
+  }
+  if (chapters.some(c => c.acad)) {
+    t('every fold and every further view of an Academy lesson was open when it was scanned', unseen, 0);
+    t('every Academy simulation was scanned with its first-visit tip shown', notip, 0);
+    if (!K.ON) console.log('   (a formula KaTeX could not read and the formulas of a tip are looked for with KATEX=local)');
+  }
   await b.close();
   console.log(fail ? `\n❌ ${fail} FAILED` : '\n✅ ALL MATHS READS LEFT TO RIGHT');
   process.exit(fail ? 1 : 0);

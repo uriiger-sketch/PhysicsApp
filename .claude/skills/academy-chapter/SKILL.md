@@ -88,6 +88,11 @@ or fact the learner leaves with.
 - **Guided problem**: one situation, 3 to 5 steps of rising difficulty,
   each with `nudge`, `hint`, `answer`, `tolerance`, `unit` and an `explain`
   that states the answer (`tests/check_numbers.js`).
+- **Its numbers.** The checker (`chkStep`) accepts an answer within
+  max(`tolerance`, 4 % of the answer, half a unit in the 2nd significant
+  figure): a `tolerance` widens that band and never narrows it. Choose the
+  numbers so that each wrong route the lesson names gives an answer outside
+  that band, and check it by computing the routes.
 
 A lesson shows the stages it has, in that order. It counts as learnt when
 its quiz is done (its last stage, where it has no quiz). A worked `example`
@@ -121,6 +126,18 @@ ACAD_CONTENT['qm-spin-amplitudes.qm-stern-gerlach']={
 - A simulation's `type`, its canvas ids and its `SIM_PACE` key begin with the
   course's key. Its controls come from `ACAD_CTRL[type]()`, its drawing from
   `ACAD_SIMS[type]`.
+- A simulation's `desc` is shown as the tip under its canvas on the first
+  visit, and as its footer. It does not list the readouts or the missions,
+  which sit right under the tip; it still defines once a quantity the
+  missions are judged by, when its label does not say it (the miss). It may
+  carry `M()`, now that the tip renders KaTeX on one line.
+- Docked on a phone, a canvas is as large as leaves its model line and
+  sliders on the screen under it; one that cannot have that keeps 72 % of
+  its size (or 62 % of the screen), and the sliders scroll beneath it
+  (`_simFit`). That is the dock rule's own minimum, and no floor is added
+  beyond it: the dock rule stands, and `_simFit` is not changed. A floor
+  would push the controls below the canvas, which the dock exists to
+  prevent.
 - A catalogue `title` and `sub` are plain text: no markup, no quotes. In a
   `sub`, write an index as `T_c` and a power as `e^(iθ)`; the app sets them
   (and, in the Hebrew page, sets each formula left to right) wherever the
@@ -151,7 +168,22 @@ ACAD_CONTENT['qm-spin-amplitudes.qm-stern-gerlach']={
    and lessons of its own, so it does not change as lessons are written; what
    is written it checks on the page itself (in the catalogue, a theory page,
    code for its simulation, a unit on every symbol, opens on each stage).
-6. `cd mobile-app && npm run build && npm run check`.
+   A chapter's own sweeps, with `academy` as the subject where the check
+   takes one: `check_missions`, `check_pace`, `check_flow`, `check_dock`,
+   `check_sims`, `check_anims`, `check_readable all academy`; and with
+   KaTeX (`KATEX=local`): `smoke`, `check_bidi academy`, `check_sheet` and
+   `check_quizstate` (a question keeps one identity with KaTeX and without).
+   A new chapter's block of the sheet must pass `check_sheet` at 360 px
+   before the panel sees it.
+   The English page is looked at too, and not only tested: a simulation is
+   tuned on the Hebrew page, and whatever the kit mirrors with the page's
+   direction moves on the English one. As soon as the English edition is
+   built, open each new simulation and animation on it at 390 px. (A
+   complex plane does not mirror: `acadPlane` keeps one arrangement in both
+   editions, because a tag tuned on the Hebrew page landed on a tick's
+   number on the English one.)
+6. `cd mobile-app && npm run build && npm run check`; when a chapter opens,
+   the stores' texts say so (`mobile-app/store/listing.md`, `answers.md`).
 
 ## 5. Changing the plan
 

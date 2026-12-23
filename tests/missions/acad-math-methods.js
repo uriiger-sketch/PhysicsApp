@@ -44,6 +44,25 @@ const DA = 'mm-calculus.mm-dimensional-analysis', DV = 'mm-calculus.mm-derivativ
 // a point of a plot's data on the canvas, from the probe's frame and range
 const XOF = 'const X=v=>p.plot.x0+(v-p.plot.xmin)/(p.plot.xmax-p.plot.xmin)*(p.plot.x1-p.plot.x0);';
 
+// ── chapter B (mm-complex-numbers) ──
+const CP = 'mm-complex-numbers.mm-complex-plane', CM = 'mm-complex-numbers.mm-complex-multiplication';
+// Chapter B's sims judge only when a gesture ends (design A-B5), so the Shift of FRESH, which
+// none of them handles, judges nothing: OPENED adds a key there and back (→, ←), the opening
+// state itself judged, and no mission may be finished by it
+const OPENED = (key, what) => [FRESH(key), ['key', 'ArrowRight'], ['key', 'ArrowLeft'], NOT_YET(key, null, what || 'the opening state, judged')];
+// a point of a complex plane on the canvas (the probe's {x0, y0, s} and the half-width h)
+const ZL = 'const X=v=>p.planeL.x0+(v+3)*p.planeL.s,Y=v=>p.planeL.y0+(3-v)*p.planeL.s;';
+// the probe now meets a condition (a sweep that does not move the handle would prove nothing)
+const AT = (cond, what) => ['eval', `(()=>{const P=${PR};if(!(${cond}))throw new Error(${JSON.stringify(what)}+': '+JSON.stringify(P.z||P.w)+' '+(P.r!=null?P.r+'∠'+P.a:''));})()`];
+// the coarse drag of the handle to a point of the left plane, and one drag in the loupe (B-61): the
+// finger lands where z³ is, or on the loupe's edge toward it, and moves by what is missing to T
+const COARSE = (re, im) => ['drag', '(W,H,p)=>{' + ZL + `return [[p.handle.x,p.handle.y],[X(${re}),Y(${im})]];}`];
+const LOUPE = (re, im) => ['drag', `(W,H,p)=>{const Q=p.loupe,cx=Q.x0+Q.s,cy=Q.y0+Q.s,dx=(p.z3.re-(${re}))*Q.s,dy=((${im})-p.z3.im)*Q.s,k=v=>Math.max(-0.95*Q.s,Math.min(0.95*Q.s,v)),x=cx+k(dx),y=cy+k(dy);return [[x,y],[x-dx,y-dy]];}`];
+const ZW = 'const X=v=>p.plane.x0+(v+p.plane.half)*p.plane.s,Y=v=>p.plane.y0+(p.plane.half-v)*p.plane.s,R=(r,a)=>[X(r*Math.cos(a*Math.PI/180)),Y(r*Math.sin(a*Math.PI/180))];';
+
+// ── chapter B, lessons 3 and 4 ──
+const EU = 'mm-complex-numbers.mm-euler-formula', PH = 'mm-complex-numbers.mm-phasors';
+
 module.exports = [
   // ── one pendulum, four worlds: a run is timed from the first passage through
   // θ = 0 to the next one in the same direction (some 1¼ periods of the sim's clock)
@@ -167,4 +186,164 @@ module.exports = [
         NOT_YET(SA, 'coefficient', 'c₂ swept from 0.100 across the window, let go below it'), ['set', 'mm-sa-c2', 0.1],
         ...times(13, ['click', 'mm-sa-c2-dn']), NOT_YET(SA, 'coefficient', 'c₂ = 0.0675'), ['click', 'mm-sa-c2-dn']],
       band: { slider: 'mm-sa-amp', values: [2, 30] } }] },
+
+  // ── the complex plane: z on a 0.01 grid (sliders −3 … 3, 601 positions each), z³ judged when
+  // a gesture ends. Each root is met by the 3 × 3 grid points around it and no others
+  // (calc/design-l1.js): no slider band can be 5 % of the travel, so every recipe brackets its
+  // threshold by exact nudge presses (NOT_YET at the press before the last); mission 1, by the
+  // loupe's drag, whose scale is a finger's (B-61)
+  { sim: CP, missions: [
+    // 1 bombelli: the question answered first (it changes nothing and arms nothing); a sweep of z
+    // across the root 2 + i, let go at 2.6 + i, finishes nothing (P3-R2-01); Re z set to 1.90
+    // (z³ misses by 1.44), then Re + eight times: 1.98 + 1.00i misses by 0.298 (open). Then as a
+    // finger does it (B-61): from 1 + i a coarse drag of z to about 2.06 + 0.94i (z³ misses by
+    // 1.29, open), and one drag in the loupe, which carries z³ onto the ring; it may end 6 px off
+    { steps: [...OPENED(CP), ANSWER(3), ['key', 'ArrowRight'], ['key', 'ArrowLeft'], NOT_YET(CP, null, 'the question answered'),
+        ['drag', '(W,H,p)=>{' + ZL + 'return [[p.handle.x,p.handle.y],[X(2),Y(1)],[X(2.6),Y(1)]];}'],
+        AT('Math.hypot(P.z.re-2.6,P.z.im-1)<0.05', 'the sweep let go at 2.6 + i'), NOT_YET(CP, 'bombelli', 'swept across 2 + i, let go at 2.6 + i'),
+        ['set', 'mm-cp-y', 1], ['set', 'mm-cp-x', 1.9], ...times(8, ['click', 'mm-cp-x-up']), NOT_YET(CP, 'bombelli', '1.98 + 1.00i, 0.298'),
+        ['set', 'mm-cp-x', 1], COARSE(2.06, 0.94),
+        AT('Math.hypot(P.z.re-2.06,P.z.im-0.94)<0.05', 'the coarse drag let go at 2.06 + 0.94i'), NOT_YET(CP, 'bombelli', 'the coarse drag alone'),
+        LOUPE(2, 11)],
+      band: { drag: 26, r: 6 } },
+    // 2 second-root: a fresh sim set to −1.87 + 1.23i finishes mission 1 and not mission 2 in the
+    // same judgement (found is read as it was); a sweep from there across 2 + i, let go at
+    // 2.6 + i, finishes nothing; then Im z 0.90 and Re z 2.00 (1.47), Im + eight times: 2.00 + 0.98i
+    // (0.299) is not pinned, the ninth, 2.00 + 0.99i (0.150), at least 1 from the first root, is --
+    // and leaves the mission open: it asks for the third root (B-62). Then Im z −2.19 and Re z −0.13
+    // (0.622), Im − twice: −0.13 − 2.21i (0.333) open, the third press, −0.13 − 2.22i (0.189), finishes it
+    { steps: [...OPENED(CP), ['set', 'mm-cp-x', -1.87], ['set', 'mm-cp-y', 1.23], NOW(CP, 'bombelli'), NOT_YET(CP, 'second-root', 'the first root found'),
+        ['key', 'ArrowRight'], ['key', 'ArrowLeft'], NOT_YET(CP, 'second-root', 'the found root again'),
+        ['drag', '(W,H,p)=>{' + ZL + 'return [[p.handle.x,p.handle.y],[X(2),Y(1)],[X(2.6),Y(1)]];}'],
+        AT('Math.hypot(P.z.re-2.6,P.z.im-1)<0.05', 'the sweep let go at 2.6 + i'), NOT_YET(CP, 'second-root', 'swept across 2 + i, let go at 2.6 + i'),
+        ['set', 'mm-cp-y', 0.9], ['set', 'mm-cp-x', 2], ...times(8, ['click', 'mm-cp-y-up']), AT('P.found1===1', 'one root pinned at 2.00 + 0.98i'),
+        ['click', 'mm-cp-y-up'], AT('P.found1===2', 'the second root pinned at 2.00 + 0.99i'), NOT_YET(CP, 'second-root', 'the second root found, the third not'),
+        ['set', 'mm-cp-y', -2.19], ['set', 'mm-cp-x', -0.13], ...times(2, ['click', 'mm-cp-y-dn']), NOT_YET(CP, 'second-root', '−0.13 − 2.21i, 0.333'),
+        ['click', 'mm-cp-y-dn']],
+      band: { open: 'exact nudge positions: the 3 × 3 grid points about the third root, once two are found (9); −0.13 − 2.22i, the first from −0.13 − 2.19i, here, and −0.13 − 2.21i held open; the second root alone held open' } },
+    // 3 minus-eight: z³ = −8 met at z = 1.00 + 1.73i in tab 1 finishes nothing (each mission its
+    // own tab; z is moved off before the tab, whose change is judged too); tab 2 at −2 (the given real root, miss 0) finishes nothing; a sweep across
+    // 1 + 1.73i, let go at 1 + 2.4i, nothing; Im z 1.70 (0.379), Im + once 1.71 (0.262) open,
+    // twice 1.72 (0.144) finishes it
+    { steps: [...OPENED(CP), ['set', 'mm-cp-y', 1.73], NOT_YET(CP, 'minus-eight', '1.00 + 1.73i in tab 1'),
+        ['set', 'mm-cp-y', 1], ['click', 'sk-mm-cp-t2'], ['set', 'mm-cp-x', -2], ['set', 'mm-cp-y', 0], NOT_YET(CP, 'minus-eight', 'z = −2, the given root'),
+        ['set', 'mm-cp-x', 1], ['set', 'mm-cp-y', 1],
+        ['drag', '(W,H,p)=>{' + ZL + 'return [[p.handle.x,p.handle.y],[X(1),Y(1.73)],[X(1),Y(2.4)]];}'],
+        AT('Math.hypot(P.z.re-1,P.z.im-2.4)<0.05', 'the sweep let go at 1 + 2.4i'), NOT_YET(CP, 'minus-eight', 'swept across 1 + 1.73i, let go at 1 + 2.4i'),
+        ['set', 'mm-cp-x', 1], ['set', 'mm-cp-y', 1.7], ['click', 'mm-cp-y-up'], NOT_YET(CP, 'minus-eight', '1.00 + 1.71i, 0.262'),
+        ['click', 'mm-cp-y-up']],
+      band: { open: 'exact nudge positions: the 3 × 3 grid points about each of 1 ± 1.732i (18); 1.00 + 1.72i, the first from 1.00 + 1.70i, here, and 1.71 held open' } }] },
+
+  // ── multiplication: w = |w|∠arg w on two sliders (|w| 0 … 2.5 by 0.01, 251 positions; arg w
+  // −180° … 180° by 1°, 361), judged when a gesture ends; each mission in its own tab. Passing
+  // positions (calc/design-l2.js): 29, 48 and 2 of 90,611 -- under 5 % of either slider's
+  // travel, so every recipe brackets its threshold by exact nudge presses
+  { sim: CM, missions: [
+    // 1 match (|w − w₀| ≤ 0.05, w₀ = 1.5∠60°): the question answered (it sets 1.41∠135°, judged
+    // after: 1.773, open); a sweep of the handle across w₀, let go at 2∠75° (0.674), nothing;
+    // |w| 1.50 and arg 62° (0.052) open, arg − once, 61° (0.026), finishes it
+    { steps: [...OPENED(CM), ANSWER(2), ['key', 'ArrowRight'], ['key', 'ArrowLeft'], AT('Math.abs(P.r-1.41)<1e-6&&P.a===135', 'the question answered sets 1.41∠135°'), NOT_YET(CM, null, 'the question answered, 1.41∠135°'),
+        ['drag', '(W,H,p)=>{' + ZW + 'return [[p.handle.x,p.handle.y],R(1.5,60),R(2,75)];}'],
+        AT('Math.abs(P.r-2)<0.03&&Math.abs(P.a-75)<1.5', 'the sweep let go at 2∠75°'), NOT_YET(CM, 'match', 'swept across w₀, let go at 2∠75°'),
+        ['set', 'mm-cm-r', 1.5], ['set', 'mm-cm-a', 62], NOT_YET(CM, 'match', '1.50∠62°, 0.052'), ['click', 'mm-cm-a-dn']],
+      band: { open: 'exact nudge positions: 29 of the 90,611 (|w| 1.45 … 1.55 at 60°, 1.46 … 1.54 at 59° and 61°); 1.50∠61°, from 62°, here, and 62° held open' } },
+    // 2 minus-four (|w² + 4| ≤ 0.2): 2∠90° in tab 1 finishes nothing; ״פעמיים״ at 2∠88° (0.279)
+    // open -- the tab itself judged; a sweep across 2i, let go at 2.4∠90° (1.76), nothing; back to
+    // 2∠88° and arg + once, 89° (0.140), finishes it
+    { steps: [...OPENED(CM), ['set', 'mm-cm-a', 90], ['set', 'mm-cm-r', 2], NOT_YET(CM, 'minus-four', '2∠90° in tab 1'),
+        ['set', 'mm-cm-a', 88], ['click', 'sk-mm-cm-twice'], NOT_YET(CM, 'minus-four', '2∠88°, 0.279'),
+        ['drag', '(W,H,p)=>{' + ZW + 'return [[p.handle.x,p.handle.y],R(2,90),R(2.4,90)];}'],
+        AT('Math.abs(P.r-2.4)<0.05&&Math.abs(P.a-90)<1.5', 'the sweep let go at 2.4∠90°'), NOT_YET(CM, 'minus-four', 'swept across 2i, let go at 2.4∠90°'),
+        ['set', 'mm-cm-a', 88], ['set', 'mm-cm-r', 2], NOT_YET(CM, 'minus-four', '2∠88° again'), ['click', 'mm-cm-a-up']],
+      band: { open: 'exact nudge positions: 48 of the 90,611 (24 about each of ±90°); 2.00∠89°, from 88°, here, and 88° held open' } },
+    // 3 spiral (|w⁸ − 0.5| ≤ 0.05, arg w 44° … 46°: 0.91∠45° and 0.92∠45° only, B-70): ״חזקות״; a sweep across 0.92∠45°, let go
+    // at 0.6∠45°, nothing; the right length at the wrong angles -- 0.92∠90° (two turns), 0.92∠−45°
+    // (clockwise) -- nothing; 0.92∠46° and 0.92∠44° (0.072 off the ring) open; 0.93∠45° (0.060)
+    // open, |w| − once, 0.92 (0.013), finishes it
+    { steps: [...OPENED(CM), ['click', 'sk-mm-cm-powers'],
+        ['drag', '(W,H,p)=>{' + ZW + 'return [[p.handle.x,p.handle.y],R(0.92,45),R(0.6,45)];}'],
+        AT('Math.abs(P.r-0.6)<0.02&&Math.abs(P.a-45)<1.5', 'the sweep let go at 0.6∠45°'), NOT_YET(CM, 'spiral', 'swept across 0.92∠45°, let go at 0.6∠45°'),
+        ['set', 'mm-cm-a', 90], ['set', 'mm-cm-r', 0.92], NOT_YET(CM, 'spiral', '0.92∠90°, two turns'),
+        ['set', 'mm-cm-a', -45], NOT_YET(CM, 'spiral', '0.92∠−45°, clockwise'),
+        ['set', 'mm-cm-a', 46], NOT_YET(CM, 'spiral', '0.92∠46°, 0.072'), ['set', 'mm-cm-a', 44], NOT_YET(CM, 'spiral', '0.92∠44°, 0.072'),
+        ['set', 'mm-cm-r', 0.93], ['set', 'mm-cm-a', 45], NOT_YET(CM, 'spiral', '0.93∠45°, 0.060'), ['click', 'mm-cm-r-dn']],
+      band: { open: 'exact nudge positions: 2 of the 90,611 (|w| 0.91 or 0.92 at 45°); 0.92∠45°, from 0.93, here, and 0.93∠45°, 0.92∠44° and 0.92∠46° held open' } }] },
+
+  // ── Euler's formula: the pad holds z = a + iθ (a across, θ up); the walk's N is 10^v,
+  // v the slider mm-eu-N (0 … 3 in 301 steps); the series' order is mm-eu-n (0 … 20)
+  { sim: EU, missions: [
+    // 1 walk: θ = π (3.14 or 3.15), a = 0, and N steps of 1 + z/N within 0.01 of e^z = −1, by
+    // the smallest N that does it (B-73): the walk lands at v = 2.70 (N = 501, miss 0.0099) and
+    // at no other position of the slider. 2.69 (N = 490) misses by 0.0101; from 2.71 (N = 513)
+    // up to the slider's end, 3.00 (N = 1000, 0.0049), the walk lands too, but so does the stop
+    // before, and the mission stays open. First what must finish nothing: the question answered
+    // (a = 0 and the sweep of θ from 0 to 10, which moves no slider); the pad dragged from θ = 1
+    // up through θ = π (where it snaps, with N = 501, which passes there) and let go at 4.5
+    // (P3-R2-01); N = 490; N = 1000; N = 513. From 2.69, N + gives 2.70.
+    // The band: until round 3 this was {slider: 'mm-eu-N', values: [2.70, 3.00]}; B-73 takes 3.00
+    // away and leaves the one position 2.70, 1 of 301 (0.3 % of the travel), which no slider band
+    // may be (RULES.travel, 5 %): it is held by the nudge, as the missions of this file that a
+    // slider band cannot hold are
+    { steps: [FRESH(EU), ANSWER(3), NOT_YET(EU, null, 'the question answered (the sweep of θ)'),
+        ['set', 'mm-eu-N', 2.70],
+        ['drag', '(W,H,p)=>{const P=p.pad,Y=t=>P.y1-(t+10)/20*(P.y1-P.y0),o=[];for(let t=1;t<=4.5001;t+=0.05)o.push([p.padHandle.x,Y(t)]);return o;}'],
+        ['until', `Math.abs(${PR}.th-4.5)<0.03&&${PR}.a===0`, 2], NOT_YET(EU, 'walk', 'the pad swept through θ = π with N = 501, let go at θ = 4.5'),
+        ['set', 'mm-eu-N', 2.69], ['set', 'mm-eu-th', 3.14], NOT_YET(EU, 'walk', 'N = 490, a miss of 0.0101'),
+        ['set', 'mm-eu-N', 3.00], NOT_YET(EU, 'walk', 'N = 1000 lands (0.0049), but so does the stop before, 977'),
+        ['set', 'mm-eu-N', 2.71], NOT_YET(EU, 'walk', 'N = 513 lands (0.0097), but so does the stop before, 501'),
+        ['set', 'mm-eu-N', 2.69], ['click', 'mm-eu-N-up'], NOW(EU, 'walk')],
+      band: { open: 'the nudge button N + (or the + key): v = 2.70, N = 501, the smallest N that lands, finishes it at θ 3.14 or 3.15, and no other of the N slider\'s 301 positions does; 2.70, the first from 2.69, here, and 2.69, 2.71 and 3.00 held open' } },
+    // 2 series: the same target with the series: order 10 misses by 0.0071 and order 9 by 0.0248,
+    // so 10 is the smallest. Order 12 reaches it too but is not the smallest (11 already does),
+    // and must not finish it. The order slider has 21 positions: 10 is the one
+    { steps: [FRESH(EU), ['click', 'sk-mm-eu-series'], ['set', 'mm-eu-th', 3.14],
+        ['set', 'mm-eu-n', 9], NOT_YET(EU, 'series', 'order 9, a miss of 0.0248'),
+        ['set', 'mm-eu-n', 12], NOT_YET(EU, 'series', 'order 12 reaches it, but 11 does too'),
+        ['set', 'mm-eu-n', 10]],
+      band: { slider: 'mm-eu-n', values: [10, 10] } },
+    // 3 minus-two: e^z = −2 within 0.05, at z ≈ ln 2 + iπ: a from 0.67 to 0.71 at θ 3.12 … 3.16
+    // (19 points of the pad about π, and as many about −π, ±3π). The pad dragged through
+    // (0.69, 3.14) and let go at (0.69, 4.5) finishes nothing (P3-R2-01); nor do (0.69, 3.10),
+    // a miss of 0.083, and (0.66, 3.14), 0.065. From a = 0.66, a + gives 0.67: 0.046
+    { steps: [FRESH(EU),
+        ['drag', '(W,H,p)=>{const P=p.pad,X=a=>P.x0+(a+1.5)/3*(P.x1-P.x0),Y=t=>P.y1-(t+10)/20*(P.y1-P.y0),o=[[p.padHandle.x,p.padHandle.y]];for(let t=1;t<=4.5001;t+=0.05)o.push([X(0.69),Y(t)]);return o;}'],
+        ['until', `Math.abs(${PR}.th-4.5)<0.03&&Math.abs(${PR}.a-0.69)<0.005`, 2], NOT_YET(EU, 'minus-two', 'the pad swept through (0.69, 3.14), let go at θ = 4.5'),
+        ['set', 'mm-eu-a', 0.69], ['set', 'mm-eu-th', 3.1], NOT_YET(EU, 'minus-two', 'z = 0.69 + 3.10i, a miss of 0.083'),
+        ['set', 'mm-eu-a', 0.66], ['set', 'mm-eu-th', 3.14], NOT_YET(EU, 'minus-two', 'z = 0.66 + 3.14i, a miss of 0.065'),
+        ['click', 'mm-eu-a-up'], NOW(EU, 'minus-two')],
+      band: { open: 'the nudge button a +: a from 0.67 to 0.71 finishes it at θ 3.12 … 3.16 (5 of the a slider\'s 301 positions, 5 of θ\'s 2001); 0.67, the first from 0.66, here, and 0.66 held open' } }] },
+
+  // ── two speakers: the microphone's y on the 0.005-m grid (801 positions, nudges and keys),
+  // A₂ in 0.05 steps (31 positions), the delay τ in 0.01 ms (151 positions, nudges and keys)
+  { sim: PH, missions: [
+    // 1 third: equal speakers, no delay, |A₁ + A₂| within 5 % of A₁: |y| 0.340 … 0.355 m (and
+    // 0.720 … 0.735, 1.800 … 1.840), 0.350 gives 0.9908. What must finish nothing: the microphone
+    // dragged from 0 across 0.35 m and let go at 0.60 m (P3-R2-01); the question answered, from
+    // there with speaker 2 at half: its answer sets the question's scene (the microphone at the centre, equal speakers, τ = 0.37 ms), so that the
+    // two arrows stand at right angles as the why says (B-79; Δφ = −90.6°, the sum 1.41 A₁);
+    // 0.350 with that delay; 0.360 without it (0.940). From 0.360, y − gives 0.355
+    { steps: [FRESH(PH),
+        ['drag', '(W,H,p)=>{const o=[];for(let y=0;y<=0.6001;y+=0.005)o.push([p.lineX,p.y0px-y*p.pxPerM]);return o;}'],
+        ['until', `Math.abs(${PR}.y-0.6)<0.003`, 2], NOT_YET(PH, 'third', 'the microphone swept across 0.35 m, let go at 0.60 m'),
+        ['set', 'mm-ph-a2', 0.5], ANSWER(2), ['until', `Math.abs(${PR}.y)<0.001&&Math.abs(${PR}.a2-1)<0.001&&Math.abs(${PR}.tau-0.37)<0.005&&Math.abs(${PR}.dphi+90.6)<0.1`, 2],
+        NOT_YET(PH, null, 'the question answered (the microphone at the centre, τ = 0.37 ms)'),
+        ['set', 'mm-ph-y', 0.35], NOT_YET(PH, 'third', 'y = 0.350 m with τ = 0.37 ms'),
+        ['set', 'mm-ph-y', 0.36], ['set', 'mm-ph-tau', 0], NOT_YET(PH, 'third', 'y = 0.360 m, 0.940 A₁'),
+        ['click', 'mm-ph-y-dn'], NOW(PH, 'third')],
+      band: { open: 'the nudge buttons (or ↑ ↓): |y| 0.340 … 0.355 m finish it at A₂ = 1 (4 of the y slider\'s 801 positions on each side, a band under 1 px of the line: no slider or drag band can hold it); 0.355, the first from 0.360, here, and 0.360 held open' } },
+    // 2 half: A₂ = 0.50 (the one position of 0.48 … 0.52), no delay, |y| ≤ 0.8 m, the sum at most
+    // 0.52 A₁: |y| 0.500 … 0.565 m, the floor 0.5000 A₁ at 0.530. Open: 0.530 with A₂ 0.55
+    // (0.55 A₁) and with 0.45 (no position passes); 0.495 at 0.50 (0.5202). From 0.495, y + gives 0.500
+    { steps: [FRESH(PH), ['set', 'mm-ph-y', 0.53], ['set', 'mm-ph-a2', 0.55], NOT_YET(PH, 'half', 'y = 0.530 m, A₂ = 0.55'),
+        ['set', 'mm-ph-a2', 0.45], NOT_YET(PH, 'half', 'y = 0.530 m, A₂ = 0.45'),
+        ['set', 'mm-ph-y', 0.495], ['set', 'mm-ph-a2', 0.5], NOT_YET(PH, 'half', 'y = 0.495 m, 0.5202 A₁'),
+        ['click', 'mm-ph-y-up'], NOW(PH, 'half')],
+      band: { open: 'the nudge buttons (or ↑ ↓): |y| 0.500 … 0.565 m finish it at A₂ = 0.50 (14 of the y slider\'s 801 positions on each side, under 4 px of the line); 0.500, the first from 0.495, here, and 0.495 held open' } },
+    // 3 delay: equal speakers, the microphone at the centre (|y| ≤ 0.02 m), the sum at most
+    // 0.10 A₁: τ 0.72 … 0.75 ms (0.73 gives 0.0226, 0.735 0.001). Open: 0.73 ms with y 0.03 m;
+    // 0.76 ms (0.106) at the centre. From 0.76, τ − gives 0.75 (0.063)
+    { steps: [FRESH(PH), ['set', 'mm-ph-y', 0.03], ['set', 'mm-ph-tau', 0.73], NOT_YET(PH, 'delay', 'τ = 0.73 ms, y = 0.030 m'),
+        ['set', 'mm-ph-tau', 0.76], ['set', 'mm-ph-y', 0], NOT_YET(PH, 'delay', 'τ = 0.76 ms, 0.106 A₁'),
+        ['click', 'mm-ph-tau-dn'], NOW(PH, 'delay')],
+      band: { open: 'the nudge buttons (or ← →): τ 0.72 … 0.75 ms finish it (4 of the τ slider\'s 151 positions); 0.75, the first from 0.76, here, and 0.76 held open' } }] },
 ];

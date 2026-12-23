@@ -7,8 +7,8 @@ text here is within it (`node scripts/listing-check.mjs` counts them).
 The facts in the descriptions are the app's own: five subjects, 28 chapters,
 115 topics, each with theory, a simulation, a quiz and a guided problem;
 14 sensor labs in mechanics; five enrichment labs beyond the syllabus; the
-Academy, university-level courses in the same lessons, of which one chapter is
-open (Mathematical methods, chapter 1: five lessons); offline, no account, no
+Academy, university-level courses in the same lessons, of which two chapters
+are open (Mathematical methods, chapters 1 and 2: nine lessons); offline, no account, no
 ads, nothing collected. Change a number here when the course changes, and the
 Academy's lines when a chapter of it opens.
 
@@ -90,7 +90,7 @@ here (see CLAUDE.md at the repository root).
 • חרוט צ׳רנקוב — חלקיק שנע מהר יותר מהאור שבמים
 
 האקדמיה: אחרי הבגרות
-קורסים לתואר ראשון, באותם שיעורים קצרים: תיאוריה, סימולציה, חידון ובעיה מודרכת. הפרק הראשון פתוח: ״לחשוב כמו פיזיקאים״, בקורס כלים מתמטיים — ניתוח ממדים, הנגזרת, האינטגרל, טור טיילור וקירובים לגדלים קטנים.
+קורסים לתואר ראשון, באותם שיעורים קצרים: תיאוריה, סימולציה, חידון ובעיה מודרכת. שני הפרקים הראשונים של הקורס כלים מתמטיים פתוחים: ״לחשוב כמו פיזיקאים״ — ניתוח ממדים, הנגזרת, האינטגרל, טור טיילור וקירובים לגדלים קטנים — ו״מספרים מרוכבים״: המישור המרוכב, כפל כסיבוב ומתיחה, נוסחת אוילר ופאזורים.
 
 ועוד
 • חזרה מעורבת: שאלות מכל הנושאים שסיימתם, בסדר מעורב — קודם אלה שטעיתם בהן
@@ -108,7 +108,7 @@ here (see CLAUDE.md at the repository root).
 
 ### What's new · מה חדש (App Store 4000, Google Play release notes 500)
 ```text
-הגרסה הראשונה של פיזיכיף: הקורס כולו — חמישה נושאים ו־115 סעיפים, וחמש מעבדות העשרה — והפרק הראשון של האקדמיה, באייפון, באייפד וב־Android, גם בלי אינטרנט.
+הגרסה הראשונה של פיזיכיף: הקורס כולו — חמישה נושאים ו־115 סעיפים, וחמש מעבדות העשרה — ושני הפרקים הראשונים של האקדמיה, באייפון, באייפד וב־Android, גם בלי אינטרנט.
 ```
 
 ---
@@ -174,7 +174,7 @@ Five open labs beyond the syllabus, where the physics of the course meets the fr
 • Cherenkov Cone Lab — a particle moving faster than light does in water
 
 THE ACADEMY: AFTER HIGH SCHOOL
-First-year university courses, in the same short lessons: theory, a simulation, a quiz and a guided problem. The first chapter is open: "Thinking like a physicist", in Mathematical methods — dimensional analysis, the derivative, the integral, Taylor series and small approximations.
+First-year university courses, in the same short lessons: theory, a simulation, a quiz and a guided problem. The first two chapters of Mathematical methods are open: "Thinking like a physicist" — dimensional analysis, the derivative, the integral, Taylor series and small approximations — and "Complex numbers": the complex plane, multiplication as rotation and stretch, Euler's formula and phasors.
 
 ALSO
 • Mixed review: questions from every topic you have finished, in mixed order, the ones you got wrong first
@@ -192,7 +192,7 @@ No account, no ads, no tracking. The app collects nothing and connects to nothin
 
 ### What's new (App Store 4000, Google Play release notes 500)
 ```text
-The first release of Physicsfun: the whole course — five subjects and 115 topics, and five enrichment labs — and the first chapter of the Academy, on iPhone, iPad and Android, offline.
+The first release of Physicsfun: the whole course — five subjects and 115 topics, and five enrichment labs — and the first two chapters of the Academy, on iPhone, iPad and Android, offline.
 ```
 
 ---
