@@ -563,3 +563,17 @@ Conventions of the Academy, in both languages:
   Bose–Einstein); a possessive takes ’ (Gauss’s law, Stokes’ theorem).
 - **An index or a power in plain text** is written `T_c`, `e^(iθ)`; the page
   sets it. A translation keeps a formula exactly as the Hebrew has it.
+
+## Terms added with the Rutherford lab (v28.62)
+
+| Hebrew | English |
+|---|---|
+| פיזור רתרפורד · רדיד · אלומה | Rutherford scattering · foil · beam |
+| פרמטר הפגיעה · זווית הפיזור · מרחק הקרבה המזערי | impact parameter · scattering angle · distance of closest approach |
+| פוזר לאחור · חזר לאחור | scattered backwards · turned back |
+| זווית ההשקה · מחסום (גרעיני) · מרחק המגע | grazing angle · (nuclear) barrier · distance of contact |
+| פיזור יחיד · פיזור מרובה · מיסוך | single scattering · multiple scattering · screening |
+| רתיעה · נבלע · נעצר (ברדיד) | recoil · absorbed · stopped (in the foil) |
+| מסך נצנוץ · אבץ גופרי | scintillation screen · zinc sulfide |
+| מודל הקיטוע החד · פוטנציאל וודס–סקסון | sharp-cutoff model · Woods–Saxon potential |
+| מערכת מרכז המסה · מערכת המעבדה | center-of-mass frame · laboratory (lab) |

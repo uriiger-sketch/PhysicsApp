@@ -269,6 +269,7 @@ function codeRegions(code, base) {
     [/^\/\/ ==== LAB:MERGER BEGIN/m, 'lab-merger'],
     [/^\/\/ ==== LAB:COLLAPSE BEGIN/m, 'lab-collapse'],
     [/^\/\/ ==== LAB:CHERENKOV BEGIN/m, 'lab-cherenkov'],
+    [/^\/\/ ==== LAB:RUTHERFORD BEGIN/m, 'lab-rutherford'],
     [/^\/\/ ==== LAB:[A-Z]+ END/m, 'labs'],
     [/^\/\/ EVENT HANDLERS/m, 'ui'],
   ];

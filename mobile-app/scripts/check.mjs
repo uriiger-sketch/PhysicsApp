@@ -165,7 +165,7 @@ for (const [lang, file] of Object.entries(EDITIONS)) {
   // the enrichment labs: each opens offline, under the app's CSP, and draws;
   // the back button -- Android's -- closes it and returns to the course
   const labs = await s.page.evaluate(() => _xlabList().map((L) => L.id));
-  t(`${file}: the five enrichment labs are in the app`, labs.length === 5, labs.join(' '));
+  t(`${file}: the six enrichment labs are in the app`, labs.length === 6, labs.join(' '));
   for (const id of labs) {
     await s.page.evaluate((i) => openLab(i), id);
     await s.page.waitForTimeout(1300);

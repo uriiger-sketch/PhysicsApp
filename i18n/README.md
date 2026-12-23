@@ -45,7 +45,7 @@ Which file a unit lives in follows the master's own section markers
 simulations, the interface, the sensor labs — and the enrichment labs, the
 list and the overlay in `labs.json` and every lab in a file of its own
 (`lab-circuit.json`, `lab-whichway.json`, `lab-merger.json`,
-`lab-collapse.json`, `lab-cherenkov.json`), between its
+`lab-collapse.json`, `lab-cherenkov.json`, `lab-rutherford.json`), between its
 `// ==== LAB:<NAME> BEGIN` and `END` lines.
 
 The Academy (the university-level track) has its own files:
