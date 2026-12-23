@@ -88,6 +88,10 @@ or fact the learner leaves with.
 - **Guided problem**: one situation, 3 to 5 steps of rising difficulty,
   each with `nudge`, `hint`, `answer`, `tolerance`, `unit` and an `explain`
   that states the answer (`tests/check_numbers.js`).
+  A step may name up to two wrong routes a learner really takes, `slip:[[4.8,'…']]`: the value the
+  route gives, and one sentence on what it forgot, never the answer. It is looked for before the
+  answer is accepted, so it also catches a slip inside the 4 %. It reaches as far as the step's
+  `tolerance`, so give a small one, and make sure that honest rounding of the answer stays outside.
 - **Its numbers.** The checker (`chkStep`) accepts an answer within
   max(`tolerance`, 4 % of the answer, half a unit in the 2nd significant
   figure): a `tolerance` widens that band and never narrows it. Choose the

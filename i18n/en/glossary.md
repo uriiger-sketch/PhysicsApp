@@ -662,3 +662,38 @@ Conventions of the Academy, in both languages:
   where the Hebrew has one.
 - **"Weak" and "very weak" damping:** weak means γ < ω₀. Where the text needs γ ≪ ω₀ (the peaks almost
   coincide, the half-power width) it says "very weak".
+
+## Terms added with Mathematical methods, chapter 4 (v28.64)
+
+| Hebrew | English |
+|---|---|
+| מכפלה סקלרית · מכפלה וקטורית | dot product (scalar product, once as an alias) · cross product (vector product) |
+| לאורך · לרוחב (של חץ) | along · across (an arrow) |
+| חץ באורך 1 | unit vector ("an arrow of length 1" where the Hebrew explains it) |
+| מקבילית · מקבילון | parallelogram · parallelepiped |
+| קו לולייני (מסלול של חלקיק בשדה) | helix (never "coil", which is ״סליל״) |
+| לוח המכפלות | product board (the sim's plot of A·B against A×B) |
+| קואורדינטות קוטביות · גליליות · כדוריות | polar · cylindrical · spherical coordinates |
+| הזווית הקוטבית (θ) · זווית האזימוט (φ) | polar angle (θ, from the z axis) · azimuthal angle (φ, around it) |
+| אלמנט שטח · אלמנט נפח · משבצת | area element · volume element · cell |
+| טבעת · דיסקה · קליפה | ring · disc · shell |
+| רצועה (על פני כדור) · כיפה | band (on a sphere) · cap (spherical cap; never "dome") |
+| קו רוחב · קו אורך · קו המשווה | circle of latitude (parallel) · meridian · equator |
+| מוחזק · קפוא (משתנה) | held fixed ("frozen" only where the Hebrew plays on it) |
+| הדיפרנציאל השלם · מישור משיק | total differential · tangent plane |
+| הנגזרת המעורבת | mixed (second) partial derivative |
+| חתך (של ההר) | section, or cut (in the simulation) |
+| פסגה · אוכף | summit · saddle (pass, of the hill) |
+| השגיאה במקרה הגרוע | worst-case error |
+| קו גובה · קווי גובה צפופים / דלילים | contour line · closely / widely spaced contours |
+| כיוון העלייה התלולה ביותר · תלילות | direction of steepest ascent · steepness |
+| נאבלה (∇) · במורד (הגרדיאנט) | nabla, "del" · downhill, down the gradient (gradient descent) |
+| מד שיפוע · אגן (של פסגה) | slope meter · basin (of a summit) |
+| מלקחיים של אור | optical tweezers |
+| דיפול חשמלי · דיפול נקודתי | electric dipole · point dipole |
+| לולאה (סגורה) · היקף הלולאה | (closed) loop · perimeter of the loop |
+| שדה מסתחרר | swirling field ("curl" stays for רוטור, chapter E) |
+| קו שווה־פוטנציאל | equipotential line |
+| המבחן (לשדה משמר) | the test (for a conservative field) |
+| ביטטרון | betatron |
+| זוהר הקוטב · הזוהר הצפוני | aurora · northern lights |

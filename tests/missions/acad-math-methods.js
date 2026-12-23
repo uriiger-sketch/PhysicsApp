@@ -62,6 +62,37 @@ const ZW = 'const X=v=>p.plane.x0+(v+p.plane.half)*p.plane.s,Y=v=>p.plane.y0+(p.
 
 // ── chapter B, lessons 3 and 4 ──
 const EU = 'mm-complex-numbers.mm-euler-formula', PH = 'mm-complex-numbers.mm-phasors';
+// chapter 4, vectors and fields
+// ── chapter D, lesson 1 ──
+const DC = 'mm-vectors-fields.mm-dot-cross-products';
+// the verdict of a nudge or a key is given when the gesture is over (acadSettle)
+const SETTLED = ['until', 'document.getElementById("sim-canvas")._settled()', 3];
+// before the answer the angle and the tab ״במרחב״ do not move; the prediction's sweep to 150° finishes nothing
+const OPEN = [FRESH(DC), ['set', 'mm-dc-th', 119], ['click', 'sk-mm-dc-s'], ['until', `${PR}.shut&&${PR}.tab==='p'&&${PR}.s.th.toFixed(3)==='30.000'`, 2], ANSWER(2),
+  ['until', `${PR}.stage===2&&Math.abs(${PR}.s.dot+8.660)<0.001&&Math.abs(${PR}.s.crs-5)<0.001`, 8], NOT_YET(DC, null, 'the prediction\'s sweep')];
+const TRY = (b, th, id) => [['set', 'mm-dc-b', b], ['set', 'mm-dc-th', th], NOT_YET(DC, id, `B = ${b} at ${th}°`)];
+const AIM = (x, y, z) => [['set', 'mm-dc-bx', x], ['set', 'mm-dc-bz', z], ['set', 'mm-dc-by', y]];
+const MISS = (x, y, z) => [...AIM(x, y, z), NOT_YET(DC, 'aim', `B = (${x}, ${y}, ${z})`)];
+// ── chapter D, lesson 2 ──
+const PS = 'mm-vectors-fields.mm-polar-spherical-coordinates';
+// a wrong setting: judged (its share, in %, on the coral chip), and the mission still open
+const TRY_PS = (id, sl, v, pc) => [['set', sl, v], SETTLED, ['until', `(p=>p.wrong&&p.chip.text.includes('${pc}%'))(${PR})`, 1], NOT_YET(PS, id, `${v}: ${pc}%`)];
+// the question answered; its reveal finishes nothing
+const OPEN_PS = [FRESH(PS), ANSWER(3), ['until', `${PR}.rev>=3.6`, 8], NOT_YET(PS, null, 'the reveal')];
+// ── chapter D (mm-vectors-fields) ──
+const GR = 'mm-vectors-fields.mm-gradient';
+// ״צאו לדרך״, then ״לסוף״: the path walked to its end, judged there
+const WALK = [['click', 'mm-gr-go'], ['click', 'mm-gr-go']];
+const TURN = b => [['set', 'mm-gr-b', b], ['click', 'mm-gr-is']];
+// ── chapter D, lesson 5 ──
+const LI = 'mm-vectors-fields.mm-line-integral';
+// the answer, and the reveal cut to its end: nothing is finished by it. Point 1 is the chosen one, field b
+const REVEALED_LI = [FRESH(LI), ANSWER(4), ['click', 'mm-li-run'], NOT_YET(LI, null, 'the reveal, 14.0 J')];
+const AT_LI = (x, y) => [['set', 'mm-li-x', x], ['set', 'mm-li-y', y]];
+const NEXT_LI = ['click', 'mm-li-pt'];
+// a finger that takes point i of the road and puts it at (x, y) m
+const DRAG_LI = (i, x, y) => ['drag', `(W,H,p,cv)=>{const d=cv._dbg();return [d.pt[${i}],[d.x0+(${x})*d.s,d.y0-(${y})*d.s]];}`];
+const RECT_LI = q => [].concat(...q.map(v => [...AT_LI(...v), NEXT_LI]));
 
 module.exports = [
   // ── one pendulum, four worlds: a run is timed from the first passage through
@@ -532,4 +563,126 @@ module.exports = [
         band: { open: 'the nudge button: ω = 9.9 and 10.0 at γ = 0.5, 9.7 and 10.3 at γ = 0.4, and 10.4 at γ = 0.3, the amplitude as it is shown (5 of the 8,869 settings); 10.0, the first from 10.1, here, and 10.1 held open' } }] },
   ];
   })(),
+  // ── the two products of two arrows, on their board and in space
+  { sim: DC, missions: [
+    // pair: within 1.0 of (−5, 9) on the board: 45 settings, one patch, B 2.4 … 2.8 and θ 114 … 124°. Open with 61° (the shadow's
+    // sign), −119° (the width's sign), 2.5 at 90°, 3.0 at 119° (1.7 off), and 2.6 at 125° (1.08 off), one press before
+    { steps: [...OPEN, ...TRY(2.6, 61, 'pair'), ...TRY(2.6, -119, 'pair'), ...TRY(2.5, 90, 'pair'), ...TRY(3, 119, 'pair'), ['set', 'mm-dc-th', 125], ['set', 'mm-dc-b', 2.6],
+        NOT_YET(DC, 'pair', 'B = 2.6 at 125°'), ['click', 'mm-dc-th-dn'], SETTLED, NOW(DC, 'pair')],
+      band: { open: 'the nudge buttons: 2.5 and 2.6 at 114 … 124°, 2.4 and 2.7 at 115 … 123°, 2.8 at 117 … 121° finish it (45 settings); 2.6 at 124°, the first from 125°, here, and 125° held open' } },
+    // shear: a length of 4.5 or more and 10.39 ± 0.4: from 4.5 at 34 … 36° or 144 … 146° to 5.0 at 30 … 32° or 148 … 150°. Open with
+    // 4.5 at 60° (longer, the same direction), 4.5 at 90°, 4.5 at −35° (the sign), 3.0 at 120° (too short), and 4.4 at 36°, one press before
+    { steps: [...OPEN, ...TRY(4.5, 60, 'shear'), ...TRY(4.5, 90, 'shear'), ...TRY(4.5, -35, 'shear'), ...TRY(3, 120, 'shear'), ['set', 'mm-dc-b', 4.4], ['set', 'mm-dc-th', 36],
+        NOT_YET(DC, 'shear', 'B = 4.4 at 36°'), ['click', 'mm-dc-b-up'], SETTLED, NOW(DC, 'shear')],
+      band: { open: 'the nudge buttons: 36 settings finish it, three angles on each side of 90° at every length from 4.5 to 5.0; 4.5 at 36°, the first from 4.4, here, and 4.4 held open' } },
+    // aim: A×B along L within 8° (the 23 settings that pass are all at 0°): (0, 1 … 3, 0), (1, 1 … 3, 1), (−1, 0 … 3, −1) … Open with
+    // (0, −2, 0) (180°: the hand), (2, 2, 0) (45°), (−1, 2, 0) (an aim at K: 41.8° from it, the least there is, and 18° from L) and (−3, 3, −2) (10.0°)
+    { steps: [...OPEN, ['click', 'sk-mm-dc-s'], ...MISS(0, -2, 0), ...MISS(-1, 2, 0), ...MISS(2, 2, 0), ...MISS(-3, 3, -2), ['set', 'mm-dc-by', 0], ['set', 'mm-dc-bz', 0], ['set', 'mm-dc-bx', 0],
+        NOT_YET(DC, 'aim', 'B = 0'), ['set', 'mm-dc-by', 2], NOW(DC, 'aim')],
+      band: { slider: 'mm-dc-by', values: [1, 3] } }] },
+  // ── how much of the area: sums over thin strips of a sphere and thin rings of a disc
+  { sim: PS, missions: [
+    // 1 half-disc: r/R 0.70 (49.0 %), 0.71 (50.4), 0.72 (51.8). Open: 0.50, half the radius (25 %); 0.75; 0.73; 0.69,
+    // whose 47.6 % a whole percent would show as 48. From 0.69, r + gives 0.70
+    { steps: [...OPEN_PS, ['click', 'sk-mm-ps-disc'], ...TRY_PS('half-disc', 'mm-ps-r', 0.5, '25.0'), ...TRY_PS('half-disc', 'mm-ps-r', 0.75, '56.3'),
+        ...TRY_PS('half-disc', 'mm-ps-r', 0.73, '53.3'), ...TRY_PS('half-disc', 'mm-ps-r', 0.69, '47.6'),
+        ['click', 'mm-ps-r-up'], SETTLED, NOW(PS, 'half-disc')],
+      band: { open: 'the nudge buttons: r/R 0.70 … 0.72 finish it (3 of the slider\'s 86 positions); 0.70, the first from 0.69, here, and 0.69 and 0.73 held open' } },
+    // 2 half-cell: θ 29° … 31° in the north, 149° … 151° in the south. Open: 45° (70.7 %), 60° (86.6 %), 28°, 32°, 152°.
+    // From 152°, θ − gives 151° (48.5 %)
+    { steps: [...OPEN_PS, ...TRY_PS('half-cell', 'mm-ps-th', 45, '70.7'), ...TRY_PS('half-cell', 'mm-ps-th', 60, '86.6'),
+        ...TRY_PS('half-cell', 'mm-ps-th', 32, '53.0'), ...TRY_PS('half-cell', 'mm-ps-th', 28, '46.9'), ...TRY_PS('half-cell', 'mm-ps-th', 152, '46.9'),
+        ['click', 'mm-ps-th-dn'], SETTLED, NOW(PS, 'half-cell')],
+      band: { open: 'the nudge buttons: θ 29° … 31° and 149° … 151° finish it (6 of the slider\'s 171 positions); 151°, the first from 152°, here, and 28°, 32° and 152° held open' } },
+    // 3 half-sphere: θ₁ 59° … 61°. Open: 45°, half of the angles (70.7 %); 30° (86.6 %); 58°; 62°. The same share in the
+    // cell mode finishes nothing here. From 62°, θ₁ − gives 61° (48.5 %)
+    { steps: [...OPEN_PS, ['set', 'mm-ps-th', 30], SETTLED, NOT_YET(PS, 'half-sphere', 'the cell at 30°'), ['click', 'mm-ps-band'],
+        ...TRY_PS('half-sphere', 'mm-ps-t1', 45, '70.7'), ...TRY_PS('half-sphere', 'mm-ps-t1', 30, '86.6'),
+        ...TRY_PS('half-sphere', 'mm-ps-t1', 58, '53.0'), ...TRY_PS('half-sphere', 'mm-ps-t1', 62, '46.9'),
+        ['click', 'mm-ps-t1-dn'], SETTLED, NOW(PS, 'half-sphere')],
+      band: { open: 'the nudge buttons: θ₁ 59° … 61° finish it (3 of the slider\'s 81 positions); 61°, the first from 62°, here, and 58° and 62° held open' } }] },
+  // ── chapter D, lesson 3 · two cuts of one hill (from here to the last })(), into the common file) ──
+  ...(() => {
+  const PD = 'mm-vectors-fields.mm-partial-derivatives';
+  const SETTLED = ['until', `document.getElementById('sim-canvas')._settled()`, 3];
+  // the prediction is answered: its walk ends at 71 m east and 71 m north, +2.45 m, and finishes nothing
+  const REVEAL = [FRESH(PD), ['set', 'mm-pd-x', 1.5], ['until', `${PR}.x===1&&${PR}.shut`, 2], ANSWER(2),
+    ['until', `${PR}.rev!=null&&!${PR}.going&&Math.abs(${PR}.dH-2.4496)<0.001&&Math.abs(${PR}.dh-2.828)<0.002`, 6], NOT_YET(PD, null, 'the prediction\'s own step')];
+  const CUT = [...REVEAL, ['click', 'sk-mm-pd-cut'], ['until', `${PR}.tab==='cut'`, 2]];
+  const AT = (x, y) => [['set', 'mm-pd-x', x], ['set', 'mm-pd-y', y], ['until', `Math.abs(${PR}.x-(${x}))<1e-9&&Math.abs(${PR}.y-(${y}))<1e-9`, 2]];
+  const STEP = (x, y) => [['set', 'mm-pd-dx', x], ['set', 'mm-pd-dy', y], ['until', `Math.abs(${PR}.dx-(${x}))<1e-6&&Math.abs(${PR}.dy-(${y}))<1e-6`, 2]];
+  // a finger: the probe, or the tip of the step, taken and let go at a point of the map
+  const PROBE = (x, y) => ['drag', `(W,H,p)=>[p.at,[p.map.x0+((${x})+2)*p.map.s,p.map.y0+(1.5-(${y}))*p.map.s]]`];
+  const TIP = (dx, dy) => ['drag', `(W,H,p)=>[p.at,[p.map.x0+(0.3+(${dx})/1000)*p.map.s,p.map.y0+(0.225-(${dy})/1000)*p.map.s]]`];
+
+  return [
+    { sim: PD, missions: [
+      // 1 east: ∂h/∂x within 10 of 0 and ∂h/∂y at least +100. Open: the high summit (−4, 0), (0.5, −0.5) (+80, +100), (1.5, 0.5) (+40, −20),
+      // and (1.5, −0.24) (+10, +98). Done at x = 1.50 for y = −0.76 … −0.26: the band
+      { steps: [...CUT, ...AT(1.6, 0.4), NOT_YET(PD, 'east', 'the high summit'), PROBE(0.5, -0.5), ['until', `Math.abs(${PR}.x-0.5)<0.05&&Math.abs(${PR}.y+0.5)<0.05`, 1], NOT_YET(PD, 'east', '(0.5, −0.5): +80, +100'),
+          ['set', 'mm-pd-y', 0.5], ['set', 'mm-pd-x', 1.5], NOT_YET(PD, 'east', '(1.5, 0.5): +40, −20'), ['set', 'mm-pd-y', -0.24], NOT_YET(PD, 'east', '(1.5, −0.24): +10, +98'),
+          ['set', 'mm-pd-y', -0.5], NOW(PD, 'east')],
+        band: { slider: 'mm-pd-y', values: [-0.76, -0.26] } },
+      // 2 pass: both within 10, and the west-east cut bends up. Open: (0, 0) (+20 east), both summits, (−0.02, −0.02) (+16 east). From
+      // (−0.02, −0.02), two presses of x −: −0.06 (+8) is the first that finishes it (−0.04: +12)
+      { steps: [...CUT, ...AT(0, 0), NOT_YET(PD, 'pass', '(0, 0): +20 east'), ...AT(1.6, 0.4), NOT_YET(PD, 'pass', 'the high summit'), ...AT(-1.48, -0.38), NOT_YET(PD, 'pass', 'the low summit'),
+          ...AT(0, -0.02), ['click', 'mm-pd-x-dn'], SETTLED, NOT_YET(PD, 'pass', '(−0.02, −0.02): +16 east'),
+          ['click', 'mm-pd-x-dn'], ['click', 'mm-pd-x-dn'], ['until', `Math.abs(${PR}.x+0.06)<1e-9`, 1], SETTLED, NOW(PD, 'pass')],
+        band: { open: 'the nudge buttons and the arrow keys: 38 points of the sliders\' grid finish it, x from −0.16 to −0.04 and y from −0.10 to 0.04 (9 by 11 px on the map); (−0.06, −0.02) here, and (−0.02, −0.02) held open' } },
+      // 3 level: 100 … 200 m from A, the height within 2.00 m of A's. Open: (80, 60) +5.3 m, (100, 100) +3.2 m, (110, 160) −3.4 m, (50, 70) 86 m long.
+      // A finger moves the tip and does not finish it there; from (80, 80), +2.71 m, one press of dy + gives (80, 90), 120 m, +1.41 m
+      { steps: [...REVEAL, ...STEP(80, 60), NOT_YET(PD, 'level', '(80, 60)'), ...STEP(100, 100), NOT_YET(PD, 'level', '(100, 100)'), ...STEP(110, 160), NOT_YET(PD, 'level', '(110, 160)'),
+          ...STEP(50, 70), NOT_YET(PD, 'level', '(50, 70): 86 m'), TIP(150, 20), ['until', `Math.abs(${PR}.dx-150)<11&&Math.abs(${PR}.dy-20)<11`, 1], NOT_YET(PD, 'level', 'a finger at (150, 20)'),
+          ...STEP(80, 80), NOT_YET(PD, 'level', '(80, 80)'), ['click', 'mm-pd-dy-up'], ['until', `Math.abs(${PR}.dy-90)<1e-6`, 1], SETTLED, NOW(PD, 'level')],
+        band: { open: 'the nudge buttons and the arrow keys: 41 steps of the 10-m grid finish it, 20 to the north-east (60, 80 … 130, 150) and 21 to the south-west (−60, −80 … −120, −160); (80, 90) here, and (80, 80) held open' } }] },
+  ];
+  })(),
+  { sim: GR, missions: [
+    // 1 fog: before the answer the button, the slider and the tabs do nothing; the answer's own turn and the first
+    // press of the button (which brings the fog down) judge nothing. The edges of the reading ״13%״, 40° and 62°,
+    // the first degrees outside the band, 46° and 57°, and the steepest way down, −129°, leave it open, and so does
+    // the right direction until the button is pressed. From 46° the button +1° finishes it
+    { steps: [FRESH(GR), ['click', 'mm-gr-is'], ['click', 'sk-mm-gr-up'], NOT_YET(GR, null, 'the controls before the answer'), ANSWER(3),
+        ['until', "document.getElementById('sim-canvas')._probe().stage==='still'", 20], ['click', 'mm-gr-is'], NOT_YET(GR, null, 'the button that brings the fog down'),
+        ...[40, 62, 57, -129].flatMap(b => [...TURN(b), NOT_YET(GR, null, b + '°')]),
+        ['set', 'mm-gr-b', 51], NOT_YET(GR, null, '51° set, not said'), ...TURN(46), NOT_YET(GR, null, '46°'),
+        ['click', 'mm-gr-b-up'], ['click', 'mm-gr-is']],
+      band: { open: 'the nudge buttons: 47° to 56° finish it, ten degrees of the arrow, 10 px of its tip on a phone; 46° and 57° held open' } },
+    // 2 climb: 96 starts of the sliders' grid pass, (−0.10, −0.05) and (−0.10, 0.00) beside the pass among them. (0, −1) ends at the low summit, (0, 0) is only 109 m nearer to it,
+    // (0.5, −0.5) is nearer to the high one, (−0.10, −0.10) goes by the pass and ends at the low one. At y = −1.00 x = 0.05 … 0.15 passes, and
+    // (0.20, −1.30) of the brief too: the band is on y at x = 0.10
+    { steps: [FRESH(GR), ANSWER(3), ['click', 'sk-mm-gr-up'],
+        ...[[0, -1], [0, 0], [0.5, -0.5], [-0.1, -0.1]].flatMap(q => [['set', 'mm-gr-x', q[0]], ['set', 'mm-gr-y', q[1]], ...WALK, NOT_YET(GR, null, '(' + q + ')')]),
+        ['set', 'mm-gr-x', 0.1], ['set', 'mm-gr-y', -1], NOT_YET(GR, null, '(0.10, -1.00) set, not walked'), ...WALK],
+      band: { slider: 'mm-gr-y', values: [-1.5, -0.65] } },
+    // 3 trail: 0° (20 %), 45° (14.1 %), 55° (11.5 %), 59° (10.3 %) are too steep, 67° (1.38 km) and 70° (1.52 km) too
+    // long, 85° leaves the map; from 59° the button α + finishes it
+    { steps: [FRESH(GR), ANSWER(3), ['click', 'sk-mm-gr-trail'], ...WALK, NOT_YET(GR, null, '0°'),
+        ...[45, 55, 67, 70, 85, -59, -64, 59].flatMap(a => [['set', 'mm-gr-a', a], ...WALK, NOT_YET(GR, null, a + '°')]),
+        ['click', 'mm-gr-a-up'], ...WALK],
+      band: { open: 'the nudge buttons: 60° to 66° and −60° to −63° finish it, eleven positions; ±59°, 67° and −64° held open' } }] },
+  // ── a road of three legs in two fields: the work is summed along it
+  { sim: LI, missions: [
+    // 1 zero: field b, |W| ≤ 0.2 J: 1 = (0, −0.1), 2 = (1, 0.6): 0.00. Open: the straight road (2.0),
+    // (0, 0), (1, 1) (−2.0), and with the same point 1, y₂ = 0.5 (0.4) and 0.7 (−0.4)
+    { steps: [...REVEALED_LI, ['set', 'mm-li-y', 0], NEXT_LI, ['set', 'mm-li-y', 1], ['set', 'mm-li-x', 1], NEXT_LI, ['set', 'mm-li-x', 0], NOT_YET(LI, 'zero', '(0, 0), (1, 1): −2.0 J'),
+        ['set', 'mm-li-y', -0.4], ['set', 'mm-li-x', -0.1], NEXT_LI, ...AT_LI(0.8, 0.2), NOT_YET(LI, 'zero', 'the straight road, 2.0 J'),
+        ['set', 'mm-li-x', 1], ['set', 'mm-li-y', 0.7], NEXT_LI, ...AT_LI(0, -0.1), NOT_YET(LI, 'zero', 'y₂ = 0.7, −0.4 J'),
+        NEXT_LI, ['set', 'mm-li-y', 0.5], NOT_YET(LI, 'zero', 'y₂ = 0.5, 0.4 J'), ['set', 'mm-li-y', 0.6], NOW(LI, 'zero')],
+      band: { slider: 'mm-li-y', values: [0.6, 0.6] } },
+    // 2 ends: field a, B at 2 m or more from A with |W| ≤ 0.1 J, then point 1 or 2 moved by 0.5 m. The finger puts B
+    // at (0, 0) (−2.0, open), at (−1.5, −0.7) (0.10, but 0.6 m from A, open) and at (1, 1) (0.00); then point 1 from
+    // (2, −1) by 0.4 m (open) and to (0, y): any road will do. (2, 0.5) and 13 more points of the grid do as well
+    { steps: [...REVEALED_LI, ['click', 'mm-li-fa'], DRAG_LI(3, 0, 0), NOT_YET(LI, 'ends', 'B = (0, 0), −2.0 J'), DRAG_LI(1, 1.6, -1), NOT_YET(LI, 'ends', 'another road to (0, 0)'),
+        DRAG_LI(3, -1.5, -0.7), DRAG_LI(1, 0.6, -1), NOT_YET(LI, 'ends', 'B = (−1.5, −0.7), 0.6 m from A'), DRAG_LI(3, 1, 1), NOT_YET(LI, 'ends', 'B = (1, 1), the road not changed'),
+        DRAG_LI(1, 0.2, -1), NOT_YET(LI, 'ends', 'point 1 moved by 0.4 m'), ...AT_LI(0, 0.6), NOW(LI, 'ends')],
+      band: { slider: 'mm-li-y', values: [0.2, 1.5] } },
+    // 3 loops: field b, two loops of 12 ± 0.5 J whose lengths differ by 2 m. 2 × 2 (16.0) and 1.5 × 2 clockwise (−12) are open;
+    // 1.5 × 2.0 (12.0 J, 7.0 m) with 1 × 3 (12.0 J, 8.0 m) is open; 3.9 × 0.8 (12.5 J, 9.4 m) finishes it
+    { steps: [...REVEALED_LI, ['click', 'sk-mm-li-l'], ...RECT_LI([[-1, -1], [1, -1], [1, 1], [-1, 1]]), NOT_YET(LI, 'loops', '2 × 2, 16.0 J'),
+        ...RECT_LI([[-1, 1], [0.5, 1], [0.5, -1], [-1, -1]]), NOT_YET(LI, 'loops', '1.5 × 2.0 clockwise, −12.0 J'),
+        ...RECT_LI([[-1, -1], [0.5, -1], [0.5, 1], [-1, 1]]), NOT_YET(LI, 'loops', 'one loop'),
+        ...RECT_LI([[0, -1.5], [1, -1.5], [1, 1.5], [0, 1.5]]), NOT_YET(LI, 'loops', '7.0 and 8.0 m'),
+        ...RECT_LI([[-1.9, -0.5], [2, -0.5], [2, 0.3]]), ...AT_LI(-1.9, 0.3), NOW(LI, 'loops')],
+      band: { slider: 'mm-li-y', values: [0.2, 0.3] } }] },
 ];

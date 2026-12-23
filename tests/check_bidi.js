@@ -373,7 +373,15 @@ const SCAN = `((host) => {
     // in their run
     const PF = [['בכפתורי Re ± ו־Im ± (צעד של 0.01)', ['Re ±', 'Im ±']], ['הכפתורים y ± מזיזים', ['y ±']], ['אורכו של z³ הוא |z|³. כמה', ['|z|³']], ['כלומר |w|⁸ צריך', ['|w|⁸']],
       // (a number and °C, and °C by itself: the degree sign opens its unit)
-      ['כוס קפה ב־80 °C עומדת בחדר של 20 °C, וכעבור', ['80 °C', '20 °C']], ['מתארך לכל °C אחת', ['°C']]].filter(([s, w]) => JSON.stringify(_mathRuns(s).map(r => s.slice(r[0], r[1]))) !== JSON.stringify(w)).map(x => x[0]);
+      ['כוס קפה ב־80 °C עומדת בחדר של 20 °C, וכעבור', ['80 °C', '20 °C']], ['מתארך לכל °C אחת', ['°C']],
+      // (∂, ∇, ∫ and ∮ open a symbol; a bracket that holds a list -- a point, components, arguments -- is one atom, and
+      // a bracket of the Hebrew sentence is not)
+      ['השיפוע ∂h/∂x הוא 160 m/km, ו־∂h/∂y הוא −120', ['∂h/∂x', '160 m/km', '∂h/∂y', '−120']], ['הגרדיאנט ∇f ניצב', ['∇f']],
+      ['הכוח F = −∇U מצביע במורד', ['F = −∇U']], ['נתון (∂P/∂T)_V כאן', ['(∂P/∂T)_V']], ['סביב לולאה ∮F·dr = 0 תמיד', ['∮F·dr = 0']],
+      ['W = α∫(x dy − y dx) סביב', ['W = α∫(x dy − y dx)']], ['השדה F = c(−y, x) מסתובב', ['F = c(−y, x)']],
+      ['הכוח הוא (3.0, −1.6) N בנקודה (30, 40)', ['(3.0, −1.6) N', '(30, 40)']], ['לחץ (p, בפסקל) ונפח', []],
+      ['בתגובה ¹²C(α,γ)¹⁶O נוצר חמצן', ['¹²C(α,γ)¹⁶O']], ['הגודל (x, y)² כאן', ['(x, y)²']], ['כך ש־{Q, P} = 1', ['{Q, P} = 1']],
+      ['מביאים אתכם למרחק של 141 m.)', ['141 m']]].filter(([s, w]) => JSON.stringify(_mathRuns(s).map(r => s.slice(r[0], r[1]))) !== JSON.stringify(w)).map(x => x[0]);
     // ...and where they land: in a Hebrew line each of "Re ±", "Im ±", "y ±", "τ ±", "|z|³" and "|w|⁸" reads
     // in order on screen ("±Re", "±y", "±τ", "z|³|" and "w|⁸|" on v28.60; "Im ±" read in order there already,
     // the bracket after it closing its run: a guard)
@@ -382,7 +390,9 @@ const SCAN = `((host) => {
       ['אורכו של z³ הוא |z|³. כמה צריך להיות |z|?', ['|z|³']],
       ['הזוויות מתחברות: שמונה צעדים שווים לסיבוב אחד. והאורכים מוכפלים: |w|⁸ צריך להיות 0.5.', ['|w|⁸']],
       // ("C° 80" on v28.62)
-      ['כוס קפה ב־80 °C עומדת בחדר של 20 °C, וכעבור חמש דקות היא ב־50 °C.', ['80 °C', '20 °C', '50 °C']]];
+      ['כוס קפה ב־80 °C עומדת בחדר של 20 °C, וכעבור חמש דקות היא ב־50 °C.', ['80 °C', '20 °C', '50 °C']],
+      ['השיפוע מזרחה, ∂h/∂x, גדול; הגרדיאנט ∇f ניצב לקו, והכוח הוא (3.0, −1.6) N בנקודה.', ['∂h/∂x', '∇f', '(3.0, −1.6) N']],
+      ['בתגובה ¹²C(α,γ)¹⁶O נוצר חמצן.', ['¹²C(α,γ)¹⁶O']]];
     const seen = [];
     SEEN.forEach(([s, subs]) => {
       const d = document.createElement('p'); d.textContent = s; host.appendChild(d); fixInlineMath(d);
@@ -404,8 +414,8 @@ const SCAN = `((host) => {
   t('an icon beside a word is not taken for maths', tok.keep, '');
   t('a Latin letter with a mark of its own stays in its run ("x̂×(−ẑ)=+ŷ", "ẍ = −ω²x", "Ã = A e^(iφ)")', tok.runs.join(' | '), '');
   t('a conjugate\'s star stays with its letter ("z + z*", "(z*)³", "z* = x − iy"), a star between operands is a product', tok.star.join(' | '), '');
-  t('a postfix ± and a power of an absolute value stay in their run ("Re ±", "|z|³"), and °C with its number', tok.pf.join(' | '), '');
-  t('in a Hebrew line "Re ±", "Im ±", "y ±", "τ ±", "|z|³", "|w|⁸" and "80 °C" read in order', tok.seen.join(' | '), '');
+  t('a postfix ± and a power of an absolute value stay in their run ("Re ±", "|z|³"), °C with its number, ∂h/∂x, ∇f and (3.0, −1.6) whole', tok.pf.join(' | '), '');
+  t('in a Hebrew line "Re ±", "Im ±", "y ±", "τ ±", "|z|³", "|w|⁸", "80 °C", "∂h/∂x" and "(3.0, −1.6) N" read in order', tok.seen.join(' | '), '');
 
   // ── a power typed with a caret is raised outside KaTeX, as an index is
   // lowered ("e^(iπ/2)", "e^z", "(½)^(t/T½)"); the caret of a number, which

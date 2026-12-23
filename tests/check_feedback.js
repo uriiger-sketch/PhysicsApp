@@ -51,7 +51,7 @@ const MSG = {
 
   // every numeric step, every slip of its own answer
   const r = await p.evaluate((MSG) => {
-    const out = { steps: 0, bareSteps: 0, seen: { sign: 0, bare: 0, up: 0, down: 0, two: 0, sq: 0, near: 0, plain: 0 }, bad: [], longest: 0, accepted: [] };
+    const out = { steps: 0, bareSteps: 0, slips: 0, seen: { own: 0, sign: 0, bare: 0, up: 0, down: 0, two: 0, sq: 0, near: 0, plain: 0 }, bad: [], longest: 0, accepted: [] };
     const SUBJ = { mechanics: MECH_CHAPTERS, optics: OPTICS_CHAPTERS, electro: ELECTRO_CHAPTERS, circuits: DC_CHAPTERS, magnetism: MAG_CHAPTERS };
     const say = (x) => (Math.abs(x) >= 1e-3 && Math.abs(x) < 1e7 ? String(+x.toPrecision(10)) : x.toExponential(8));
     // (a lesson of the Academy may have no guided problem)
@@ -74,9 +74,11 @@ const MSG = {
         const unit = step.unit ? ' ' + MSG.unit : '';
         const tryIt = (x, kind, want) => {
           // only where the slip is the one reading of the number
-          if (ok(x)) return;
+          // (a wrong route the step names itself comes before every other line, and before acceptance)
+          const own = _slipWhy(step, [parseFloat(say(x))], ans);
+          if (ok(x) && !own) return;
           const fits = [ok(-x), pow(x), two(x), sq(x)].filter(Boolean).length;
-          const expect = near(x) ? MSG.with.replace('⟦1⟧', MSG.near) : (fits === 1 && want) ? MSG.with.replace('⟦1⟧', want) : fits === 0 && !want ? MSG.plain : null;
+          const expect = own ? MSG.with.replace('⟦1⟧', own) : near(x) ? MSG.with.replace('⟦1⟧', MSG.near) : (fits === 1 && want) ? MSG.with.replace('⟦1⟧', want) : fits === 0 && !want ? MSG.plain : null;
           if (expect === null) return;
           const ps = state.problemState[key] = { idx: si, inputs: [], solved: [], hints: [], feedback: [], done: false, attempts: [], tried: [] };
           ps.inputs[si] = say(x);
@@ -85,7 +87,7 @@ const MSG = {
           out.longest = Math.max(out.longest, String(got).length);
           if (ps.solved[si]) out.accepted.push(key + '#' + si + ' ' + kind + ' ' + say(x));
           else if (got !== expect) out.bad.push(key + '#' + (si + 1) + ' ' + kind + ' (' + say(x) + ' for ' + step.answer + '): ' + got);
-          else out.seen[near(x) ? 'near' : kind === 'sign' && !step.unit ? 'bare' : kind]++;
+          else out.seen[own ? 'own' : near(x) ? 'near' : kind === 'sign' && !step.unit ? 'bare' : kind]++;
         };
         tryIt(-ans, 'sign', step.unit ? MSG.sign : MSG.bare);
         tryIt(ans * 1000, 'up', MSG.up + unit);
@@ -94,6 +96,7 @@ const MSG = {
         tryIt(ans * ans, 'sq', MSG.sq);
         tryIt(ans * 1.07, 'near', MSG.near);
         tryIt(ans * 3.7, 'plain', '');
+        (step.slip || []).forEach(v => { out.slips++; tryIt(v[0], 'own', ''); });
         delete state.problemState[key];
       });
     }
@@ -101,7 +104,8 @@ const MSG = {
   }, MSG);
   t(`every slip of every numeric step draws its own line (${r.steps} steps)`, r.bad.length === 0, r.bad.slice(0, 6).join(' || '));
   t('no slip was accepted as an answer', r.accepted.length === 0, r.accepted.slice(0, 4).join(' | '));
-  for (const k of Object.keys(r.seen)) if (k !== 'bare') t(`the "${k}" line was exercised on many steps`, r.seen[k] > 40, String(r.seen[k]));
+  for (const k of Object.keys(r.seen)) if (k !== 'bare' && k !== 'own') t(`the "${k}" line was exercised on many steps`, r.seen[k] > 40, String(r.seen[k]));
+  t(`every wrong route a step names draws its own line (${r.slips} slips)`, r.seen.own >= r.slips, `${r.seen.own} of ${r.slips}`);
   // (the Bagrut's numeric steps all have a unit; the Academy's exponents do not)
   t(`every step without a unit had its opposite sign named without a direction (${r.bareSteps} steps)`, r.seen.bare === r.bareSteps, r.seen.bare + ' of ' + r.bareSteps);
   t('the longest line fits the save (300 characters)', r.longest > 60 && r.longest <= 300, String(r.longest));
@@ -120,6 +124,19 @@ const MSG = {
   t('"5,000" for 2.5: its reading as 5 is the doubled answer', pw[1] === MSG.two, pw[1]);
   t('the opposite sign is named', pw[2] === MSG.sign, pw[2]);
   t('...and with no unit, without a direction to look for (an exponent: −½ for ½)', pw[3] === MSG.bare, pw[3]);
+
+  // a wrong route a step names itself (slip) is caught even inside the accuracy allowed: 4.8 is within 4 % of 5.00
+  const slip = await p.evaluate(() => { const s = { answer: '5.00', tolerance: 0.05, slip: [[4.8, 'S'], [-4.8, 'T']] };
+    return [4.8, 4.75, 4.89, 5, -4.8, 4.6].map(x => _slipWhy(s, [x], 5)).concat(_slipWhy({ answer: '5' }, [4.8], 5)).join(); });
+  t('a step\'s own slip is named, a number nearer to the answer is not taken for it', slip === 'S,S,,,T,,', slip);
+  const sp = await p.evaluate(() => {
+    const k = Object.keys(CONTENT).find(k => ((CONTENT[k].problem || {}).steps || [])[0]), [c, s] = k.split('.'), st = CONTENT[k].problem.steps[0], old = { ...st };
+    state.subject = _subjectOf(c); state.chapter = c; state.section = s; state.tab = 'problem'; state.completed[k + '.quiz'] = true;
+    Object.assign(st, { answer: '5.00', tolerance: 0.05, slip: [[4.8, 'SLIP-SAID']] });
+    const go = v => { const ps = getPS(c, s); ps.inputs[0] = v; chkStep(0); return [!!ps.solved[0], String(ps.feedback[0])]; };
+    const a = go('4.8'), b = go('5.02'); Object.keys(st).forEach(x => delete st[x]); Object.assign(st, old); resetProblem(); delete state.completed[k + '.quiz'];
+    return [a[0], a[1].includes('SLIP-SAID'), b[0]].join(); });
+  t('...on the page: 4.8 for 5.00 is refused with its own line, 5.02 is accepted', sp === 'false,true,true', sp);
 
   // on the page: the line is shown under the field, survives a reload, and fits a phone
   await p.setViewportSize({ width: 360, height: 760 });
