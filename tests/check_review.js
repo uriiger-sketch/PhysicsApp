@@ -191,6 +191,13 @@ const slot = (right) => { const it = _rv.list[_rv.pos], qv = quizView(CONTENT[it
   const sum = await p.evaluate(() => ({ weak: [...document.querySelectorAll('#review-overlay .rv-weak .sec-btn')].map(x => x.textContent.trim()), h: document.querySelector('#review-overlay h2').textContent,
     xpLine: (document.querySelector('#review-overlay .rv-xp') || {}).textContent || '', focusIn: document.getElementById('review-overlay').contains(document.activeElement) }));
   t('the summary: the score, and the XP of the round', new RegExp('^' + tally.right + '\\D+' + tally.n).test(sum.h) && sum.xpLine.includes(String(tally.right * 5)) && tally.xp === before.xp + tally.right * 5 && sum.focusIn, JSON.stringify([sum, tally]));
+  // the points stand as they are read, "⭐ 25 XP" and "+20 XP", also in a Hebrew page, where the header's were just written as plain text
+  const pts = await p.evaluate(() => { const probe = document.createElement('span'); probe.className = 'sk-xp'; probe.textContent = '+10 XP'; document.body.appendChild(probe);
+    const drawn = el => { const o = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n;
+      while ((n = w.nextNode())) for (const m of n.data.matchAll(/⭐|\+|\d+|XP/g)) { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); o.push([r.getBoundingClientRect().left, m[0]]); }
+      return o.sort((a, b) => a[0] - b[0]).map(x => x[1]).join(' '); };
+    const r = [document.getElementById('xp-badge-el'), document.querySelector('#review-overlay .rv-xp'), probe].map(drawn); probe.remove(); return r; });
+  t('the points read "⭐ n XP" in the header, "+n XP" in the summary and at a mission', /^⭐ \d+ XP$/.test(pts[0]) && /^\+ \d+ XP$/.test(pts[1]) && pts[2] === '+ 10 XP', JSON.stringify(pts));
   t('it names the topics of the questions missed, each once', sum.weak.length === tally.titles.length && tally.titles.every(x => sum.weak.includes(x)), JSON.stringify([sum.weak, tally.titles]));
 
   // the count on the button after the round; then it survives a reload

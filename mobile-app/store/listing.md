@@ -7,8 +7,8 @@ text here is within it (`node scripts/listing-check.mjs` counts them).
 The facts in the descriptions are the app's own: five subjects, 28 chapters,
 115 topics, each with theory, a simulation, a quiz and a guided problem;
 14 sensor labs in mechanics; six enrichment labs beyond the syllabus; the
-Academy, university-level courses in the same lessons, of which five chapters
-are open (Mathematical methods, chapters 1 to 5: twenty-four lessons); offline, no account, no
+Academy, university-level courses in the same lessons, of which six chapters
+are open (Mathematical methods, chapters 1 to 6: twenty-eight lessons); offline, no account, no
 ads, nothing collected. Change a number here when the course changes, and the
 Academy's lines when a chapter of it opens.
 
@@ -91,7 +91,7 @@ here (see CLAUDE.md at the repository root).
 • פיזור רתרפורד — חלקיקי α על רדיד זהב, והניסוי שגילה את גרעין האטום
 
 האקדמיה: אחרי הבגרות
-קורסים לתואר ראשון, באותם שיעורים קצרים: תיאוריה, סימולציה, חידון ובעיה מודרכת. חמשת הפרקים הראשונים של הקורס כלים מתמטיים פתוחים: ״לחשוב כמו פיזיקאים״: ניתוח ממדים, הנגזרת, האינטגרל, טור טיילור וקירובים לגדלים קטנים; ״מספרים מרוכבים״: המישור המרוכב, כפל כסיבוב ומתיחה, נוסחת אוילר ופאזורים; ״משוואות דיפרנציאליות״: דעיכה מעריכית, שיטת אוילר, המתנד ההרמוני, ריסון ותהודה; ״וקטורים, שדות וגרדיאנט״: מכפלות של וקטורים, קואורדינטות כדוריות, נגזרות חלקיות, הגרדיאנט ואינטגרל קווי; ו״שטף, דיברגנץ ורוטור״: שטף דרך משטח, משפט גאוס ומשפט סטוקס.
+קורסים לתואר ראשון, באותם שיעורים קצרים: תיאוריה, סימולציה, חידון ובעיה מודרכת. ששת הפרקים הראשונים של הקורס כלים מתמטיים פתוחים: ״לחשוב כמו פיזיקאים״: ניתוח ממדים, הנגזרת, האינטגרל, טור טיילור וקירובים לגדלים קטנים; ״מספרים מרוכבים״: המישור המרוכב, כפל כסיבוב ומתיחה, נוסחת אוילר ופאזורים; ״משוואות דיפרנציאליות״: דעיכה מעריכית, שיטת אוילר, המתנד ההרמוני, ריסון ותהודה; ״וקטורים, שדות וגרדיאנט״: מכפלות של וקטורים, קואורדינטות כדוריות, נגזרות חלקיות, הגרדיאנט ואינטגרל קווי; ״שטף, דיברגנץ ורוטור״: שטף דרך משטח, משפט גאוס ומשפט סטוקס; ו״הסתברות והתפלגויות״: ממוצע וסטיית תקן, צפיפות הסתברות, הילוך מקרי והתפלגות גאוס.
 
 ועוד
 • חזרה מעורבת: שאלות מכל הנושאים שסיימתם, בסדר מעורב — קודם אלה שטעיתם בהן
@@ -109,7 +109,7 @@ here (see CLAUDE.md at the repository root).
 
 ### What's new · מה חדש (App Store 4000, Google Play release notes 500)
 ```text
-הגרסה הראשונה של פיזיכיף: הקורס כולו — חמישה נושאים ו־115 סעיפים, ושש מעבדות העשרה — וחמשת הפרקים הראשונים של האקדמיה, באייפון, באייפד וב־Android, גם בלי אינטרנט.
+הגרסה הראשונה של פיזיכיף: הקורס כולו — חמישה נושאים ו־115 סעיפים, ושש מעבדות העשרה — וששת הפרקים הראשונים של האקדמיה, באייפון, באייפד וב־Android, גם בלי אינטרנט.
 ```
 
 ---
@@ -176,7 +176,7 @@ Six open labs beyond the syllabus, where the physics of the course meets the fro
 • Rutherford Scattering — α particles on a gold foil, and the experiment that revealed the atomic nucleus
 
 THE ACADEMY: AFTER HIGH SCHOOL
-First-year university courses, in the same short lessons: theory, a simulation, a quiz and a guided problem. The first five chapters of Mathematical methods are open: "Thinking like a physicist": dimensional analysis, the derivative, the integral, Taylor series and small approximations; "Complex numbers": the complex plane, multiplication as rotation and stretch, Euler's formula and phasors; "Differential equations": exponential decay, Euler's method, the harmonic oscillator, damping and resonance; "Vectors, fields, and the gradient": products of vectors, spherical coordinates, partial derivatives, the gradient and the line integral; and "Flux, divergence, and curl": flux through a surface, the divergence theorem and Stokes' theorem.
+First-year university courses, in the same short lessons. The first six chapters of Mathematical methods are open, twenty-eight lessons: "Thinking like a physicist": dimensional analysis, the derivative, the integral, Taylor series; "Complex numbers": rotation and stretch, Euler's formula, phasors; "Differential equations": decay, Euler's method, the oscillator, resonance; "Vectors, fields, and the gradient": spherical coordinates, partial derivatives, the line integral; "Flux, divergence, and curl": the theorems of Gauss and Stokes; and "Probability and distributions": spread, probability density, the random walk, the Gaussian distribution.
 
 ALSO
 • Mixed review: questions from every topic you have finished, in mixed order, the ones you got wrong first
@@ -194,7 +194,7 @@ No account, no ads, no tracking. The app collects nothing and connects to nothin
 
 ### What's new (App Store 4000, Google Play release notes 500)
 ```text
-The first release of Physicsfun: the whole course — five subjects and 115 topics, and six enrichment labs — and the first five chapters of the Academy, on iPhone, iPad and Android, offline.
+The first release of Physicsfun: the whole course — five subjects and 115 topics, and six enrichment labs — and the first six chapters of the Academy, on iPhone, iPad and Android, offline.
 ```
 
 ---

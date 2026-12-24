@@ -122,6 +122,33 @@ const ST = 'mm-vector-calculus.mm-stokes-theorem';
 const REVEALED_ST = [FRESH(ST), ANSWER(2), ['until', 'document.getElementById("sim-canvas")._probe().rev===1', 5], NOT_YET(ST, null, 'the reveal, a = 1.00, h = 0.5')];
 const BAG_ST = (a, h) => [['set', 'mm-st-a', a], ['set', 'mm-st-h', h]];
 const SETTLED_ST = ['until', 'document.getElementById("sim-canvas")._settled()', 3];
+// chapter 6, probability
+// Mission recipes of mm-probability.mm-probability-density (chapter F, lesson 2), in the form of tests/missions/acad-math-methods.js.
+// To merge: everything named PD_ and the entry go into that file; its helpers are repeated here under this lesson's own prefix, so
+// that the file runs by itself and nothing clashes.
+const PD_KEY = 'mm-probability.mm-probability-density';
+const PD_CHECK = (id, what) => ['eval', `new Promise((ok, no) => {
+  document.getElementById('sim-canvas').dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', bubbles: true, cancelable: true }));
+  setTimeout(() => { const g = Object.keys((state.missions || {})['${PD_KEY}'] || {})${id ? `.filter(k => k === '${id}')` : ''};
+    if (g.length) no(new Error(${JSON.stringify(what)} + ': ' + g.join(', ') + ' finished')); else ok(); }, 250); })`];
+const PD_NOW = id => ['until', `!!((state.missions||{})['${PD_KEY}']||{})['${id}']`, 1];
+const PD_P = "document.getElementById('sim-canvas')._probe()";
+const PD_SETTLED = ['until', "document.getElementById('sim-canvas')._settled()", 3];
+// a wrong try: its numbers stand on the screen, it was judged, and the mission is still open
+const PD_OPEN = (id, seen, what) => [PD_SETTLED, ['until', `(p=>p.okHold==null&&${seen})(${PD_P})`, 1], PD_CHECK(id, what)];
+// the figure opens on the cart: its speed waits; the question answered (the first of four); its two falls finish nothing
+const PD_FREE = [PD_CHECK(null, 'at the opening state'), ['click', 'mm-pd-v-dn'], ['until', `${PD_P}.v0===1.2`, 1], ['click', '.sk-predict .sk-opt:nth-of-type(1)'],
+  ['until', `${PD_P}.stage==='free'`, 12], ['until', `${PD_P}.v0===2.4`, 1], PD_CHECK(null, 'the reveal')];
+const PD_PEND = [['click', 'sk-mm-pd-pe'], ['until', `${PD_P}.tab==='pe'`, 1]];
+// the handle i (0: the left one) to x cm, by way of a place 28 px to its left: the browser gives a page the finger only after some
+// 15 px, so a way of less than 1 cm goes out and comes back, as a learner's finger does
+const PD_HAND = (i, x) => ['drag', `(W,H,p)=>{const y=p.frame[3]+4;return [[p.h[${i}],y],[p.h[${i}]-28,y],[p.frame[0]+(${x}+10)/20*(p.frame[2]-p.frame[0]),y]];}`];
+const PD_SPEED = v => ['set', 'mm-pd-v', v];
+const PD_COLS = m => ['set', 'mm-pd-c', m];
+const PD_QUARTER = [...PD_FREE, ...PD_PEND, PD_CHECK(null, 'the pendulum as it opens'),
+  PD_HAND(1, 2), PD_HAND(0, -2), ...PD_OPEN(null, "p.v.join()==='-2,2'&&p.L===4&&p.q===13", '-2…2 cm'),
+  PD_HAND(1, 10), PD_HAND(0, 8), ...PD_OPEN(null, "p.v.join()==='8,10'&&p.q===20", '8…10 cm'),
+  PD_HAND(0, 7.2), ...PD_OPEN(null, "p.v.join()==='7.2,10'&&p.q===24", '7.2…10 cm'), PD_HAND(0, 6.6)];
 
 module.exports = [
   // ── one pendulum, four worlds: a run is timed from the first passage through
@@ -818,4 +845,113 @@ module.exports = [
     { steps: [...REVEALED_ST, ['set', 'mm-st-h', 1.2], ['set', 'mm-st-a', 0.2], NOT_YET(ST, 'closed', '(0.20, 1.2): 4.65 m²'), ['set', 'mm-st-a', 0.3], ['set', 'mm-st-h', 1.5], NOT_YET(ST, 'closed', '(0.30, 1.5): 0.57'),
         ['set', 'mm-st-a', 0.22], NOT_YET(ST, 'closed', '(0.22, 1.5): 0.30'), ['set', 'mm-st-h', -1.4], NOT_YET(ST, 'closed', '(0.22, −1.4): 0.30'), ['set', 'mm-st-a', 0.15], NOW(ST, 'closed')],
       band: { slider: 'mm-st-a', values: [0.1, 0.21] } }] },
+  // ── chapter F, lesson 1 · a board on its beam, two errors (from here to the last })(), into the common file) ──
+  ...(() => {
+  const MV = 'mm-probability.mm-mean-variance';
+  const SETTLED = ['until', `document.getElementById('sim-canvas')._settled()`, 3];
+  // the middle of the block in the column of c ms (−4 … 4), h blocks up
+  const XY = (c, h) => `[cv._dbg().X0+${c + 4.5}*cv._dbg().cw,cv._dbg().Y1-${h - 0.5}*cv._dbg().ch]`;
+  const TAP = (c, h) => ['tap', `(W,H,p,cv)=>${XY(c, h)}`];
+  const BOARD = s => ['until', `${PR}.n.join('')==='${s}'`, 1];
+  const SAYS = x => ['until', `(q=>!!q.chip&&q.chip.text.includes('${x}'))(${PR})`, 1];
+  // the chip that tells what is missing is on, and why, in no language: tall −1, the tallest column is not at 2; 2, two are as tall
+  const OPEN = f => ['until', `(q=>!!q.chip&&q.chip.state==='todo'&&${f})(${PR})`, 1];
+  const TWO = [FRESH(MV), ['click', 'sk-mm-mv-tb'], ['until', `${PR}.tab==='b'`, 1], NOT_YET(MV, null, 'the second tab as it opens')];
+  const PAIR = (a, b) => [['set', 'mm-mv-a', a], ['set', 'mm-mv-b', b], SETTLED];
+  return [
+    { sim: MV, missions: [
+      // 1 lopsided: 3839 boards of ten million: 012210310 here; 013210410, 021012300 and 011001200 (2.10) too, and from the first board by two taps
+      // 114343511 (0.09, 2.00). Open: 002000200 (a tie), the first board, 112343511 (only column 2 raised: 0.29). The last run, a finger's,
+      // sets columns 2 and 3 together, and its end may be 6 px off
+      { steps: [FRESH(MV), TAP(2, 5), BOARD('112343211'), ANSWER(3), ['until', `${PR}.stage===2`, 8], NOT_YET(MV, null, 'the reveal'),
+          TAP(2, 5), BOARD('112343511'), SAYS('0.29'), NOT_YET(MV, 'lopsided', 'only column 2 raised'),
+          ['click', 'mm-mv-none'], TAP(-2, 2), TAP(2, 2), BOARD('002000200'), OPEN('q.tall===2'), NOT_YET(MV, 'lopsided', 'two equal columns'),
+          TAP(2, 2), TAP(2, 1), TAP(-3, 1), TAP(-1, 2), TAP(0, 1), BOARD('012210000'), OPEN('q.tall===-1'), NOT_YET(MV, 'lopsided', 'nothing beyond 0'),
+          ['drag', `(W,H,p,cv)=>[${XY(2, 3)},${XY(3, 1)}]`], BOARD('012210310'), NOW(MV, 'lopsided')],
+        band: { drag: 24, r: 6 } },
+      // 2 shared: one source, subtracted, both 10 ms or more: 439 settings, every pair less than 1 ms apart. Open: 10 and 10 without a link (14.1);
+      // from one source added (20.0); subtracted, 10 and 12 (2.0) and 12 and 11 (1.0)
+      { steps: [...TWO, ...PAIR(10, 10), SAYS('14.1'), NOT_YET(MV, 'shared', 'no link: 14.1'), ['click', 'mm-mv-link'], SAYS('20.0'), NOT_YET(MV, 'shared', 'one source, added: 20.0'),
+          ['set', 'mm-mv-b', 12], SETTLED, ['click', 'mm-mv-sub'], SAYS('2.0'), NOT_YET(MV, 'shared', 'one source, subtracted: 2.0'),
+          ['set', 'mm-mv-b', 11], ['set', 'mm-mv-a', 12], SETTLED, SAYS('1.0'), NOT_YET(MV, 'shared', '1.0'),
+          ['set', 'mm-mv-b', 12.4], SETTLED, NOW(MV, 'shared')],
+        band: { slider: 'mm-mv-b', values: [11.2, 12.8] } },
+      // 3 coarse: 15.0 with 7.0 … 8.0, six settings (16.6 … 17.0). Open: 2.0 (15.1), 6.8 (16.5), 8.2 (17.1), 10.0 (18.0), and 2.0 from one source, added: 17.0
+      { steps: [...TWO, ...[[2, '15.1'], [6.8, '16.5'], [8.2, '17.1'], [10, '18.0']].flatMap(([b, t]) => [...PAIR(15, b), ['until', `${PR}.total==='${t}'`, 1], NOT_YET(MV, 'coarse', `15 and ${b}: ${t}`)]),
+          ['set', 'mm-mv-b', 2], SETTLED, ['click', 'mm-mv-link'], OPEN('q.link'), ['until', `${PR}.total==='17.0'`, 1], NOT_YET(MV, 'coarse', 'from one source: 17.0'), ['click', 'mm-mv-link'],
+          ['set', 'mm-mv-b', 7.4], SETTLED, NOW(MV, 'coarse')],
+        band: { slider: 'mm-mv-b', values: [7, 8] } }] },
+  ];
+  })(),
+  { sim: PD_KEY, missions: [
+    // 1 quarter: twelve stretches pass: 6.0 … 7.0 cm to 10 cm (30 % … 25 %) and their mirror images. Open: −2…2 (13 %), 8…10 (20 %), 7.2…10 (24 %)
+    { steps: PD_QUARTER, band: { drag: PD_QUARTER.length - 1, r: 6, axis: 'x' } },
+    // 2 thrice: 1.04 (3.26), 1.05 (3.00) and 1.06 (2.80) pass. Open: 1.20 (1.77), 1.00 (7.07), 1.03 (3.62), 1.07 (2.63); one step down from there finishes it
+    { steps: [...PD_FREE, ...[[1.2, 1.77], [1, 7.07], [1.03, 3.62], [1.07, 2.63]].flatMap(q => [PD_SPEED(q[0]), ...PD_OPEN(null, `p.v0===${q[0]}&&p.r===${q[1]}`, q[0] + ' m/s')]),
+        ['click', 'mm-pd-v-dn'], PD_SETTLED, PD_NOW('thrice')],
+      band: { open: 'the nudge buttons: three steps of 0.01 m/s pass, 1.04 to 1.06; 1.03 and 1.07, on both sides of them, held open here' } },
+    // 3 sharp: 36 … 70 columns with 10,000 photographs, 36 … 80 with 100,000. Open: 40 columns with 1000 (a jump of 25 %), 10 and 34 with 100,000 (3.2 and 5.9 times), 72 with 10,000 (11 %)
+    { steps: [...PD_FREE, ...PD_PEND, PD_COLS(40), ...PD_OPEN(null, 'p.m===40&&p.n===1000&&p.j===25', '40 columns, 1000 photographs'),
+        PD_COLS(10), ['click', 'mm-pd-4'], ...PD_OPEN(null, 'p.m===10&&p.n===100000&&p.e===3.2', '10 columns, 100,000 photographs'),
+        PD_COLS(34), ...PD_OPEN(null, 'p.m===34&&p.n===100000&&p.e===5.9', '34 columns, 100,000 photographs'),
+        ['click', 'mm-pd-3'], PD_COLS(72), ...PD_OPEN(null, 'p.m===72&&p.n===10000&&p.j===11', '72 columns, 10,000 photographs'), PD_COLS(50)],
+      band: { slider: 'mm-pd-c', values: [36, 70] } }] },
+  // ── chapter F, lesson 3 · a thousand walkers (from here to the last })(), into the common file) ──
+  ...(() => {
+  const RW = 'mm-probability.mm-random-walk';
+  const SETTLED_RW = ['until', `document.getElementById('sim-canvas')._settled()`, 3];
+  const STEPS_RW = v => ['set', 'mm-rw-n', v], RIGHT_RW = v => ['set', 'mm-rw-p', v];
+  // the printed numbers: σ in steps, the drift, the share right of the start in percent, σ of the mean in ms
+  const SHOWN_RW = (i, v) => ['until', `${PR}.shown&&${PR}.shown[${i}]==='${v}'`, 2];
+  // the third tab waits for the answer; then 5000 games lie there, the sliders are gone, and nothing is finished
+  const GAMES_RW = [['click', 'sk-mm-rw-lead'], ['until', `${PR}.tab==='sum'&&${PR}.shut&&!!${PR}.note`, 1], ANSWER(1), ['until', `${PR}.tab==='lead'&&${PR}.fallen===5000`, 6],
+    ['until', `document.getElementById('inp-mm-rw-n').offsetParent===null&&document.getElementById('btn-mm-rw-games').offsetParent!==null`, 1], NOT_YET(RW, null, 'the games')];
+  return [
+    { sim: RW, missions: [
+      // 1 triple: σ from 11.5 to 12.5 as printed, 132 … 156 steps. Open: 48, three times the steps (6.9); 100 (10.0); 130 (11.4);
+      // 144 with a biased coin (12.0 there too), and 144 in the tab of the mean
+      { steps: [FRESH(RW), STEPS_RW(48), SHOWN_RW(0, '6.9'), NOT_YET(RW, 'triple', 'three times the steps'), STEPS_RW(100), SHOWN_RW(0, '10.0'), NOT_YET(RW, 'triple', '100 steps'),
+          STEPS_RW(130), SHOWN_RW(0, '11.4'), NOT_YET(RW, 'triple', '130 steps'), RIGHT_RW(0.52), STEPS_RW(144), SHOWN_RW(0, '12.0'), NOT_YET(RW, 'triple', 'a biased coin'),
+          STEPS_RW(16), RIGHT_RW(0.5), ['click', 'mm-rw-new'], NOT_YET(RW, 'triple', 'new walkers'), STEPS_RW(144), NOW(RW, 'triple')],
+        band: { slider: 'mm-rw-n', values: [132, 156] } },
+      // 2 drift: p = 0.55, and 94 to 96 percent as printed, 248 … 344 steps. Open: 16 (56), 100 (82), 246 (93), 400 (97), and 290 at 0.54
+      { steps: [FRESH(RW), RIGHT_RW(0.55), SHOWN_RW(2, '56'), STEPS_RW(100), SHOWN_RW(2, '82'), NOT_YET(RW, 'drift', '100 steps'), STEPS_RW(400), SHOWN_RW(2, '97'), NOT_YET(RW, 'drift', '400 steps'),
+          STEPS_RW(246), SHOWN_RW(2, '93'), NOT_YET(RW, 'drift', '246 steps'), ['click', 'mm-rw-p-dn'], STEPS_RW(290), SETTLED_RW, NOT_YET(RW, 'drift', 'at 0.54'),
+          STEPS_RW(100), ['click', 'mm-rw-p-up'], SETTLED_RW, STEPS_RW(290), NOW(RW, 'drift')],
+        band: { slider: 'mm-rw-n', values: [248, 344] } },
+      // 3 mean: σ of the mean from 0.34 to 0.36 ms as printed, 188 … 222 readings. Open: 14 (5/0.35: 1.34), 100 (0.50), 186 (0.37), and 204 in the first tab
+      { steps: [FRESH(RW), ...GAMES_RW, ['click', 'sk-mm-rw-sum'], STEPS_RW(204), NOT_YET(RW, 'mean', 'the sum of 204'), STEPS_RW(14), ['click', 'sk-mm-rw-mean'], SHOWN_RW(3, '1.34'), NOT_YET(RW, 'mean', '14 readings'),
+          STEPS_RW(100), SHOWN_RW(3, '0.50'), NOT_YET(RW, 'mean', '100 readings'), STEPS_RW(186), SHOWN_RW(3, '0.37'), NOT_YET(RW, 'mean', '186 readings'),
+          RIGHT_RW(0.51), STEPS_RW(204), NOT_YET(RW, 'mean', 'a systematic error'), STEPS_RW(100), RIGHT_RW(0.5), STEPS_RW(204), NOW(RW, 'mean')],
+        band: { slider: 'mm-rw-n', values: [188, 222] } }] },
+  ];
+  })(),
+  // ── chapter F, lesson 4 · a factory of bells (from here to the last })(), into the common file) ──
+  ...(() => {
+  const GA = 'mm-probability.mm-gaussian';
+  const GA_N = v => ['set', 'mm-ga-n', v], GA_S = v => ['set', 'mm-ga-s', v];
+  // a printed number: gap, dip (percent) or half (the middle half against one reading)
+  const GA_SHOWN = (what, v) => ['until', `${PR}.${what}==='${v}'`, 2];
+  const GA_LEAVE = (id, what, v, why) => [GA_SHOWN(what, v), NOT_YET(GA, id, why)];
+  // the tabs, the view and the sliders wait for the answer; the reveal finishes nothing
+  const GA_FREE = [FRESH(GA), ['click', 'sk-mm-ga-w'], ['until', `${PR}.tab==='p'&&${PR}.shut&&!!${PR}.note`, 1], ANSWER(4), ['until', `${PR}.stage==='free'`, 20], NOT_YET(GA, null, 'the reveal')];
+  return [
+    { sim: GA, missions: [
+      // 1 skew: the gap of the waits from 11.0 to 12.0 % as printed, 19 (11.8), 20 (11.5), 21 (11.2). Open: 4 (31.3), 18 (12.2), 22 (10.9),
+      // and 3 pendulums (12.1) or 19 of them
+      { steps: [...GA_FREE, GA_N(3), ...GA_LEAVE(null, 'gap', '12.1', 'three pendulums'), GA_N(19), NOT_YET(GA, null, '19 pendulums'), GA_N(4), ['click', 'sk-mm-ga-w'],
+          ...GA_LEAVE('skew', 'gap', '31.3', '4 waits'), GA_N(18), ...GA_LEAVE('skew', 'gap', '12.2', '18 waits'), GA_N(22), ...GA_LEAVE('skew', 'gap', '10.9', '22 waits'), GA_N(20), NOW(GA, 'skew')],
+        band: { slider: 'mm-ga-n', values: [19, 21] } },
+      // 2 ruler: 12 pendulums and a dip from 0.1 to 3.0 % as printed, the larger one 4.4 (0.1) … 4.9 (2.6). Open: all equal, 4.3 (0.0), 5.0 (3.3), and
+      // a dip of the right size with 11 of them
+      { steps: [...GA_FREE, GA_N(12), ...GA_LEAVE('ruler', 'dip', '0.0', 'all equal'), GA_S(4.3), ...GA_LEAVE('ruler', 'dip', '0.0', '4.3 times'), GA_S(5), ...GA_LEAVE('ruler', 'dip', '3.3', '5.0 times'),
+          GA_N(11), GA_S(4.5), ['until', `+${PR}.dip>=0.1&&+${PR}.dip<=3`, 2], NOT_YET(GA, 'ruler', '11 pendulums'), GA_S(2), GA_N(12), GA_S(4.7), NOW(GA, 'ruler')],
+        band: { slider: 'mm-ga-s', values: [4.4, 4.9] } },
+      // 3 useless: the mean of 16 or more flashes, 1.00 of one. Open: 16 pendulums (0.17), 16 waits (0.30) and 40 (0.19), 15 flashes, the sum of 16 flashes
+      { steps: [...GA_FREE, ['click', 'mm-ga-m'], GA_N(16), ...GA_LEAVE('useless', 'half', '0.17', '16 pendulums'), ['click', 'sk-mm-ga-w'], ...GA_LEAVE('useless', 'half', '0.30', '16 waits'),
+          GA_N(40), ...GA_LEAVE('useless', 'half', '0.19', '40 waits'), GA_N(15), ['click', 'sk-mm-ga-l'], ...GA_LEAVE('useless', 'half', '1.00', '15 flashes'),
+          ['click', 'mm-ga-m'], GA_N(16), NOT_YET(GA, 'useless', 'the sum of 16 flashes'), GA_N(15), ['click', 'mm-ga-m'], GA_N(24), NOW(GA, 'useless')],
+        band: { slider: 'mm-ga-n', values: [16, 40] } }] },
+  ];
+  })(),
 ];

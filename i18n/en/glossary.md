@@ -719,3 +719,32 @@ Conventions of the Academy, in both languages:
 | מערבולת · ליבה · ערוץ | vortex · core · channel |
 | נגד הניצב | against the normal |
 | צפיפות זרם · כא״מ מושרה · פלנימטר | current density · induced emf · planimeter |
+
+## Terms added with Mathematical methods, chapter 6 (v28.66)
+
+| Hebrew | English |
+|---|---|
+| ממוצע | mean (of a distribution, a random quantity, squares, a coming wait) · average (of readings that were made, and in "on average") |
+| שונות · סטיית תקן · סטייה | variance · standard deviation · deviation (from the mean) |
+| פיזור · רוחב הפיזור · הפיזור הכולל | spread · width of the spread · total spread |
+| שגיאה · שיטתית · מקרית | error · systematic · random |
+| הסתברות · צפיפות הסתברות · סיכוי · נרמול | probability · probability density, short "density" · chance · normalization |
+| בלתי תלויים · בלי קשר ביניהם · אותו מקור | independent · with no connection between them ("unrelated" only on a label) · same source |
+| צפוי · מחושב | expected (computed, not counted; kept wherever the Hebrew has it) · calculated |
+| קריאה · מדידה · מדגם · הגרלה · ריצה | reading · measurement · sample · draw · run |
+| הטלה · ראש · קוביית משחק · קובייה (על הקורה) | toss (coin), roll (die) · heads · die · block |
+| תוצאה · שכיח · נדיר · פי N נדיר | result · common · rare · 1 in N |
+| הילוך מקרי · הולך · סחיפה · מוצא · מסלול | random walk · walker · drift · the start · path |
+| התפלגות אחידה · בינומית · ניסוי, הצלחה, כישלון · עצרת | uniform, binomial distribution · trial, success, failure · factorial |
+| התפלגות גאוס · פעמון · זנב | the Gaussian distribution ("the Gaussian" only in the lesson's title) · the bell curve (never "the bell") · tail |
+| משפט הגבול המרכזי · מחובר · שולט (בסכום) | the central limit theorem · term · dominates |
+| פסגה · שקע · בליטה · עודף · הפער | peak · dip · bump · excess · the gap |
+| המתנה · זמן המתנה · פער (בין אוטובוסים) | wait · waiting time · gap |
+| מונה · פעימה · עיוור | counter · click · blind ("the counter goes blind") |
+| היסטוגרמה · עמודה · תא (של אנרגיה) | histogram · column · bin |
+| קפיצה (של עמודה, ממדגם למדגם) | jitter; one rare rise of the noise "jumps" |
+| קורה · ציר · זרוע · נקודת איזון | beam (a "lightweight beam": a "light beam" is light) · pivot · lever arm · balance point |
+| קטע · אמצע, קצה (של התנודה) · משקולת | interval · middle, end (of the swing) · bob |
+| קרונית · קומה תחתונה, עליונה | cart · lower, upper level (never "the lower speed": that is the smaller one) |
+| מגדלור · פנס · הבזק · קרן · חוף | lighthouse · lamp · flash · beam of light · shore |
+| קלף · מושבה · מאזניים א, ב | parchment · colony · scale A, scale B |

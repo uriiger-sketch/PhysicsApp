@@ -490,6 +490,50 @@ const MODEL_BEFORE_RULE = ['mm-calculus.mm-derivative', 'mm-calculus.mm-taylor-s
     await p.close();
   }
 
+  // ── a number's name on a narrow phone ────────────────────────────────────
+  // acadText leaves out a text that does not fit the width it was given, even
+  // at the smallest size: nothing is drawn and nothing fails, and a reading
+  // stands without its name (22 rows of the English edition at 320 px, v28.65).
+  // A row's name asks to be kept (keep: squeezed, then cut with "…"; what is
+  // left of it is returned as a share, and under half of it is no name). Here
+  // every written lesson's figure is walked at 320 px -- as it opens, with its
+  // question answered, on every tab, with every slider at both ends -- and no
+  // text with a width of its own may be left out; one that may is drawn with
+  // opt:true. The last check plants the fault and must see it.
+  {
+    p = await open({ viewport: { width: 320, height: 780 }, phone: true }); await p.emulateMedia({ reducedMotion: 'reduce' });
+    const sims = await p.evaluate(() => { ACADEMY_SHOW = 'preview'; _validPos(); if (typeof acadText !== 'function' || typeof acadRow !== 'function') return [];
+      window.__lost = {}; window.__at = ''; window.__n = 0; const o = window.acadText;
+      window.acadText = function (K, t, x, y, a) { const r = o.apply(this, arguments); if (a && a.maxW) { window.__n++; window.__K = K; if ((r === false || typeof r === 'number' && r < 0.5) && !a.opt && String(t == null ? '' : t).trim()) window.__lost[window.__at + ': «' + t + '»'] = 1; } return r; };
+      const out = []; ACADEMY.forEach(c => c.chapters.forEach(h => h.sections.forEach(l => { const k = h.id + '.' + l.id; if (_own(ACAD_CONTENT, k) && ACAD_CONTENT[k].sim) out.push([h.id, l.id]); }))); return out; });
+    const beat = (ms) => p.evaluate((ms) => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, ms)))), ms);
+    const still = [];
+    for (const [ch, id] of sims) {
+      const n0 = await p.evaluate(([c, i]) => { window.__at = i; openLesson(c, i); setTab('sim'); return window.__n; }, [ch, id]); await beat(250);
+      await p.evaluate(() => { const b = document.querySelector('#main-content .sk-opt:not([disabled])'); if (b) b.click(); }); await beat(250);
+      const tabs = await p.evaluate(() => document.querySelectorAll('#main-content .sk-tab').length);
+      for (let i = 0; i < Math.max(1, tabs); i++) {
+        await p.evaluate(([i, id]) => { const b = document.querySelectorAll('#main-content .sk-tab')[i]; if (b) { window.__at = id + ' [' + b.textContent.trim() + ']'; b.click(); } }, [i, id]); await beat(80);
+        const rg = await p.evaluate(() => [...document.querySelectorAll('#main-content input[type=range]')].filter(r => r.offsetParent && !r.disabled).map(r => r.id));
+        for (const r of rg) for (const e of ['min', 'max']) { await p.evaluate(([r, e]) => { const x = document.getElementById(r); if (!x || x.disabled) return; x.value = x[e];
+          x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); }, [r, e]); await beat(20); }
+      }
+      if (await p.evaluate((n) => window.__n === n, n0)) still.push(id);
+    }
+    const lost = await p.evaluate(() => Object.keys(window.__lost));
+    t(`no reading of an Academy figure stands without its name on a phone of 320 px (${sims.length} simulations)`, (sims.length > 0 || !cat.open) && !lost.length, lost.length + ' left out in ' + sims.length + ' simulations: ' + lost.slice(0, 5).join(' | '));
+    if (sims.length) {
+      t('...and texts with a width of their own were read there', sims.length - still.length >= sims.length / 2, 'none in ' + still.join(', '));
+      v = await p.evaluate(() => { const K = window.__K, was = window.__lost, row = (key, w) => { window.__lost = {}; window.__at = 'planted'; acadRow(K, { x: 0, w }, 20, { key, val: '1000.00' }); return Object.keys(window.__lost).length; };
+        const kept = row('the long name of a reading', 160), stub = row('the long name of a reading', 85); const o = window.acadText; window.acadText = function (K, t, x, y, a) { return o.call(this, K, t, x, y, a && Object.assign({}, a, { keep: false })); };
+        const dropped = row('the long name of a reading', 85); window.acadText = o;
+        const said = []; window.acadText = function (K, t, x, y, a) { if (a && !a.maxW) said.push(String(t)); return o.apply(this, arguments); }; acadText(K, 'near 2048 rad/s', 0, 20, { maxW: 34, keep: true }); window.acadText = o;
+        window.__lost = was; return { kept, stub, dropped, said: said.join('|') }; });
+      t('...and the check sees a name that is dropped, or cut to less than half; a cut never falls inside a number', v.kept === 0 && v.stub === 1 && v.dropped === 1 && v.said === 'near…', JSON.stringify(v));
+    }
+    await p.close();
+  }
+
   // ── a complex number inside an exponent, on the offline renderer ─────────
   // The page braces a written-out complex number, so that KaTeX keeps it on
   // one line: at the outer level of a formula only. Braced again inside an
