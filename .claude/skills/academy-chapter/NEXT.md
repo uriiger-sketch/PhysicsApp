@@ -12,7 +12,8 @@ five (physics, teaching, code, Hebrew, a student).
 ## Next: chapter 8, Fourier (`mm-fourier`), v28.68
 
 Five lessons, the last of the course: the Fourier series, its coefficients, the
-transform, bandwidth, the Dirac delta. Paused, not on the site.
+transform, bandwidth, the Dirac delta. Not on the site; a safe copy of the drafts
+is in `drafts/mm-fourier/`, to be removed at the release.
 
 | Part | State |
 |---|---|
@@ -24,7 +25,7 @@ transform, bandwidth, the Dirac delta. Paused, not on the site.
 
 Steps left, in order:
 
-1. Lesson 4's text: `{2s\int tff'dt}` reads as two seconds and stops `check_academy`; write `{s\int 2tff'dt}`.
+1. Done: lesson 4's text no longer reads as two seconds (`{s\int 2tff'dt}`).
 2. Put the five lessons on one page and run the checks on it.
 3. The panel: findings, ballot, vote, fixes, re-check. To decide among others:
    the departures of simulation 2 (mission `late` at 85 % and not 35 %; when the
