@@ -57,8 +57,9 @@ reviews their own work.
 
 Give each agent the lesson's catalogue entry, the neighbouring lessons'
 titles (so it neither repeats nor skips), the course's notation so far, and
-the rules of section 3. A course's first lessons fix its notation: record
-it at the top of the course's block in `ACAD_CONTENT`.
+the rules of section 3. A course's notation is fixed before its first
+lesson, for all its chapters, and kept in `notation/<course id>.md` beside
+this file; a chapter adds a section of its own and changes none before it.
 
 ## 2. What a lesson is
 

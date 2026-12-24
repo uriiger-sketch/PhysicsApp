@@ -1609,7 +1609,7 @@ var APP_LANGS=[
   {code:'he',name:'עברית',file:'physics_game_v28.html'},
   {code:'en',name:'English',file:'physics_game_en.html'}
 ];
-var APP_VERSION='28.68';
+var APP_VERSION='28.69';
 // ── The brand ──────────────────────────────────────────────────────────
 // The app's logo, the same drawing the store icons and the favicon are made
 // from (mobile-app/resources/icon.svg). `node tools/brand.js` writes it here,
@@ -1619,6 +1619,10 @@ var APP_LOGO='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcv
 var APP_NAME=`Physicsfun`;
 var APP_NAME_HTML=`Physics<i>fun</i>`;
 var APP_CHANGELOG=[
+  {v:'28.69',d:'2026-12-24',notes:[
+    `Smoother simulations, especially on a phone: a simulation’s background is drawn once, not again in every frame.`,
+    `In the Academy, “Continue” now takes you to the next lesson you haven’t learned yet, not to one you’ve already finished.`,
+  ]},
   {v:'28.68',d:'2026-12-24',notes:[
     `New in the Academy: the eighth and last chapter of Mathematical methods is open — “Fourier series and transform”: a wave as a sum of pure tones, the coefficients, the Fourier transform, the bandwidth theorem, and the Dirac delta. Every lesson has theory, a simulation with missions, a quiz, and a guided problem.`,
     `The course “Mathematical methods” is complete: eight chapters, 38 lessons, and a formula sheet for all of them. The page now opens at the lesson’s chapter.`,
@@ -15652,7 +15656,20 @@ function simArrow(ctx, x1,y1, x2,y2, color, lw, hw){
   ctx.closePath(); ctx.fill();
   ctx.restore();
 }
+// The ground of a simulation is the same in every picture, so it is drawn once
+// and kept on its own canvas (not once for the page: two canvases of different
+// sizes on one screen would throw each other's away). A new size or density
+// draws it again; a context that is turned or shifted gets it drawn, as before.
 function simBg(ctx,W,H){
+  var c=ctx.canvas,m=c&&ctx.getTransform?ctx.getTransform():null,g=c&&c._ground;
+  if(!m||m.b||m.c||m.e||m.f||ctx.globalAlpha!==1||Math.abs(W*m.a-c.width)>1||Math.abs(H*m.d-c.height)>1)return _simBgDraw(ctx,W,H);
+  if(!g||g.width!==c.width||g.height!==c.height||g._k!==m.a){
+    g=c._ground=document.createElement('canvas');g.width=c.width;g.height=c.height;g._k=m.a;
+    var q=g.getContext('2d',{alpha:false});q.setTransform(m.a,0,0,m.d,0,0);_simBgDraw(q,W,H);
+  }
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(g,0,0);ctx.restore();
+}
+function _simBgDraw(ctx,W,H){
   var g=ctx.createLinearGradient(0,0,W,H);
   g.addColorStop(0,'#060d1c');g.addColorStop(0.5,'#040e18');g.addColorStop(1,'#030c15');
   ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
@@ -71406,6 +71423,17 @@ function _acadResume(sj){
   var ch=sj.chapters.find(function(c){return c.id===lp.c;}),se=ch&&ch.sections.find(function(s){return s.id===lp.s;});
   return se?{c:ch.id,s:se.id,title:se.title}:null;
 }
+// the lesson to go on with: the one the learner was at, until its last stage is
+// done; then the next one not learnt yet, else the first such; and when every
+// open lesson is learnt, the one they were at, to come back to
+function _acadNextUp(sj){
+  var at=_acadResume(sj);if(!at)return null;
+  var st=_courseStat(sj),here={title:at.title,back:st.done>=st.open,on:"switchSubject('"+sj.id+"')"};
+  if(here.back||!_lessonDone(at.c,at.s))return here;
+  var ls=_lessons(sj),i=ls.findIndex(function(x){return x.c===at.c&&x.s===at.s;});
+  var to=ls.slice(i+1).concat(ls.slice(0,i)).find(function(x){return !isCompleted(x.c,x.s,_doneStage(CONTENT[x.c+'.'+x.s]));});
+  return to?{title:to.title,back:false,on:"openLesson('"+to.c+"','"+to.s+"')"}:here;
+}
 // A lesson's "sub" line is mostly formula, written as plain text. In a
 // right-to-left page the page's own fixer (fixInlineMath) knows school
 // notation, not \u2202 \u2207 \u222E \u0127 or a bra and a ket, and set such a line in
@@ -71476,9 +71504,9 @@ function _acadHome(){
   var tCourses=`Courses`,tSoon=`Soon`;
   var note=openAll>=nAll?'':'<div class="acad-note"><span aria-hidden="true">🗓️</span><span>'+(openAll?tSome:tNone)+'</span></div>';
   // back to the lesson the Academy was left at
-  var last=_subj(_lastSubj('academy')),at=last?_acadResume(last):null;
-  var tGoOn=at?`▶ Continue: ${at.title} · ${last.name}`:'';
-  var resume=at?'<button class="next-section-btn" onclick="switchSubject(\''+last.id+'\')">'+tGoOn+'</button>':'';
+  var last=_subj(_lastSubj('academy')),at=last?_acadNextUp(last):null;
+  var tGoOn=at?`▶ Continue: ${at.title} · ${last.name}`:'',tBack=at?`▶ Go back to: ${at.title} · ${last.name}`:'';
+  var resume=at?'<button class="next-section-btn" onclick="'+at.on+'">'+(at.back?tBack:tGoOn)+'</button>':'';
   var cards=ACADEMY.map(function(c,i){
     var s=st[i],tCount=_nChapters(c.chapters.length)+' · '+_nLessons(s.n);
     return '<button class="acad-card" onclick="openCourse(\''+c.id+'\')">'+
@@ -71494,7 +71522,7 @@ function _acadHome(){
     resume+'<h2 class="acad-sub">'+tCourses+'</h2><div class="acad-grid">'+cards+'</div>';
 }
 function _acadCourse(sj){
-  var s=_courseStat(sj),k=ACADEMY.indexOf(sj)+1,at=_acadResume(sj);
+  var s=_courseStat(sj),k=ACADEMY.indexOf(sj)+1,at=_acadNextUp(sj);
   var tAll=`← All courses`,tEye=`Academy · Course ${k} of ${ACADEMY.length}`;
   var tCh=_nChapters(sj.chapters.length),tLs=_nLessons(s.n),tSoon=`Soon`;
   var tNeeds=`Good to know first:`,tBg=`Background:`;
@@ -71509,7 +71537,7 @@ function _acadCourse(sj){
   var facts='<span class="acad-fact">'+tCh+'</span><span class="acad-fact">'+tLs+'</span>'+
     (s.open?'<span class="acad-chip is-open">'+(s.done>=s.n?tEnd:s.open>=s.n?tFull:_acadOpenTxt(s.open))+'</span>':'<span class="acad-chip">'+tSoon+'</span>');
   var cta=s.open
-    ?'<div class="acad-cta"><button class="btn btn-primary" onclick="switchSubject(\''+sj.id+'\')">'+(at?(s.done>=s.n?tBack:tGoOn):tStart)+'</button></div>'
+    ?'<div class="acad-cta"><button class="btn btn-primary" onclick="'+(at?at.on:'switchSubject(\''+sj.id+'\')')+'">'+(at?(at.back?tBack:tGoOn):tStart)+'</button></div>'
     :'<div class="acad-note"><span aria-hidden="true">🗓️</span><span>'+tNone+'</span></div>';
   var chapters=sj.chapters.map(function(ch){
     var tN=_nLessons(ch.sections.length);
@@ -71587,7 +71615,8 @@ function _stageEnd(stage,next){
 function _acadCourseEnd(sj){
   var s=_courseStat(sj);
   var tOpen=`🎓 You’ve finished every open lesson in this course.`,tAll=`🎓 You’ve finished the course “${sj.name}”: ${s.n} lessons.`,tLast=`That was the last lesson of the course “${sj.name}.” So far you’ve completed ${s.done} of ${s.n} lessons.`;
-  var tDone=s.open<s.n?tOpen:s.done<s.n?tLast:tAll,tPlan=`▶ Course plan: ${sj.name}`;
+  var tSome=`That was the last lesson open in this course so far. You’ve completed ${s.done} of the ${s.open} open lessons.`;
+  var tDone=s.open<s.n?(s.done<s.open?tSome:tOpen):s.done<s.n?tLast:tAll,tPlan=`▶ Course plan: ${sj.name}`;
   return '<div class="done-note">'+tDone+'</div><button class="next-section-btn" onclick="openCourse(\''+sj.id+'\')">'+tPlan+'</button>';
 }
 // search results in the Academy's plan: a course, or a lesson still to come

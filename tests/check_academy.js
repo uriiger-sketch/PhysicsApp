@@ -609,9 +609,29 @@ const MODEL_BEFORE_RULE = ['mm-calculus.mm-derivative', 'mm-calculus.mm-taylor-s
     put.forEach(k => { CONTENT[k] = {}; }); const had = state.completed, few = said();
     state.completed = {}; keys.forEach(k => { state.completed[k + '.' + _doneStage(CONTENT[k])] = true; });   // learnt, every one
     const all = said(), k = keys[3], was = CONTENT[k];
-    delete CONTENT[k]; const some = said(); CONTENT[k] = was; state.completed = had; put.forEach(x => { delete CONTENT[x]; });
-    return { all, some, few, n: String(keys.length), name: sj.name };
+    delete CONTENT[k]; const some = said(); state.completed = {}; const left = said(); CONTENT[k] = was; state.completed = had; put.forEach(x => { delete CONTENT[x]; });
+    return { all, some, few, left, n: String(keys.length), open: String(keys.length - 1), name: sj.name };
   });
+  t('...and while one is closed, "all the open lessons" is said only to whoever learnt them', v.left !== v.some && v.left.includes(' 0 ') && v.left.includes(v.open) && !v.some.includes(' 0 '), JSON.stringify([v.left, v.some]));
+  // "go on" leads to the lesson the learner was at until it is finished, then to one not learnt yet; "back to" only when all are learnt
+  const goOn = await p.evaluate(() => {
+    const sj = _subj(ACADEMY[0].id), keys = [].concat(...sj.chapters.map(c => c.sections.map(s => [c.id, s.id]))), id = (k) => k.join('.'), put = keys.filter(k => !_own(CONTENT, id(k)));
+    put.forEach(k => { CONTENT[id(k)] = { theory: { title: 'x', html: '' }, quiz: [{ q: '', opts: ['', '', '', ''], correct: 0, explain: '' }], problem: { title: '', text: '', steps: [] } }; });
+    const had = [state.completed, state.lastPos, state.last], at = (i) => { state.lastPos = { [sj.id]: { c: keys[i][0], s: keys[i][1], t: 'quiz' } }; state.last = { academy: sj.id }; };
+    const learn = (from, to, whole) => { state.completed = {}; keys.slice(from, to).forEach(k => { ['quiz'].concat(whole ? ['problem'] : []).forEach(q => { state.completed[id(k) + '.' + q] = true; }); }); };
+    const see = () => { const read = (h, q) => { const d = document.createElement('div'); d.innerHTML = h; const b = d.querySelector(q); return b ? [b.getAttribute('onclick'), b.textContent] : null; }; return [read(_acadCourse(sj), '.acad-cta button'), read(_acadHome(), '.next-section-btn')]; };
+    const stay = `switchSubject('${sj.id}')`, to = (i) => `openLesson('${keys[i][0]}','${keys[i][1]}')`, last = keys.length - 1, names = [].concat(...sj.chapters.map(c => c.sections.map(s => s.title))), title = (i) => names[i], out = [];
+    const want = (name, on, i) => { const s = see(); out.push([name, s.every(b => b && b[0] === on && b[1].includes(title(i))), s]); return s; };
+    state.completed = {}; at(2); const go = want('not begun', stay, 2);
+    learn(0, 3, false); at(2); want('its problem is left', stay, 2);
+    learn(0, 3, true); at(2); want('finished: the next', to(3), 3);
+    learn(0, keys.length, true); delete state.completed[id(keys[1]) + '.quiz']; at(last); want('the last, with one left behind', to(1), 1);
+    learn(0, keys.length, true); at(last); const back = want('all learnt', stay, last);
+    [state.completed, state.lastPos, state.last] = had; put.forEach(k => { delete CONTENT[id(k)]; });
+    return { bad: out.filter(o => !o[1]), n: out.length, words: go[0][1].replace(title(2), '') !== back[0][1].replace(title(last), '') };
+  });
+  t('"go on" leads to a lesson that is not learnt, on the course\'s page and on the Academy\'s', goOn.n === 5 && !goOn.bad.length, JSON.stringify(goOn.bad));
+  t('...and says "back to" when all of them are', goOn.words);
   t('a course with lessons still to learn is not called finished', v.few !== v.all && v.few !== v.some && v.few.includes(' 0 ') && v.few.includes(v.n), v.few);
   t('a course is finished by its name and its number of lessons only when none is closed', v.all.includes(v.name) && v.all.includes(v.n) && !v.some.includes(v.n) && v.some !== v.all, JSON.stringify(v));
   const needy = await p.evaluate(() => { const c = ACADEMY.find(x => (x.needs || []).length); if (!c) return null; openCourse(c.id); return { id: c.id, needs: c.needs }; });
@@ -1032,6 +1052,29 @@ const MODEL_BEFORE_RULE = ['mm-calculus.mm-derivative', 'mm-calculus.mm-taylor-s
     const dirOk = await p.evaluate(() => document.documentElement.dir === 'ltr');
     t('no Hebrew on any Academy page of the edition', !heb.length, heb.slice(0, 4).join(' | '));
     t('...and the page reads left to right', dirOk);
+    await p.close();
+  }
+
+  { // the ground of a figure is kept on its canvas: the same picture as the drawn one, drawn once, and again after a change of size
+    const p = await open({ phone: true, viewport: { width: 390, height: 844 } });
+    const v = await p.evaluate(() => {
+      const real = _simBgDraw; let n = 0; window._simBgDraw = function (x, W, H) { n++; return real(x, W, H); };
+      const px = (c) => c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      const make = (W, H, k) => { const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k); c.getContext('2d').setTransform(k, 0, 0, k, 0, 0); return c; };
+      // whole pixels only: at 2.625 px to the unit the last column and row are half covered, and drawing them fills them frame by frame
+      const off = (a, b) => { const u = px(a), w = px(b), W = a.width; let m = 0; for (let i = 0; i < u.length; i++) { const q = i >> 2; if (q % W < W - 1 && q < W * (a.height - 1)) m = Math.max(m, Math.abs(u[i] - w[i])); } return m; };
+      const out = [];
+      for (const [W, H, k] of [[364, 300, 2.625], [364, 300, 1], [320, 410, 3]]) {
+        const a = make(W, H, k), b = make(W, H, k), x = a.getContext('2d'); n = 0;
+        simBg(x, W, H); x.fillStyle = '#fff'; x.fillRect(10, 10, 50, 50); simBg(x, W, H); simBg(x, W, H); const kept = n; real(b.getContext('2d'), W, H);
+        a.height = Math.round((H + 40) * k); x.setTransform(k, 0, 0, k, 0, 0); simBg(x, W, H + 40); out.push([kept, n, off(a, (() => { const c = make(W, H + 40, k); real(c.getContext('2d'), W, H + 40); return c; })())]);
+        const c = make(W, H, k); simBg(c.getContext('2d'), W, H); out[out.length - 1].push(off(c, b));
+      }
+      const t = make(200, 100, 1), y = t.getContext('2d'); y.translate(5, 0); n = 0; simBg(y, 200, 100); simBg(y, 200, 100); const shifted = n;
+      window._simBgDraw = real; return { out, shifted };
+    });
+    t('a figure\'s ground is drawn once and kept, and is the drawn one to the last value, in three sizes', v.out.every(o => o[0] === 1 && o[3] === 0), JSON.stringify(v));
+    t('...a new size draws it anew, and a shifted context is never given the kept one', v.out.every(o => o[1] === 2 && o[2] === 0) && v.shifted === 2, JSON.stringify(v));
     await p.close();
   }
 
