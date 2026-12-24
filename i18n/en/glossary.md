@@ -697,3 +697,25 @@ Conventions of the Academy, in both languages:
 | המבחן (לשדה משמר) | the test (for a conservative field) |
 | ביטטרון | betatron |
 | זוהר הקוטב · הזוהר הצפוני | aurora · northern lights |
+
+## Terms added with Mathematical methods, chapter 5 (v28.65)
+
+| Hebrew | English |
+|---|---|
+| שטף (דרך משטח) · שטף יוצא ליחידת נפח | flux (through a surface) · outward flux per unit volume |
+| דיברגנץ · רוטור · לפלסיאן | divergence · curl · Laplacian |
+| צירקולציה · צירקולציה ליחידת שטח | circulation · circulation per unit area |
+| מקור · בור | source · sink (in the mathematical sense only) |
+| ניקוז · סבכה · נביעה (בבריכה) | drain (never "sink") · grate · seep |
+| משפט גאוס | Gauss’s theorem ("the divergence theorem" once, as an alias) |
+| חוק גאוס | Gauss’s law (of the electric field; never exchanged with the theorem) |
+| משפט סטוקס · משוואת הרציפות | Stokes’ theorem · continuity equation |
+| השפה (של משטח, של גוף, של אזור) | the boundary, or the edge where it is seen; never "rim" for a region's |
+| גוף · קליפה · מעטפת (של חרוט) · קודקוד החרוט | solid (mathematical), object (physical) · shell · lateral surface · apex |
+| פאה · צלע · תא · אריח · קופסה · קיר | face · side · cell · tile · box · wall (between boxes) |
+| מסגרת · רשת · שק · טבעת · חישוק | frame · mesh (net, for butterflies) · bag · ring · ring |
+| מקיף · מסתחרר | goes around · swirls (a vortex 1/r goes around and does not swirl) |
+| גלגל כפות · זרוע · ציר | paddle wheel · arm · axle |
+| מערבולת · ליבה · ערוץ | vortex · core · channel |
+| נגד הניצב | against the normal |
+| צפיפות זרם · כא״מ מושרה · פלנימטר | current density · induced emf · planimeter |

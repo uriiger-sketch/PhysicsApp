@@ -54,8 +54,8 @@ const SCAN = (roots, hebOnly) => {
     `${SYM}\\s?[=<>≤≥≈≠]\\s?[+\\-−±]?[\\d${L}][\\d.,/${L}${SUB}${SUP}${PR}°%]*(?:\\s?(?:×\\s?10[${SUP}]+|[${L}µΩ°%][${L}/·${SUP}]*))?`,
     // a fraction: 1/x³, v²/r, n₂/n₁, 1/2.42
     `(?:\\d[\\d.,]*|${SYM})\\/[\\d${L}][\\d.,${L}${SUB}${SUP}${PR}]*`,
-    // a quantity: 2.0 A, 580 nm, 6×10¹⁹ C, 4.29×10¹⁴ Hz
-    `[+\\-−±]?\\d[\\d.,]*(?:\\s?×\\s?10[${SUP}]+)?\\s?(?:[${L}µΩ][${L}/·${SUP}Ω]*|×\\s?10[${SUP}]+)`,
+    // a quantity: 2.0 A, 580 nm, 6×10¹⁹ C, 4.29×10¹⁴ Hz (the dot of "6.28. Π" ends a sentence: no quantity goes past it)
+    `[+\\-−±]?\\d[\\d.,]*(?:\\s?×\\s?10[${SUP}]+)?(?<![.,])\\s?(?:[${L}µΩ][${L}/·${SUP}Ω]*|×\\s?10[${SUP}]+)`,
     // a primed symbol: B′, x″
     `[${L}][${SUB}]*[${PR}]+`,
     // a prefix operator and its operand: √6, ×2, ∑F, √(L
@@ -128,10 +128,13 @@ const SCAN = (roots, hebOnly) => {
         const ps = host.querySelectorAll('p');
         const rawRes = SCAN([].slice.call(ps, 0, raw.length), true), kitRes = SCAN([ps[raw.length]], true);
         host.remove();
-        return { raw: rawRes.map(r => r.s + (r.ok ? ':ok' : ':broken')), kit: kitRes.map(r => r.s + (r.ok ? ':ok' : ':broken')) };
+        const two = document.createElement('p'); two.dir = 'rtl'; two.textContent = 'היחס הוא 6.28. Π אינו תלוי באורך'; document.body.appendChild(two);
+        const twoRes = SCAN([two], true).map(r => r.s); two.remove();
+        return { raw: rawRes.map(r => r.s + (r.ok ? ':ok' : ':broken')), kit: kitRes.map(r => r.s + (r.ok ? ':ok' : ':broken')), two: twoRes };
       }, ['(' + SCAN.toString() + ')']);
       t('the probe finds raw B′, 1/x³, 2.0 A, √6 and ×2 in a right-to-left line broken', ['B′', '1/x³', '2.0 A', '√6', '×2'].every(r => self.raw.includes(r + ':broken')), self.raw.join(' '));
       t('the probe finds the same maths intact once it is kit maths (_skM)', self.kit.length >= 7 && self.kit.every(r => /:ok$/.test(r)), self.kit.join(' '));
+      t('a number that ends a sentence is not read on into the next one', self.two.length === 0, self.two.join(' '));
     }
 
     const list = await p.evaluate(() => {
@@ -144,7 +147,9 @@ const SCAN = (roots, hebOnly) => {
     for (const [sub, c, se] of list) {
       for (let opt = 0; opt < 4; opt++) {
         await p.evaluate(([sub, c, x]) => {
-          state.missions = state.missions || {}; state.missions[c + '.' + x] = { 0: true, 1: true, 2: true, 3: true, 4: true };
+          state.missions = state.missions || {};
+          // every mission solved, whatever its key: the Bagrut simulations count them, the Academy's have names
+          state.missions[c + '.' + x] = new Proxy({}, { get: (t, k) => typeof k === 'string' && k !== 'toJSON' ? true : undefined });
           state.subject = sub; state.chapter = c; state.section = x; state.tab = 'sim'; render();
         }, [sub, c, se]);
         await p.waitForTimeout(650);

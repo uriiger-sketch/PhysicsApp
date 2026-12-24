@@ -160,7 +160,9 @@ ACAD_CONTENT['qm-spin-amplitudes.qm-stern-gerlach']={
 
 1. Professor drafts; second physicist reviews; fix; repeat until clean.
 2. Put the lesson in the master, the simulation in `ACADEMY:SIMS`, the
-   course's formulas in `ACAD_FORMULAS[course id]`.
+   course's formulas in `ACAD_FORMULAS[course id]`. Mark the four rows that
+   say what the chapter was about with `k:1`: the card of a finished chapter
+   shows them (without marks, the chapter's first four rows).
 3. Bump `APP_VERSION`, add the changelog entry.
 4. `node tools/i18n.js extract en`, translate the new units
    (`i18n/en/academy-<course id>.json`, `sims-academy.json`), `check en`,

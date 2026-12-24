@@ -11,7 +11,8 @@
 // 360 px phone without scrolling sideways or cutting a formula; and the
 // conditions that a formula needs are written beside it. A course of the
 // Academy that has a sheet (ACAD_FORMULAS) is held to the same: its own
-// chapters and rows and no other subject's, then the shared sections.
+// chapters and rows and no other subject's, then the shared sections. The card of
+// a finished chapter shows the first of the same formulas, and is measured here.
 const { chromium } = require('playwright');
 const path = require('path');
 const { L, LANG } = require('./_lang.js');
@@ -100,6 +101,30 @@ const t = (name, ok, info) => { checks++; if (!ok) { fail++; console.log(`   FAI
   const sg = await signs(subj.concat(courses));
   t(`in every description a sign that opens a run of symbols or digits stands on its left (−ω²Ã, ±1; ${sg.n} such signs measured)`, sg.bad.length === 0, sg.bad.slice(0, 6).join(' | '));
   t('...and the measurement sees a sign set on the far side of its run, and none where the run is isolated', sg.raw.n === 1 && sg.raw.bad.length === 1 && sg.iso.n === 1 && sg.iso.bad.length === 0, JSON.stringify([sg.raw, sg.iso]));
+
+  // The card of a finished chapter prints the first four formulas of its chapter, in a line of Hebrew. Each
+  // must read left to right there too ("R = R₁ + R₂" was drawn "R₂ + R₁R ="): the letters of a formula are
+  // measured one by one, on every chapter that has a card and formulas, through the page's own function.
+  const card = await p.evaluate((list) => {
+    const was = [isCompleted, _isOpen, state.subject], main = document.getElementById('main-content'), out = { cards: 0, n: 0, bad: [], seen: 0 };
+    isCompleted = () => true; _isOpen = () => true;
+    const measure = (host) => [...host.querySelectorAll('.summary-formula-row b')].filter(b => {
+      const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT), rg = document.createRange(), at = []; let x;
+      while ((x = w.nextNode())) for (let i = 0; i < x.length; i++) { if (/[\s\u2066-\u2069\u0590-\u05FF]/.test(x.data[i])) continue;
+        rg.setStart(x, i); rg.setEnd(x, i + 1); const r = rg.getBoundingClientRect(); if (r.width) at.push([r.left, r.top]); }
+      return at.some((q, i) => i && q[0] < at[i - 1][0] - 1 && Math.abs(q[1] - at[i - 1][1]) < 14); }).map(b => b.textContent);
+    try { for (const s of list) { state.subject = s;
+      for (const c of getChapters()) { const h = document.createElement('div'); h.innerHTML = buildChapterSummaryHTML(c.id); const k = h.querySelectorAll('.summary-formula-row').length;
+        if (!k) continue; main.prepend(h); fixInlineMath(h); out.cards++; out.n += k; measure(h).forEach(f => out.bad.push(c.id + ': ' + f)); h.remove();
+        // the measurement itself: the same card with its islands taken away
+        h.innerHTML = buildChapterSummaryHTML(c.id); h.querySelectorAll('.summary-formula-row bdi').forEach(e => e.replaceWith(...e.childNodes)); main.prepend(h); fixInlineMath(h); out.seen += measure(h).length; h.remove(); } }
+    } finally { isCompleted = was[0]; _isOpen = was[1]; state.subject = was[2]; }
+    return out; }, subj.concat(courses));
+  t(`the card of a finished chapter prints its formulas left to right (${card.cards} cards, ${card.n} formulas)`, card.cards >= 25 && card.bad.length === 0, card.bad.slice(0, 6).join(' | '));
+  // the card takes the rows marked k:1; a fifth mark would vanish without a word
+  const marks = await p.evaluate((list) => list.flatMap(s => { state.subject = s; return _formulaSheet().map(c => [c.ch.split(':')[0], c.rows.filter(r => r.k).length]).filter(x => x[1] && x[1] !== 4).map(x => s + ' · ' + x.join(': ')); }), subj.concat(courses));
+  t('a chapter marks four formulas for that card, or none', marks.length === 0, marks.join(' | '));
+  if (LANG === 'he') t('...and the measurement sees them scrambled without their islands', card.seen >= 20, String(card.seen));
 
   // the values the lessons work with
   await p.evaluate(() => { state.subject = 'electro'; openFormulaPanel(); });

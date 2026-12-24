@@ -93,6 +93,35 @@ const NEXT_LI = ['click', 'mm-li-pt'];
 // a finger that takes point i of the road and puts it at (x, y) m
 const DRAG_LI = (i, x, y) => ['drag', `(W,H,p,cv)=>{const d=cv._dbg();return [d.pt[${i}],[d.x0+(${x})*d.s,d.y0-(${y})*d.s]];}`];
 const RECT_LI = q => [].concat(...q.map(v => [...AT_LI(...v), NEXT_LI]));
+// chapter 5, vector calculus
+// ── chapter E, lesson 1 ──
+const FL = 'mm-vector-calculus.mm-flux';
+// a wrong setting: judged (the chip says so, with its number), and the mission still open. `says` is a number, never a word:
+// the recipes run on both editions
+const TRY_FL = (id, sets, says, also = '1') => [...sets.map(([s, v]) => ['set', 'mm-fl-' + s, v]), SETTLED, ['until', `(p=>p.chip&&p.chip.text.includes('${says}')&&(${also}))(${PR})`, 1], NOT_YET(FL, id, `${sets}: ${says} ${also}`)];
+// the question answered; its reveal, which leaves the ball tab open, finishes nothing
+const OPEN_FL = [FRESH(FL), ANSWER(1), ['until', `${PR}.stage===2`, 8], NOT_YET(FL, null, 'the reveal')];
+// ── chapter E, lesson 2 ──
+const KEY_DV = 'mm-vector-calculus.mm-divergence';
+const DV_SETTLED = ['until', 'document.getElementById("sim-canvas")._settled()', 3];
+// (`late`: the side last. Every step is judged on the way, so the way must not cross a solution)
+const AT_DV = (x, y, s, late) => { const q = [['set', 'mm-dv-s', s], ['set', 'mm-dv-x', x], ['set', 'mm-dv-y', y]]; return [...(late ? [q[1], q[2], q[0]] : q), DV_SETTLED]; };
+// a wrong place: judged there, with the ratio `q` on the screen, and the mission still open
+const TRY_DV = (id, x, y, s, q, late) => [...AT_DV(x, y, s, late), ['until', `(p=>p.tried&&p.hold!==${{ drain: 0, quiet: 1, seep: 2 }[id]}&&p.x===${x}&&p.y===${y}&&p.q===${q})(document.getElementById('sim-canvas')._probe())`, 1], NOT_YET(KEY_DV, id, `(${x}, ${y}), side ${s}`)];
+// the controls wait; the question answered; its reveal finishes nothing
+const OPEN_DV = [FRESH(KEY_DV), ['click', 'mm-dv-x-up'], ['until', "document.getElementById('sim-canvas')._probe().x===-1.1", 1], ANSWER(2),
+  ['until', "document.getElementById('sim-canvas')._probe().rev>=4.2", 8], NOT_YET(KEY_DV, null, 'the reveal')];
+// ── chapter E, lesson 4 ──
+const CU = 'mm-vector-calculus.mm-curl';
+// the loop's side first: the hub is held inside the picture by it
+const PLACE = (s, x, y) => [['set', 'mm-cu-s', s], ['set', 'mm-cu-x', x], ['set', 'mm-cu-y', y]];
+const FREE = [ANSWER(3), ['until', "document.getElementById('sim-canvas')._probe().stage==='free'", 20], NOT_YET(CU, null, 'the reveal')];
+// ── chapter E, lesson 5 ──
+const ST = 'mm-vector-calculus.mm-stokes-theorem';
+// the answer (−0.85) and its reveal, 3 s: nothing is finished by them. The bag then is a = 1.00, h = 0.5
+const REVEALED_ST = [FRESH(ST), ANSWER(2), ['until', 'document.getElementById("sim-canvas")._probe().rev===1', 5], NOT_YET(ST, null, 'the reveal, a = 1.00, h = 0.5')];
+const BAG_ST = (a, h) => [['set', 'mm-st-a', a], ['set', 'mm-st-h', h]];
+const SETTLED_ST = ['until', 'document.getElementById("sim-canvas")._settled()', 3];
 
 module.exports = [
   // ── one pendulum, four worlds: a run is timed from the first passage through
@@ -685,4 +714,108 @@ module.exports = [
         ...RECT_LI([[0, -1.5], [1, -1.5], [1, 1.5], [0, 1.5]]), NOT_YET(LI, 'loops', '7.0 and 8.0 m'),
         ...RECT_LI([[-1.9, -0.5], [2, -0.5], [2, 0.3]]), ...AT_LI(-1.9, 0.3), NOW(LI, 'loops')],
       band: { slider: 'mm-li-y', values: [0.2, 0.3] } }] },
+  // ── a lamp of 60 W, a square frame, a closed ball: the flux as a sum of S·dA over the cells
+  { sim: FL, missions: [
+    // 1 sixth: 14 settings of 629: d 0.50 at 0° … 25° (10.00 … 10.36 W), d 0.55 at 40° … 75° (9.64 … 10.40). Open: 0.70 at 0°, where
+    // the field at the middle times the area says 9.74 (6.58 W); 0.55 at 0° (8.97); 0.55 at 35° (9.49); 0.50 at 30° (10.52).
+    // One recipe a mission: every setting is judged against the solid angle in work/ch5/sim1/gest.js
+    { steps: [FRESH(FL), ...TRY_FL('sixth', [['d', 0.7]], '6.58 W'), ...TRY_FL('sixth', [['d', 0.55]], '8.97 W'), ...TRY_FL('sixth', [['t', 35]], '9.49 W'),
+        ...TRY_FL('sixth', [['t', 30], ['d', 0.5]], '10.52 W'), ['set', 'mm-fl-t', 0], SETTLED, NOW(FL, 'sixth')],
+      band: { slider: 'mm-fl-t', values: [0, 25] } },
+    // 2 nine: d = R/2, one place for each of the 8 radii. Open: (0.50, 0.30), 16; (0.50, 0.20), 5.4; (0.50, 1.00), 9.0 with the lamp outside;
+    // (0.50, 0.50), the lamp on the skin, where nothing is judged
+    { steps: [...OPEN_FL, ...TRY_FL('nine', [['c', 1]], '9.0', '!p.q.inside'), ...TRY_FL('nine', [['c', 0.5]], '', '!p.q.b'), ...TRY_FL('nine', [['c', 0.3]], '16.0'),
+        ...TRY_FL('nine', [['c', 0.2]], '5.4'), ['set', 'mm-fl-c', 0.25], SETTLED, NOW(FL, 'nine')],
+      band: { slider: 'mm-fl-c', values: [0.25, 0.25], exact: 'the ratio leaves 8 … 10 within one step of 0.05 m: 5.4 and 16.0 beside it; the − and + buttons move one step' } },
+    // 3 tenth: 13 settings, d/R 1.61 … 1.72, at least one for each radius. Open: (0.60, 1.20), 4.02 W; (0.60, 0.90), 7.64; (0.90, 1.40), 7.02; (0.90, 1.60), 5.20.
+    // Until ״nine״ is found the chip speaks of it: here the number is read from the readout
+    { steps: [...OPEN_FL, ['set', 'mm-fl-R', 0.6], ...[[1.2, 4.02], [0.9, 7.64]].flatMap(([d, w]) => [['set', 'mm-fl-c', d], SETTLED, ['until', `Math.abs(${PR}.q.b.I-${w})<0.006`, 1], NOT_YET(FL, 'tenth', `0.60, ${d}`)]),
+        ['set', 'mm-fl-R', 0.9], ...[[1.4, 7.02], [1.6, 5.2]].flatMap(([d, w]) => [['set', 'mm-fl-c', d], SETTLED, ['until', `Math.abs(${PR}.q.b.I-${w})<0.006`, 1], NOT_YET(FL, 'tenth', `0.90, ${d}`)]),
+        ['set', 'mm-fl-c', 1.5], SETTLED, NOW(FL, 'tenth')],
+      band: { slider: 'mm-fl-c', values: [1.45, 1.55] } }] },
+  // ── a box of water in the pool: the flux out of it per volume
+  { sim: KEY_DV, missions: [
+    // 1 drain: 127 places pass (side 0.2 to 0.6). Open: half of the box beside the drain (−58.4), the drain in a box of 1.0
+    // (−35.0), the grate (99.5), and (0.35, −0.80), −78.0; from there x − finishes it at (0.30, −0.80)
+    { steps: [...OPEN_DV, ...TRY_DV('drain', -1.1, 0.5, 0.2, 99.5), ...TRY_DV('drain', 0.4, -0.7, 0.2, -58.4), ...TRY_DV('drain', 0.1, -0.7, 1, -35),
+        ...TRY_DV('drain', 0.35, -0.8, 0.2, -78, true), ['click', 'mm-dv-x-dn'], DV_SETTLED, NOW(KEY_DV, 'drain')],
+      band: { open: 'the nudge buttons and the hand: at side 0.2, 77 places of 0.05 m finish it, half a metre across; (0.30, -0.80), its edge, here, and (0.35, -0.80) held open' } },
+    // 2 quiet: 1085 places pass. Open: the middle of the grate (0.24 cm/s), fast water at the drain's edge (−58.4), slow water
+    // (0, 0.80), the prediction's own place (1.06 cm/s), and (−0.35, 0.00) with side 1.2: 1.41 cm/s and 0.4, but its quarters are 25.3 and −23.8
+    { steps: [...OPEN_DV, ...TRY_DV('quiet', -1.1, 0.5, 0.2, 99.5), ...TRY_DV('quiet', 0.4, -0.7, 0.2, -58.4), ...TRY_DV('quiet', 0, 0.8, 0.2, 0),
+        ...TRY_DV('quiet', -1.1, 1.15, 0.4, 0), ...TRY_DV('quiet', -0.35, 0, 1.2, 0.4), ...AT_DV(-0.6, 0.3, 0.2), NOW(KEY_DV, 'quiet')],
+      band: { slider: 'mm-dv-y', values: [0, 0.4] } },
+    // 3 seep: 1855 places pass (side 0.2 to 1.4). Open: the grate's edge, 11.3 with quarters 0, 41.1, 0, 4.0; the seep's own edge, 11.1
+    // with a quarter of 7.3; the empty place (0, 0.80); the whole seep in a box of 1.6
+    { steps: [...OPEN_DV, ...TRY_DV('seep', -1.6, 0.3, 0.4, 11.3), ...TRY_DV('seep', 0, 0.8, 0.4, 0), ...TRY_DV('seep', 1.5, 0.7, 1, 11.1),
+        ...TRY_DV('seep', 1.2, 0.45, 1.6, 9.8), ...AT_DV(1.2, 0.4, 0.4), NOW(KEY_DV, 'seep')],
+      band: { slider: 'mm-dv-y', values: [0.1, 0.8] } }] },
+  // ── chapter E, lesson 3 · walls that cancel (from here to the last })(), into the common file) ──
+  ...(() => {
+  const GT = 'mm-vector-calculus.mm-gauss-theorem';
+  const SETTLED = ['until', `document.getElementById('sim-canvas')._settled()`, 3];
+  const XY = i => `[p.map.x0+${i % 8 + 0.5}*p.map.t,p.map.y0+${Math.floor(i / 8) + 0.5}*p.map.t]`;
+  const TAP = i => ['tap', `(W,H,p)=>${XY(i)}`];
+  const RUN = (a, b) => ['drag', `(W,H,p)=>[${XY(a)},${XY(b)}]`];
+  const RIM = v => ['until', `Math.abs(${PR}.rim-(${v}))<0.06&&Math.abs(${PR}.rim-${PR}.tiles)<1e-9`, 2];
+  // shut before the answer, the buttons too, with 12 tiles marked; then tile 9 is unmarked, 33.56 L/s through the rim, and nothing is finished
+  const REVEAL = [FRESH(GT), ['click', 'mm-gt-all'], TAP(30), ['until', `${PR}.shut&&${PR}.n===12`, 1], ANSWER(4),
+    ['until', `${PR}.n===11`, 6], RIM(33.56), NOT_YET(GT, null, 'the prediction\'s own region')];
+  const CLEAR = [['click', 'mm-gt-clear'], ['until', `${PR}.n===0`, 1]];
+  return [
+    { sim: GT, missions: [
+      // 1 fifteen: the whole grate, and 14 … 16 L/s through the rim. Open: the drain's four alone (−35), the grate with one tile of the drain
+      // (28.3) and with its two lower ones (18.8). A finger's run over the drain's lower row, whose end may be 15 px off
+      { steps: [...REVEAL, ...CLEAR, RUN(27, 28), RUN(35, 36), RIM(-35), NOT_YET(GT, 'fifteen', 'the drain alone'),
+          ...CLEAR, RUN(9, 10), RUN(17, 18), RIM(50), TAP(36), RIM(28.3), NOT_YET(GT, 'fifteen', 'the grate and one tile of the drain: 28.3'),
+          TAP(35), RIM(18.84), NOT_YET(GT, 'fifteen', 'the grate and the two lower tiles of the drain: 18.8'), TAP(35), TAP(36),
+          RUN(27, 28), NOT_YET(GT, 'fifteen', 'the grate and the two upper tiles of the drain: 46.2'), RUN(35, 36), RIM(15), NOW(GT, 'fifteen')],
+        band: { drag: 29, r: 15 } },
+      // 2 zero: within 1 L/s of 0, with a tile that gives more than 5. Open: a region without a source (0.0), a tile of the seep with one of the
+      // drain (3.1 − 3.1 = 0.0), two tiles of the grate (32.9). By the keys: 10 with 35 (8.6 − 9.5)
+      { steps: [...REVEAL, ...CLEAR, RUN(40, 47), RIM(0), NOT_YET(GT, 'zero', 'no source inside'), ...CLEAR, TAP(22), TAP(28), RIM(0), NOT_YET(GT, 'zero', 'a source of 3.1 only'),
+          ...CLEAR, TAP(9), TAP(17), RIM(32.87), NOT_YET(GT, 'zero', 'two tiles of the grate'), ...CLEAR, TAP(35), RIM(-9.46), NOT_YET(GT, 'zero', 'one tile of the drain'),
+          TAP(10), RIM(-0.9), NOW(GT, 'zero')],
+        band: { drag: 30, r: 15 } },
+      // 3 most: more than 70 L/s. Open: the whole pool (40.0), the grate and the four strongest tiles of the seep (62.3), all but one tile of the drain
+      // (49.5). All but the two lower ones, 71.2, finishes it; the second is unmarked by the keys
+      { steps: [...REVEAL, ...CLEAR, RUN(9, 10), RUN(17, 18), RUN(13, 14), RUN(21, 22), RIM(62.3), NOT_YET(GT, 'most', 'the grate and four tiles of the seep'),
+          ['click', 'mm-gt-all'], RIM(40), NOT_YET(GT, 'most', 'the whole pool'), TAP(35), RIM(49.46), NOT_YET(GT, 'most', 'all but tile 35'),
+          ['key', 'ArrowRight'], ['key', 'Enter'], ['until', `${PR}.cur===36&&${PR}.n===46`, 1], SETTLED, RIM(71.16), NOW(GT, 'most')],
+        band: { open: 'a threshold: 779 choices among the 22 tiles that have a flux finish it, and any tile without one may be added; all but 35 and 36 here (71.2), all but the four of the drain gives the most (75.0)' } }] },
+  ];
+  })(),
+  { sim: CU, missions: [
+    // 1 half: the channel is open before the answer; in the vortex the wheel is held. y = 0.50 (0.15 rad/s: 0.30 is there the
+    // curl, not the wheel), 0.85 (0.255), 1.15 (0.345) and −1.00 (clockwise) leave it open; 0.90 … 1.10 finish it, at any x
+    { steps: [FRESH(CU), ['click', 'mm-cu-y-up'], ['click', 'sk-mm-cu-ch'], NOT_YET(CU, null, 'the channel as it opens'),
+        ...[0.5, 0.85, 1.15, -1].flatMap(y => [...PLACE(0.4, 0, y), NOT_YET(CU, null, 'y = ' + y)]), ...PLACE(0.4, -1, 1), NOW(CU, 'half')],
+      band: { slider: 'mm-cu-y', values: [0.9, 1.1] } },
+    // 2 ride: (1.00, 0): 0.50 m/s; (0.50, 0): 1.00 m/s, but 0.99 rad/s; (0.30, 0): 0.60 m/s, but 2.00 rad/s; (0.85, 0): 0.59 m/s.
+    // On the line y = 0 x = 0.55 … 0.80 finish it, with any loop
+    { steps: [FRESH(CU), ...FREE, ...[[1, 0], [0.5, 0], [0.3, 0], [0.85, 0]].flatMap(q => [...PLACE(0.2, ...q), NOT_YET(CU, null, '(' + q + ')')]), ...PLACE(0.4, 0.7, 0), NOW(CU, 'ride')],
+      band: { slider: 'mm-cu-x', values: [0.55, 0.8] } },
+    // 3 ring: side 0.8 at (0, 0): 2.49 m²/s; side 1.0: 3.14, but 0.99 rad/s in the middle of its sides; side 1.4 at (1.30, 0): 0.00, it
+    // does not go round. At (0, 0) every side from 1.2 finishes it, and so does side 2.0 at (0.30, 0)
+    { steps: [FRESH(CU), ...FREE, ...[[0.8, 0, 0], [1, 0, 0]].flatMap(q => [...PLACE(...q), NOT_YET(CU, 'ring', 'side ' + q[0] + ' at (0, 0)')]),
+        ['set', 'mm-cu-x', 1.3], ['set', 'mm-cu-s', 1.4], NOT_YET(CU, 'ring', 'side 1.4 at (1.30, 0)'), ...PLACE(2, 0.3, 0), NOW(CU, 'ring'), ...PLACE(1.2, 0, 0)],
+      band: { slider: 'mm-cu-s', values: [1.2, 2.4] } }] },
+  // ── a bag on a ring in water that is stirred from above: two sums, along the ring and over the bag
+  { sim: ST, missions: [
+    // 1 back: 1.0 m²/s or more against the normal: (0.50, 1.0) gives 1.39, and (0.50, −1.5) 1.58.
+    // Open: (1.00, 1.0) 0.35, (0.50, 0.5) 0.02, (0.50, −1.0) 0.49, (0.50, 0.9) 0.99
+    { steps: [...REVEALED_ST, ['set', 'mm-st-h', 1], NOT_YET(ST, 'back', '(1.00, 1.0): 0.35'), ['set', 'mm-st-h', 0.5], ['set', 'mm-st-a', 0.5], NOT_YET(ST, 'back', '(0.50, 0.5): 0.02'),
+        ['set', 'mm-st-h', -1], NOT_YET(ST, 'back', '(0.50, −1.0): 0.49'), ['set', 'mm-st-h', 0.9], NOT_YET(ST, 'back', '(0.50, 0.9): 0.99'), ['set', 'mm-st-h', 1], NOW(ST, 'back')],
+      band: { slider: 'mm-st-h', values: [1, 1.5] } },
+    // 2 halfring: a flux of 2.9 to 3.4 through a bag 0.5 m high or more: a from 0.68 to 0.73, h up or down.
+    // Open: (0.50, 0.5) 1.57, a quarter; (1.00, 1.5) 6.28; (0.70, 0.3) too shallow; (0.67, 0.5) 2.82; (0.74, 0.5) 3.44
+    { steps: [...REVEALED_ST, ['set', 'mm-st-h', 1.5], NOT_YET(ST, 'halfring', '(1.00, 1.5): 6.28'), ...BAG_ST(0.5, 0.5), NOT_YET(ST, 'halfring', '(0.50, 0.5): 1.57'),
+        ['set', 'mm-st-h', 0.3], ['set', 'mm-st-a', 0.7], NOT_YET(ST, 'halfring', '(0.70, 0.3): too shallow'), ['set', 'mm-st-a', 0.74], ['set', 'mm-st-h', -0.5], NOT_YET(ST, 'halfring', '(0.74, −0.5): 3.44'),
+        ['set', 'mm-st-a', 0.66], ['click', 'mm-st-a-up'], SETTLED_ST, NOT_YET(ST, 'halfring', 'a button to (0.67, −0.5): 2.82'), ['set', 'mm-st-a', 0.7], NOW(ST, 'halfring')],
+      band: { slider: 'mm-st-a', values: [0.68, 0.73] } },
+    // 3 closed: 6 m² of net or more and a flux under 0.3: (0.15, ±1.4), a from 0.10 to 0.21 with h of 1.4 or 1.5, up or down.
+    // Open: (0.20, 1.2) 0.25 but 4.65 m²; (0.30, 1.5) 7.35 m² but 0.57; (0.22, 1.5) 0.30
+    { steps: [...REVEALED_ST, ['set', 'mm-st-h', 1.2], ['set', 'mm-st-a', 0.2], NOT_YET(ST, 'closed', '(0.20, 1.2): 4.65 m²'), ['set', 'mm-st-a', 0.3], ['set', 'mm-st-h', 1.5], NOT_YET(ST, 'closed', '(0.30, 1.5): 0.57'),
+        ['set', 'mm-st-a', 0.22], NOT_YET(ST, 'closed', '(0.22, 1.5): 0.30'), ['set', 'mm-st-h', -1.4], NOT_YET(ST, 'closed', '(0.22, −1.4): 0.30'), ['set', 'mm-st-a', 0.15], NOW(ST, 'closed')],
+      band: { slider: 'mm-st-a', values: [0.1, 0.21] } }] },
 ];
