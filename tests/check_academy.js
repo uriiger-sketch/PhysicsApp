@@ -602,6 +602,18 @@ const MODEL_BEFORE_RULE = ['mm-calculus.mm-derivative', 'mm-calculus.mm-taylor-s
   if (v.n) { await p.click('#main-content .done-banner [onclick^="openCourse"]'); await settle(p); }
   t('...and opens its outline', v.n && await p.evaluate(() => state.page === 'course' && state.course === ACADEMY[0].id && location.hash === '#/academy/' + ACADEMY[0].id));
   // what a course leans on is a way to it
+  // a course with every lesson open is finished, by its name and its number of lessons; with one closed, only what is open is
+  v = await p.evaluate(() => {
+    const sj = _subj(ACADEMY[0].id), keys = [].concat(...sj.chapters.map(c => c.sections.map(s => c.id + '.' + s.id))), put = keys.filter(k => !_own(CONTENT, k));
+    const said = () => { const d = document.createElement('div'); d.innerHTML = _acadCourseEnd(sj); return d.querySelector('.done-note').textContent; };
+    put.forEach(k => { CONTENT[k] = {}; }); const had = state.completed, few = said();
+    state.completed = {}; keys.forEach(k => { state.completed[k + '.' + _doneStage(CONTENT[k])] = true; });   // learnt, every one
+    const all = said(), k = keys[3], was = CONTENT[k];
+    delete CONTENT[k]; const some = said(); CONTENT[k] = was; state.completed = had; put.forEach(x => { delete CONTENT[x]; });
+    return { all, some, few, n: String(keys.length), name: sj.name };
+  });
+  t('a course with lessons still to learn is not called finished', v.few !== v.all && v.few !== v.some && v.few.includes(' 0 ') && v.few.includes(v.n), v.few);
+  t('a course is finished by its name and its number of lessons only when none is closed', v.all.includes(v.name) && v.all.includes(v.n) && !v.some.includes(v.n) && v.some !== v.all, JSON.stringify(v));
   const needy = await p.evaluate(() => { const c = ACADEMY.find(x => (x.needs || []).length); if (!c) return null; openCourse(c.id); return { id: c.id, needs: c.needs }; });
   if (needy) {
     await settle(p);
@@ -1023,6 +1035,25 @@ const MODEL_BEFORE_RULE = ['mm-calculus.mm-derivative', 'mm-calculus.mm-taylor-s
     await p.close();
   }
 
+  { // the formula sheet of a real course, on a phone: every written chapter of it
+    const p = await open({ phone: true, viewport: { width: 390, height: 844 } });
+    const v = await p.evaluate(async () => {
+      const wait = (ms) => new Promise(r => setTimeout(r, ms)), out = { bad: [], n: 0 }, el = () => document.getElementById('formula-panel');
+      const top = () => { const y = el().querySelector('.formula-panel-hdr').getBoundingClientRect().bottom, h = [...el().querySelectorAll('.formula-chapter')].find(e => e.getBoundingClientRect().top >= y - 2); return h ? h.textContent : ''; };
+      const at = async () => { openFormulaPanel(); await wait(60); const r = [top(), Math.round(el().scrollTop)]; return r; };
+      for (const id of Object.keys(ACAD_FORMULAS)) for (const c of _subj(id).chapters) {
+        const s = c.sections.filter(s => _isOpen(c.id, s.id)); if (!s.length) continue;
+        openLesson(c.id, s[0].id); const a = await at(); out.n++; if (a[0] !== c.title) out.bad.push(c.title + ' / ' + a[0]);
+        if (out.n !== 2) { closeFormulaPanel(); continue; }
+        el().scrollTop = a[1] + 333; closeFormulaPanel(); openLesson(c.id, s[1].id); out.kept = (await at())[1] - a[1]; closeFormulaPanel();   // the next lesson of the same chapter
+      }
+      switchTrack('bagrut'); out.bagrut = (await at())[1]; closeFormulaPanel();
+      return out;
+    });
+    t('the formula sheet opens at the chapter of the lesson, in every written chapter', v.n > 0 && !v.bad.length, v.n + ' chapters; ' + v.bad.slice(0, 3).join(' · '));
+    t('...a place scrolled to is found again in the same chapter, and another subject opens at its top', Math.abs(v.kept - 333) < 3 && v.bagrut === 0, JSON.stringify(v));
+    await p.close();
+  }
   await b.close();
   t('no page error anywhere', !errs.length, [...new Set(errs)].slice(0, 5).join(' | '));
   console.log(`check_academy (${path.basename(FILE)}, ${cat.lang}, ${cat.n} courses, ${cat.lessons} lessons, ${cat.open} open): ${checks - fail}/${checks} passed`);

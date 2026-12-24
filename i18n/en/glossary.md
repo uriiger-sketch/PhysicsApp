@@ -776,3 +776,27 @@ Conventions of the Academy, in both languages:
 | דור · שרשרת · לגווע · גורם לדור · תערובת | generation · chain · to die out · factor per generation · mixture |
 | מאמץ · מאמץ גזירה · לחיצה · פיתול · כפיפה · פריך | stress · shear stress · compression · twisting · bending · brittle |
 | מעבר הרים · פסגה · קערה | mountain pass · summit · bowl |
+
+## Terms added with Mathematical methods, chapter 8 (v28.68)
+
+| Hebrew | English |
+|---|---|
+| צליל · תו · גל · קול | tone (one sine; never "sound" or "wave") · note (what an instrument plays) · wave (the whole shape) · sound |
+| טור פורייה · מקדם · הקבוע שבטור · יורדים כמו 1/n | Fourier series · coefficient · the constant term of the series · fall like 1/n |
+| גל ריבועי · גל משולש · שן מסור · קשת · גבעה | square wave · triangle wave · sawtooth · arch · hill (of a rectified wave) |
+| קפיצה · פינה · אמצע הקפיצה · חריגה | jump · corner · the middle of the jump · overshoot |
+| משך המעבר, τ | how long the jump takes; on the slider "transition time" |
+| מיתר · לפרוט · מגע · עומד במקום · מתעורר | string · to pluck · touch · stands still · is excited |
+| לכפול ולמצע · צלילים ניצבים · חץ ניצב | multiply and average · orthogonal tones · perpendicular arrow |
+| איחור · הקלטה · קופסה · צורה · בקו מתאר | delay (a part of the period) · recording · box · shape · in outline |
+| זמזום · רעש · אות · מיישר · מסנן | hum · noise · signal · rectifier · filter |
+| התמרת פורייה · הדרך חזרה · צפיפות · צמוד | Fourier transform · the way back · density · conjugate |
+| ספקטרום · קו · פסגה · רוחב מלא בחצי הגובה | spectrum · line · peak · full width at half maximum |
+| נקישה · מכה · דחיפה · מתקף | tap · kick · push · impulse; never exchanged (a hammer strikes a bell) |
+| תגובה למכה · מכה של יחידה אחת · שורה של מכות | the response to a kick · a kick of one unit · a row of kicks |
+| רוחב פס · רצועה · משפט רוחב הפס | bandwidth · band · the bandwidth theorem |
+| כל הגלים מסכימים · חבילת גלים · הבזק | all the waves are in step · wave packet · flash (of light) |
+| פעימה · פעימות · חלון · מפה · החזרה | pulse (radar, ultrasound) · beats (two tones) · window · map · bounce |
+| דלתא של דיראק · מקור נקודתי · קליפה | the Dirac delta function, a delta · point source · shell |
+| פי 1.2 לפחות · פי כמה X מ־Y | at least 1.2 times · "X is how many times Y?" (never "How many times Y is X?") |
+| צר, קצר, קטן פי 2 | half as wide, half as long, half as large (never "two times narrower") |

@@ -59,14 +59,14 @@ If any of that changes, so do these answers.
 ### App Review notes (paste into *App Review Information → Notes*)
 
 ```text
-Physicsfun is a complete, offline physics course for high-school students: 115 topics in five subjects (mechanics, optics, electrostatics, DC circuits, magnetism), and the first seven chapters of the Academy, its university-level track; in Hebrew and English. Everything is bundled in the app; it makes no network requests and needs no account.
+Physicsfun is a complete, offline physics course for high-school students: 115 topics in five subjects (mechanics, optics, electrostatics, DC circuits, magnetism), and the first course of the Academy, its university-level track; in Hebrew and English. Everything is bundled in the app; it makes no network requests and needs no account.
 
 How to try it:
 - The app opens in Hebrew in Israel and in English elsewhere, and after that always in the language of the last session; the globe button at the top switches between Hebrew and English (progress is kept).
 - The topic list is at the side of the screen (on iPhone, behind the menu button, three lines, at the top). Every topic has four tabs: Theory, Simulation (interactive: drag the objects on the diagram), Quiz, and Problem (a guided, multi-step problem that unlocks once the quiz is done).
 - The set-square button at the top opens the formula sheet.
 - "Enrichment labs", at the head of the topic list, opens six open labs (a circuit bench, our velocity through the Universe, a black hole merger, a star's core collapse, the Cherenkov cone, Rutherford scattering). They are computed on the device like everything else; the circuit a learner builds is kept on the device only.
-- "Academy", the second button of the switch at the head of the topic list, opens university-level courses in the same lessons. Its first seven chapters are open (Mathematical methods > Chapter 1: Thinking like a physicist, Chapter 2: Complex numbers, Chapter 3: Differential equations, Chapter 4: Vectors, fields, and the gradient, Chapter 5: Flux, divergence, and curl, Chapter 6: Probability and distributions, and Chapter 7: Linear algebra; thirty-three lessons); the courses still being written are listed as "Soon".
+- "Academy", the second button of the switch at the head of the topic list, opens university-level courses in the same lessons. Its first course is open whole (Mathematical methods > Chapter 1: Thinking like a physicist, Chapter 2: Complex numbers, Chapter 3: Differential equations, Chapter 4: Vectors, fields, and the gradient, Chapter 5: Flux, divergence, and curl, Chapter 6: Probability and distributions, Chapter 7: Linear algebra, and Chapter 8: Fourier series and transform; thirty-eight lessons); the courses still being written are listed as "Soon".
 
 Device feature: 14 mechanics topics include a sensor lab that reads the accelerometer after the user taps "Start sensor" (for example Mechanics > Chapter 10: Harmonic motion > Simple pendulum > Simulation). Readings are drawn on screen and never stored or sent.
 ```
@@ -78,5 +78,5 @@ refuses emoji and pictographs, so the buttons are named in words
 The same notes in Hebrew, if you prefer them (reviewers read English):
 
 ```text
-״פיזיכיף״ הוא קורס פיזיקה מלא לתיכון שפועל בלי אינטרנט: 115 סעיפים בחמישה נושאים, ושבעת הפרקים הראשונים של האקדמיה, המסלול לתואר ראשון; בעברית ובאנגלית. הכול נמצא בתוך האפליקציה; היא אינה פונה לרשת ואין בה חשבון.
+״פיזיכיף״ הוא קורס פיזיקה מלא לתיכון שפועל בלי אינטרנט: 115 סעיפים בחמישה נושאים, והקורס הראשון של האקדמיה, המסלול לתואר ראשון; בעברית ובאנגלית. הכול נמצא בתוך האפליקציה; היא אינה פונה לרשת ואין בה חשבון.
 ```

@@ -185,6 +185,53 @@ const PULL_DG = (x, y) => ['drag', `(W,H,p,cv)=>{const g=cv._dbg(),X=v=>g.o[0]+v
 const FOUND_DG = id => ['until', DONE(DG, id), 4];
 const JUDGED_DG = (w, n) => ['until', `${PR_DG}.judged&&${PR_DG}.w==='${w}'&&${PR_DG}.n==='${n}'`, 4];
 const OPEN_DG = (id, x, y, w, n, what) => [PULL_DG(x, y), JUDGED_DG(w, n), NOT_YET(DG, id, what)];
+// chapter 8, Fourier
+// Mission recipes of mm-fourier.mm-fourier-coefficients (chapter H, lesson 2), in the form of tests/missions/acad-math-methods.js.
+// To merge: everything named FC_ and the entry go into that file; its helpers are repeated here under this lesson's own prefix, so
+// that the file runs by itself and nothing clashes.
+const FC_KEY = 'mm-fourier.mm-fourier-coefficients';
+const FC_P = "document.getElementById('sim-canvas')._probe()";
+const FC_CHECK = (id, what) => ['eval', `new Promise((ok, no) => setTimeout(() => { const g = Object.keys((state.missions || {})['${FC_KEY}'] || {})${id ? `.filter(k => k === '${id}')` : ''};
+    if (g.length) no(new Error(${JSON.stringify(what)} + ': ' + g.join(', ') + ' finished')); else ok(); }, 250))`];
+// a wrong try: its numbers stand on the screen, it was judged, and this mission (id null: none) is not finished
+const FC_OPEN = (id, seen, what) => [['until', "document.getElementById('sim-canvas')._settled()", 3], ['until', `(p=>${seen})(${FC_P})`, 1], FC_CHECK(id, what)];
+// the figure opens with the question, which the other tabs do not wait for; answered with its fourth option, the arrows turn (2.5 s) and nothing is finished
+const FC_ANSWER = [FC_CHECK(null, 'at the opening state'), ['until', `(p=>p.shut&&p.stage==='ask')(${FC_P})`, 1], ['click', '.sk-predict .sk-opt:nth-of-type(4)'],
+  ['until', `${FC_P}.stage==='free'`, 12], FC_CHECK(null, 'the reveal')];
+// a handle taken and brought to a direction: i the plane (null: the box's)
+const FC_DRAG = (i, d) => ['drag', i == null
+  ? `(W,H,p)=>{const [x,y,r]=p.box,a=p.dir*Math.PI/180,b=${d}*Math.PI/180,m=(a+(((b-a)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI)/2);return [[x+r*Math.cos(a),y-r*Math.sin(a)],[x+r*Math.cos(m),y-r*Math.sin(m)],[x+r*Math.cos(b),y-r*Math.sin(b)]];}`
+  : `(W,H,p)=>{const [x,y,r]=p.pl[${i}],a=p.sh[${i - 1}]*Math.PI/180,b=${d}*Math.PI/180,m=(a+(((b-a)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI)/2);return [[x+r*Math.cos(a),y-r*Math.sin(a)],[x+r*Math.cos(m),y-r*Math.sin(m)],[x+r*Math.cos(b),y-r*Math.sin(b)]];}`];
+const FC_TONE = n => ['click', `mm-fc-n${n}`];
+const FC_TAKE = ['click', 'mm-fc-take'];
+const FC_NEW = ['click', 'mm-fc-new'];
+// 1: every tone once in the direction 0° (tone 3 has nothing there); tones 1 and 3 alone; each 15° beside its arrow
+const FC_EMPTY = [FC_CHECK(null, 'at the opening state'), ['click', 'sk-mm-fc-b'], ['until', `(p=>p.tab==='b'&&p.left==='100.0')(${FC_P})`, 1],
+  ...[1, 2, 3, 4, 5, 6].flatMap(n => [FC_TONE(n), FC_TAKE]), ...FC_OPEN(null, "p.left==='64.9'&&p.tried===6", 'each tone once, at 0°'),
+  FC_NEW, FC_TONE(1), FC_DRAG(null, 310), FC_TAKE, FC_TONE(3), FC_DRAG(null, 270), FC_TAKE, ...FC_OPEN(null, "p.left==='10.5'&&p.dir===270", 'tones 1 and 3 only'),
+  FC_NEW, FC_TONE(1), FC_DRAG(null, 325), FC_TAKE, FC_TONE(3), FC_DRAG(null, 285), FC_TAKE, FC_TONE(5), FC_DRAG(null, 165), FC_TAKE, ...FC_OPEN(null, "p.left==='6.7'", 'each 15° beside'),
+  FC_NEW, FC_DRAG(null, 150), FC_TAKE, FC_TONE(3), FC_DRAG(null, 270), FC_TAKE, FC_TONE(1), FC_DRAG(null, 310)];
+// 2: where tone 2 fits first (4 with it, 5 against); where tone 4 alone fits; one step short; one where tone 5 alone fits
+const FC_LATE = [...FC_ANSWER, ...[[35, '0,0,180'], [10, '180,0,90'], [80, '36,72,90'], [65, '144,72,0']].flatMap(([v, o]) =>
+  [['set', 'mm-fc-d', v], ...FC_OPEN(null, `p.wv==='B'&&p.d===${v}&&p.off.join()==='${o}'`, `a delay of ${v} %`)]), ['set', 'mm-fc-d', 85]];
+// 3: judged by the button alone. Tone 2 turned right over; both at 90°; spread evenly; tone 3 against and tone 2 at 45°; and the right shape before the button
+const FC_LOW = [FC_CHECK(null, 'at the opening state'), ['click', 'sk-mm-fc-s'], ['until', `${FC_P}.tab==='s'`, 1],
+  ...[[180, 0, '2.00'], [90, 90, '1.80'], [120, 240, '1.80'], [45, 180, '1.51']].flatMap(([a, b, v]) =>
+    [FC_DRAG(1, a), FC_DRAG(2, b), ['until', `(p=>p.sh.join()==='${a},${b}'&&p.pk==null)(${FC_P})`, 1], ['click', 'mm-fc-ok'], ...FC_OPEN(null, `p.pk==='${v}'`, `the arrows at ${a}° and ${b}°`)]),
+  FC_DRAG(1, 0), ['until', `(p=>p.sh.join()==='0,180'&&p.pk==null)(${FC_P})`, 1], FC_CHECK(null, 'the shape found, the button not pressed'), FC_DRAG(1, 90), FC_DRAG(1, 0)];
+// ── chapter H, lesson 5 ──
+const DD = 'mm-fourier.mm-dirac-delta', PR_DD = 'document.getElementById("sim-canvas")._probe()';
+// the answer and its reveal (0.7 s of the figure's own time): nothing is finished by them
+const REVEALED_DD = [FRESH(DD), ANSWER(2), ['until', `${PR_DD}.stage==='shown'`, 3], NOT_YET(DD, null, 'the reveal')];
+const FOUND_DD = id => ['until', DONE(DD, id), 4];
+// a push of so many ms, and the two shares that are printed for it
+const PUSH_DD = ms => [['set', 'mm-dd-tau', ms], ['click', 'mm-dd-push']];
+const WRONG_PUSH_DD = (ms, a, b) => [...PUSH_DD(ms), ['until', `${PR_DD}.judged&&${PR_DD}.a===${a}&&${PR_DD}.b===${b}`, 3], NOT_YET(DD, 'two', `a push of ${ms} ms`)];
+// the kick i taken by its handle to a moment, and what is left when the kicks have run
+const KICK_DD = (i, ms) => ['drag', `(W,H,p,cv)=>{const g=cv._dbg(),X=t=>g.x0+g.px*t;return [[X(p.ks[${i}]),g.hy],[X(${ms}),g.hy]];}`];
+const RUN_DD = ['click', 'mm-dd-go'];
+const WRONG_KICKS_DD = (id, ks, a) => [RUN_DD, ['until', `${PR_DD}.judged&&${PR_DD}.ks.join()==='0,${ks}'&&${PR_DD}.a===${a}`, 4], NOT_YET(DD, id, `kicks at 0, ${ks} ms`)];
+const KICKS_DD = [...REVEALED_DD, ['click', 'sk-mm-dd-k']];
 
 module.exports = [
   // ── one pendulum, four worlds: a run is timed from the first passage through
@@ -1132,4 +1179,139 @@ module.exports = [
     { steps: [...REVEALED_DG, ...SPRING_DG(225, 90), ...OPEN_DG('curve', 3, 3, '6.0', '1.500', '225 N/m at 90°'), ...SPRING_DG(100, 60), ...OPEN_DG('curve', 3, 3, '2.2', '1.732', '100 N/m at 60°'),
         ...SPRING_DG(200, 58), ...OPEN_DG('curve', 0, 4, '5.5', '2.002', '200 N/m at 58°'), ...SPRING_DG(400, 90), ...OPEN_DG('curve', 4, 0.3, '0.6', '2.000', 'a trail of 0.6 cm'), PULL_DG(3, 3), FOUND_DG('curve')],
       band: { drag: 24, r: 20 } }] },
+  // ── chapter H, lesson 1 · six tones, a jump, a string (from here to the last })(), into the common file) ──
+  ...(() => {
+  const FS = 'mm-fourier.mm-fourier-series';
+  const TAB = t => [['click', `sk-mm-fs-t${t}`], ['until', `${PR}.tab==='${t}'`, 1]];
+  // the head of bar n (1 … 6) to the height v; the six bars as they stand
+  const BAR = (n, v) => ['drag', `(W,H,p,cv)=>(q=>[q.bars[${n - 1}],[q.bars[${n - 1}][0],q.bars[${n - 1}][1]-(${v}-q.b[${n - 1}])*q.bu]])(cv._probe())`];
+  const BARS = s => ['until', `${PR}.b.join()==='${s}'`, 1];
+  // the chip that tells what is missing is on
+  const OPEN = f => ['until', `(q=>!!q.chip&&q.chip.state!=='ok'&&${f})(${PR})`, 1];
+  const REVEAL = [FRESH(FS), ANSWER(3), ['until', `${PR}.stage===2`, 12], NOT_YET(FS, null, 'the reveal')];
+  const TAU = v => ['set', 'mm-fs-tau', v], N = v => ['set', 'mm-fs-n', v];
+  const OVER = (n, tau, o) => OPEN(`q.N===${n}&&q.tau===${tau}&&q.over==='${o}'`);
+  // a hand to its place in cm: the one that plucks, the finger (from beside the string too); and a pluck, judged
+  const PLUCK = v => ['drag', `(W,H,p,cv)=>(q=>[q.hands[0],[q.hands[0][0]+(${v}-q.p)*q.cm,q.hands[0][1]]])(cv._probe())`];
+  const TOUCH = v => ['drag', `(W,H,p,cv)=>(q=>[q.hands[1],[q.hands[1][0]+(${v}-q.q)*q.cm,q.lane]])(cv._probe())`];
+  const GO = (p, q) => [['until', `(q=>q.p===${p}&&q.on&&q.q===${q}&&!q.ran)(${PR})`, 1], ['click', 'mm-fs-pluck'], ['until', `${PR}.judged`, 9]];
+  return [
+    { sim: FS, missions: [
+      // 1 hidden: tones 2 and 3 at 0.5; 21 of the 63 patterns finish it, each bar 0.2 or more. Open: tone 1 beside them, 2 alone, 2 with 4
+      // (both T/2), and 2, 3, 4 with bar 3 at 0.1, whose period is T already but nobody sees it. The last bar may end 6 px off
+      { steps: [FRESH(FS), ...TAB('b'), NOT_YET(FS, null, 'the tab as it opens'),
+          BAR(2, 0.5), BAR(3, 0.5), BARS('1,0.5,0.5,0,0,0'), OPEN('q.b[0]!==0'), NOT_YET(FS, 'hidden', 'tone 1 is on'),
+          BAR(3, 0), BAR(1, 0), BARS('0,0.5,0,0,0,0'), OPEN('q.g===2'), NOT_YET(FS, 'hidden', 'tone 2 alone'),
+          BAR(4, 0.5), BARS('0,0.5,0,0.5,0,0'), OPEN('q.g===2'), NOT_YET(FS, 'hidden', 'tones 2 and 4'),
+          BAR(3, 0.1), BARS('0,0.5,0.1,0.5,0,0'), OPEN('q.g===1'), NOT_YET(FS, 'hidden', 'tone 3 too weak'),
+          BAR(4, 0), BAR(3, 0.5), NOW(FS, 'hidden')],
+        band: { drag: 23, r: 6 } },
+      // 2 edge: 16 tones for a passage of 2.5 %, the fewest whose overshoot is 2.0 % or less as it is printed. Open: 20 (enough, not the
+      // fewest), 8, 15; 8 at a passage of 5 % (2.0 % there), and 16 at a jump that takes no time
+      { steps: [...REVEAL, TAU(2.5), OVER(20, 2.5, '1.2'), NOT_YET(FS, 'edge', '20 tones'), N(8), OVER(8, 2.5, '6.6'), NOT_YET(FS, 'edge', '8 tones'),
+          TAU(5), OVER(8, 5, '2.0'), NOT_YET(FS, 'edge', 'a passage of 5 %'), TAU(0), N(16), OVER(16, 0, '9.0'), NOT_YET(FS, 'edge', 'a jump'),
+          N(15), TAU(2.5), OVER(15, 2.5, '2.4'), NOT_YET(FS, 'edge', '15 tones'), N(16), NOW(FS, 'edge')],
+        band: { slider: 'mm-fs-n', values: [16, 16] } },
+      // 3 fifth: the finger at 24 cm, the pluck at 6; 298 of the 1829 settings. Open: the finger at 30 (tone 2 is left), 24 with the pluck at 12
+      // (silence), and the finger at 12, outside the stretch, where tone 5 is left too. The finger may end 6 px off
+      { steps: [FRESH(FS), ...TAB('m'), NOT_YET(FS, null, 'the tab as it opens'),
+          PLUCK(6), TOUCH(30), ...GO(6, 30), OPEN('q.low===2'), NOT_YET(FS, 'fifth', 'the finger in the middle'),
+          PLUCK(12), TOUCH(24), ...GO(12, 24), OPEN('q.mute'), NOT_YET(FS, 'fifth', 'a pluck where tone 5 stands'),
+          PLUCK(6), TOUCH(12), ...GO(6, 12), OPEN('q.low===5'), NOT_YET(FS, 'fifth', 'the finger outside the stretch'),
+          TOUCH(24), ['until', `!${PR}.ran`, 1], ['click', 'mm-fs-pluck'], ['until', `${PR}.judged`, 9], NOW(FS, 'fifth')],
+        band: { drag: 25, r: 6 } }] },
+  ];
+  })(),
+  { sim: FC_KEY, missions: [
+    // 1 empty: one direction for each tone, a step of 5° beside each still passes (0.8 %). Open: 0° only (64.9 %), without tone 5 (10.5 %), 15° beside (6.7 %)
+    { steps: [...FC_EMPTY, FC_TAKE], band: { drag: FC_EMPTY.length - 1, r: 6 } },
+    // 2 late: 85 % alone, one of 20 places. Open: 35, 10, 80, 65
+    { steps: FC_LATE, band: { slider: 'mm-fc-d', values: [85, 85] } },
+    // 3 low: 30 settings of 576, tone 2 within a step of 0° or 180° and tone 3 within two of 180°. Open: (180°, 0°) 2.00, (90°, 90°) and (120°, 240°) 1.80, (45°, 180°) 1.51
+    { steps: [...FC_LOW, ['click', 'mm-fc-ok']], band: { drag: FC_LOW.length - 1, r: 6 } }] },
+  // ── chapter H, lesson 3 · a spectrum painted by a finger, and taps (from here to the last })(), into the common file) ──
+  ...(() => {
+  const FT = 'mm-fourier.mm-fourier-transform';
+  // the line pulled along the axis to w: the hand takes it a little under its handle, and lets it go there
+  const AXIS_FT = w => ['drag', `(W,H,p)=>[[p.line[0],p.line[1]+4],[p.frame[0]+(p.frame[2]-p.frame[0])*(${w}-p.range[0])/(p.range[1]-p.range[0]),p.line[1]+4]]`];
+  // the curve pulled under the line in the close-up, until w is reached: it goes to the other side, so many pixels for each rad/s
+  const DIAL_FT = w => ['drag', `(W,H,p)=>(d=>[[p.dial[0]+d/2,p.dial[1]],[p.dial[0]-d/2,p.dial[1]]])((${w}-p.w)*p.perRad)`];
+  const AT_FT = (w, e) => ['until', `Math.abs(${PR}.w-(${w}))<${e || 0.026}`, 1];
+  // the last hundredths with the buttons − and +
+  const STEP_FT = w => ['eval', `(()=>{const d=Math.round((${w}-${PR}.w)*20),b=document.getElementById('btn-mm-ft-w-'+(d>0?'up':'dn'));for(let i=0;i<Math.abs(d);i++)b.click();})()`];
+  const MARK_FT = n => [['click', 'mm-ft-mark'], ['until', `${PR}.mk.length===${n}`, 1]];
+  const Q_FT = (a, b) => ['until', `(q=>!!q&&q.p[0]===${a}&&q.p[1]===${b})(${PR}.q)`, 1];
+  // before the answer there is no line; the answer plays 7 s, and a press ends it at its last picture
+  const OPEN_FT = rec => [FRESH(FT), ['until', `${PR}.shut&&document.getElementById('btn-mm-ft-mark').offsetParent===null`, 1], ANSWER(1),
+    ['until', `${PR}.stage==='free'&&${PR}.pair&&${PR}.w===9&&${PR}.ang.slice(1)==='43.5'`, 9], NOT_YET(FT, null, 'the reveal'),
+    ['click', 'mm-ft-' + rec], ['until', `${PR}.rec==='${rec}'&&!${PR}.pair`, 1]];
+  const PAIR_FT = (a, b) => [AXIS_FT(a), AT_FT(a, 0.4), DIAL_FT(a), AT_FT(a), STEP_FT(a), AT_FT(a, 0.001), ['click', 'mm-ft-mark'], AXIS_FT(b), AT_FT(b, 0.4), DIAL_FT(b), AT_FT(b), STEP_FT(b), AT_FT(b, 0.001), ...MARK_FT(2)];
+  const TAPS_FT = (T, v) => [['set', 'mm-ft-t', T], ['until', `${PR}.T===${T}&&${PR}.ran===null`, 1], ['click', 'mm-ft-go'], ['until', `!${PR}.going&&${PR}.v==='${v}'`, 7]];
+  return [
+    { sim: FT, missions: [
+      // 1 long: both sides of the peak at 16, each mark 35 to 65 percent of its height as printed: 45 pairs, 15.50 to 15.70 with 16.50 to 16.90.
+      // Open: the high peak at its half height, the feet of the right one, two marks on one side, one mark on each peak. The last mark may end 8 px off in the close-up
+      { steps: [...OPEN_FT('b'), ...PAIR_FT(6, 9.15), Q_FT(51, 49), NOT_YET(FT, 'long', 'the high peak'),
+          ...PAIR_FT(14.5, 17.5), Q_FT(3, 19), NOT_YET(FT, 'long', 'the feet of the right peak'),
+          ...PAIR_FT(15.3, 15.65), ['until', `${PR}.q.side`, 1], NOT_YET(FT, 'long', 'two marks on one side'),
+          ...PAIR_FT(10.25, 16.65), ['until', `${PR}.q.two&&${PR}.q.p[1]>=35&&${PR}.q.p[1]<=65`, 1], NOT_YET(FT, 'long', 'a mark on each peak'),
+          ...PAIR_FT(16.2, 15.6), NOT_YET(FT, 'long', 'the top'),
+          DIAL_FT(16.7), AT_FT(16.7, 0.2), ...MARK_FT(2), NOW(FT, 'long')],
+        band: { drag: 91, r: 6, axis: 'x' } },
+      // 2 own: a mark from 11.9 to 12.1, where the arrow points straight down. Open: the top of the curve, the middle between its half heights, the frequency
+      // that is seen in time, 10.0, and 11.80. The last pull starts from 10.8: a finger's first 15 px reach no page, so a pull of 0.2 is for the buttons
+      { steps: [...OPEN_FT('o'), ...[10.6, 9.4, 11.3, 10, 11.8].flatMap(w => [AXIS_FT(w), DIAL_FT(w), STEP_FT(w), AT_FT(w, 0.001), ['click', 'mm-ft-mark'], ['until', `(q=>!!q.chip&&q.chip.state!=='ok')(${PR})`, 1], NOT_YET(FT, 'own', String(w))]),
+          AXIS_FT(10.8), AT_FT(10.8, 0.4), DIAL_FT(12), AT_FT(12, 0.11), ['click', 'mm-ft-mark'], NOW(FT, 'own')],
+        band: { drag: 44, r: 6, axis: 'x' } },
+      // 3 taps: every 4.00 s or more, and 1.20 or more as printed: 4.32 to 4.48. Open: 4.00, 4.50, 4.72, the slider's end (4.80) and 3.76, strong and too often
+      { steps: [FRESH(FT), ['click', 'sk-mm-ft-k'], ['until', `${PR}.tab==='k'&&${PR}.v===null`, 1],
+          ...TAPS_FT(4, '0.79'), NOT_YET(FT, 'taps', '4.00'), ...TAPS_FT(4.5, '1.15'), NOT_YET(FT, 'taps', '4.50'), ...TAPS_FT(4.72, '0.77'), NOT_YET(FT, 'taps', '4.72'), ...TAPS_FT(4.8, '0.82'), NOT_YET(FT, 'taps', '4.80, the end'),
+          ...TAPS_FT(3.76, '1.63'), NOT_YET(FT, 'taps', '3.76'), ['set', 'mm-ft-t', 4.4], ['until', `${PR}.ran===null`, 1], NOT_YET(FT, 'taps', '4.40 before the taps'), ['click', 'mm-ft-go'], ['until', DONE(FT, 'taps'), 7]],
+        band: { slider: 'mm-ft-t', values: [4.32, 4.48] } }] },
+  ];
+  })(),
+  // ── chapter H, lesson 4 · a flash in glass, a map of tones (from here to the last })(), into the common file) ──
+  ...(() => {
+  const BW = 'mm-fourier.mm-bandwidth-theorem';
+  const BW_T = v => ['set', 'mm-bw-t', v], BW_B = v => ['set', 'mm-bw-b', v], BW_W = v => ['set', 'mm-bw-w', v];
+  // send the flash that is set, and wait until this number stands behind the glass
+  const BW_OUT = n => [['click', 'mm-bw-go'], ['until', `${PR}.run==='done'&&${PR}.out==='${n}'`, 12]];
+  // the flash that finishes a mission: the check moves its slider to both ends of the band, so no number is waited for here
+  const BW_LAST = t => [BW_T(t), ['click', 'mm-bw-go'], ['until', `${PR}.run==='done'`, 12]];
+  const BW_TRY = (t, n, id) => [BW_T(t), ...BW_OUT(n), NOT_YET(BW, id, 'a flash of ' + t + ' fs')];
+  const BW_FREE = [FRESH(BW), ANSWER(1), ['until', `${PR}.stage==='end'`, 12], NOT_YET(BW, null, 'the reveal')];
+  // the window, and the two printed distances in σ: clicks, tones
+  const BW_SEE = (w, c, t) => [BW_W(w), ['until', `${PR}.c==='${c}'&&${PR}.to==='${t}'`, 3]];
+  return [
+    { sim: BW, missions: [
+      // 1 shortest: 9.0, 9.5 or 10.0 fs (out 13.5, 13.4, 13.5). Open: the flash as it stands (20 fs: 20.5), 3 (30.1), 8.5 and 10.5 (13.6), and a good flash not sent
+      { steps: [...BW_FREE, ...BW_OUT('20.5'), NOT_YET(BW, null, 'the flash as it stands'), ...BW_TRY(3, '30.1', null), ...BW_TRY(8.5, '13.6', null), ...BW_TRY(10.5, '13.6', null),
+          BW_T(9), NOT_YET(BW, null, 'a flash that was not sent'), ...BW_LAST(9.5), NOW(BW, 'shortest')],
+        band: { slider: 'mm-bw-t', values: [9, 10] } },
+      // 2 mirrors: 4 or 5 bounces with 3.0 … 4.5 fs (8 of 455 settings), after mission 1. Open: 9.5 fs with 4 (9.6), 5 fs with 4 (5.4), 4 fs with 3 (8.5) and with 6 (8.5)
+      { steps: [...BW_FREE, BW_T(9.5), ...BW_OUT('13.4'), NOW(BW, 'shortest'), BW_B(4), ...BW_TRY(9.5, '9.6', 'mirrors'), ...BW_TRY(5, '5.4', 'mirrors'), BW_B(3), ...BW_TRY(4, '8.5', 'mirrors'),
+          BW_B(6), ...BW_TRY(4, '8.5', 'mirrors'), BW_B(4), ...BW_LAST(4), NOW(BW, 'mirrors')],
+        band: { slider: 'mm-bw-t', values: [3, 4.5] } },
+      // 3 window: 9.0, 9.5 or 10.0 ms. Open: 3 (clicks 16.7, tones 1.7), 20 (2.5, 11.3), 8.5 (5.9, 4.8), 10.5 (4.8, 5.9). The tab needs no answer to the prediction
+      { steps: [FRESH(BW), ['click', 'sk-mm-bw-b'], ['until', `${PR}.tab==='b'`, 2], NOT_YET(BW, null, 'the tab as it opens'), ...BW_SEE(3, '16.7', '1.7'), NOT_YET(BW, null, 'a window of 3 ms'),
+          ...BW_SEE(20, '2.5', '11.3'), NOT_YET(BW, null, '20 ms'), ...BW_SEE(8.5, '5.9', '4.8'), NOT_YET(BW, null, '8.5 ms'), ...BW_SEE(10.5, '4.8', '5.9'), NOT_YET(BW, null, '10.5 ms'),
+          BW_W(9.5), NOW(BW, 'window')],
+        band: { slider: 'mm-bw-w', values: [9, 10] } }] },
+  ];
+  })(),
+  // ── kicks and pushes on a mass and its spring
+  { sim: DD, missions: [
+    // 1 two: 40 to 51 ms, 12 places of 196. Open: 5 ms, ״short is a kick״ (100.0 and 98.0); 20; the two edges 39 and 52; two periods of the fast one, 90; 200
+    { steps: [...REVEALED_DD, ...WRONG_PUSH_DD(5, 100, 98), ...WRONG_PUSH_DD(20, 99.8, 70.4), ...WRONG_PUSH_DD(39, 99.4, 14.7), ...WRONG_PUSH_DD(52, 98.9, 13.1),
+        ...WRONG_PUSH_DD(90, 96.7, 0.3), ...WRONG_PUSH_DD(200, 84.1, 7.1), ['set', 'mm-dd-tau', 45], ['click', 'mm-dd-push'], FOUND_DD('two')],
+      band: { slider: 'mm-dd-tau', values: [40, 51] } },
+    // 2 stop: the second kick at 300, 310 or 320 ms. Open: 150, where it opens (146 %); a whole period, 630 (200); 160 (139); the two edges 290 (24) and 330 (16)
+    { steps: [...KICKS_DD, ...WRONG_KICKS_DD('stop', '150', 146), KICK_DD(1, 630), ...WRONG_KICKS_DD('stop', '630', 200), KICK_DD(1, 160), ...WRONG_KICKS_DD('stop', '160', 139),
+        KICK_DD(1, 290), ...WRONG_KICKS_DD('stop', '290', 24), KICK_DD(1, 330), ...WRONG_KICKS_DD('stop', '330', 16), KICK_DD(1, 310), RUN_DD, FOUND_DD('stop')],
+      band: { drag: 24, r: 6 } },
+    // 3 three: the second at 200 to 220 with the third at 410 to 430, 7 settings of 2415. The third kick comes with mission 2.
+    // Open: half a period after each, 310 and 630 (100 %); 160 and 310 (104); 100 and 200 (208); 220 and 440 (18)
+    { steps: [...KICKS_DD, KICK_DD(1, 310), RUN_DD, FOUND_DD('stop'), KICK_DD(2, 630), ...WRONG_KICKS_DD('three', '310,630', 100), KICK_DD(1, 160), KICK_DD(2, 310), ...WRONG_KICKS_DD('three', '160,310', 104),
+        KICK_DD(1, 100), KICK_DD(2, 200), ...WRONG_KICKS_DD('three', '100,200', 208), KICK_DD(2, 440), KICK_DD(1, 220), ...WRONG_KICKS_DD('three', '220,440', 18), KICK_DD(1, 210), KICK_DD(2, 420), RUN_DD, FOUND_DD('three')],
+      band: { drag: 28, r: 6 } }] },
 ];

@@ -204,22 +204,28 @@ const stats = sp => { const a = sp.slice().sort((x, y) => x - y), q = f => a.len
         id in paceOf ? `ANIM_PACE gives ${paceOf[id]}×` : 'not found in the lesson\'s theory');
     }
     console.log(`   ${count} animations`); walked += count;
-    // the button steps through the three paces, and the animation's time runs at each
+    // the button steps through the three paces, and the animation's time runs at each. Measured
+    // against the frames the page was given, a long one counted as a twentieth of a second: that
+    // is how an animation counts it, so as not to leap after the browser hesitates. Against the
+    // wall clock, one hesitation of a quarter of a second on a loaded machine read as 0.77.
     await go('kinematics.const-velocity', 'theory');
     await p.waitForTimeout(600);
     const st = await p.evaluate(async () => {
       const id = Object.keys(_anim).find(k => _anim[k].cv && document.getElementById('aspd_' + k)), s = _anim[id], out = [];
       for (let i = 0; i < 3; i++) {
         animReset(id); await new Promise(r => setTimeout(r, 60));
-        const t0 = s.t; await new Promise(r => setTimeout(r, 1000));
-        out.push({ k: s.k, rate: s.t - t0, btn: document.getElementById('aspd_' + id).textContent.trim(), name: document.getElementById('aspd_' + id).getAttribute('aria-label') });
+        const t0 = s.t; let shown = 0, prev = null, on = true;
+        requestAnimationFrame(function f(ts) { if (!on) return; if (prev !== null) shown += Math.min((ts - prev) / 1000, 0.05); prev = ts; requestAnimationFrame(f); });
+        for (let i = 0; i < 40 && (i < 10 || shown < 0.5); i++) await new Promise(r => setTimeout(r, 100));
+        on = false;
+        out.push({ k: s.k, shown, rate: (s.t - t0) / shown, btn: document.getElementById('aspd_' + id).textContent.trim(), name: document.getElementById('aspd_' + id).getAttribute('aria-label') });
         animSpeed(id);
       }
       out.push({ k: s.k });
       return out;
     });
     t('the 🐢 button steps 1× → ½× → ¼× → 1×', st.slice(0, 3).map(x => x.k).sort().join() === '0.25,0.5,1' && st[3].k === st[0].k, st.map(x => x.k).join(' → '));
-    t('and the animation\'s own time runs at that pace', st.slice(0, 3).every(x => Math.abs(x.rate / x.k - 1) < 0.2), st.slice(0, 3).map(x => `${x.k}×: ${x.rate.toFixed(2)} s a second`).join(', '));
+    t('and the animation\'s own time runs at that pace', st.slice(0, 3).every(x => x.shown >= 0.5 && Math.abs(x.rate / x.k - 1) < 0.2), st.slice(0, 3).map(x => `${x.k}×: ${x.rate.toFixed(2)} s a second, over ${x.shown.toFixed(2)} s of frames`).join(', '));
     t('the button shows the pace and names it', st.slice(0, 3).every(x => /[1½¼]×/.test(x.btn) && x.name && x.name.length > 2), st.slice(0, 3).map(x => x.btn + ' / ' + x.name).join(', '));
   }
 
