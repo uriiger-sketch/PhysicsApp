@@ -18,6 +18,9 @@
 // + problem; theory alone) and walked to the end -- tabs, number keys, "on to
 // the next stage", the arrows, the dots, the two tracks' counts, the search,
 // the mixed review, the printed summary, the place kept for the next visit.
+// The formula sheet: a course that has none says so; a course that has one
+// shows its own rows, then what all the subjects share -- and no course or
+// subject ever shows another's.
 // The save and the address bar as an attacker writes them: no script runs, no
 // blank page, nothing but a registry course is a course.
 // ACADEMY_SHOW: 'off' hides it all, 'ready' shows it once a lesson is open --
@@ -25,10 +28,17 @@
 // A phone: the drawer carries the same switch and list, nothing is wider than
 // the screen. An edition: no Hebrew is left on any Academy page.
 //
-// None of this depends on which lessons happen to be written: the walk runs
-// on a copy of the page in which no Academy lesson is open (the fixture), and
-// what IS written is checked on the page itself -- it is in the catalogue,
-// and it opens on each of its stages.
+// None of this depends on which lessons or formula sheets happen to be
+// written: the walk runs on a copy of the page in which no Academy lesson is
+// open and no course has a sheet (the fixture), and what IS written is checked
+// on the page itself -- it is in the catalogue, it opens on each of its
+// stages and meets the learning standards of tests/mech_learning.js, every
+// numeric step of its guided problem has a tolerance of its own, under 10 %
+// of its answer (the rule check_dc.js holds for the circuits lessons; no
+// other test looks at it, and the checker accepts whatever it is told), and a
+// sheet is its course's, rows of a formula and its words.
+// A simulation's model line on a phone (390 and 360 px): its rows break between
+// its formulas, never inside a short one (NOTATION §9.8; acadModel in the kit).
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -43,16 +53,19 @@ const SAVE_KEY = 'phys_game_state_v2';
 
 // ── the page, with other lessons written and another switch ────────────────
 // A copy of the page that differs from it in the one line of ACADEMY_SHOW and
-// in the lessons its source holds: none (unless `keep`), then those of
-// `plant`. The page boots from it as it would from the real file.
+// in the lessons and formula sheets its source holds: none (unless `keep`),
+// then the lessons of `plant`. The page boots from it as it would from the
+// real file.
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'acad-'));
 process.on('exit', () => { try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) {} });
-const SWITCH = /^let ACADEMY_SHOW='(preview|ready|off)';/mg, MERGE = 'Object.assign(CONTENT,ACAD_CONTENT);';
+// (the sheets are written after the lessons, down to the line that ends them)
+const SWITCH = /^let ACADEMY_SHOW='(preview|ready|off)';/mg, MERGE = 'Object.assign(CONTENT,ACAD_CONTENT);', SHEETS = '// ==== ACADEMY:CONTENT END';
 function variant(src, name, o) {
-  if ((src.match(SWITCH) || []).length !== 1 || src.split(MERGE).length !== 2) return null;
+  if ((src.match(SWITCH) || []).length !== 1 || src.split(MERGE).length !== 2 || src.split(SHEETS).length !== 2 || src.indexOf(SHEETS) < src.indexOf(MERGE)) return null;
+  const none = (what) => o.keep ? '' : 'Object.keys(' + what + ').forEach(function(k){delete ' + what + '[k];});';
   const plant = (o.plant || []).map(k => 'ACAD_CONTENT[' + JSON.stringify(k) + ']={theory:{html:"<p>fixture, written in the source</p>"}};').join('');
   const out = src.replace(SWITCH, "let ACADEMY_SHOW='" + o.show + "';")
-    .replace(MERGE, (o.keep ? '' : 'Object.keys(ACAD_CONTENT).forEach(function(k){delete ACAD_CONTENT[k];});') + plant + MERGE);
+    .replace(MERGE, none('ACAD_CONTENT') + plant + MERGE).replace(SHEETS, none('ACAD_FORMULAS') + '\n' + SHEETS);
   const dir = path.join(TMP, name); fs.mkdirSync(dir);
   fs.writeFileSync(path.join(dir, path.basename(FILE)), out);
   return 'file://' + path.join(dir, path.basename(FILE));
@@ -90,6 +103,36 @@ function unitGaps(code) {
   return out;
 }
 
+// ── what a simulation says: no caret ───────────────────────────────────────
+// Every string written in an acadSay(kit, …) call between the ACADEMY:SIMS
+// lines: a screen reader reads a caret out as a sign, where Hebrew reads a
+// power "בחזקת" (NOTATION §9.8).
+function sayCarets(code) {
+  const a = code.indexOf('// ==== ACADEMY:SIMS BEGIN'), b = code.indexOf('// ==== ACADEMY:SIMS END');
+  if (a < 0 || b < a) return null;
+  const ast = acorn.parse(code, { ecmaVersion: 'latest', sourceType: 'script' });
+  const out = [], line = (n) => code.slice(0, n.start).split('\n').length;
+  const strings = (n, f) => {
+    if (!n || typeof n.type !== 'string') return;
+    if (n.type === 'Literal' && typeof n.value === 'string') f(n.value, n);
+    if (n.type === 'TemplateElement') f(n.value.cooked || '', n);
+    for (const k in n) { if (k === 'type' || k === 'start' || k === 'end') continue; const v = n[k];
+      if (Array.isArray(v)) v.forEach(x => strings(x, f)); else if (v && typeof v.type === 'string') strings(v, f); }
+  };
+  (function walk(n) {
+    if (!n || typeof n.type !== 'string') return;
+    if (n.end < a || n.start > b) return;
+    if (n.type === 'CallExpression' && n.callee.type === 'Identifier' && n.callee.name === 'acadSay' && n.start >= a)
+      n.arguments.slice(1).forEach(x => strings(x, (s, at) => { if (s.indexOf('^') >= 0) out.push('acadSay at app line ' + line(at) + ': ' + JSON.stringify(s.slice(0, 60))); }));
+    for (const k in n) {
+      if (k === 'type' || k === 'start' || k === 'end') continue;
+      const v = n[k];
+      if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v.type === 'string') walk(v);
+    }
+  })(ast);
+  return out;
+}
+
 // ── in the page ────────────────────────────────────────────────────────────
 // three lessons for the run, in the first course: A theory + quiz, B theory +
 // simulation + problem (the next lesson of the chapter), C theory alone (the
@@ -108,6 +151,47 @@ const PLANT = () => {
   return { course: c.id, A, B, C, ch: ch.id, ch2: ch2.id, a: ch.sections[0].id, b: ch.sections[1].id, c: ch2.sections[0].id };
 };
 const HEB = /[֐-׿]/;
+
+// ── a simulation's model line, row by row ──────────────────────────────────
+// The line under the canvas is formulas with words and dots between them:
+// "z = 1.00 + 1.00i · |z| = 1.41 · arg z = 45°". Each formula is one kit.m(),
+// a "piece" (.sk-f), whatever the engine puts inside it (a <sub>, a number
+// with its unit in a span of its own). On a phone the line takes two rows or
+// three, and the rule is where they may break (acadModel, in the Academy's
+// kit; NOTATION §9.8):
+//  • a piece of 28 characters or fewer is never cut -- "|z³ − T| =" / "9.85"
+//    reads as two things, and "−2.00 +" / "2.00i" is no number at all;
+//  • a longer piece is cut only after its "=", "≈" or "×";
+//  • the dot between two pieces ends a row, it does not open the next.
+// This reads the rows off the page: every character's own box, so a piece
+// counts as cut wherever it is cut and whatever holds it together (a piece the
+// kit's pattern passed by had no .sk-nb, and a check of .sk-nb alone passed it
+// by too: "|Ã₁ + Ã₂| =" / "0.99 A₁" on a 360 px phone).
+// In the page: MODEL_ROWS(el) -> { rows: [text of each row], bad: [what is wrong] },
+// el being the line (.sk-model-tx); null where there is no line to read.
+const MODEL_ROWS = (M) => {
+  M = M || document.querySelector('#main-content .sk-model-tx');
+  if (!M || !M.textContent.trim() || !M.getClientRects().length) return null;
+  const rg = document.createRange(), lh = parseFloat(getComputedStyle(M).lineHeight) || 20;
+  const rowsOf = (root) => { const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), rows = []; let n, cur = null;
+    while ((n = tw.nextNode())) for (let i = 0; i < n.length; i++) { rg.setStart(n, i); rg.setEnd(n, i + 1); const r = rg.getClientRects()[0]; if (!r || !r.width) continue;
+      const y = r.top + r.height / 2; if (!cur || Math.abs(y - cur.y) > lh * 0.45) { cur = { y, t: '' }; rows.push(cur); } cur.t += n.nodeValue[i]; }
+    return rows.map(r => r.t); };
+  const show = (r) => r.map(x => x.trim()).join(' ⏎ ');
+  const rows = rowsOf(M), bad = [];
+  rows.forEach(x => { if (/^[\s\u00a0]*·/.test(x)) bad.push('a row starts with "·": ' + x.trim()); });
+  M.querySelectorAll('.sk-nb').forEach(e => { const k = e.getClientRects().length; if (k > 1) bad.push('an .sk-nb in ' + k + ' boxes: ' + e.textContent); });
+  [...M.querySelectorAll('.sk-f')].filter(e => !e.parentElement.closest('.sk-f')).forEach(e => { const r = rowsOf(e); if (r.length < 2) return;
+    if (e.textContent.length <= 28) bad.push('a piece of ' + e.textContent.length + ' characters on ' + r.length + ' rows: ' + show(r));
+    else if (r.slice(0, -1).some(x => !/[=≈×][\s\u00a0]*$/.test(x))) bad.push('a long piece cut elsewhere than after its = ≈ ×: ' + show(r)); });
+  return { rows, bad };
+};
+// Three lessons of the first chapter were written before the rule: their
+// simulations hand the line to kit.model as they made it, and on a phone it
+// does break inside a piece ("Δy ≈ ẏ·Δt =" / "−0.245 m"). They are not held to
+// it until they are moved to acadModel (mm-taylor-series must first build its
+// line from pieces); the list is then emptied. Every other lesson is held.
+const MODEL_BEFORE_RULE = ['mm-calculus.mm-derivative', 'mm-calculus.mm-taylor-series', 'mm-calculus.mm-small-approximations'];
 
 (async () => {
   const src = fs.readFileSync(FILE, 'utf8');
@@ -148,7 +232,7 @@ const HEB = /[֐-׿]/;
   const until = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 8000 }).then(() => true, () => false);
   // the fixture: the page with no Academy lesson open, shown as 'preview'
   const EMPTY = variant(src, 'empty', { show: 'preview' });
-  t('the page has the one line of ACADEMY_SHOW and the one line that opens the lessons', !!EMPTY);
+  t('the page has the one line of ACADEMY_SHOW, the one that opens the lessons and the one that ends them', !!EMPTY);
   if (!EMPTY) { await b.close(); console.log('check_academy: the fixture could not be made'); process.exit(1); }
 
   // ── the catalogue ────────────────────────────────────────────────────────
@@ -198,9 +282,9 @@ const HEB = /[֐-׿]/;
     });
     // what is written: in the catalogue, with a theory page, its simulation drawn by code
     const inCat = {}; ACADEMY.forEach(c => c.chapters.forEach(ch => ch.sections.forEach(se => { inCat[ch.id + '.' + se.id] = 1; })));
-    out.open = 0;
+    out.open = 0; out.written = []; out.tol = []; out.steps = 0;
     Object.keys(ACAD_CONTENT).forEach(k => {
-      out.open++;
+      out.open++; if (out.written.indexOf(k.split('.')[0]) < 0) out.written.push(k.split('.')[0]);
       const c = ACAD_CONTENT[k];
       if (!inCat[k]) out.bad.push('a lesson outside the catalogue: ' + k);
       if (!c.theory || !c.theory.html) out.bad.push('no theory page: ' + k);
@@ -208,8 +292,18 @@ const HEB = /[֐-׿]/;
       // (a worked example is shown above the quiz, and nowhere else)
       if (c.example && !c.quiz) out.bad.push('a worked example without a quiz is never shown: ' + k);
       if (CONTENT[k] !== c) out.bad.push('not in CONTENT: ' + k);
+      // a numeric step: a tolerance of its own, 0 to 10 % of its answer (a word answer is -1)
+      ((c.problem && c.problem.steps) || []).forEach((st, i) => { const a = parseFloat(st.answer), tol = st.tolerance;
+        if (tol === -1 || !isFinite(a)) return; out.steps++;
+        if (typeof tol !== 'number' || !(tol >= 0) || tol > Math.abs(a) * 0.1 + 1e-12) out.tol.push(k + ' #' + (i + 1) + ': ' + tol + ' for ' + st.answer); });
     });
-    Object.keys(ACAD_FORMULAS).forEach(k => { const s = _subj(k); if (!s || s.track !== 'academy') out.bad.push('a formula sheet for no course: ' + k); });
+    const str = (x) => typeof x === 'string' && !!x.trim();
+    out.sheets = Object.keys(ACAD_FORMULAS);
+    out.sheets.forEach(k => { const s = _subj(k);
+      if (!s || s.track !== 'academy') out.bad.push('a formula sheet for no course: ' + k);
+      // (a sheet is what FORMULA_DATA is: chapters, each with rows of a formula and its words)
+      const sh = ACAD_FORMULAS[k];
+      if (!Array.isArray(sh) || !sh.length || !sh.every(c => c && str(c.ch) && Array.isArray(c.rows) && c.rows.length && c.rows.every(r => r && str(r.f) && str(r.d)))) out.bad.push('a formula sheet that is not chapters of rows {f,d}: ' + k); });
     out.show = ACADEMY_SHOW; out.on = _acadOn();
     out.ids = ACADEMY.map(c => c.id);
     const c0 = ACADEMY[0].chapters[0];
@@ -218,6 +312,7 @@ const HEB = /[֐-׿]/;
   });
   t('the catalogue has courses, each with chapters and lessons', cat.n >= 5 && cat.chapters >= cat.n * 4 && cat.lessons >= cat.chapters * 2, `${cat.n} courses, ${cat.chapters} chapters, ${cat.lessons} lessons`);
   t('every id is an address and a save key, begins with its course\'s key and is used once', !cat.bad.length, cat.bad.slice(0, 8).join(' | '));
+  t(`every numeric step of a written lesson has a tolerance of its own, under 10 % of its answer (${cat.steps} steps)`, !cat.tol.length, cat.tol.slice(0, 6).join(' | '));
   const EDITION = cat.lang !== 'he';
   if (cat.show !== 'preview') console.log(`   (ACADEMY_SHOW is '${cat.show}': the pages are checked as 'preview' shows them)`);
   await p.evaluate(() => { ACADEMY_SHOW = 'preview'; _validPos(); render(); });
@@ -232,10 +327,234 @@ const HEB = /[֐-׿]/;
     })));
     return { n, bad }; });
   t('every lesson that is written opens on each of its stages', !v.bad.length && v.n === cat.open, v.n + ' of ' + cat.open + ' open; ' + v.bad.slice(0, 5).join(' | '));
+  // ...and is held to the learning standards of the Bagrut lessons (tests/mech_learning.js)
+  // ...and what a screen reader is handed there holds no caret: a canvas's
+  // aria-label (animCanvas turns a caption's caret into "בחזקת" in it, and a
+  // simulation writes its own) and the words a simulation says (acadSay)
+  v = await p.evaluate(async () => { const out = [];
+    for (const c of ACADEMY) for (const ch of c.chapters) for (const se of ch.sections) { const k = ch.id + '.' + se.id; if (!_own(ACAD_CONTENT, k)) continue;
+      openLesson(ch.id, se.id);
+      for (const s of _stages(CONTENT[k])) { if (s !== 'theory' && s !== 'sim') continue;
+        setTab(s); await new Promise(r => setTimeout(r, s === 'sim' ? 500 : 60));
+        document.querySelectorAll('#main-content canvas[aria-label]').forEach(cv => { const l = cv.getAttribute('aria-label'); if (l.indexOf('^') >= 0) out.push(k + ' (' + s + '): ' + l.slice(0, 70)); }); } }
+    return out; });
+  t('no canvas of an Academy lesson has a caret in its aria-label', !v.length, v.slice(0, 4).join(' | '));
+  const said = sayCarets(code);
+  t('no text an Academy simulation says (acadSay) has a caret', said && !said.length, said ? said.slice(0, 4).join(' | ') : 'the ACADEMY:SIMS lines are not found');
+  // ...and neither does anything else that is spoken. _say is the one voice of the page: a verdict, a hint, a
+  // step's feedback, a model line, a finished mission. It says a power with a word, the same word for a
+  // caret and for a raised exponent ("e^(iπ)" was read with its caret, and e<sup>z</sup> flat, "ez"); a
+  // raised mark that is no exponent -- a degree, a conjugate's star, an ion's charge -- stays as it is. The
+  // word is the edition's own, so it is read from what the page says and not written here.
+  v = await p.evaluate(async () => {
+    const say = (h) => new Promise(r => { _say(h); setTimeout(() => { const e = document.getElementById('sr-live'); r(e ? e.textContent : null); }, 150); });
+    return { caret: await say('Q: e^(i\u03C0) = \u22121, e^z = \u22122'), sup: await say('Q: e<sup>z</sup> = \u22122, r<sup>3/2</sup>, 10<sup>8</sup>'),
+      mark: await say('90<sup>\u00B0</sup>, z<sup>*</sup>, Ca<sup>2+</sup>') }; });
+  const pw = /^Q: e (\S.*?) i\u03C0 = \u22121, e \1 z = \u22122$/.exec(v.caret || ''), POW = pw ? pw[1] : null;
+  t('what the page says aloud (_say) holds no caret: a power is said with a word', !!POW && POW.indexOf('^') < 0, JSON.stringify(v.caret));
+  t('...the same word for a raised exponent, and none for a raised mark that is no exponent', !!POW && v.sup === `Q: e ${POW} z = \u22122, r ${POW} 3/2, 10 ${POW} 8` && v.mark === '90\u00B0, z*, Ca2+', JSON.stringify([v.sup, v.mark]));
+  // ...and a hat is no power. KaTeX draws \hat with the caret itself, so the text of a formula with a hat holds
+  // one after its letter ("H^ψ=Eψ"), and the caret rule said a power of ψ.
+  v = await p.evaluate(() => [_sayText(tex('\\hat{H}\\psi=E\\psi')),
+    _sayText('<span class="mord accent"><span class="mord">z</span><span class="accent-body"><span class="mord">^</span></span></span>\u00D7y')]);
+  t('a hat over a letter is not said as a power (KaTeX draws it with a caret)', !!POW && v.every(s => s.indexOf('^') < 0 && s.indexOf(POW) < 0) && /^[H\u0124]/.test(v[0]), JSON.stringify(v));
+  // ...and on the page, where simKit announces a finished mission through that voice: "e^z = −2" of
+  // mm-euler-formula, whose text and reason are written with carets, finished on its own sliders (a = 0.69,
+  // θ = 3.14; tests/missions/acad-math-methods.js holds its band)
+  const EU = 'mm-complex-numbers.mm-euler-formula';
+  if (await p.evaluate((k) => _own(ACAD_CONTENT, k) && !!CONTENT[k].sim, EU)) {
+    v = await p.evaluate(async (k) => {
+      const wait = (ms) => new Promise(r => setTimeout(r, ms)), got = () => Object.keys((state.missions || {})[k] || {});
+      const heard = [], say0 = _say; _say = function (h) { heard.push(String(h)); return say0.apply(this, arguments); };
+      try {
+        if (state.missions) delete state.missions[k];
+        openLesson(k.split('.')[0], k.split('.')[1]); setTab('sim'); await wait(500);
+        for (const [id, val] of [['mm-eu-a', 0.69], ['mm-eu-th', 3.14]]) { const e = document.getElementById('inp-' + id); if (!e) return { bad: 'no slider inp-' + id };
+          e.value = val; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); await wait(120); }
+        for (let i = 0; i < 30 && got().indexOf('minus-two') < 0; i++) await wait(100);
+        await wait(200);
+        const e = document.getElementById('sr-live');
+        for (let i = 0; i < 30 && e && !e.textContent; i++) await wait(100);   // (_say empties it first, and fills it from a timer)
+        return { done: got(), live: e ? e.textContent : null, carets: heard.filter(h => h.indexOf('^') >= 0).length };
+      } finally { _say = say0; if (state.missions) delete state.missions[k]; }
+    }, EU);
+    t('a mission really finished is announced with no caret (mm-euler-formula, e^z = −2)', !v.bad && v.done.indexOf('minus-two') >= 0 && !!v.live && v.live.length > 20 && v.live.indexOf('^') < 0,
+      v.bad || `finished: ${v.done.join(', ') || 'none'}; of what was handed to _say ${v.carets} held a caret; said: ${JSON.stringify((v.live || '').slice(0, 160))}`);
+  }
+  if (cat.open) await require('./mech_learning')(p, cat.written, t);
   await p.close();
+
+  // ── a simulation's model line on a phone ─────────────────────────────────
+  // Every lesson that is written and whose simulation shows a model line, on
+  // a 390 px phone and a 360 px one: on each of the simulation's own tabs, as
+  // it opens and with its sliders at four places of their ranges (both ends
+  // among them: the longest numbers). MODEL_ROWS, above, is the rule.
+  {
+    const SLIDE = [null, 0, 0.5, 0.87, 1], seen = {}, bad = [], skipped = {};
+    let lines = 0;
+    for (const W of [390, 360]) {
+      p = await open({ viewport: { width: W, height: 780 }, phone: true });
+      const frames = () => p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 30)))));
+      const sims = await p.evaluate(() => { ACADEMY_SHOW = 'preview'; _validPos(); const out = [];
+        ACADEMY.forEach(c => c.chapters.forEach(ch => ch.sections.forEach(se => { const k = ch.id + '.' + se.id; if (_own(ACAD_CONTENT, k) && CONTENT[k].sim) out.push([ch.id, se.id]); })));
+        return out; });
+      for (const [ch, se] of sims) { const k = ch + '.' + se;
+        await p.evaluate(([ch, se]) => { try { localStorage.setItem('simtip_' + ch + '.' + se, '1'); } catch (e) {} openLesson(ch, se); setTab('sim'); window.scrollTo(0, 0); }, [ch, se]);
+        // (a simulation writes its line with its first frame; one that has none is not waited for long)
+        await p.waitForFunction(() => { const m = document.querySelector('#main-content .sk-model-tx'); return !!m && !!m.textContent.trim(); }, null, { timeout: 2500 }).catch(() => {});
+        await frames();
+        const tabs = await p.evaluate(() => [...document.querySelectorAll('#main-content .sk-tab')].map(e => e.id).filter(Boolean));
+        for (const tab of (tabs.length ? tabs : [null])) {
+          if (tab) { await p.evaluate(id => { const e = document.getElementById(id); if (e) e.click(); }, tab); await frames(); }
+          for (const f of SLIDE) {
+            if (f !== null) { await p.evaluate(f => { document.querySelectorAll('#main-content .sim-controls input[type=range]').forEach(e => { if (!e.offsetParent) return;
+              const mn = +e.min, mx = +e.max, st = +e.step || 1; e.value = String(mn + Math.round(f * (mx - mn) / st) * st);
+              e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }); }, f); await frames(); }
+            const r = await p.evaluate(MODEL_ROWS);
+            if (!r) continue;
+            (seen[k] = seen[k] || {})[W] = (seen[k][W] || 0) + 1; lines++;
+            if (MODEL_BEFORE_RULE.indexOf(k) >= 0) { if (r.bad.length) skipped[k] = (skipped[k] || 0) + 1; continue; }
+            r.bad.forEach(x => bad.push(W + ' px, ' + se + (tab ? ' (' + tab.replace(/^btn-sk-/, '') + ')' : '') + (f === null ? ', as it opens' : ', sliders at ' + f) + ': ' + x));
+          }
+        }
+      }
+      // the check itself, on a line written wrongly and one written rightly (planted in the last line read)
+      v = await p.evaluate((src) => { const M = document.querySelector('#main-content .sk-model-tx'); if (!M) return null;
+        const rows = (0, eval)('(' + src + ')'), keep = M.innerHTML, F = (nb, x) => '<span class="math-ltr sk-f' + (nb ? ' sk-nb' : '') + '" dir="ltr">' + x + '</span>';
+        const read = (h) => { M.innerHTML = h; return rows(M).bad; };
+        const out = { dot: read(F(1, 'a = 1') + '<br>· ' + F(1, 'b = 2')), cut: read(F(0, '|Ã₁ + Ã₂| =<br><span class="sk-u">0.99 A</span>₁')), nb: read(F(1, 'a =<br>1')),
+          long: read(F(0, 'w = 1.00 + 1.00i = 1.41 × (cos 45° +<br>i sin 45°)')), ok: read(F(1, 'a = 1') + '\u00a0·<br>' + F(1, '|Ã₁ + Ã₂| = <span class="sk-u">0.99 A</span>₁') + ' · עוצמה<br>' + F(0, 'w = 1.00 + 1.00i =<br>1.41 ×<br>(cos 45° + i sin 45°)')) };
+        M.innerHTML = keep; return out; }, MODEL_ROWS.toString());
+      t(`...and the check sees a dot that opens a row, a short piece cut after its "=" and a long one cut elsewhere (${W} px)`,
+        !!v && v.dot.length === 1 && /starts with/.test(v.dot[0]) && v.cut.length === 1 && /characters on 2 rows/.test(v.cut[0]) && v.nb.length === 2 && /in 2 boxes/.test(v.nb[0])
+        && v.long.length === 1 && /long piece/.test(v.long[0]) && v.ok.length === 0, JSON.stringify(v));
+      await p.close();
+    }
+    const held = Object.keys(seen).filter(k => MODEL_BEFORE_RULE.indexOf(k) < 0), thin = Object.keys(seen).filter(k => !(seen[k][390] >= 3 && seen[k][360] >= 3));
+    t('the model lines of the Academy\'s simulations are read on a phone: three states of each at least, at 390 and at 360 px', (held.length > 0 || !cat.open) && !thin.length,
+      Object.keys(seen).length + ' simulations with a line; too few states: ' + thin.join(', '));
+    const of = (re) => bad.filter(x => re.test(x));
+    t('no row of a model line starts with the dot between two pieces', !of(/a row starts with/).length, of(/a row starts with/).length + ': ' + of(/a row starts with/).slice(0, 3).join(' | '));
+    t('no formula that is held whole (.sk-nb) lies in two boxes', !of(/an \.sk-nb in/).length, of(/an \.sk-nb in/).length + ': ' + of(/an \.sk-nb in/).slice(0, 3).join(' | '));
+    t('no piece of 28 characters or fewer is cut by the end of a row, wherever and whatever it holds', !of(/a piece of/).length, of(/a piece of/).length + ': ' + of(/a piece of/).slice(0, 3).join(' | '));
+    t('a longer piece is cut only after its "=", "≈" or "×"', !of(/a long piece/).length, of(/a long piece/).length + ': ' + of(/a long piece/).slice(0, 3).join(' | '));
+    const sk = Object.keys(skipped);
+    if (Object.keys(seen).length) console.log(`   (${lines} model lines read, ${held.length} simulations held to the rule${sk.length ? '; written before it and not held: ' + sk.map(k => k.split('.')[1] + ' (' + skipped[k] + ' lines break it)').join(', ') : ''})`);
+  }
+
+  // ── the kit's soft keep-out and acadPlane's avoid ─────────────────────────
+  // A tag is never set on a tick's number of a plane, and a tick's number is
+  // left out under a ring that marks a target. Read on mm-complex-plane at
+  // 390 px, in the states of its missions and beside them, on both tabs. What
+  // the kit drew is read by wrapping its own functions on this page only; the
+  // last check plants the fault (acadClear without the labels) and must see it.
+  {
+    p = await open({ viewport: { width: 390, height: 844 }, phone: true });
+    const there = await p.evaluate(() => { ACADEMY_SHOW = 'preview'; _validPos();
+      return _own(ACAD_CONTENT, 'mm-complex-numbers.mm-complex-plane') && typeof acadClear === 'function' && typeof mmCpTagOut === 'function'; });
+    if (there) {
+      await p.evaluate(() => {
+        window.__cur = null;
+        const wrap = (name, fn) => { const o = window[name]; if (typeof o !== 'function') return; window[name] = function () { return fn(o, this, arguments); }; };
+        wrap('acadFrame', (o, t, a) => { window.__cur = { tags: [], labels: [], tx: [] }; return o.apply(t, a); });
+        const tagw = (ti) => (o, t, a) => { const K = a[0], r = o.apply(t, a); if (window.__cur) window.__cur.tags.push({ text: a[ti], box: r ? K.tags[K.tags.length - 1].slice() : null }); return r; };
+        wrap('acadTag', tagw(4)); wrap('mmCpTagOut', tagw(7));
+        wrap('acadPlane', (o, t, a) => { const P = o.apply(t, a); if (window.__cur && !(a[2] && a[2].draw === false)) (P.labelBoxes || []).forEach(b => window.__cur.labels.push(b.slice())); return P; });
+        wrap('acadText', (o, t, a) => { if (window.__cur) window.__cur.tx.push({ t: String(a[1]), x: a[2], y: a[3] }); return o.apply(t, a); });
+        // one frame: every tag that was drawn with the labels it lies on, and the labels' own texts
+        window.__read = () => { const c = window.__cur; if (!c) return null;
+          const name = (b) => { const m = c.tx.find(o => Math.abs(o.x - (b[0] + b[2] / 2)) < 1 && o.y >= b[1] - 1 && o.y <= b[1] + b[3] + 3); return m ? m.t : '?'; };
+          const hit = (r, q) => r[0] < q[0] + q[2] && r[0] + r[2] > q[0] && r[1] < q[1] + q[3] && r[1] + r[3] > q[1];
+          const labels = c.labels.map(b => ({ t: name(b), b }));
+          return { tags: c.tags.map(g => ({ text: g.text, on: g.box ? labels.filter(l => hit(g.box, l.b)).map(l => l.t) : [] })), labels: labels.map(l => l.t) }; };
+      });
+      const frames = (ms) => p.evaluate((ms) => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, ms)))), ms);
+      const read = async (x, y) => { await p.evaluate(([x, y]) => { [['mm-cp-x', x], ['mm-cp-y', y]].forEach(([id, v]) => { const e = document.getElementById('inp-' + id); e.value = v;
+        e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }); }, [x, y]); await frames(80); return p.evaluate(() => window.__read()); };
+      const run = async () => { const on = [], lab = { 1: [], 2: [] };
+        await p.evaluate(() => { try { localStorage.setItem('simtip_mm-complex-numbers.mm-complex-plane', '1'); } catch (e) {} openLesson('mm-complex-numbers', 'mm-complex-plane'); setTab('sim'); window.scrollTo(0, 0); });
+        await p.waitForFunction(() => { const m = document.querySelector('#main-content .sk-model-tx'); return !!m && !!m.textContent.trim(); }, null, { timeout: 4000 }).catch(() => {});
+        await frames(300);
+        const note = (tab, x, y, r) => { if (!r) return; lab[tab] = r.labels; r.tags.filter(g => g.on.length).forEach(g => on.push(`tab ${tab}, z = ${x} + ${y}i: «${g.text}» on «${g.on.join(' ')}»`)); };
+        for (const [x, y] of [[2, 1], [-1.87, 1.23], [-0.13, -2.23], [1, 1], [2, -1]]) note(1, x, y, await read(x, y));
+        await p.evaluate(() => { const tabs = [...document.querySelectorAll('#main-content .sk-tab')]; if (tabs[1]) tabs[1].click(); }); await frames(200);
+        for (const [x, y] of [[1, 1.73], [1, -1.73], [1, 1], [-1, 0.5]]) note(2, x, y, await read(x, y));
+        return { on, lab }; };
+      const a = await run();
+      t('the complex plane at 390 px: no tag lies on a tick\'s number, in nine states of the missions on both tabs', a.lab[1].length > 0 && a.lab[2].length > 0 && !a.on.length, a.on.slice(0, 4).join(' | ') || 'no labels read');
+      t('...a tick\'s number is left out under the target\'s ring: no "10i" on the first tab, no "−10" on the second', a.lab[1].indexOf('10i') < 0 && a.lab[2].indexOf('−10') < 0, 'tab 1: ' + a.lab[1].join(' ') + ' · tab 2: ' + a.lab[2].join(' '));
+      t('...and under the given root −2 on the second tab, while 2, 2i and −2i are written', a.lab[2].indexOf('−2') < 0 && ['2', '2i', '−2i'].every(x => a.lab[2].indexOf(x) >= 0), a.lab[2].join(' '));
+      await p.evaluate(() => { const o = window.acadClear; window.__clear = o; window.acadClear = function (K, r) { return o(K, r, 0); }; });
+      const z = await run(); await p.evaluate(() => { window.acadClear = window.__clear; });
+      t('...and the check sees a tag on a number when the keep-out forgets the labels', z.on.length > 0, 'none found');
+    }
+    await p.close();
+  }
+
+  // ── a number's name on a narrow phone ────────────────────────────────────
+  // acadText leaves out a text that does not fit the width it was given, even
+  // at the smallest size: nothing is drawn and nothing fails, and a reading
+  // stands without its name (22 rows of the English edition at 320 px, v28.65).
+  // A row's name asks to be kept (keep: squeezed, then cut with "…"; what is
+  // left of it is returned as a share, and under half of it is no name). Here
+  // every written lesson's figure is walked at 320 px -- as it opens, with its
+  // question answered, on every tab, with every slider at both ends -- and no
+  // text with a width of its own may be left out; one that may is drawn with
+  // opt:true. The last check plants the fault and must see it.
+  {
+    p = await open({ viewport: { width: 320, height: 780 }, phone: true }); await p.emulateMedia({ reducedMotion: 'reduce' });
+    const sims = await p.evaluate(() => { ACADEMY_SHOW = 'preview'; _validPos(); if (typeof acadText !== 'function' || typeof acadRow !== 'function') return [];
+      window.__lost = {}; window.__at = ''; window.__n = 0; const o = window.acadText;
+      window.acadText = function (K, t, x, y, a) { const r = o.apply(this, arguments); if (a && a.maxW) { window.__n++; window.__K = K; if ((r === false || typeof r === 'number' && r < 0.5) && !a.opt && String(t == null ? '' : t).trim()) window.__lost[window.__at + ': «' + t + '»'] = 1; } return r; };
+      const out = []; ACADEMY.forEach(c => c.chapters.forEach(h => h.sections.forEach(l => { const k = h.id + '.' + l.id; if (_own(ACAD_CONTENT, k) && ACAD_CONTENT[k].sim) out.push([h.id, l.id]); }))); return out; });
+    const beat = (ms) => p.evaluate((ms) => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, ms)))), ms);
+    const still = [];
+    for (const [ch, id] of sims) {
+      const n0 = await p.evaluate(([c, i]) => { window.__at = i; openLesson(c, i); setTab('sim'); return window.__n; }, [ch, id]); await beat(250);
+      await p.evaluate(() => { const b = document.querySelector('#main-content .sk-opt:not([disabled])'); if (b) b.click(); }); await beat(250);
+      const tabs = await p.evaluate(() => document.querySelectorAll('#main-content .sk-tab').length);
+      for (let i = 0; i < Math.max(1, tabs); i++) {
+        await p.evaluate(([i, id]) => { const b = document.querySelectorAll('#main-content .sk-tab')[i]; if (b) { window.__at = id + ' [' + b.textContent.trim() + ']'; b.click(); } }, [i, id]); await beat(80);
+        const rg = await p.evaluate(() => [...document.querySelectorAll('#main-content input[type=range]')].filter(r => r.offsetParent && !r.disabled).map(r => r.id));
+        for (const r of rg) for (const e of ['min', 'max']) { await p.evaluate(([r, e]) => { const x = document.getElementById(r); if (!x || x.disabled) return; x.value = x[e];
+          x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); }, [r, e]); await beat(20); }
+      }
+      if (await p.evaluate((n) => window.__n === n, n0)) still.push(id);
+    }
+    const lost = await p.evaluate(() => Object.keys(window.__lost));
+    t(`no reading of an Academy figure stands without its name on a phone of 320 px (${sims.length} simulations)`, (sims.length > 0 || !cat.open) && !lost.length, lost.length + ' left out in ' + sims.length + ' simulations: ' + lost.slice(0, 5).join(' | '));
+    if (sims.length) {
+      t('...and texts with a width of their own were read there', sims.length - still.length >= sims.length / 2, 'none in ' + still.join(', '));
+      v = await p.evaluate(() => { const K = window.__K, was = window.__lost, row = (key, w) => { window.__lost = {}; window.__at = 'planted'; acadRow(K, { x: 0, w }, 20, { key, val: '1000.00' }); return Object.keys(window.__lost).length; };
+        const kept = row('the long name of a reading', 160), stub = row('the long name of a reading', 85); const o = window.acadText; window.acadText = function (K, t, x, y, a) { return o.call(this, K, t, x, y, a && Object.assign({}, a, { keep: false })); };
+        const dropped = row('the long name of a reading', 85); window.acadText = o;
+        const said = []; window.acadText = function (K, t, x, y, a) { if (a && !a.maxW) said.push(String(t)); return o.apply(this, arguments); }; acadText(K, 'near 2048 rad/s', 0, 20, { maxW: 34, keep: true }); window.acadText = o;
+        window.__lost = was; return { kept, stub, dropped, said: said.join('|') }; });
+      t('...and the check sees a name that is dropped, or cut to less than half; a cut never falls inside a number', v.kept === 0 && v.stub === 1 && v.dropped === 1 && v.said === 'near…', JSON.stringify(v));
+    }
+    await p.close();
+  }
+
+  // ── a complex number inside an exponent, on the offline renderer ─────────
+  // The page braces a written-out complex number, so that KaTeX keeps it on
+  // one line: at the outer level of a formula only. Braced again inside an
+  // exponent, the offline renderer (which reads one level of braces) drew
+  // e^{2+3i} and e^{2+iπ} with an empty exponent.
+  {
+    p = await open();
+    const r = await p.evaluate(() => typeof _texCx !== 'function' || typeof _texFallback !== 'function' ? null : {
+      cx: ['z=0.866-0.500i', 'e^{2+3i}', '\\dfrac{-3-4i}{25}', 'e^{i\\pi}+2-3i'].map(f => _texCx(f)),
+      fb: ['e^{2+3i}', 'e^{2+i\\pi}', 'e^{i\\pi+2+3i}'].map(f => _texFallback(_texCx(f))) });
+    t('a written-out complex number is braced at the outer level of a formula, and not inside braces',
+      !!r && r.cx.join(' | ') === ['z={0.866-0.500i}', 'e^{2+3i}', '\\dfrac{-3-4i}{25}', 'e^{i\\pi}+{2-3i}'].join(' | '), r ? r.cx.join(' | ') : 'no _texCx on the page');
+    t('...so the offline renderer raises an exponent that holds one: no empty exponent', !!r && r.fb.every(h => !/<sup[^>]*><\/sup>/.test(h)), r ? r.fb.join(' | ').slice(0, 300) : '');
+    await p.close();
+  }
 
   // ── the two tracks (from here: the fixture, no lesson open) ──────────────
   p = await open({ url: EMPTY });
+  v = await p.evaluate(() => ({ lessons: Object.keys(ACAD_CONTENT).length, open: _progress('academy').all, sheets: Object.keys(ACAD_FORMULAS).length }));
+  t('the fixture: no Academy lesson is open in it, and no course has a formula sheet', !v.lessons && !v.open && !v.sheets, JSON.stringify(v));
   v = await p.evaluate(() => ({ sw: document.querySelectorAll('#sidebar-nav .track-btn').length, on: [...document.querySelectorAll('#sidebar-nav .track-btn')].map(x => x.getAttribute('aria-pressed')).join(),
     tabs: document.querySelectorAll('#sidebar-nav .subject-tab').length, badge: (document.querySelector('.done-badge') || {}).textContent || '', track: _track(), hash: location.hash }));
   t('the Bagrut course opens as before, with the track switch above its subjects', v.sw === 2 && v.on === 'true,false' && v.tabs === 5 && v.track === 'bagrut', JSON.stringify(v));
@@ -273,6 +592,15 @@ const HEB = /[֐-׿]/;
   t('"all courses" leads home', await p.evaluate(() => state.page === 'academy' && location.hash === '#/academy'));
   await p.click('#sidebar-nav .track-btn:not(.t-acad)'); await settle(p);
   t('the switch leads back to the Bagrut lesson', await p.evaluate((h) => location.hash === h && state.page === '' && _track() === 'bagrut', bagrutHash));
+  // the end of the Bagrut course leads on to the Academy (else it was found only behind ☰)
+  const bagrutEnd = () => { const S = _trackSubjects('bagrut'), sj = S[S.length - 1], ls = _lessons(sj), l = ls[ls.length - 1];
+    state.page = ''; state.subject = sj.id; state.chapter = l.c; state.section = l.s; state.tab = 'quiz'; getQS(l.c, l.s).done = true; render();
+    const bt = [...document.querySelectorAll('#main-content .done-banner [onclick^="openCourse"]')];
+    return { n: bt.length, on: bt.length ? bt[0].getAttribute('onclick') : '', want: `openCourse('${ACADEMY[0].id}')`, name: !!bt.length && bt[0].textContent.indexOf(ACADEMY[0].name) >= 0 }; };
+  v = await p.evaluate(bagrutEnd);
+  t('the end of the Bagrut course leads on to the Academy\'s first course', v.n === 1 && v.on === v.want && v.name, JSON.stringify(v));
+  if (v.n) { await p.click('#main-content .done-banner [onclick^="openCourse"]'); await settle(p); }
+  t('...and opens its outline', v.n && await p.evaluate(() => state.page === 'course' && state.course === ACADEMY[0].id && location.hash === '#/academy/' + ACADEMY[0].id));
   // what a course leans on is a way to it
   const needy = await p.evaluate(() => { const c = ACADEMY.find(x => (x.needs || []).length); if (!c) return null; openCourse(c.id); return { id: c.id, needs: c.needs }; });
   if (needy) {
@@ -504,10 +832,34 @@ const HEB = /[֐-׿]/;
   v = await p.evaluate(() => ({ pool: _rvPool().length, rv: !!document.querySelector('#sidebar-nav .rv-btn') }));
   t('the Academy\'s review draws on the Academy\'s quiz', v.pool === 2 && v.rv, JSON.stringify(v));
   // the formula sheet of a course without one says so, and shows no other subject's formulas
-  await p.evaluate(() => openFormulaPanel()); await settle(p);
-  v = await p.evaluate(() => { const fp = document.getElementById('formula-panel'); return { note: !!fp.querySelector('.fp-note'), ref: !!fp.querySelector('#fp-ref'), rows: fp.querySelectorAll('.formula-row').length, refRows: FORMULA_REF.reduce((a, c) => a + c.rows.length, 0) }; });
-  t('a course with no formula sheet yet: a note, and the shared constants only', v.note && v.ref && v.rows === v.refRows, JSON.stringify(v));
-  await p.evaluate(() => closeFormulaPanel());
+  const sheet = async () => { await p.evaluate(() => openFormulaPanel()); await settle(p);
+    const r = await p.evaluate(() => { const fp = document.getElementById('formula-panel'), ref = fp.querySelector('#fp-ref'), own = (e) => !!(ref && e.compareDocumentPosition(ref) & 4);
+      const heads = [...fp.querySelectorAll('.formula-chapter')], rows = [...fp.querySelectorAll('.formula-row')];
+      return { note: !!fp.querySelector('.fp-note'), ref: !!ref, rows: rows.length, refRows: FORMULA_REF.reduce((a, c) => a + c.rows.length, 0),
+        own: rows.filter(own).map(e => e.querySelector('.formula-math').textContent + ' | ' + e.querySelector('.formula-desc').textContent), ownHeads: heads.filter(own).map(e => e.textContent),
+        shared: heads.filter(e => !own(e)).map(e => e.textContent).join('|') === FORMULA_REF.map(c => { const d = document.createElement('div'); d.innerHTML = c.ch; return d.textContent; }).join('|') }; });
+    await p.evaluate(() => closeFormulaPanel()); return r; };
+  v = await sheet();
+  t('a course with no formula sheet yet: a note, and the shared constants only', v.note && v.ref && v.rows === v.refRows && !v.own.length && !v.ownHeads.length && v.shared, JSON.stringify(v));
+  // ...and one is planted for the course of lesson A: two rows of its own
+  const ROWS = ['zeta = 1 | the first planted row', 'eta = 2 | the second planted row'];
+  await p.evaluate((id) => { ACAD_FORMULAS[id] = [{ ch: 'Fixture sheet', rows: [{ f: 'zeta = 1', d: 'the first planted row' }, { f: 'eta = 2', d: 'the second planted row' }] }]; }, fx.course);
+  v = await sheet();
+  t('a course with a formula sheet: its own rows and no note, then the shared constants', !v.note && v.ref && v.ownHeads.join() === 'Fixture sheet' && v.own.join() === ROWS.join() && v.rows === 2 + v.refRows && v.shared, JSON.stringify(v));
+  await p.evaluate((id) => openCourse(id), fx.course); await settle(p);
+  v = await sheet();
+  t('...on the course\'s outline too', !v.note && v.own.join() === ROWS.join() && v.rows === 2 + v.refRows, JSON.stringify(v));
+  await p.evaluate((id) => openCourse(id), cat.ids[1]); await settle(p);
+  v = await sheet();
+  t('...and another course shows none of them: its own note, and the shared constants only', v.note && !v.own.length && v.rows === v.refRows && v.shared, JSON.stringify(v));
+  await p.evaluate(() => openAcademy()); await settle(p);
+  v = await sheet();
+  t('...nor does the Academy\'s home, which is no course', !v.own.length && v.rows === v.refRows, JSON.stringify(v));
+  await p.evaluate(() => switchTrack('bagrut')); await settle(p);
+  v = await sheet();
+  const bagrutRows = await p.evaluate(() => _formulaSheet().reduce((a, c) => a + c.rows.length, 0));
+  t('...nor a Bagrut subject, whose sheet is its own as before', !v.note && bagrutRows > 0 && v.own.length === bagrutRows && v.own.indexOf(ROWS[0]) < 0 && v.ownHeads.indexOf('Fixture sheet') < 0 && v.rows === bagrutRows + v.refRows, JSON.stringify({ note: v.note, own: v.own.length, bagrutRows, rows: v.rows, refRows: v.refRows }));
+  await p.evaluate((f) => openLesson(f.ch, f.a), fx); await settle(p);
 
   // the place is kept: the lesson is in the save, and the two tracks remember their subjects
   await p.evaluate(() => { switchSubject('optics'); }); await settle(p);
@@ -585,6 +937,8 @@ const HEB = /[֐-׿]/;
   t('\'off\': no switch, no page, the Bagrut course as it always was', !v.on && v.page === '' && v.sw === 0 && v.track === 'bagrut' && v.tabs === 5 && v.after === '', JSON.stringify(v));
   await p.evaluate(() => { location.hash = '#/academy'; }); await settle(p);
   t('...and its address is no place', await p.evaluate(() => state.page === '' && location.hash.indexOf('#/academy') !== 0));
+  v = await p.evaluate(bagrutEnd);
+  t('...and the end of the Bagrut course leads to no Academy', v.n === 0, JSON.stringify(v));
   await p.close();
   // ...and as the page BOOTS with it, a save and a link pointing into the Academy
   const k1 = cat.first.ch + '.' + cat.first.se;
@@ -654,7 +1008,9 @@ const HEB = /[֐-׿]/;
     const scan = async (where) => { const tx = await p.evaluate(() => { const g = (s) => [...document.querySelectorAll(s)].map(e => e.innerText + ' ' + [...e.querySelectorAll('[title],[aria-label]')].map(x => (x.getAttribute('title') || '') + ' ' + (x.getAttribute('aria-label') || '')).join(' ')).join(' ');
       return g('#app') + ' ' + g('#formula-panel'); }); const m = HEB.exec(tx); if (m) heb.push(where + ': …' + tx.slice(Math.max(0, m.index - 30), m.index + 40).replace(/\s+/g, ' ')); };
     await p.evaluate(() => openAcademy()); await settle(p); await scan('home');
-    for (const id of cat.ids) { await p.evaluate((id) => openCourse(id), id); await settle(p); await scan(id); }
+    for (const id of cat.ids) { await p.evaluate((id) => openCourse(id), id); await settle(p); await scan(id);
+      // (a sheet that is written is read under its course; the note of the others, below)
+      if (cat.sheets.indexOf(id) >= 0) { await p.evaluate(() => openFormulaPanel()); await settle(p); await scan(id + ', formula sheet'); await p.evaluate(() => closeFormulaPanel()); } }
     await p.evaluate((f) => openLesson(f.ch, f.a), fx); await settle(p); await scan('lesson A');
     await p.evaluate((f) => { markCompleted(f.ch, f.a, 'theory', 0); openLesson(f.ch, f.b); }, fx); await settle(p); await scan('lesson B');
     await p.evaluate(() => { finishTheory(); }); await settle(p, 300); await scan('lesson B, simulation');

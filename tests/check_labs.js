@@ -158,6 +158,62 @@ const STATE = () => {
 // ── physics: a few numbers of each lab against the textbook ────────────────────
 // Each gets the page with its lab open at a desktop's width, and returns [name, ok, info] rows.
 const PHYSICS = {
+  // The counts are a Monte Carlo of every projectile, so the measured numbers are compared within
+  // their own statistical error; the predictions are compared with the textbook's formulas.
+  async rutherford(p) {
+    const rows = [], KE2 = 1.439964, AM = 931.49410242, NAV = 6.02214076e23;
+    // the numbers of a text: "62 000" with any group separator, "1.23×10⁵"
+    const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹', big = x => { const m = /([\d][\d,.\u202F\u00A0 ]*)(?:×10([⁰¹²³⁴⁵⁶⁷⁸⁹]+))?\s*$/.exec(x.trim()); if (!m) return NaN;
+      return parseFloat(m[1].replace(/[,\u202F\u00A0 ]/g, '')) * (m[2] ? Math.pow(10, +[...m[2]].map(c => SUP.indexOf(c)).join('')) : 1); };
+    const read = () => p.evaluate(() => { const r = document.getElementById('xlab-host').shadowRoot, g = i => r.getElementById(i).textContent, o = { ro: {} };
+      r.querySelectorAll('#ro div').forEach((d, i) => { o.ro[i] = d.querySelector('dd').textContent; });
+      for (const i of ['cF', 'cA', 'cB', 'cC', 'cD', 'cE', 'shot']) o[i] = g(i);
+      const b = r.querySelectorAll('#pred b'); o.meas = b[0].textContent; o.pred = b[1].textContent; return o; });
+    const click = q => p.evaluate(s => document.getElementById('xlab-host').shadowRoot.querySelector(s).click(), q);
+    const slide = (id, x) => p.evaluate(([i, v]) => { const e = document.getElementById('xlab-host').shadowRoot.getElementById(i); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }, [id, x]);
+    const fire = b => p.evaluate(v => { const r = document.getElementById('xlab-host').shadowRoot; r.getElementById('bIn').value = v; r.getElementById('bGo').click(); }, b);
+    const angle = s => parseFloat((/([\d.]+)°/.exec(s) || [])[1]);
+    // Geiger and Marsden: α of 7.69 MeV on 0.4 µm of gold
+    await click('[data-pre="gm"]'); await slide('rS', 1000); await p.waitForTimeout(200);
+    let v = await read();
+    const m = 4 * AM, M = 196.967 * AM, Ecm = 7.69 * M / (M + m), d0 = 2 * 79 * KE2 / Ecm, nt = 19.32 * NAV / 196.967 * 0.4e-4;
+    rows.push(['rutherford: closest approach d₀ = kZ₁Z₂e²/E_cm = 30.2 fm', near(num(v.ro[4]), d0, 0.05), v.ro[4]]);
+    const hand = 1 / (nt * Math.PI * d0 * d0 / 4 * 1e-26), pred = big(v.pred);
+    rows.push(['rutherford: 1 in about 60,000 goes backwards (n·t·π(d₀/2)², within 8%)', near(pred / hand, 1, 0.08), v.pred + ' against ' + hand.toFixed(0)]);
+    // single orbits: tan(θ_cm/2) = d₀/2b, taken to the laboratory
+    const lab = b => { const c = 2 * Math.atan(d0 / 2 / b); return Math.atan2(Math.sin(c), Math.cos(c) + m / M) * 180 / Math.PI; };
+    const got = []; for (const b of [60, 30, 15, 5]) { await fire(b); await p.waitForTimeout(60); got.push(angle((await read()).shot)); }
+    rows.push(['rutherford: the orbits scatter by tan(θ/2) = d₀/2b', [60, 30, 15, 5].every((b, i) => near(got[i], lab(b), 0.2)), got.join(' ') + ' against ' + [60, 30, 15, 5].map(b => lab(b).toFixed(1)).join(' ')]);
+    // the Monte Carlo against the absolute prediction
+    await p.waitForTimeout(6000); v = await read();
+    const F = big(v.cF), C = big(v.cC), ex = F / pred;
+    rows.push(['rutherford: the measured count backwards agrees with the prediction (within its statistics)', ex > 20 && Math.abs(C - ex) < 4.5 * Math.sqrt(ex), `${C} counted, ${ex.toFixed(0)} predicted, of ${F}`]);
+    rows.push(['rutherford: most projectiles pass almost straight (over 95% below 10°)', big(v.cA) / F > 0.95, v.cA + ' of ' + v.cF]);
+    // half the energy: four times as many; energy slider: E = 0.5·(120)^(u/1000)
+    const u = E => Math.round(1000 * Math.log(E / 0.5) / Math.log(120)), th = t0 => Math.round(1000 * Math.log(t0 / 0.02) / Math.log(1500));
+    await slide('tS', th(0.1)); await slide('eS', u(8)); const a1 = big((await read()).pred); await slide('eS', u(4)); const a2 = big((await read()).pred);
+    rows.push(['rutherford: half the energy, four times the back-scattering (1/E²)', near(a1 / a2, 4, 0.12), a1 / a2]);
+    await slide('tS', th(0.2)); const a3 = big((await read()).pred);
+    rows.push(['rutherford: twice the thickness, twice the back-scattering (single scattering)', near(a2 / a3, 2, 0.06), a2 / a3]);
+    // past the range, more foil changes nothing
+    await slide('eS', 0); await slide('tS', th(10)); const b1 = big((await read()).pred); await slide('tS', 1000); const b2 = big((await read()).pred);
+    rows.push(['rutherford: once the beam stops in the foil, a thicker foil leaves the prediction as it is', near(b1 / b2, 1, 0.02), b1 + ' and ' + b2]);
+    // α of 28 MeV on lead: above the barrier, near collisions are absorbed; a point charge absorbs nothing
+    await click('[data-pre="bar"]'); await slide('rS', 1000); await fire(3); await p.waitForTimeout(2500); v = await read();
+    const above = num(v.ro[6]);
+    rows.push(['rutherford: 28 MeV on lead is above the barrier, and near collisions are absorbed', above > 1.2 && above < 1.5 && big(v.cD) > 0 && isNaN(angle(v.shot)), `E/V_B ${v.ro[6]}, absorbed ${v.cD}, ${v.shot}`]);
+    rows.push(['rutherford: grazing angle near 61° for α of 28 MeV on lead (the nuclear pull makes it less than Coulomb’s 72°)', near(num(v.ro[7]), 61.2, 1.5), v.ro[7]]);
+    await click('[data-m="1"]'); await p.waitForTimeout(1200); v = await read();
+    rows.push(['rutherford: a point charge absorbs nothing', big(v.cD) === 0 && big(v.cF) > 0, v.cD]);
+    // a thick foil: only what turns back comes out
+    await click('[data-pre="thick"]'); await p.waitForTimeout(1500); v = await read();
+    rows.push(['rutherford: a foil thicker than the range stops the beam, and some of it still turns back', big(v.cE) / big(v.cF) > 0.98 && big(v.cA) === 0, `${v.cE} of ${v.cF} stopped, ${v.cA} forward`]);
+    // every preset, foil, projectile and chart: no error (page errors are collected by the caller)
+    for (const e of ['Au', 'Pt', 'Pb', 'Ag', 'Cu', 'Al', 'C']) for (const q of ['p', 'a']) for (const E of [0, 1000]) { await click('[data-t="' + e + '"]'); await click('[data-p="' + q + '"]'); await slide('eS', E); await click('[data-mode="' + (E ? 2 : 1) + '"]'); await p.waitForTimeout(30); }
+    await click('[data-mode="0"]'); await click('[data-pre="gm"]');
+    return rows;
+  },
+
   async cherenkov(p) {
     const rows = [];
     const read = () => p.evaluate(() => { const r = document.getElementById('xlab-host').shadowRoot, g = i => r.getElementById(i).textContent;

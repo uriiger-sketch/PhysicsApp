@@ -2,12 +2,16 @@
 // screen-reader labels, and every string drawn on every canvas -- in every
 // section, every tab, every quiz question, and the panels around them.
 // Also: no translation placeholder (⟦n⟧) leaked, no page error.
+// The sections of the five subjects and the Academy's written lessons
+// (tests/_academy.js; a lesson there has the stages it was given), and for
+// each course with one, its formula sheet and its list in the drawer.
 //
 //   node tests/check_i18n.js [lang]          (default en; reads i18n/<lang>/config.json)
 //   APP_FILE=path/to/build.html node tests/check_i18n.js en
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
+const academy = require('./_academy.js');
 const lang = process.argv[2] || 'en';
 const conf = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', 'i18n', lang, 'config.json'), 'utf8'));
 const FILE = process.env.APP_FILE ? path.resolve(process.env.APP_FILE) : path.resolve(__dirname, '..', conf.file);
@@ -25,6 +29,7 @@ const HOOK = `(() => {
   const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.addInitScript(HOOK);
+  await academy(p);
   await p.route(/^https?:/, r => r.abort());
   await p.goto(F); await p.waitForTimeout(1200);
 
@@ -58,7 +63,8 @@ const HOOK = `(() => {
   await p.evaluate(() => { if (window.closeOnboarding) closeOnboarding(); });
 
   const subjects = await p.evaluate(() => [['mechanics', MECH_CHAPTERS], ['optics', OPTICS_CHAPTERS], ['electro', ELECTRO_CHAPTERS], ['circuits', DC_CHAPTERS], ['magnetism', MAG_CHAPTERS]]
-    .map(q => ({ s: q[0], ch: q[1].map(c => ({ id: c.id, se: c.sections.map(x => x.id) })) })));
+    .concat(__acadCourses().map(a => [a[0], a[1], true]))
+    .map(q => ({ s: q[0], acad: !!q[2], ch: q[1].map(c => ({ id: c.id, se: c.sections.map(x => x.id) })) })));
   let views = 0;
   for (const S of subjects) for (const ch of S.ch) for (const se of ch.se) {
     const r = await p.evaluate(async ([s, c, x, SCANsrc]) => {
@@ -66,6 +72,7 @@ const HOOK = `(() => {
       const wait = (ms) => new Promise(r2 => setTimeout(r2, ms));
       state.subject = s; state.chapter = c; state.section = x;
       for (const tab of ['theory', 'sim']) {
+        if (_stages(CONTENT[c + '.' + x]).indexOf(tab) < 0) continue;   // (a lesson of the Academy may have no simulation)
         state.tab = tab; render(); await wait(tab === 'sim' ? 900 : 700); v++;
         document.querySelectorAll('#app details').forEach(d => { d.open = true; });
         await wait(60);
@@ -95,8 +102,15 @@ const HOOK = `(() => {
     views += r.v;
     r.out.forEach(([tab, t]) => note(`${ch.id}.${se}/${tab}`, [t]));
   }
-  // the panels and dialogs around the content
-  for (const act of ['openFormulaPanel()', 'openChangelog()', 'openDrawer()', 'showOnboarding()', "openLangMenu(document.getElementById('lang-btn'))"]) {
+  // the panels and dialogs around the content: in the Bagrut course's last
+  // subject, where its walk ends; then the sheet and the drawer of each Academy
+  // course that was walked
+  const place = (s, c, x) => p.evaluate(([s, c, x]) => { state.subject = s; state.chapter = c; state.section = x; state.tab = 'theory'; render(); }, [s, c, x]);
+  const acad = subjects.filter(q => q.acad);
+  if (acad.length) { const M = subjects.filter(q => !q.acad).pop(), c = M.ch[M.ch.length - 1]; await place(M.s, c.id, c.se[c.se.length - 1]); }
+  const PANELS = ['openFormulaPanel()', 'openChangelog()', 'openDrawer()', 'showOnboarding()', "openLangMenu(document.getElementById('lang-btn'))"];
+  for (const [act, S] of PANELS.map(a => [a, null]).concat(...acad.map(S => PANELS.filter((a, i) => i === 0 || i === 2).map(a => [a, S])))) {
+    if (S) { await place(S.s, S.ch[0].id, S.ch[0].se[0]); views++; }
     const r = await p.evaluate(async ([a, SCANsrc]) => {
       const SCAN = eval('(' + SCANsrc + ')');
       try { closeDrawer(); closeFormulaPanel(); closeChangelog(); closeLangMenu && closeLangMenu(); } catch (e) {}
@@ -106,7 +120,7 @@ const HOOK = `(() => {
       try { closeDrawer(); closeFormulaPanel(); closeChangelog(); closeLangMenu && closeLangMenu(); if (window.closeOnboarding) closeOnboarding(); } catch (e) {}
       return o;
     }, [act, SCAN.toString()]);
-    note('panel ' + act, r);
+    note('panel ' + act + (S ? ' (' + S.s + ')' : ''), r);
   }
   // the enrichment labs: the list, then every lab -- the text and labels of
   // its own shadow root (which the scan above does not enter) and every

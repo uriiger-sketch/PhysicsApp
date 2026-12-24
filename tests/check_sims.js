@@ -1,9 +1,12 @@
 // Simulations: every one must take direct manipulation or offer real controls,
 // must actually respond to that input, and must stop when the learner leaves.
+// The simulations of the five subjects, and of the Academy's written lessons
+// that have one (tests/_academy.js).
 //
 //   node tests/check_sims.js
 const { chromium } = require('playwright');
 const path = require('path');
+const academy = require('./_academy.js');
 const F = 'file://' + (process.env.APP_FILE ? path.resolve(process.env.APP_FILE) : path.resolve(__dirname, '..', 'physics_game_v28.html'));   // APP_FILE: test a language build
 
 let fail = 0;
@@ -25,17 +28,20 @@ const t = (name, got, want) => {
       return O.call(this, ty, ...r);
     };
   });
+  await academy(p);
   await p.goto(F);
   await p.waitForTimeout(800);
   await p.evaluate(() => { if (window.closeOnboarding) closeOnboarding(); });
 
-  const chapters = await p.evaluate(() => [].concat(MECH_CHAPTERS, OPTICS_CHAPTERS, ELECTRO_CHAPTERS, DC_CHAPTERS, MAG_CHAPTERS)
+  const chapters = await p.evaluate(() => [].concat(MECH_CHAPTERS, OPTICS_CHAPTERS, ELECTRO_CHAPTERS, DC_CHAPTERS, MAG_CHAPTERS, __acad())
     .map(c => ({ id: c.id, s: c.sections.map(x => x.id) })));
 
   let n = 0, noInput = [], deaf = [], noHint = [], falseHint = [];
   for (const ch of chapters) for (const se of ch.s) {
     const r = await p.evaluate(async ([c, x]) => {
-      state.subject = c.startsWith('opt-') ? 'optics' : c.startsWith('elc-') ? 'electro' : c.startsWith('dc-') ? 'circuits' : c.startsWith('mag-') ? 'magnetism' : 'mechanics';
+      // (a lesson of the Academy may have no simulation: the page would show its theory, and an animation's canvas there)
+      if (!(CONTENT[c + '.' + x] || {}).sim) return null;
+      state.subject = _subjectOf(c);
       state.chapter = c; state.section = x; state.tab = 'sim'; render();
       await new Promise(r2 => setTimeout(r2, 800));
       const cv = document.querySelector('#app canvas');
@@ -87,10 +93,16 @@ const t = (name, got, want) => {
         // A grid can still fall between two 26 px handles, so ask the sim where
         // it draws them: simHandle marks every drag point, and a stroke that
         // starts on one is the stroke a learner makes.
+        // A static figure draws only when something happens to it (the Academy's
+        // kit has no redraw at rest), so the pointer passes over the canvas,
+        // with no button held, and the sim draws its handles for us to see.
         const handles = async () => {
           const seen = [], orig = window.simHandle;
           if (typeof orig !== 'function') return false;
           window.simHandle = function (c, x, y) { if (c && c.canvas === cv) seen.push([x, y]); return orig.apply(this, arguments); };
+          const hover = { clientX: rect.left + rect.width * 0.5, clientY: rect.top + rect.height * 0.5, bubbles: true, cancelable: true, buttons: 0 };
+          cv.dispatchEvent(new MouseEvent('mousemove', hover));
+          if (window.PointerEvent) cv.dispatchEvent(new PointerEvent('pointermove', Object.assign({ pointerId: 1, isPrimary: true, pointerType: 'mouse' }, hover)));
           await new Promise(r2 => setTimeout(r2, 250));
           window.simHandle = orig;
           const W = rect.width, Hh = rect.height;      // sims draw in CSS pixels

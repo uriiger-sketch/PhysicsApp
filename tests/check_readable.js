@@ -4,8 +4,14 @@
 //   node tests/check_readable.js            (everything)
 //   node tests/check_readable.js dom        (page text only)
 //   node tests/check_readable.js canvas     (canvas labels only)
-//   node tests/check_readable.js <mode> <subject>   (one subject)
+//   node tests/check_readable.js <mode> <subject>   (one subject: mechanics,
+//                                            optics, electro, circuits, magnetism;
+//                                            academy, or one of its courses' ids;
+//                                            one that selects no lesson fails)
+//   READABLE_WIDTHS=1100,390 node tests/check_readable.js   (the default)
 //
+// Every section of the five subjects and every written lesson of the Academy
+// (tests/_academy.js), each on the stages it has.
 // Page text: every visible text node's colour (with opacity) is composited
 // against the backgrounds actually behind it and must reach 4.5:1 (3:1 for
 // large or bold-large type). Canvas text: each fillText is intercepted, the
@@ -13,11 +19,24 @@
 // must reach 3.5:1 against them. Bidi: every string mixing Hebrew with Latin,
 // digits or symbols is laid out by the browser (for canvas labels, in an
 // identical DOM span) and checked for reversed formulas, signs cut off their
-// numbers, and brackets that do not enclose their contents.
+// numbers, and brackets that do not enclose their contents; a canvas label,
+// also for a ×, √ or ∑ before its operand, or a sign right after a maqaf,
+// left outside the isolates (U+2066…U+2069) that keep it with its number, and
+// for a key hint's two classes (B-92): an arrow pair ("←→", "↑↓") outside the
+// isolates, which the line turns round, and two Latin tokens joined by " · "
+// in one run ("Enter · L"), which the line sets as one formula, the key on
+// the far side of its action. A simulation's canvas is read twice: as it
+// opens, and with the keyboard on it (focused, after a Tab), when the kit
+// draws its key hint. Page text and canvases are read at 1100 px; canvases
+// at a phone's 390 px as well, where a simulation lays out and words its
+// labels for the narrow screen.
+// Also, a subject's first lesson with its quiz finished and its last lesson
+// with its last stage done: the banners, the ways on, the end of the course.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const K = require('./_katex');   // KATEX=local: with KaTeX loaded
+const academy = require('./_academy.js');
 const F = 'file://' + (process.env.APP_FILE ? path.resolve(process.env.APP_FILE) : path.resolve(__dirname, '..', 'physics_game_v28.html'));   // APP_FILE: test a language build
 const MODE = process.argv[2] || 'all', ONLY = process.argv[3] || '';
 const OUT = process.env.READABLE_OUT || '';
@@ -76,8 +95,13 @@ const DOMSCAN = `(function(){
       var g=cs.backgroundImage;if(g&&g!=='none'){var st=g.match(/rgba?\\([^)]+\\)/g);if(st){var acc=[0,0,0,0];st.forEach(function(x){var q=_parse(x);for(var k=0;k<4;k++)acc[k]+=q[k]/st.length;});c=_over(acc,c);}}
       var b=_parse(cs.backgroundColor);if(b&&b[3]>0)c=_over(b,c);}
     return c;}
+  // (a box clipped to nothing -- the screen reader's live region, .visually-
+  // hidden -- draws no text: a reader hears its words in their order, so it
+  // has no colours or line order to read here. The hint it spoke last was
+  // measured in a 1 px box and reported "reversed".)
   function visible(el){for(var e=el;e&&e!==document.documentElement;e=e.parentElement){var cs=getComputedStyle(e);
-      if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)<0.05)return false;}
+      if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)<0.05)return false;
+      if(/^rect\\(0(px)?,? 0(px)?,? 0(px)?,? 0(px)?\\)$/.test(cs.clip))return false;}
     var r=el.getBoundingClientRect();return r.width>0&&r.height>0;}
   function opac(el){var o=1;for(var e=el;e&&e!==document.documentElement;e=e.parentElement)o*=parseFloat(getComputedStyle(e).opacity);return o;}
   var roots=[document.getElementById('app')].concat([].slice.call(document.querySelectorAll('.drawer-panel.open,.formula-panel.open,#onboard-overlay,.onboard,.chapter-summary,.modal,.summary-overlay')));
@@ -170,31 +194,60 @@ const CVEVAL = `(function(rows,pageBg){
       lint(sp.firstChild).forEach(function(h){res.push({kind:'canvas-bidi-'+h[0],id:r.id,txt:h[1],ctx:r.s.slice(0,80)});});
       host.removeChild(sp);
     }
+    // a prefix operator (×N, √N, ∑F) or a sign right after a maqaf, outside
+    // U+2066…U+2069 in a Hebrew label: the line sets it on the far side of its
+    // operand ("4.09×"). An independent rule: the lint above finds its runs
+    // with the app's own _mathRuns, and so could not see what that misses.
+    if(/[\\u0590-\\u05FF]/.test(r.s)){var dep=0;
+      for(var i=0;i<r.s.length;i++){var c=r.s[i],nx=r.s[i+1]||'',pv=i?r.s[i-1]:' ';
+        if(c==='\\u2066'||c==='\\u2067'||c==='\\u2068')dep++;else if(c==='\\u2069')dep=Math.max(0,dep-1);
+        else if(!dep&&((/[\\u00D7\\u221A\\u2211]/.test(c)&&/[\\s\\u05D0-\\u05EA\\u05BE]/.test(pv))||(/[\\u2212-]/.test(c)&&pv==='\\u05BE'))&&/[0-9A-Za-z\\u0370-\\u03FF(]/.test(nx))
+          res.push({kind:'canvas-bidi-prefix',id:r.id,txt:r.s.slice(Math.max(0,i-8),i+6),ctx:r.s.slice(0,80)});}
+      // a key hint (B-92): an arrow pair outside the isolates turns round
+      // ("→←"); " · " between two Latin tokens with no isolate between them
+      // makes the key, the separator and the next key one formula
+      dep=0;
+      for(var j=0;j<r.s.length;j++){var d=r.s[j];
+        if(d==='\\u2066'||d==='\\u2067'||d==='\\u2068')dep++;else if(d==='\\u2069')dep=Math.max(0,dep-1);
+        else if(!dep&&/[\\u2190-\\u2193]/.test(d)&&/^\\s?[\\u2190-\\u2193]/.test(r.s.slice(j+1,j+3))){
+          res.push({kind:'canvas-bidi-arrows',id:r.id,txt:r.s.slice(Math.max(0,j-4),j+8),ctx:r.s.slice(0,80)});break;}}
+      var dot=/([A-Za-z0-9\\u0370-\\u03FF\\u2080-\\u209F\\u2070-\\u207F\\u00B2\\u00B3\\u00B9]) \\u00B7 (?=[A-Za-z0-9\\u0370-\\u03FF])/g,mm;
+      while((mm=dot.exec(r.s)))res.push({kind:'canvas-bidi-keys',id:r.id,txt:r.s.slice(Math.max(0,mm.index-8),mm.index+12),ctx:r.s.slice(0,80)});
+    }
   });
   return res;})`;
 
 (async () => {
   const b = await chromium.launch({ executablePath: require('./_browser'), args: ['--no-sandbox'] });
-  const found = [];
-  for (const theme of ['dark', 'light']) {
-    const ctx = await b.newContext({ viewport: { width: 1100, height: 900 } });
+  const found = []; let views = 0;
+  const WIDTHS = (process.env.READABLE_WIDTHS || '1100,390').split(',').map(Number);
+  for (const W of WIDTHS) for (const theme of ['dark', 'light']) {
+    // past the first width, the canvases only: page text does not change its
+    // colours with the width, and its bidi is read by check_bidi at a phone's
+    const mode = W === WIDTHS[0] ? MODE : MODE === 'dom' ? null : 'canvas', tag = theme + (W === WIDTHS[0] ? '' : '@' + W);
+    if (!mode) continue;
+    const ctx = await b.newContext({ viewport: { width: W, height: W < 600 ? 844 : 900 } });
     const p = await ctx.newPage();
     const errs = []; p.on('pageerror', e => errs.push(e.message));
     await p.addInitScript(HOOK);
     await K.route(p);
+    await academy(p);
     await p.goto(F); await p.waitForTimeout(900);
     await K.ready(p);
     await p.addStyleTag({ content: '*,*::before,*::after{transition:none!important;animation:none!important}' });
     await p.evaluate(th => { if (window.closeOnboarding) closeOnboarding(); window.showSimTooltip = function () {}; applyTheme(th); }, theme);
     const subjects = await p.evaluate(() => [['mechanics', MECH_CHAPTERS], ['optics', OPTICS_CHAPTERS], ['electro', ELECTRO_CHAPTERS], ['circuits', DC_CHAPTERS], ['magnetism', MAG_CHAPTERS]]
-      .map(q => ({ s: q[0], ch: q[1].map(c => ({ id: c.id, se: c.sections.map(x => x.id) })) })));
+      .concat(__acadCourses().map(a => [a[0], a[1], 'academy']))
+      .map(q => ({ s: q[0], t: q[2], ch: q[1].map(c => ({ id: c.id, se: c.sections.map(x => x.id) })) })));
     const pageBg = await p.evaluate(() => { const m = getComputedStyle(document.body).backgroundColor.match(/\d+/g).map(Number); return [m[0], m[1], m[2], 1]; });
     for (const S of subjects) {
-      if (ONLY && S.s !== ONLY) continue;
+      if (ONLY && S.s !== ONLY && S.t !== ONLY) continue;
       for (const ch of S.ch) for (const se of ch.se) {
-        const where = `${theme}:${S.s}/${ch.id}.${se}`;
-        const tabs = MODE === 'canvas' ? ['theory', 'sim'] : ['theory', 'quiz', 'problem', 'sim'];
+        const where = `${tag}:${S.s}/${ch.id}.${se}`;
+        const tabs = mode === 'canvas' ? ['theory', 'sim'] : ['theory', 'quiz', 'problem', 'sim'];
         for (const tab of tabs) {
+          // (a lesson of the Academy has the stages it was given)
+          if (!(await p.evaluate(([c, x, tb]) => _stages(CONTENT[c + '.' + x]).indexOf(tb) >= 0, [ch.id, se, tab]))) continue;
           const nq = tab === 'quiz' ? await p.evaluate(([c, x]) => (CONTENT[c + '.' + x].quiz || []).length, [ch.id, se]) : 1;
           for (let qi = 0; qi < nq; qi++) {
             await p.evaluate(([sub, c, x, tb, i]) => {
@@ -205,32 +258,60 @@ const CVEVAL = `(function(rows,pageBg){
                 ps.done = false; ps.idx = n; ps.solved = []; for (let k = 0; k < n - 1; k++) ps.solved[k] = true; }
               window.__cv = []; window.__cvRec = true; render();
             }, [S.s, ch.id, se, tab, qi]);
-            await p.waitForTimeout(tab === 'sim' ? 1300 : tab === 'theory' ? (MODE === 'dom' ? 150 : 1300) : 60);
+            views++;
+            await p.waitForTimeout(tab === 'sim' ? 1300 : tab === 'theory' ? (mode === 'dom' ? 150 : 1300) : 60);
             if (tab === 'theory') await p.evaluate(() => document.querySelectorAll('.fold-btn').forEach(b2 => { if (!b2.closest('.open')) b2.click(); }));
             if (tab === 'problem') await p.evaluate(() => { document.querySelectorAll('.hint-btn').forEach(h => { h.click(); }); document.querySelectorAll('.hint-btn').forEach(h => { h.click(); }); });
-            if (MODE !== 'canvas' && !(tab === 'sim' && MODE === 'dom' && false)) {
+            if (mode !== 'canvas') {
               const r = await p.evaluate(DOMSCAN);
               r.forEach(x => found.push(Object.assign({ where: where + '/' + tab + (tab === 'quiz' ? '#' + qi : '') }, x)));
             }
-            if (MODE !== 'dom' && (tab === 'theory' || tab === 'sim')) {
+            if (mode !== 'dom' && (tab === 'theory' || tab === 'sim')) {
               const rows = await p.evaluate(() => { window.__cvRec = false; return window.__cv.splice(0); });
+              // the simulation with the keyboard on its canvas: what it draws then (its key hint)
+              if (tab === 'sim') rows.push(...await p.evaluate(async () => {
+                const cv = document.getElementById('sim-canvas'); if (!cv) return [];
+                window.__cvRec = true; cv.focus();
+                cv.dispatchEvent(new KeyboardEvent('keyup', { key: 'Tab', bubbles: true }));
+                await new Promise(ok => setTimeout(ok, 450));
+                window.__cvRec = false; cv.blur(); return window.__cv.splice(0); }));
               const r = await p.evaluate(`${CVEVAL}(${JSON.stringify(rows)},${JSON.stringify(pageBg)})`);
               r.forEach(x => found.push(Object.assign({ where: where + '/' + tab }, x)));
             }
           }
         }
       }
+      // the end of a lesson, which no stage above shows: the first lesson's quiz
+      // finished (its banner and the way on), and the last lesson's last stage
+      // done -- a problem's explanation kept above its banner, the next subject,
+      // or what follows the course
+      if (mode !== 'canvas') {
+        const ends = await p.evaluate((sub) => { const ls = _lessons(_subj(sub)); if (!ls.length) return [];
+          const st = (l) => { const c = CONTENT[l.c + '.' + l.s] || {}; return c.problem ? 'problem' : (c.quiz || []).length ? 'quiz' : ''; };
+          return [[ls[0], (CONTENT[ls[0].c + '.' + ls[0].s].quiz || []).length ? 'quiz' : ''], [ls[ls.length - 1], st(ls[ls.length - 1])]]
+            .filter(e => e[1]).map(e => [e[0].c, e[0].s, e[1]]); }, S.s);
+        for (const [c, x, tb] of ends) {
+          await p.evaluate(([sub, c, x, tb]) => { state.subject = sub; state.chapter = c; state.section = x; state.tab = tb;
+            markCompleted(c, x, 'quiz', 0); markCompleted(c, x, 'theory', 0);
+            if (tb === 'quiz') { const qs = getQS(c, x); qs.done = true; qs.cur = 0; qs.ans = (CONTENT[c + '.' + x].quiz || []).map(() => 0); }
+            else { const ps = getPS(c, x); ps.done = true; ps.idx = CONTENT[c + '.' + x].problem.steps.length; }
+            render(); }, [S.s, c, x, tb]);
+          views++; await p.waitForTimeout(60);
+          const r = await p.evaluate(DOMSCAN);
+          r.forEach(q => found.push(Object.assign({ where: `${tag}:${S.s}/${c}.${x}/${tb}-done` }, q)));
+        }
+      }
     }
-    if (MODE !== 'canvas' && !ONLY) {
+    if (mode !== 'canvas' && !ONLY) {
       // chrome around the content: header, drawer, formula panel, changelog
       for (const act of ['', 'openDrawer()', 'openFormulaPanel()', 'openChangelog()']) {
         await p.evaluate(a => { closeDrawer(); closeFormulaPanel(); closeChangelog(); state.subject = 'mechanics'; state.chapter = 'kinematics'; state.section = 'distance-time'; state.tab = 'theory'; render(); if (a) eval(a); }, act);
         await p.waitForTimeout(150);
         const r = await p.evaluate(DOMSCAN.replace("[document.getElementById('app')]", "[document.body]"));
-        r.forEach(x => found.push(Object.assign({ where: theme + ':chrome/' + (act || 'page') }, x)));
+        r.forEach(x => found.push(Object.assign({ where: tag + ':chrome/' + (act || 'page') }, x)));
       }
     }
-    if (errs.length) found.push({ where: theme, kind: 'page-error', txt: errs.slice(0, 3).join(' | ') });
+    if (errs.length) found.push({ where: tag, kind: 'page-error', txt: errs.slice(0, 3).join(' | ') });
     await ctx.close();
   }
   await b.close();
@@ -240,6 +321,9 @@ const CVEVAL = `(function(rows,pageBg){
     (agg[k] = agg[k] || Object.assign({ n: 0, places: [] }, f)).n++; if (agg[k].places.length < 3) agg[k].places.push(f.where); });
   const list = Object.values(agg);
   if (OUT) fs.writeFileSync(OUT, JSON.stringify(list, null, 1));
+  console.log(`   ${views} views scanned (both themes; ${WIDTHS.join(' and ')} px)`);
+  // a subject that selects no written lesson scanned nothing: no pass
+  if (ONLY && !views) { console.log(`\n❌ the subject ${JSON.stringify(ONLY)} selects no written lesson`); process.exit(1); }
   const kinds = {};
   list.forEach(f => { kinds[f.kind] = (kinds[f.kind] || 0) + 1; });
   Object.keys(kinds).sort().forEach(k => console.log(`   ${k}: ${kinds[k]} distinct`));

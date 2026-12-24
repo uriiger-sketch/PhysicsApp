@@ -7,7 +7,8 @@
 // On a phone or a tablet a simulation is docked (_simDockSet in the master):
 // upright, the canvas stays at the top of the screen and the rest scrolls
 // beneath it, its sliders first; on its side, the canvas sits beside the rest.
-// For every simulation, scrolled to where it docks:
+// For every simulation (of the five subjects, and of the Academy's lessons
+// that are written and have one), scrolled to where it docks:
 //   - the canvas is whole on the screen, and so is the first row of its
 //     controls: under it (upright) or beside it (on its side);
 //   - it is no smaller than the rule allows: 72% of its size, or 62% of the
@@ -37,7 +38,7 @@ const UPRIGHT = [[320, 568], [360, 640], [375, 667], [390, 844], [412, 915], [43
 const SIDEWAYS = [[568, 320], [667, 375], [844, 390], [932, 430]];
 // the tallest canvas, the tallest controls, a mode bar, the longest
 // description, a sim with no timestamp, the hand-driven one
-const HARD = ['elc-millikan', 'mag-transformer', 'incline', 'opt-color-mix', 'dc-twoloop', 'collision', 'opt-diffraction', 'position-time'];
+const HARD = ['elc-millikan', 'mag-transformer', 'incline', 'opt-color-mix', 'dc-twoloop', 'collision', 'opt-diffraction', 'position-time', 'mm-matrices'];
 
 async function page(b, w, h, touch) {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: !!touch, hasTouch: !!touch, deviceScaleFactor: 1 });
@@ -58,9 +59,10 @@ async function page(b, w, h, touch) {
 }
 
 // every simulation's place: [subject, chapter, section, type]
+// (an Academy course is a subject; of its lessons, CONTENT has the written ones)
 const SIMS = p => p.evaluate(() => {
   const out = [];
-  ['mechanics', 'optics', 'electro', 'circuits', 'magnetism'].forEach(s => {
+  ['mechanics', 'optics', 'electro', 'circuits', 'magnetism'].concat(ACADEMY.map(a => a.id)).forEach(s => {
     state.subject = s;
     getChapters().forEach(c => c.sections.forEach(x => {
       const k = c.id + '.' + x.id;
@@ -78,6 +80,18 @@ const open = (p, where, wait) => p.evaluate(async ([w, ms]) => {
   await new Promise(r => setTimeout(r, ms));
 }, [where, wait || 750]);
 
+// the question of an Academy simulation answered (any option): do its controls come?
+const answered = p => p.evaluate(async () => {
+  const o = document.querySelector('#app .sim-container .sk-predict .sk-opt');
+  if (!o) return false;
+  o.click(); window.scrollTo(0, 0);
+  for (let i = 0; i < 200; i++) {
+    if ([...document.querySelectorAll('#app .sim-controls:not(.sim-foot) .range-wrap, #app .sim-controls:not(.sim-foot) button')].some(e => e.offsetParent)) return true;
+    await new Promise(r => setTimeout(r, 100));
+  }
+  return false;
+});
+
 // docked: scrolled so the simulation starts where the canvas sticks
 const measure = p => p.evaluate(async () => {
   const de = document.documentElement, sc = document.querySelector('#app .sim-container');
@@ -91,8 +105,9 @@ const measure = p => p.evaluate(async () => {
   const R = e => { const r = e.getBoundingClientRect(); return { t: r.top, b: r.bottom, l: r.left, r: r.right, w: r.width, h: r.height }; };
   let ctl = null;
   for (const c of sc.children) if (c.classList.contains('sim-controls') && !c.classList.contains('sim-foot')) { ctl = c; break; }
-  // its first row: the first slider, button or select
-  const first = ctl && ctl.querySelector('.range-wrap, button, select');
+  // its first row: the first slider, button or select that is shown (an
+  // Academy simulation may keep them hidden until its question is answered)
+  const all = ctl ? [...ctl.querySelectorAll('.range-wrap, button, select')] : [], first = all.find(e => e.offsetParent);
   const bar = sc.querySelector('.sim-bar');
   const WH = cv._fitWH || [cv.width, cv.height];
   // the far corner of the box, read as the sims read a press
@@ -101,7 +116,7 @@ const measure = p => p.evaluate(async () => {
     mode: _dock.mode, top, vh: window.innerHeight, vw: window.innerWidth, svh: _dock.vh,
     cv: R(cv), wrap: R(cv.parentNode), bar: bar ? R(bar) : null, first: first ? R(first) : null, ctl: ctl ? R(ctl) : null,
     W: WH[0], H: WH[1], corner, sticky: getComputedStyle(cv.parentNode).position,
-    sideways: de.scrollWidth - window.innerWidth,
+    sideways: de.scrollWidth - window.innerWidth, waiting: !first && all.length > 0,
   };
   // the last button: scrolled to, the canvas is still whole at the top
   const foot = sc.querySelector('.sim-foot');
@@ -145,6 +160,7 @@ function judge(tag, m, want) {
 (async () => {
   const b = await chromium.launch({ executablePath: require('./_browser'), args: ['--no-sandbox'] });
   let sims = null, errs = [];
+  const waited = new Set();
 
   // ── 1. every simulation, upright and on its side ─────────────────────────
   console.log('\n1) every simulation docked, on a 390 x 844 phone and turned to 844 x 390');
@@ -153,12 +169,18 @@ function judge(tag, m, want) {
     sims = sims || await SIMS(p);
     for (const s of sims) {
       await open(p, s);
-      judge(`${s[3]} @${w}x${h}`, await measure(p), w > h ? 'side' : 'top');
+      const m = await measure(p);
+      judge(`${s[3]} @${w}x${h}`, m, w > h ? 'side' : 'top');
+      if (!m || !m.waiting) continue;
+      waited.add(s[3]);
+      const up = await answered(p);
+      t(`${s[3]} @${w}x${h}: its question answered, the controls come`, up);
+      if (up) judge(`${s[3]} @${w}x${h}, answered`, await measure(p), w > h ? 'side' : 'top');
     }
     errs = errs.concat(p._errs);
     await p.context().close();
   }
-  console.log(`   ${sims.length} simulations`);
+  console.log(`   ${sims.length} simulations${waited.size ? ', ' + waited.size + ' of them with controls that wait for an answer' : ''}`);
 
   // ── 2. the hardest ones on every phone ───────────────────────────────────
   console.log('\n2) the tallest canvases and controls on every phone size');

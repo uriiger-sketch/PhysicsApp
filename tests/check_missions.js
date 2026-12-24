@@ -4,14 +4,20 @@
 //
 //   node tests/check_missions.js                 every simulation
 //   node tests/check_missions.js mechanics       one subject (mechanics, optics,
-//                                                electro, circuits, magnetism)
+//                                                electro, circuits, magnetism;
+//                                                academy, or one of its courses
+//                                                by its id: math-methods)
 //   node tests/check_missions.js kinematics.freefall …   the named simulations
 //   APP_FILE=<edition.html> node tests/check_missions.js
 //
 // The page is a phone's (390 × 844, touch): the narrowest sliders and the
 // smallest canvas, where a value is hardest to reach. For every mission of a
 // simulation described in tests/missions/<subject>.js there is a recipe (a
-// simulation with no recipes yet is counted, not failed): the steps a
+// Bagrut simulation with no recipes yet is counted, not failed). The
+// simulations of the Academy's written lessons are walked too
+// (tests/_academy.js), with a file a course, tests/missions/acad-<course id>.js;
+// there a written lesson whose simulation has no recipes fails: a lesson is
+// written with its recipes, and a mission changed with its recipe. A recipe: the steps a
 // learner takes to finish it (sliders, buttons, drags on the canvas, waiting)
 // and its band -- what may be off, and by how much, with the mission still
 // finished:
@@ -47,7 +53,7 @@ const ROOT = path.resolve(__dirname, '..');
 const F = 'file://' + (process.env.APP_FILE ? path.resolve(process.env.APP_FILE) : path.join(ROOT, 'physics_game_v28.html'));
 
 const RULES = { travel: 0.05, coarse: 31, exactMax: 41, dragPx: 6, realSec: 0.5 };
-const SUBJECT = c => c.startsWith('opt-') ? 'optics' : c.startsWith('elc-') ? 'electro' : c.startsWith('dc-') ? 'circuits' : c.startsWith('mag-') ? 'magnetism' : 'mechanics';
+const academy = require('./_academy.js');
 
 // the recipes: every file of tests/missions/
 const RECIPES = {};
@@ -68,6 +74,7 @@ const t = (name, ok, info) => { n++; if (!ok) fail++; if (!ok || process.env.VER
   const errs = [];
   p.on('pageerror', e => errs.push(e.message));
   p.on('dialog', d => d.dismiss().catch(() => {}));
+  await academy(p);
   await p.goto(F);
   await p.waitForFunction(() => typeof render === 'function' && typeof simKit === 'function', null, { timeout: 30000 });
   await p.waitForTimeout(500);
@@ -79,20 +86,22 @@ const t = (name, ok, info) => { n++; if (!ok) fail++; if (!ok || process.env.VER
   // CPU_THROTTLE=4: the page on a machine four times slower (a CI runner's bad day)
   if (+process.env.CPU_THROTTLE > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: +process.env.CPU_THROTTLE });
 
-  const sims = await p.evaluate(() => [].concat(MECH_CHAPTERS, OPTICS_CHAPTERS, ELECTRO_CHAPTERS, DC_CHAPTERS, MAG_CHAPTERS)
-    .map(c => c.sections.map(s => c.id + '.' + s.id)).flat().filter(k => CONTENT[k] && CONTENT[k].sim));
+  // (with the subject a simulation is in, and its track: a subject argument is either)
+  const sims = await p.evaluate(() => [].concat(MECH_CHAPTERS, OPTICS_CHAPTERS, ELECTRO_CHAPTERS, DC_CHAPTERS, MAG_CHAPTERS, __acad())
+    .map(c => c.sections.map(s => ({ key: c.id + '.' + s.id, subj: _subjectOf(c.id), track: _subj(_subjectOf(c.id)).track }))).flat().filter(x => CONTENT[x.key] && CONTENT[x.key].sim));
   const args = process.argv.slice(2);
-  const want = sims.filter(k => !args.length || args.includes(k) || args.includes(SUBJECT(k.split('.')[0])));
+  const want = sims.filter(x => !args.length || args.includes(x.key) || args.includes(x.subj) || args.includes(x.track)).map(x => x.key);
+  const ACAD = new Map(sims.filter(x => x.track === 'academy').map(x => [x.key, x.subj]));   // (its subject: its course)
 
   // ── the page, as a learner has it ─────────────────────────────────────
   const open = async key => {
     const [c, s] = key.split('.');
-    await p.evaluate(([c, s, subj]) => {
+    await p.evaluate(([c, s]) => {
       try { localStorage.setItem('simtip_' + c + '.' + s, '1'); } catch (e) {}
       window.__ms = null;
       if (state.missions) delete state.missions[c + '.' + s];
-      state.subject = subj; state.chapter = c; state.section = s; state.tab = 'sim'; render(); window.scrollTo(0, 0);
-    }, [c, s, SUBJECT(c)]);
+      state.subject = _subjectOf(c); state.chapter = c; state.section = s; state.tab = 'sim'; render(); window.scrollTo(0, 0);
+    }, [c, s]);
     await p.waitForFunction(() => !!document.querySelector('#app .sk-panel') && Object.keys(_simStop).some(k => _simStop[k] === false), null, { timeout: 15000 });
     await p.waitForTimeout(300);
     // The sim of the attempt before this one ran on for a moment after the
@@ -144,13 +153,25 @@ const t = (name, ok, info) => { n++; if (!ok) fail++; if (!ok || process.env.VER
     } else if (op === 'tap' || op === 'drag') {
       // a finger: down on the first point, through the others, up -- held
       // {hold} seconds before it lifts, or left down ({keep:true}) until 'lift'
-      // the options: the item after the points ({ms}, {hold}, {keep})
+      // the options: the item after the points ({ms}, {hold}, {keep}, {moving})
       const o = (b2 && typeof b2 === 'object' && !Array.isArray(b2) ? b2 : c2) || {};
-      const raw = op === 'tap' ? [await points(a, geo)].map(q => Array.isArray(q[0]) ? q[0] : q) : await points(a, geo);
-      const pts = [];
-      for (const q of raw) pts.push(await onScreen(q));
-      if (alt && alt.off) { const L = pts[pts.length - 1]; L.x += alt.off[0]; L.y += alt.off[1]; }
-      await touch('touchStart', [pts[0]]);
+      const read = async () => { const out = [];
+        for (const q of op === 'tap' ? [await points(a, geo)].map(q => Array.isArray(q[0]) ? q[0] : q) : await points(a, geo)) out.push(await onScreen(q));
+        return out; };
+      let pts;
+      for (let tries = 1; ; tries++) {
+        pts = await read();
+        if (alt && alt.off) { const L = pts[pts.length - 1]; L.x += alt.off[0]; L.y += alt.off[1]; }
+        await touch('touchStart', [pts[0]]);
+        // {moving:true}: what is taken moves by itself (a block on its spring), and on a busy machine it has
+        // left the place where it was seen (measured on shm-spring: a touch 120 ms late misses it more often
+        // than not). What is in hand stays under the finger; if it does not, the finger lifts and reaches again.
+        if (!o.moving || tries === 12) break;
+        const held = async () => { const q = (await read())[0]; return Math.hypot(q.x - pts[0].x, q.y - pts[0].y); };
+        const d1 = await held(); await p.waitForTimeout(60); const d2 = await held();
+        if (d1 < 12 && Math.abs(d1 - d2) < 0.5) break;
+        await touch('touchEnd', []); await p.waitForTimeout(40);
+      }
       for (let i = 1; i < pts.length; i++) {
         // a finger does not jump: the stretch is covered in steps of 12 px at most
         const A = pts[i - 1], B = pts[i], k = Math.max(1, Math.ceil(Math.hypot(B.x - A.x, B.y - A.y) / 12));
@@ -177,10 +198,13 @@ const t = (name, ok, info) => { n++; if (!ok) fail++; if (!ok || process.env.VER
       return false; } finally { clockK = 1; }
   };
 
-  const bare = [];      // simulations whose missions have no recipe yet: listed, not failed
+  const bare = [];      // Bagrut simulations whose missions have no recipe yet: listed, not failed
+  const lost = [];      // Academy simulations without recipes: failed
   for (const key of want) {
     const R = RECIPES[key];
     const geo = await open(key);
+    // an Academy lesson opens with its recipes (tests/missions/acad-<course id>.js)
+    if (!R && ACAD.has(key)) { lost.push(key); t(key + ': its missions have recipes', false, 'none in tests/missions/acad-' + ACAD.get(key) + '.js'); continue; }
     if (!R) { bare.push(key); continue; }
     const ids = geo.ms;
     t(key + ': a recipe for every mission', R.missions.length === ids.length, R.missions.length + ' recipes, ' + ids.length + ' missions');
@@ -225,9 +249,11 @@ const t = (name, ok, info) => { n++; if (!ok) fail++; if (!ok || process.env.VER
       } catch (e) { t(name + ': the band runs', false, e.message.split('\n')[0]); }
     }
   }
-  console.log(`   ${want.length - bare.length} simulations replayed, ${n} checks` + (bare.length ? `; ${bare.length} without recipes yet` + (process.env.VERBOSE ? ': ' + bare.join(' ') : '') : ''));
+  console.log(`   ${want.length - bare.length - lost.length} simulations replayed, ${n} checks` + (bare.length ? `; ${bare.length} without recipes yet` + (process.env.VERBOSE ? ': ' + bare.join(' ') : '') : ''));
   console.log('   page errors:', errs.length ? errs.slice(0, 3).join(' | ') : 'NONE');
   if (errs.length) fail++;
+  // (a name that fits no simulation replays nothing, and must not pass)
+  if (!n) { fail++; console.log('   ❌ nothing was replayed: the subject or simulation named has no recipes'); }
   await b.close();
   console.log(fail ? `\n❌ ${fail} FAILED` : '\n✅ EVERY MISSION CAN BE FINISHED, BY A SPECTRUM OF VALUES');
   process.exit(fail ? 1 : 0);

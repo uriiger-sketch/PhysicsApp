@@ -421,6 +421,139 @@ formula in both languages; only the words around it are translated.
 | פונקציית הגל · מנהור · אנרגיית נקודת האפס · אופרטורי סולם | wave function · tunneling · zero-point energy · ladder operators |
 | הרמוניות ספריות · ניוון · עקרון האיסור של פאולי · תורת ההפרעות | spherical harmonics · degeneracy · Pauli exclusion principle · perturbation theory |
 
+### Mathematical methods, chapter A: thinking like a physicist (v28.60)
+
+The terms the course's first chapter fixes (its notation is in the comment at
+the head of the course's lessons). The standard term of a first-degree text
+(Boas; Riley, Hobson and Bence; Taylor).
+
+| Hebrew | English |
+|---|---|
+| ממד · חסר ממדים · מספר טהור | dimension · dimensionless · pure number (״יחידה״ is a unit, never a dimension) |
+| סדר גודל · ״~״ (שווה עד כדי מספר טהור) | order of magnitude · "~" (equal up to a pure number) |
+| דיפרנציאל · שינוי יחסי | differential · relative (fractional) change |
+| צפיפות אורכית | linear density (not "line density") |
+| פולינום טיילור · סדר (קירוב מסדר n) · נקודת הפיתוח | Taylor polynomial · order (nth-order approximation) · expansion point |
+| פרמטר קטן · האיבר המוביל · תיקון מסדר שני | small parameter · leading term · second-order correction |
+| הקירוב הבינומי · קירוב הזוויות הקטנות | binomial approximation · small-angle approximation |
+| בור פוטנציאל · שיווי משקל יציב / לא יציב | potential well · stable / unstable equilibrium |
+| פונקציה קדומה · כלל השרשרת · עצרת | antiderivative · chain rule · factorial |
+| תג (על משתנה / על פונקציה) · משתנה הסיכום | prime (on a variable / on a function) · dummy (integration) variable |
+| הערכה ביתר / בחסר | overestimate / underestimate |
+| קנה מידה (של זמן) · גובה אופייני | (time) scale · scale height (״הגובה האופייני של האטמוספרה״ = H) |
+| אינטרפולציה · מספר מדומה · קירוב מבוקר | interpolation · imaginary number · controlled approximation |
+| החודש הכוכבי · מטוטלת ״סבכה״ | sidereal month · gridiron pendulum |
+| מופע (של תנודה) | phase (of an oscillation) (B-32: ״המופע של התנודה״) |
+| אזור ה־1% | 1% zone (the sim's measured band in lesson 4; the general idea is "the region where the polynomial can be trusted"; ״אזור האמון״ is retired, B-94) |
+| סטייה מהישר | deviation from the straight line (the zoom lens's measure in lesson 2, a fraction of the window's height; not the optics term "minimum deviation"); on the canvas, where room is short, "Deviation from the line" |
+| שגיאת התחזית · פער · שגיאה יחסית | prediction error · gap · relative error (lesson 2's step card: its title, then its two rows, the absolute gap with its unit and the percentage; B-39) |
+| מוט קל | light rod (lesson 1's pendulum, B-26; "massless rod" stays for the Bagrut's מוט חסר משקל) |
+| משקולת (של מטוטלת) · נקודת התלייה · כוח מחזיר · נקודת המפנה | bob · point of suspension · restoring force · turning point |
+| ממדי יסוד · יחידות היסוד · צירוף חסר ממדים · פאי גדולה (Π) | base dimensions · base units · dimensionless combination · capital pi |
+| קצב שינוי · חוק חזקה · סימון לייבניץ · קליפה דקה · פינה (בגרף) | rate of change · power law · Leibniz notation · thin shell · corner (on a graph) |
+| פרוסה · לפרוס · הסכום המצטבר | slice · to slice · running sum |
+| תחום ההתכנסות · סכומים חלקיים · טור קטוע · האיבר הראשון שהושמט | interval of convergence · partial sums · truncated series · first omitted term |
+| פונקציה זוגית / אי־זוגית · עד כדי סימן | even / odd function · up to sign |
+| גשש · רצועה (בסימולציה) | probe · band (the sims' draggable probe and shaded band) |
+| הגדלה (של תצוגת גרף) | magnification (the zoom of lesson 2's graph; the unit is shared with the optics term) |
+| ״🔬 חזרה לסימולציה״ (בסוף ״קראו עוד״) | "🔬 Back to the simulation" (not the tab's name: the button marks the theory done and returns to the sim) |
+
+### Mathematical methods, chapter B: complex numbers (v28.61)
+
+The terms the course's second chapter fixes. The standard term of a
+first-degree text (Boas; Riley, Hobson and Bence; Griffiths for the tilde
+convention).
+
+| Hebrew | English |
+|---|---|
+| היחידה המדומה · החלק הממשי · החלק המדומה | imaginary unit · real part · imaginary part (the imaginary part is a real number: Im(3 − 4i) = −4) |
+| המישור המרוכב (מישור גאוס) · הציר הממשי · הציר המדומה · מעגל היחידה | complex plane (Argand plane) · real axis · imaginary axis · unit circle |
+| הצגה קרטזית · הצגה קוטבית (ההצגה הקוטבית: אורך כפול כיוון) | Cartesian form · polar form ("length times direction") |
+| תמונת ראי · שיקוף (בציר הממשי) | mirror image · reflection (in the real axis) |
+| סיבוב · מתיחה · ״האורכים מוכפלים, הזוויות מתחברות״ | rotation · stretch (scaling) · "lengths multiply, angles add" |
+| נוסחת אוילר · נוסחת דה־מואבר · שורשי היחידה | Euler's formula · De Moivre's formula · roots of unity |
+| המשפט היסודי של האלגברה · ״המקרה האי־פריק״ | fundamental theorem of algebra · *casus irreducibilis*, "the irreducible case" (keep the Latin, as the Hebrew does) |
+| שורש מסדר n · מתפרק לגורמים / אי־פריק | n-th root · factors / irreducible (of a polynomial) |
+| עותק (של חץ) | copy (of an arrow; never ״העתק״, which is "displacement") |
+| טילדה (הסימן ~ מעל אות) | tilde (the ~ over a letter; never "wave") |
+| קווטרניונים · ריבית דריבית · טור הנדסי | quaternions · compound interest · geometric series |
+| משרעת מרוכבת · מופע התחלתי · הפרש מופע · מקדים / מפגר במופע | complex amplitude · initial phase · phase difference · leads / lags in phase |
+| היטל · צל (של חץ מסתובב) | projection · shadow (of a rotating arrow) |
+| איבר ההתאבכות · עוצמה (של גל) | interference term · intensity (of a wave; not the optics "power" of a lens) |
+| תלת־פאזי · ״פאזה״ (של רשת החשמל) · חוט האפס · עומס מאוזן | three-phase · phase (a line of the grid) · neutral wire · balanced load |
+| מקדם ההספק | power factor (lesson 1's guided problem only) |
+| אבן שנתקעה בצמיג | stone stuck in the tire's tread (lesson 3's guided problem; the tracked point is on the tire, not a valve on the rim) |
+| לחץ הקול p(t) | sound pressure p(t) |
+| מיתר (של מעגל היחידה) | chord (of the unit circle; lesson 4's problem; the glossary's "secant line" is the row for a graph) |
+| אוזניות מבטלות רעש · ביטול רעשים אקטיבי · ״אנטי־רעש״ | noise-canceling headphones · active noise cancellation · "anti-noise" |
+| שגיאת המופע · השהיה · מה שנשאר (משרעת שיורית) | phase error · delay · what is left (residual amplitude) |
+| הליכה (בצעדים) · החטאה | (stepwise) walk · miss (the sims' distance from the target, a ring or, in lesson 2, the dashed outline; not "error") |
+| ראש לזנב · הילוך איטי | head to tail · slow motion |
+
+Notes for the translator:
+
+- **The tilde.** A complex amplitude carries a tilde and its length does not:
+  Ã (complex amplitude, "phasor"), A = |Ã| (the amplitude), likewise Ã₁, Ã₂,
+  Ṽ_R, Ṽ_C (complex voltages), θ̃₀ (the pendulum's), B̃ (quiz 6 of lesson 4).
+  The formula lines stay exactly as written. The prose names Ã "the complex
+  amplitude"; ״פאזור״ is "phasor" (already in the glossary).
+- **מופע and פאזה are both "phase".** The Hebrew keeps ״מופע״ for the angle and
+  ״פאזה״ for a line of the grid (״שלוש פאזות״ = "three phases"). Lesson 4 bridges
+  once to the Bagrut course's names, ״(בקורס הבגרות: ״פאזה ראשונית״; ומה שנקרא שם
+  ״הפרש פאזה״ נקרא כאן ״הפרש מופע״)״ (B-44); in English, where both editions say
+  "phase" ("initial phase", "phase difference"), the bridge reads "(the φ of the
+  Bagrut course)" or is dropped, and its second half is always dropped.
+- **z\*, not z̄.** Lesson 1 says once that school books may write z̄ ("if you met
+  it"); keep that "if". Lesson 2's nod to `r cis α` is phrased the same way.
+- **arg z** is in (−180°, 180°]; lesson 1 says once that some books use
+  [0°, 360°). "Argument", not "phase", for arg z.
+- **i, not j.** Lesson 1's enrich explains why engineers write j; keep it.
+- **Degrees describe; radians compute.** Every exponent is in radians
+  (e^(iπ/2), never e^(i90°)); lesson 3's misconception box rests on the
+  difference. Keep both units as written.
+- **"Miss" (החטאה) and "error" (שגיאה) stay apart**, as in chapter A ("gap" ·
+  "error", B-39): a miss is a distance on the plane; lesson 4's "phase error"
+  is an error of the headphones' electronics.
+- **Titles quoted inside lessons** (״טור טיילור״, ״קירובים לגדלים קטנים״,
+  ״הנגזרת״, ״תנודות מרוסנות״, ״מטריצה היא העתקה ליניארית״, ״מטוטלות מצומדות
+  ופעימות״, ״קיטוב ליניארי, מעגלי ואליפטי״, ״מצבים סטציונריים: רק פאזה משתנה״,
+  ״תנודה היא היטל של סיבוב״, ״המישור המרוכב״) take the English titles of those
+  lessons in `academy-courses.json`, word for word.
+- **Feynman's words** in lesson 3's hook are quotations from *The Feynman
+  Lectures on Physics*, vol. I, ch. 22: "our jewel" and "the most remarkable
+  formula in mathematics". Use Feynman's English exactly.
+
+Decisions of the language edit of chapter B (they bind later chapters):
+
+- **שקע → "outlet"** (a wall outlet; never "socket"). ״מה שהשקע מראה״ → "what the outlet shows".
+- **משוואה ממעלה שלישית → "cubic equation"; שורש שלישי → "cube root"; חזקה שלישית → "cube", "cubed"**; a higher
+  power is "to the eighth power"; "an nth root" for ״שורש מסדר n״. A bare ״שורש של מספר שלילי״ is "square root of
+  a negative number".
+- **ראי (the operation) → "a mirror"**, said with "be" ("multiplication cannot be a mirror"); תמונת ראי → "mirror
+  image"; שיקוף → "reflection".
+- **באותו מופע → "in phase"; במופע הפוך → "in opposite phase"; מקדים / מפגר ב־90° → "leads / lags by 90°".**
+- **רבע מחזור → "a quarter of a period"; חצי מחזור → "half a period"; רבע / חצי / סיבוב שלם → "a quarter turn / a
+  half turn / a full turn".** A count of rotations is "turns"; the operation is "rotation".
+- **״בדיקה לכל השיעור.״** (the bold lead of a theory's closing check) → "A check for the whole lesson." The ban on
+  "A check:" is for the worked examples' "Check:" label.
+- **בחשמל, of the engineers' custom → "in electrical engineering"**; רשת החשמל, where the three-phase supply is
+  meant → "the power grid" / "the grid" ("household supply" stays for the high-school course).
+- **סליל stays "coil"** in the Academy too, as in the high-school course (not "inductor").
+- **Explanations of a quiz:** a sentence that names an option which is a bare number or letter opens
+  "The answer 3A …"; no sentence opens with a numeral.
+- **Stems that open with formulas in Hebrew** (״⟦0⟧ ו־⟦1⟧. מהו ⟦2⟧?״) → "Given ⟦0⟧ and ⟦1⟧, what is ⟦2⟧?"; with a
+  description, "An oscillation is given by ⟦0⟧, with ⟦1⟧. What …?".
+- **A quotation ending in a formula** takes the period or comma after the closing quotation mark; otherwise US
+  order (inside).
+- **Formula-sheet rows and formula-box names** have no leading article; a box's description (the tooltip's second
+  line) is a phrase that may have one.
+- **Simulation microcopy:** "Go back to the … tab" / "Switch to the … tab"; "(to within N)" in a mission,
+  "(need N or less)" in a chip; "Miss"; nudge labels "one step less / more"; key hints without the bidi isolates;
+  "Top view"; "Up close".
+- **A short option that an older unit already holds** (״אינסוף״, ״פי 2״) takes that unit's English, whatever the
+  question; where that reads wrongly, the master gives the option a text of its own (״אינסוף מספרים״ →
+  "Infinitely many").
+
 Conventions of the Academy, in both languages:
 
 - **Signs**: `ΔU = Q + W`, with `W` the work done on the system
@@ -430,3 +563,216 @@ Conventions of the Academy, in both languages:
   Bose–Einstein); a possessive takes ’ (Gauss’s law, Stokes’ theorem).
 - **An index or a power in plain text** is written `T_c`, `e^(iθ)`; the page
   sets it. A translation keeps a formula exactly as the Hebrew has it.
+
+## Terms added with the Rutherford lab (v28.62)
+
+| Hebrew | English |
+|---|---|
+| פיזור רתרפורד · רדיד · אלומה | Rutherford scattering · foil · beam |
+| פרמטר הפגיעה · זווית הפיזור · מרחק הקרבה המזערי | impact parameter · scattering angle · distance of closest approach |
+| פוזר לאחור · חזר לאחור | scattered backwards · turned back |
+| זווית ההשקה · מחסום (גרעיני) · מרחק המגע | grazing angle · (nuclear) barrier · distance of contact |
+| פיזור יחיד · פיזור מרובה · מיסוך | single scattering · multiple scattering · screening |
+| רתיעה · נבלע · נעצר (ברדיד) | recoil · absorbed · stopped (in the foil) |
+| מסך נצנוץ · אבץ גופרי | scintillation screen · zinc sulfide |
+| מודל הקיטוע החד · פוטנציאל וודס–סקסון | sharp-cutoff model · Woods–Saxon potential |
+| מערכת מרכז המסה · מערכת המעבדה | center-of-mass frame · laboratory (lab) |
+
+## Terms added with Mathematical methods, chapter 3 (v28.63)
+
+| Hebrew | English |
+|---|---|
+| משוואה דיפרנציאלית · פתרון (של משוואה) · תנאי התחלה | differential equation · solution · initial condition(s) |
+| משוואה מסדר ראשון · מסדר שני | first-order · second-order equation |
+| דעיכה מעריכית · גידול מעריכי | exponential decay · exponential growth |
+| קבוע הזמן · זמן ההכפלה · אורך החיים הממוצע | time constant · doubling time · mean life (mean lifetime) |
+| ציר לוגריתמי · זנב (של עקומה) | logarithmic axis · tail (of a curve) |
+| התקרבות לערך סופי · הפער (מהערך הסופי) | approach to a final value · the gap (to the final value) |
+| צעד הזמן · צעד אוילר · שיטה מסדר ראשון | time step · Euler step · first-order method |
+| יציב · מתפוצץ (פתרון נומרי) | stable · blows up (of a numerical solution) |
+| נקודת האמצע (שיטת נקודת האמצע) | midpoint (the midpoint method) |
+| פתרון ניסיון · המשוואה האופיינית · שורש (של המשוואה האופיינית) | trial solution · characteristic equation · root |
+| מתנד הרמוני · משוואת המתנד ההרמוני · תדירות עצמית | harmonic oscillator · the harmonic oscillator equation · natural frequency |
+| ליניארי · ליניאריות · סכום של פתרונות | linear · linearity · sum (superposition) of solutions |
+| מתנד מרוסן · קבוע הריסון · מרסן | damped oscillator · damping constant · damper |
+| ריסון חלש · ריסון קריטי · ריסון חזק | weak damping (underdamped) · critical damping · strong damping (overdamped) |
+| מעטפת (של תנודה דועכת) | envelope (of a decaying oscillation) |
+| גורם האיכות | quality factor (the Q factor) |
+| חריגה (לצד השני) · רצועה (של סטייה מותרת) | overshoot · (tolerance) band |
+| חצייה (של שיווי המשקל) | crossing (of equilibrium) |
+| כוח מאלץ · תדירות האילוץ · מתנד מאולץ | driving force · driving frequency · driven oscillator |
+| המצב המתמיד · מצב המעבר | steady state · transient |
+| פיגור (במופע) · רבע מחזור | (phase) lag · a quarter of a period |
+| רוחב התהודה · נקודות חצי ההספק · עקומת התהודה | resonance width · half-power points · resonance curve |
+| המתיחה הסטטית | static displacement (static stretch) |
+| ריפרוף | flutter (aeroelastic flutter) |
+| מחזיר דלת · בולם זעזועים · מתלה · מהמורה | door closer · shock absorber · suspension · bump |
+| כסף מופעל · איזוטופ | activated silver · isotope |
+| צונחת · מהירות סופית | skydiver · terminal velocity |
+| עגלה (על מסילת אוויר) · מסילת אוויר | glider (on an air track) · air track |
+| מזלג קול · מקלט (רדיו) · גלים בינוניים | tuning fork · (radio) receiver · medium wave |
+| הקו השבור (של אוילר) | polygonal line (never "broken line", which reads as dashed) |
+| המכפיל (של צעד) | factor ("each step multiplies by a factor of …") |
+| האיברים המעורבים | cross terms |
+| המעריך (e^(rt)) | exponent; "the exponential e^(rt)" when the function is meant |
+| זחילה · לזחול חזרה | a crawl · crawl back |
+| צלצול (Q גדול) | a long ring |
+| קצה (של תנודה) | endpoint |
+| פתרון מדויק | exact solution |
+| סטייה (בצעד אחד) | the error of one step |
+| מה שנשאר / הכמות | what is left / the quantity |
+| ״גובה מחצית״ | "half-height" |
+| לאלץ (מתנד) · כשמאלצים לאט / מהר | drive · when the driving is slow / fast |
+| ההספק הממוצע | average power |
+| משרעת ההעתק / המהירות / התאוצה | displacement / velocity / acceleration amplitude |
+| קפיץ פיתול | torsion spring |
+| נטרקת · משקוף | slam · (door) frame |
+| מרכב (המכונית) | car body |
+| גלים בינוניים · תחום הגלים הבינוניים | medium-wave (adj.) · medium-wave band |
+| חיכוך יבש | dry friction |
+| לזייף (בשירה) | be off pitch |
+| לצעוד בקצב אחד · להפסיק | in unison · break step |
+| אוילר־קרומר · רונגה־קוטה מסדר רביעי | Euler–Cromer method · fourth-order Runge–Kutta method |
+| מגילות קומראן / המגילות העתיקות | parchment from the Qumran caves / the Dead Sea Scrolls |
+
+- **״ריסון חלש / חזק״** are the lessons' words; give the standard English pair
+  once in each lesson ("weak damping, also called underdamped") and then keep
+  one form. ״ריסון קריטי״ is always "critical damping", and its fixed wording
+  is "the fastest return that does not cross equilibrium", never "the fastest
+  decay".
+- **״פיגור״** is a "lag" and is spoken as a positive size ("lags by 90°", "a
+  lag of a quarter of a period") while the formula carries a negative `φ`
+  (`φ = −90°`). Do not translate ״פיגור של 90°״ as "a phase of 90°".
+- **״מופע״** stays "phase" (of an oscillation), as in chapter B; ״מצב המעבר״ is
+  "the transient", not "transition state"; ״המצב המתמיד״ is "the steady
+  state".
+- **״תדירות עצמית״** is "natural frequency" (not "eigenfrequency", which the
+  course keeps for chapter D); ״תדירות האילוץ״ is "driving frequency".
+- **״קבוע הזמן״** (τ) and **״קבוע הדעיכה״** (λ) are different quantities, each
+  the reciprocal of the other: "time constant", "decay constant". ״קבוע
+  הריסון״ (γ) is "damping constant".
+- **״החטאה״** stays "miss" for the signed, relative distance of a numerical
+  solution from the exact one; "error" is kept for ״שגיאה״. The one exception
+  in lesson 2: ״הסטייה בצעד אחד״ is "the error of one step", against
+  ״ההחטאה הכוללת״, "the total miss".
+- **Resonance peaks.** Where the Hebrew says ״שיא משרעת ההעתק״, ״שיא ההספק״,
+  keep the noun: "the displacement amplitude peaks", "the power peaks". Never
+  shorten either to "the resonance frequency".
+- Formula-sheet rows follow the existing rule: no leading article, a colon
+  where the Hebrew has one.
+- **"Weak" and "very weak" damping:** weak means γ < ω₀. Where the text needs γ ≪ ω₀ (the peaks almost
+  coincide, the half-power width) it says "very weak".
+
+## Terms added with Mathematical methods, chapter 4 (v28.64)
+
+| Hebrew | English |
+|---|---|
+| מכפלה סקלרית · מכפלה וקטורית | dot product (scalar product, once as an alias) · cross product (vector product) |
+| לאורך · לרוחב (של חץ) | along · across (an arrow) |
+| חץ באורך 1 | unit vector ("an arrow of length 1" where the Hebrew explains it) |
+| מקבילית · מקבילון | parallelogram · parallelepiped |
+| קו לולייני (מסלול של חלקיק בשדה) | helix (never "coil", which is ״סליל״) |
+| לוח המכפלות | product board (the sim's plot of A·B against A×B) |
+| קואורדינטות קוטביות · גליליות · כדוריות | polar · cylindrical · spherical coordinates |
+| הזווית הקוטבית (θ) · זווית האזימוט (φ) | polar angle (θ, from the z axis) · azimuthal angle (φ, around it) |
+| אלמנט שטח · אלמנט נפח · משבצת | area element · volume element · cell |
+| טבעת · דיסקה · קליפה | ring · disc · shell |
+| רצועה (על פני כדור) · כיפה | band (on a sphere) · cap (spherical cap; never "dome") |
+| קו רוחב · קו אורך · קו המשווה | circle of latitude (parallel) · meridian · equator |
+| מוחזק · קפוא (משתנה) | held fixed ("frozen" only where the Hebrew plays on it) |
+| הדיפרנציאל השלם · מישור משיק | total differential · tangent plane |
+| הנגזרת המעורבת | mixed (second) partial derivative |
+| חתך (של ההר) | section, or cut (in the simulation) |
+| פסגה · אוכף | summit · saddle (pass, of the hill) |
+| השגיאה במקרה הגרוע | worst-case error |
+| קו גובה · קווי גובה צפופים / דלילים | contour line · closely / widely spaced contours |
+| כיוון העלייה התלולה ביותר · תלילות | direction of steepest ascent · steepness |
+| נאבלה (∇) · במורד (הגרדיאנט) | nabla, "del" · downhill, down the gradient (gradient descent) |
+| מד שיפוע · אגן (של פסגה) | slope meter · basin (of a summit) |
+| מלקחיים של אור | optical tweezers |
+| דיפול חשמלי · דיפול נקודתי | electric dipole · point dipole |
+| לולאה (סגורה) · היקף הלולאה | (closed) loop · perimeter of the loop |
+| שדה מסתחרר | swirling field ("curl" stays for רוטור, chapter E) |
+| קו שווה־פוטנציאל | equipotential line |
+| המבחן (לשדה משמר) | the test (for a conservative field) |
+| ביטטרון | betatron |
+| זוהר הקוטב · הזוהר הצפוני | aurora · northern lights |
+
+## Terms added with Mathematical methods, chapter 5 (v28.65)
+
+| Hebrew | English |
+|---|---|
+| שטף (דרך משטח) · שטף יוצא ליחידת נפח | flux (through a surface) · outward flux per unit volume |
+| דיברגנץ · רוטור · לפלסיאן | divergence · curl · Laplacian |
+| צירקולציה · צירקולציה ליחידת שטח | circulation · circulation per unit area |
+| מקור · בור | source · sink (in the mathematical sense only) |
+| ניקוז · סבכה · נביעה (בבריכה) | drain (never "sink") · grate · seep |
+| משפט גאוס | Gauss’s theorem ("the divergence theorem" once, as an alias) |
+| חוק גאוס | Gauss’s law (of the electric field; never exchanged with the theorem) |
+| משפט סטוקס · משוואת הרציפות | Stokes’ theorem · continuity equation |
+| השפה (של משטח, של גוף, של אזור) | the boundary, or the edge where it is seen; never "rim" for a region's |
+| גוף · קליפה · מעטפת (של חרוט) · קודקוד החרוט | solid (mathematical), object (physical) · shell · lateral surface · apex |
+| פאה · צלע · תא · אריח · קופסה · קיר | face · side · cell · tile · box · wall (between boxes) |
+| מסגרת · רשת · שק · טבעת · חישוק | frame · mesh (net, for butterflies) · bag · ring · ring |
+| מקיף · מסתחרר | goes around · swirls (a vortex 1/r goes around and does not swirl) |
+| גלגל כפות · זרוע · ציר | paddle wheel · arm · axle |
+| מערבולת · ליבה · ערוץ | vortex · core · channel |
+| נגד הניצב | against the normal |
+| צפיפות זרם · כא״מ מושרה · פלנימטר | current density · induced emf · planimeter |
+
+## Terms added with Mathematical methods, chapter 6 (v28.66)
+
+| Hebrew | English |
+|---|---|
+| ממוצע | mean (of a distribution, a random quantity, squares, a coming wait) · average (of readings that were made, and in "on average") |
+| שונות · סטיית תקן · סטייה | variance · standard deviation · deviation (from the mean) |
+| פיזור · רוחב הפיזור · הפיזור הכולל | spread · width of the spread · total spread |
+| שגיאה · שיטתית · מקרית | error · systematic · random |
+| הסתברות · צפיפות הסתברות · סיכוי · נרמול | probability · probability density, short "density" · chance · normalization |
+| בלתי תלויים · בלי קשר ביניהם · אותו מקור | independent · with no connection between them ("unrelated" only on a label) · same source |
+| צפוי · מחושב | expected (computed, not counted; kept wherever the Hebrew has it) · calculated |
+| קריאה · מדידה · מדגם · הגרלה · ריצה | reading · measurement · sample · draw · run |
+| הטלה · ראש · קוביית משחק · קובייה (על הקורה) | toss (coin), roll (die) · heads · die · block |
+| תוצאה · שכיח · נדיר · פי N נדיר | result · common · rare · 1 in N |
+| הילוך מקרי · הולך · סחיפה · מוצא · מסלול | random walk · walker · drift · the start · path |
+| התפלגות אחידה · בינומית · ניסוי, הצלחה, כישלון · עצרת | uniform, binomial distribution · trial, success, failure · factorial |
+| התפלגות גאוס · פעמון · זנב | the Gaussian distribution ("the Gaussian" only in the lesson's title) · the bell curve (never "the bell") · tail |
+| משפט הגבול המרכזי · מחובר · שולט (בסכום) | the central limit theorem · term · dominates |
+| פסגה · שקע · בליטה · עודף · הפער | peak · dip · bump · excess · the gap |
+| המתנה · זמן המתנה · פער (בין אוטובוסים) | wait · waiting time · gap |
+| מונה · פעימה · עיוור | counter · click · blind ("the counter goes blind") |
+| היסטוגרמה · עמודה · תא (של אנרגיה) | histogram · column · bin |
+| קפיצה (של עמודה, ממדגם למדגם) | jitter; one rare rise of the noise "jumps" |
+| קורה · ציר · זרוע · נקודת איזון | beam (a "lightweight beam": a "light beam" is light) · pivot · lever arm · balance point |
+| קטע · אמצע, קצה (של התנודה) · משקולת | interval · middle, end (of the swing) · bob |
+| קרונית · קומה תחתונה, עליונה | cart · lower, upper level (never "the lower speed": that is the smaller one) |
+| מגדלור · פנס · הבזק · קרן · חוף | lighthouse · lamp · flash · beam of light · shore |
+| קלף · מושבה · מאזניים א, ב | parchment · colony · scale A, scale B |
+
+## Terms added with Mathematical methods, chapter 7 (v28.67)
+
+| Hebrew | English |
+|---|---|
+| מטריצה · עמודה · שורה · איבר | matrix · column · row · entry |
+| האלכסון הראשי · סכום האלכסון · מטריצת היחידה | the main diagonal · the sum along the diagonal (never "trace") · the identity matrix |
+| העתקה ליניארית · תמונה (של חץ) · נשלח אל | linear map · image (never "copy", "picture") · is sent to |
+| מכפלה · הרכבה · קודם … אחר כך | product · composition · first … then, in the order of the Hebrew, beside every product |
+| תורן · בד · קלף · מקום (לקלף) · המכונה | flagpole (never "column", "pole") · the cloth · card · place (never "slot") · the machine |
+| מתיחה (של המישור) · מתיחה (מאמץ) · כיווץ · סיבוב · סיבוב של בורג | stretch · tension · shrinking · rotation · turn of the screw |
+| שיקוף · משוקף · כתב ראי · התהפך | reflection ("reflects in a mirror") · mirrored · mirror writing · has turned over |
+| דטרמיננטה · נמעכה · המטריצה ההפוכה · דרך חזרה | determinant · flattened · the inverse matrix · the way back |
+| צל · היטל, הטלה · רכיב | shadow · projection · component (three words in Hebrew, kept apart) |
+| בסיס אורתונורמלי · מכפלה פנימית · משוחלפת | orthonormal basis · inner product · transpose |
+| כיוון עצמי · וקטור עצמי · ערך עצמי | eigen-direction (a line, with a hyphen) · eigenvector (an arrow on it) · eigenvalue; never exchanged |
+| הגדול בערכו המוחלט · כמעט מכל התחלה · בטווח הארוך | largest in absolute value · from almost every start · in the long run |
+| סימטרית · לכסון, ללכסן · צירים ראשיים | symmetric · diagonalization, to diagonalize · principal axes |
+| קשיחות · הציר הקשה, הרך · קו של אנרגיה שווה | stiffness · the stiff, the soft axis · a line of equal energy |
+| דסקית · שולחן אוויר · שביל · מקום המנוחה | puck · air table · trail · the place of rest |
+| משואה · קריאה · פס · כתם (של מקומות) · מתלכדים · בלי גבול | beacon · reading · strip · patch · coincide · unbounded |
+| מד חמצן · המוגלובין עם / בלי חמצן · בליעה · ריכוז | pulse oximeter · hemoglobin with / without oxygen · absorption · concentration |
+| מקטב · משרעת · עוצמה · עובר, מעביר | polarizer · amplitude · intensity · passes |
+| בורג · כתם לייזר · טבעת · ההחטאה | screw · the spot · ring · the miss |
+| מארז (דלק) · במחסן · צמודים · צימוד | fuel element · in storage (a "store" is a shop) · side by side · coupling |
+| דור · שרשרת · לגווע · גורם לדור · תערובת | generation · chain · to die out · factor per generation · mixture |
+| מאמץ · מאמץ גזירה · לחיצה · פיתול · כפיפה · פריך | stress · shear stress · compression · twisting · bending · brittle |
+| מעבר הרים · פסגה · קערה | mountain pass · summit · bowl |

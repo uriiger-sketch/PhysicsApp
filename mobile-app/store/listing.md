@@ -6,9 +6,11 @@ text here is within it (`node scripts/listing-check.mjs` counts them).
 
 The facts in the descriptions are the app's own: five subjects, 28 chapters,
 115 topics, each with theory, a simulation, a quiz and a guided problem;
-14 sensor labs in mechanics; five enrichment labs beyond the syllabus;
-offline, no account, no ads, nothing collected. Change a number here when the
-course changes.
+14 sensor labs in mechanics; six enrichment labs beyond the syllabus; the
+Academy, university-level courses in the same lessons, of which seven chapters
+are open (Mathematical methods, chapters 1 to 7: thirty-three lessons); offline, no account, no
+ads, nothing collected. Change a number here when the course changes, and the
+Academy's lines when a chapter of it opens.
 
 No emoji or pictographs in any field: App Store Connect refuses a text that
 has one (`scripts/appstore-metadata.mjs` stops on it).
@@ -46,7 +48,7 @@ here (see CLAUDE.md at the repository root).
 
 ### Promotional text · טקסט קידום (App Store 170)
 ```text
-115 סעיפים במכניקה, אופטיקה, חשמל ומגנטיות — בכל אחד תיאוריה, סימולציה אינטראקטיבית, חידון ובעיה מודרכת. בלי חשבון, בלי פרסומות, ועובד גם בלי אינטרנט.
+115 סעיפים לבגרות במכניקה, אופטיקה, חשמל ומגנטיות, ואחריהם האקדמיה: קורסים לתואר ראשון. בכל סעיף תיאוריה, סימולציה, חידון ובעיה מודרכת. בלי חשבון ובלי פרסומות.
 ```
 
 ### Short description · תיאור קצר (Google Play 80)
@@ -80,12 +82,16 @@ here (see CLAUDE.md at the repository root).
 מעבדת החיישנים הופכת את הטלפון למכשיר מדידה: מודדים את זמן המחזור של מטוטלת, מוצאים את הזווית שבה הטלפון מתחיל להחליק, רואים את המשקל המדומה משתנה במעלית, תופסים את חוסר המשקל בזריקה ומוצאים את מרכז המסה של הטלפון עצמו.
 
 מעבדות העשרה
-חמש מעבדות פתוחות, מעבר לתוכנית הלימודים, שבהן הפיזיקה של הקורס פוגשת את חזית המחקר — לכל אחת משימות חקר עם תשובות מלאות:
+שש מעבדות פתוחות, מעבר לתוכנית הלימודים, שבהן הפיזיקה של הקורס פוגשת את חזית המחקר — לכל אחת משימות חקר עם תשובות מלאות:
 • שולחן המעגלים — בונים מעגל משלכם ומודדים בו כל מתח, זרם והספק
 • לאן אנחנו נעים? — המהירות שלכם ביקום, מסיבוב כדור הארץ ועד קרינת הרקע הקוסמית
 • התמזגות חורים שחורים — המסלול, גל הכבידה והחור השחור שנותר
 • ספירה לאחור לקריסת הליבה — חייו של כוכב מסיבי, עד הסופרנובה
 • חרוט צ׳רנקוב — חלקיק שנע מהר יותר מהאור שבמים
+• פיזור רתרפורד — חלקיקי α על רדיד זהב, והניסוי שגילה את גרעין האטום
+
+האקדמיה: אחרי הבגרות
+קורסים לתואר ראשון, באותם שיעורים קצרים: תיאוריה, סימולציה, חידון ובעיה מודרכת. שבעת הפרקים הראשונים של הקורס כלים מתמטיים פתוחים: ״לחשוב כמו פיזיקאים״: ניתוח ממדים, הנגזרת, האינטגרל, טור טיילור וקירובים לגדלים קטנים; ״מספרים מרוכבים״: המישור המרוכב, כפל כסיבוב ומתיחה, נוסחת אוילר ופאזורים; ״משוואות דיפרנציאליות״: דעיכה מעריכית, שיטת אוילר, המתנד ההרמוני, ריסון ותהודה; ״וקטורים, שדות וגרדיאנט״: מכפלות של וקטורים, קואורדינטות כדוריות, נגזרות חלקיות, הגרדיאנט ואינטגרל קווי; ״שטף, דיברגנץ ורוטור״: שטף דרך משטח, משפט גאוס ומשפט סטוקס; ״הסתברות והתפלגויות״: ממוצע וסטיית תקן, צפיפות הסתברות, הילוך מקרי והתפלגות גאוס; ו״אלגברה ליניארית״: מטריצות, דטרמיננטה, בסיס אורתונורמלי, ערכים עצמיים ולכסון.
 
 ועוד
 • חזרה מעורבת: שאלות מכל הנושאים שסיימתם, בסדר מעורב — קודם אלה שטעיתם בהן
@@ -103,7 +109,7 @@ here (see CLAUDE.md at the repository root).
 
 ### What's new · מה חדש (App Store 4000, Google Play release notes 500)
 ```text
-הגרסה הראשונה של פיזיכיף: הקורס כולו — חמישה נושאים ו־115 סעיפים, וחמש מעבדות העשרה — באייפון, באייפד וב־Android, גם בלי אינטרנט.
+הגרסה הראשונה של פיזיכיף: הקורס כולו — חמישה נושאים ו־115 סעיפים, ושש מעבדות העשרה — ושבעת הפרקים הראשונים של האקדמיה, באייפון, באייפד וב־Android, גם בלי אינטרנט.
 ```
 
 ---
@@ -127,7 +133,7 @@ High-school physics, hands-on
 
 ### Promotional text (App Store 170)
 ```text
-115 topics in mechanics, optics, electricity and magnetism, each with theory, an interactive simulation, a quiz and a guided problem. No account, no ads, works offline.
+115 high-school topics in mechanics, optics, electricity and magnetism, then the Academy's university courses. Each lesson has theory, a simulation, a quiz and a problem.
 ```
 
 ### Short description (Google Play 80)
@@ -161,12 +167,16 @@ MEASURE WITH YOUR PHONE
 The sensor lab turns the phone into a lab instrument: time a pendulum, find the angle at which the phone starts to slide, watch its apparent weight change in an elevator, catch the weightlessness of a toss, and find the phone's own center of mass.
 
 ENRICHMENT LABS
-Five open labs beyond the syllabus, where the physics of the course meets the frontier of research, each with inquiry tasks and full answers:
+Six open labs beyond the syllabus, where the physics of the course meets the frontier of research, each with inquiry tasks and full answers:
 • Circuit Bench — build your own circuit and measure every voltage, current and power in it
 • Which Way Am I Moving? — your velocity through the Universe, from Earth's spin to the cosmic microwave background
 • Binary Black Hole Merger — the orbit, the gravitational wave and the black hole left behind
 • Countdown to Core Collapse — the life of a massive star, up to the supernova
 • Cherenkov Cone Lab — a particle moving faster than light does in water
+• Rutherford Scattering — α particles on a gold foil, and the experiment that revealed the atomic nucleus
+
+THE ACADEMY: AFTER HIGH SCHOOL
+First-year university courses, in the same short lessons. The first seven chapters of Mathematical methods are open, thirty-three lessons: "Thinking like a physicist": dimensional analysis, the derivative, the integral, Taylor series; "Complex numbers": rotation and stretch, Euler's formula, phasors; "Differential equations": decay, Euler's method, the oscillator, resonance; "Vectors, fields, and the gradient": spherical coordinates, partial derivatives, the line integral; "Flux, divergence, and curl": the theorems of Gauss and Stokes; "Probability and distributions": spread, probability density, the random walk, the Gaussian distribution; and "Linear algebra": matrices, the determinant, eigenvalues, diagonalization.
 
 ALSO
 • Mixed review: questions from every topic you have finished, in mixed order, the ones you got wrong first
@@ -184,7 +194,7 @@ No account, no ads, no tracking. The app collects nothing and connects to nothin
 
 ### What's new (App Store 4000, Google Play release notes 500)
 ```text
-The first release of Physicsfun: the whole course — five subjects and 115 topics, and five enrichment labs — on iPhone, iPad and Android, offline.
+The first release of Physicsfun: the whole course — five subjects and 115 topics, and six enrichment labs — and the first seven chapters of the Academy, on iPhone, iPad and Android, offline.
 ```
 
 ---

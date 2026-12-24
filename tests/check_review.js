@@ -15,9 +15,13 @@
 // like the rest of the save. The dialog is a dialog: focus goes in and comes
 // back, Tab stays inside, 1-4 answer, Escape and Back close it, and on a
 // phone it fills the screen and scrolls nothing sideways.
+// A review is its track's own: the Bagrut course's asks no question of the
+// Academy's written lessons (tests/_academy.js), and the Academy's none of the
+// Bagrut course's.
 const { chromium } = require('playwright');
 const path = require('path');
 const { L, LANG } = require('./_lang.js');   // the words of the page's language
+const academy = require('./_academy.js');
 const F = 'file://' + (process.env.APP_FILE ? path.resolve(process.env.APP_FILE) : path.resolve(__dirname, '..', 'physics_game_v28.html'));
 
 let fail = 0, checks = 0;
@@ -44,6 +48,7 @@ const slot = (right) => { const it = _rv.list[_rv.pos], qv = quizView(CONTENT[it
   const open = async (vw, vh, mobile, hash) => {
     const ctx = await b.newContext({ viewport: { width: vw, height: vh }, hasTouch: !!mobile, isMobile: !!mobile });
     await ctx.route(/^(https?|wss?):/, r => r.abort());
+    await academy(ctx);
     await ctx.addInitScript(() => {
       window.__csp = [];
       document.addEventListener('securitypolicyviolation', e => window.__csp.push(e.effectiveDirective + ' ' + (e.sample || '').slice(0, 40)));
@@ -86,7 +91,16 @@ const slot = (right) => { const it = _rv.list[_rv.pos], qv = quizView(CONTENT[it
     all.forEach(k => { const qs = CONTENT[k].quiz; state.quizState[k] = { cur: 0, ans: qs.map(q => q.correct), done: true, v: 2 }; });
     const pool = _rvPool();
     const subj = {}; pool.forEach(x => { subj[_subjectOf(x.c)] = 1; });
-    const r = { total, seq, lean, sections: all.length, pool: pool.length, seqIn: pool.filter(x => CONTENT[x.k].quiz[x.i].seq).length, missed: pool.filter(x => x.missed).length,
+    // the Academy's quizzes are its own review's: every one of them finished too, and the pool of each track
+    const acad = { quizzes: 0, total: 0, seq: 0, pool: 0, seqIn: 0, foreign: 0 }, was = [state.subject, state.page];
+    __acad().forEach(ch => ch.sections.forEach(se => { const k = ch.id + '.' + se.id, qs = CONTENT[k].quiz || []; if (!qs.length) return;
+      acad.quizzes++; acad.total += qs.length; acad.seq += qs.filter(q => q.seq).length;
+      state.quizState[k] = { cur: 0, ans: qs.map(q => q.correct), done: true, v: 2 }; }));
+    acad.inBagrut = _rvPool().filter(x => _subj(_subjectOf(x.c)).track !== 'bagrut').length;
+    if (acad.quizzes) { state.subject = __acadCourses()[0][0]; state.page = '';
+      const ap = _rvPool(); acad.pool = ap.length; acad.seqIn = ap.filter(x => CONTENT[x.k].quiz[x.i].seq).length; acad.foreign = ap.filter(x => _subj(_subjectOf(x.c)).track !== 'academy').length;
+      state.subject = was[0]; state.page = was[1]; }
+    const r = { total: total - acad.total, seq: seq - acad.seq, acad, lean, sections: all.length, pool: pool.length, seqIn: pool.filter(x => CONTENT[x.k].quiz[x.i].seq).length, missed: pool.filter(x => x.missed).length,
       subjects: Object.keys(subj).length, round: _rvPick().length, perMax: Math.max(...Object.values(_rvPick().reduce((a, x) => (a[x.k] = (a[x.k] || 0) + 1, a), {}))) };
     state.quizState = JSON.parse(keep);
     return r;
@@ -94,6 +108,8 @@ const slot = (right) => { const it = _rv.list[_rv.pos], qv = quizView(CONTENT[it
   t('questions that lean on their neighbours are marked', data.seq >= 17 && data.lean.length === 0, `${data.seq} marked; unmarked: ${data.lean.join(', ')}`);
   t('with every quiz finished the pool is every question but those', data.pool === data.total - data.seq && data.seqIn === 0 && data.subjects === 5, JSON.stringify(data));
   t('a round is ten questions, no more than two from a topic', data.round === 10 && data.perMax <= 2 && data.missed === 0, JSON.stringify(data));
+  if (data.acad.quizzes) t(`the Academy's review is its own: every question of its ${data.acad.quizzes} finished quizzes but those, none of the Bagrut course's, and none of its in the Bagrut review`,
+    data.acad.pool === data.acad.total - data.acad.seq && data.acad.seqIn === 0 && data.acad.foreign === 0 && data.acad.inBagrut === 0, JSON.stringify(data.acad));
 
   // ── nothing finished yet ─────────────────────────────────────────────────
   let ui = await p.evaluate(() => { const b = document.querySelector('#sidebar-nav .rv-btn'); return { text: b.textContent.trim(), badge: !!b.querySelector('.rv-badge'), first: b.closest('.sb-list').firstElementChild.classList.contains('rv-entry') }; });
@@ -175,6 +191,13 @@ const slot = (right) => { const it = _rv.list[_rv.pos], qv = quizView(CONTENT[it
   const sum = await p.evaluate(() => ({ weak: [...document.querySelectorAll('#review-overlay .rv-weak .sec-btn')].map(x => x.textContent.trim()), h: document.querySelector('#review-overlay h2').textContent,
     xpLine: (document.querySelector('#review-overlay .rv-xp') || {}).textContent || '', focusIn: document.getElementById('review-overlay').contains(document.activeElement) }));
   t('the summary: the score, and the XP of the round', new RegExp('^' + tally.right + '\\D+' + tally.n).test(sum.h) && sum.xpLine.includes(String(tally.right * 5)) && tally.xp === before.xp + tally.right * 5 && sum.focusIn, JSON.stringify([sum, tally]));
+  // the points stand as they are read, "⭐ 25 XP" and "+20 XP", also in a Hebrew page, where the header's were just written as plain text
+  const pts = await p.evaluate(() => { const probe = document.createElement('span'); probe.className = 'sk-xp'; probe.textContent = '+10 XP'; document.body.appendChild(probe);
+    const drawn = el => { const o = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n;
+      while ((n = w.nextNode())) for (const m of n.data.matchAll(/⭐|\+|\d+|XP/g)) { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); o.push([r.getBoundingClientRect().left, m[0]]); }
+      return o.sort((a, b) => a[0] - b[0]).map(x => x[1]).join(' '); };
+    const r = [document.getElementById('xp-badge-el'), document.querySelector('#review-overlay .rv-xp'), probe].map(drawn); probe.remove(); return r; });
+  t('the points read "⭐ n XP" in the header, "+n XP" in the summary and at a mission', /^⭐ \d+ XP$/.test(pts[0]) && /^\+ \d+ XP$/.test(pts[1]) && pts[2] === '+ 10 XP', JSON.stringify(pts));
   t('it names the topics of the questions missed, each once', sum.weak.length === tally.titles.length && tally.titles.every(x => sum.weak.includes(x)), JSON.stringify([sum.weak, tally.titles]));
 
   // the count on the button after the round; then it survives a reload
@@ -308,6 +331,6 @@ const slot = (right) => { const it = _rv.list[_rv.pos], qv = quizView(CONTENT[it
   await ctx.close();
 
   await b.close();
-  console.log(`check_review: ${checks - fail}/${checks} passed (${data.total} questions, ${data.seq} kept out, a pool of ${data.pool} over ${data.sections} topics; ${LANG})`);
+  console.log(`check_review: ${checks - fail}/${checks} passed (${data.total} questions, ${data.seq} kept out, a pool of ${data.pool} over ${data.sections} topics${data.acad.quizzes ? `; the Academy: a pool of ${data.acad.pool} over ${data.acad.quizzes} lessons` : ''}; ${LANG})`);
   process.exit(fail ? 1 : 0);
 })();

@@ -127,6 +127,10 @@ function scanCode(code, base) {
       if (s.type === 'VariableDeclarator' && s.id && s.id.name && !top) top = s.id.name;
       if (s.type === 'CallExpression' && s.callee && s.callee.name === 'runAnim' && isStr(s.arguments[0]) && !top) top = "runAnim('" + s.arguments[0].value + "')";
       if (s.type === 'AssignmentExpression' && !top && s.left && s.left.type === 'MemberExpression' && s.left.property) top = (s.left.object.name || '') + '.' + (s.left.property.name || s.left.property.value);
+      // a later chapter adds its block to a course's sheet: ACAD_FORMULAS['<course>'].push({…}) is that sheet too
+      if (s.type === 'CallExpression' && !top && s.callee.type === 'MemberExpression' && s.callee.property.name === 'push' &&
+          s.callee.object.type === 'MemberExpression' && s.callee.object.object.name === 'ACAD_FORMULAS' && s.callee.object.property)
+        top = 'ACAD_FORMULAS.' + (s.callee.object.property.name || s.callee.object.property.value);
       if (p && p.type === 'Property' && p.value === s && top) {
         const k = p.key.type === 'Identifier' ? p.key.name : p.key.value;
         out += /^[A-Za-z_$][\w$]*$/.test(k) ? '.' + k : "['" + k + "']";
@@ -265,6 +269,7 @@ function codeRegions(code, base) {
     [/^\/\/ ==== LAB:MERGER BEGIN/m, 'lab-merger'],
     [/^\/\/ ==== LAB:COLLAPSE BEGIN/m, 'lab-collapse'],
     [/^\/\/ ==== LAB:CHERENKOV BEGIN/m, 'lab-cherenkov'],
+    [/^\/\/ ==== LAB:RUTHERFORD BEGIN/m, 'lab-rutherford'],
     [/^\/\/ ==== LAB:[A-Z]+ END/m, 'labs'],
     [/^\/\/ EVENT HANDLERS/m, 'ui'],
   ];

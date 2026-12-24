@@ -95,7 +95,7 @@ jobs:
     name: Browser tests (${{ matrix.edition }})
     needs: static
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90   # on main, with the full tier, nearly an hour
     strategy:
       fail-fast: false
       matrix:
@@ -143,25 +143,58 @@ jobs:
         run: node tests/check_i18n.js en
 
       - name: KaTeX mode, files served from the locked npm package under the page's SRI
-        if: matrix.edition == 'physics_game_v28.html'
         env:
           KATEX: local
           KATEX_DIR: node_modules/katex/dist
         run: node tests/smoke.js
 
+      # The Academy's lessons are the densest maths of the app, and with KaTeX (the page a learner
+      # gets) check_bidi sees there what no other check does: a formula KaTeX cannot read, drawn as
+      # its red source; the formulas of a simulation's tip stacked into a column; a relation or a
+      # conjugate's star set on the far side around a KaTeX box. Half a minute an edition. (On the
+      # English edition its lines read left to right anyway; what it holds there is the page's own
+      # pass, probed on Hebrew lines, and the two KaTeX faults in the translated tips and texts.)
+      - name: The Academy's maths reads left to right, with KaTeX
+        env:
+          KATEX: local
+          KATEX_DIR: node_modules/katex/dist
+        run: node tests/check_bidi.js academy
+
+      # A saved answer hangs on its question's identity, which has to be the same with KaTeX as with
+      # the offline renderer; check_quizstate compares the two only with KATEX=local (its other
+      # checks run offline either way). It tests the master whatever APP_FILE says (its page is its
+      # first argument, and it is written for the Hebrew), so it runs once, in the master's job:
+      # 45 s, on every pull request, because a new question with a marked letter is content.
+      - name: Quiz state, and every question's identity with KaTeX as offline
+        if: matrix.edition == 'physics_game_v28.html'
+        env:
+          KATEX: local
+          KATEX_DIR: node_modules/katex/dist
+        run: node tests/check_quizstate.js
+
       - name: Full tier (main, weekly, manual)
         if: github.event_name != 'pull_request'
         run: |
           set -euo pipefail
-          for t in check_quizstate check_answers check_sims check_anims check_dock; do
+          for t in check_answers check_sims check_anims check_dock; do
             echo "::group::$t"; node "tests/$t.js"; echo "::endgroup::"
           done
 
+      # every tab of every lesson of the five subjects and the Academy, offline and with KaTeX: four
+      # minutes each. The master only: it is the Hebrew line that sets maths right to left.
+      - name: Maths in a Hebrew line reads left to right, every lesson (main, weekly, manual)
+        if: github.event_name != 'pull_request' && matrix.edition == 'physics_game_v28.html'
+        run: |
+          set -euo pipefail
+          echo "::group::check_bidi, offline"; node tests/check_bidi.js; echo "::endgroup::"
+          echo "::group::check_bidi, KaTeX"; KATEX=local KATEX_DIR=node_modules/katex/dist node tests/check_bidi.js; echo "::endgroup::"
+
   replays:
     # the pace of everything that moves, and every mission replayed by a range
-    # of values: about 35 min an edition, so a job of its own beside the
-    # browser tests (together they outran the browser job's hour)
-    name: Pace and missions (${{ matrix.edition }})
+    # of values: more than an hour an edition, so two jobs of their own beside
+    # the browser tests: the pace of everything with the Bagrut course's
+    # missions, and the missions of the Academy's written lessons
+    name: Pace and missions (${{ matrix.edition }}, ${{ matrix.track }})
     if: github.event_name != 'pull_request'
     needs: static
     runs-on: ubuntu-24.04
@@ -170,8 +203,11 @@ jobs:
       fail-fast: false
       matrix:
         edition: [physics_game_v28.html, physics_game_en.html]
+        track: [bagrut, academy]
     env:
       APP_FILE: ${{ matrix.edition }}
+      # the subjects of the track: a new one of the Bagrut course is added here and in "flow"
+      SUBJECTS: ${{ matrix.track == 'academy' && 'academy' || 'mechanics optics electro circuits magnetism' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -193,14 +229,16 @@ jobs:
         run: printf '0.0.0.0 %s\n' cdn.jsdelivr.net | sudo tee -a /etc/hosts
 
       - name: Pace
+        if: matrix.track == 'bagrut'   # all of it, the Academy too: named subjects leave out the check of the pace buttons
         run: node tests/check_pace.js
 
       - name: Missions
-        run: node tests/check_missions.js
+        run: node tests/check_missions.js $SUBJECTS
 
   flow:
     # check_flow drives every section through the UI: over 15 min for all
-    # subjects, so it runs per subject, weekly or on demand
+    # subjects, so it runs per subject, weekly or on demand ("academy" is the
+    # Academy's courses, the lessons of them that are written)
     name: Functional sweep (${{ matrix.subject }})
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     needs: static
@@ -209,7 +247,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        subject: [mechanics, optics, electro, circuits, magnetism]
+        subject: [mechanics, optics, electro, circuits, magnetism, academy]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

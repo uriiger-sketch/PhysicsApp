@@ -130,6 +130,19 @@ for (const [lang, file] of Object.entries(EDITIONS)) {
     await s.page.waitForTimeout(500);
     t(`${file}: before that, the Academy's address stays in the course`, await s.page.evaluate(() => state.page === '' && !document.querySelector('.acad') && location.hash === '#/kinematics/distance-time/theory'),
       await s.page.evaluate(() => location.hash));
+  } else {
+    // once it has one, its address opens its page, and its first lesson's sim paints under the app's CSP
+    await s.page.evaluate(() => { location.hash = '#/academy'; });
+    await s.page.waitForTimeout(500);
+    t(`${file}: the Academy's address opens its page`, await s.page.evaluate(() => state.page === 'academy' && !!document.querySelector('.acad')),
+      await s.page.evaluate(() => location.hash + ' ' + state.page));
+    const first = await s.page.evaluate(() => { const c = ACADEMY.find((x) => !!_firstOpen(x)), f = _firstOpen(c); return f.c + '/' + f.s; });
+    await s.page.evaluate((h) => { location.hash = h; }, '#/' + first + '/sim');
+    await s.page.waitForTimeout(900);
+    t(`${file}: ${first}/sim drawn`, await s.page.evaluate(() => { const c = document.getElementById('sim-canvas'); return !!c && c.width > 0 && state.tab === 'sim'; }));
+    // back where the history checks start
+    await s.page.evaluate(() => { location.hash = '#/kinematics/distance-time/theory'; });
+    await s.page.waitForTimeout(600);
   }
 
   // topics and tabs go into the history: Android's back button steps through them
@@ -152,7 +165,7 @@ for (const [lang, file] of Object.entries(EDITIONS)) {
   // the enrichment labs: each opens offline, under the app's CSP, and draws;
   // the back button -- Android's -- closes it and returns to the course
   const labs = await s.page.evaluate(() => _xlabList().map((L) => L.id));
-  t(`${file}: the five enrichment labs are in the app`, labs.length === 5, labs.join(' '));
+  t(`${file}: the six enrichment labs are in the app`, labs.length === 6, labs.join(' '));
   for (const id of labs) {
     await s.page.evaluate((i) => openLab(i), id);
     await s.page.waitForTimeout(1300);

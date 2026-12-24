@@ -1,5 +1,7 @@
 // Learning-experience standards for the mechanics sections, shared by
-// check_mech1.js (chapters א-ה) and check_mech2.js (chapters ו-י):
+// check_mech1.js (chapters א-ה) and check_mech2.js (chapters ו-י) -- and for
+// the lessons of the Academy that are written (check_academy.js names their
+// chapters; a lesson there may have no quiz or no problem):
 //  - every section confronts a misconception in a .mis-block box;
 //  - the quiz key does not give itself away by length: it is the strictly
 //    longest option in at most 30 % of questions (chance is 25 %), and never
@@ -14,9 +16,12 @@ module.exports = async function mechLearning(p, chapterIds, t) {
   const r = await p.evaluate(([ids, WSRC]) => {
     const txt = h => { const d = document.createElement('template'); d.innerHTML = String(h || '').replace(/<\/(div|p|li|td|th)>/g, ' </$1>'); return d.content.textContent.replace(/\s+/g, ' ').trim(); };
     const heb = s => (s.match(new RegExp(WSRC, 'g')) || []).length;   // words of the page's language
-    const glue = /(\d)(km\/h|m\/s²|m\/s|kg|km|cm|mm|Hz|rad|J|W|N|s|m)(?![A-Za-zא-ת₀-ₜₐ-ₜ₀-₉])/;
+    // (b/2m is a quotient of letters, b over 2m, not two metres; nor is the 2mγ of
+    // F₀/(2mγω₀): a unit is not followed by a Greek letter)
+    const glue = /(?<![A-Za-zα-ω]\/)(\d)(km\/h|m\/s²|m\/s|kg|km|cm|mm|Hz|rad|J|W|N|s|m)(?![A-Za-zα-ωא-ת₀-ₜₐ-ₜ₀-₉])/;
     const o = { secs: 0, noMis: [], q: 0, longest: 0, loud: [], weakHint: [], longHint: [], answerHint: [], glued: [] };
-    for (const ch of MECH_CHAPTERS) {
+    // (a chapter is looked for in every subject of the registry)
+    for (const ch of [].concat(...SUBJECTS.map(s => s.chapters))) {
       if (!ids.includes(ch.id)) continue;
       for (const se of ch.sections) {
         const k = ch.id + '.' + se.id, c = CONTENT[k]; if (!c) continue;
