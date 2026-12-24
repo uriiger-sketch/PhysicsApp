@@ -225,6 +225,13 @@ const SCAN = `((host) => {
   // With KaTeX (KATEX=local). A formula KaTeX could not read: tex() asks for
   // no throw, so it is drawn as its red source, and every pattern above passes it.
   host.querySelectorAll('.katex-error').forEach(e => out.push('unread: ' + e.textContent.slice(0, 40)));
+  // and its name for a screen reader (tex: KaTeX's boxes are hidden from one), a line of text and no source,
+  // in which neither the T of a transpose nor the upper limit of an integral is called a power.
+  // (What stands between dollar signs KaTeX draws itself, with its MathML.)
+  host.querySelectorAll('.katex').forEach(k => {
+    const n = k.getAttribute('aria-label');
+    if (!k.querySelector('.katex-mathml') && (!n || !n.trim() || /[\\\\^{}]|<\\/?(?:span|su[bp]|br|b|i)(?:\\s[^<]*)?>/.test(n) || new RegExp(_SAY_POW + ' T(?![A-Za-z0-9/])|[∫∬∮∑∏][^ ]* ?' + _SAY_POW).test(n))) out.push('name: ' + (n || 'none') + ' for ' + k.textContent.slice(0, 40));
+  });
   // A formula in a simulation's first-visit tip is laid out as it is anywhere
   // else: each of KaTeX's blocks (.base -- it never wraps inside; a formula at
   // the end of a row may wrap between two) is as wide as in a copy of the
@@ -417,6 +424,57 @@ const SCAN = `((host) => {
   t('a postfix ± and a power of an absolute value stay in their run ("Re ±", "|z|³"), °C with its number, ∂h/∂x, ∇f and (3.0, −1.6) whole', tok.pf.join(' | '), '');
   t('in a Hebrew line "Re ±", "Im ±", "y ±", "τ ±", "|z|³", "|w|⁸", "80 °C", "∂h/∂x" and "(3.0, −1.6) N" read in order', tok.seen.join(' | '), '');
 
+  // ── a matrix without a network (_texFallback, NOTATION §14.1): by its rows, (a, b; c, d), a column as (x, y), with
+  // powers and roots inside, after \\det and between R and its transpose. In a Hebrew line it is one piece that reads
+  // left to right, with the word before it on its right and the word after it on its left ("begin(pmatrix)2 ..." on v28.66) ──
+  const mat = await p.evaluate(() => {
+    const host = document.createElement('div'); host.dir = 'rtl'; host.lang = 'he';
+    host.style.cssText = 'position:absolute;top:0;left:0;width:900px;font:16px Heebo,sans-serif';
+    document.body.appendChild(host);
+    const m = (...rows) => '\\begin{pmatrix}' + rows.join('\\\\') + '\\end{pmatrix}';
+    const CASES = [['A=' + m('2&-1', '-1&2'), 'A = (2, −1; −1, 2)'], [m('x', 'y'), '(x, y)'], ['\\vec v=' + m('3', '-2'), 'v = (3, −2)'],
+      [m('x^2', '\\sqrt{x^2+y^2}'), '(x², √(x²+y²))'], [m('10^{-3}&\\tfrac{\\sqrt3}{2}'), '(10⁻³, √3/2)'],
+      ['\\det A=\\det' + m('a&b', 'c&d') + '=ad-bc', 'det A = det(a, b; c, d) = ad−bc'],
+      ['A=R' + m('\\lambda_1&0', '0&\\lambda_2') + 'R^{\\mathsf T}', 'A = R (λ₁, 0; 0, λ₂)RT'], ['R^{-1}=R^{\\mathsf{T}}', 'R⁻¹=RT'],
+      [m('a&b', 'c&d') + m('v_x', 'v_y') + '=v_x' + m('a', 'c') + '+v_y' + m('b', 'd'), '(a, b; c, d)(vₓ, vy) = vₓ (a, c) + vy (b, d)'],
+      ['A^{-1}=\\frac{1}{ad-bc}' + m('d&-b', '-c&a'), 'A⁻¹ = 1/(ad−bc)·(d, −b; −c, a)'],
+      ['R(\\varphi)=' + m('\\cos\\varphi&-\\sin\\varphi', '\\sin\\varphi&\\cos\\varphi'), 'R(φ) = (cos φ, −sin φ; sin φ, cos φ)']];
+    const text = [], order = [];
+    CASES.forEach(([f, want]) => {
+      const q = document.createElement('p');
+      q.innerHTML = 'המטריצה <span class="math-ltr">' + _texFbInline(_texFallback(f)) + '</span> מתארת את הקפיצים.';
+      host.appendChild(q);
+      if (typeof fixInlineMath === 'function') fixInlineMath(q);
+      const e = q.querySelector('.math-ltr'), got = e.textContent.replace(/\u00a0/g, ' ');
+      if (got !== want) text.push(got);
+      const r = document.createRange(), w = document.createTreeWalker(q, NodeFilter.SHOW_TEXT), b = [[], [], []];
+      let n, part = 0;
+      while ((n = w.nextNode())) {
+        const inside = e.contains(n); if (inside) part = 1; else if (part === 1) part = 2;
+        for (let i = 0; i < n.length; i++) if (/\S/.test(n.nodeValue[i])) { r.setStart(n, i); r.setEnd(n, i + 1); const c = r.getBoundingClientRect(); if (c.width) b[part].push(c); }
+      }
+      const f0 = b[1][0], f1 = b[1][b[1].length - 1];
+      if (b[1].some((c, i) => i && c.left < b[1][i - 1].left) || b[0].some(c => c.left < f1.right - 1) || b[2].some(c => c.right > f0.left + 1)) order.push(want);
+    });
+    // in a narrow box a long product wraps, and no break falls inside a matrix or between a factor and its matrix
+    const d = document.createElement('p'), cut = new Set(); let most = 0; host.appendChild(d);
+    for (const f of [CASES[8][0], CASES[CASES.length - 1][0]]) for (let wide = 130; wide <= 330; wide += 10) {
+      d.innerHTML = '<span class="ltr-run tex-fb" style="white-space:normal">' + _texFallback(f) + '</span>';
+      d.style.width = wide + 'px';
+      const rows = [], r = document.createRange(), w = document.createTreeWalker(d, NodeFilter.SHOW_TEXT); let n, low = null;
+      while ((n = w.nextNode())) for (let i = 0; i < n.length; i++) { r.setStart(n, i); r.setEnd(n, i + 1);
+        const c = r.getBoundingClientRect(); if (!c.width) continue;
+        if (low === null || c.top > low - 4) { rows.push(''); low = c.bottom; } rows[rows.length - 1] += n.nodeValue[i]; }
+      most = Math.max(most, rows.length);
+      rows.forEach(q => { if (q.split('(').length !== q.split(')').length || /[vₓy]\s*$/.test(q)) cut.add(q); });
+    }
+    host.remove();
+    return { text, order, most, cut: [...cut] };
+  });
+  t('a matrix without KaTeX reads by its rows, (a, b; c, d), a column (x, y), det(...), R (...)Rᵀ', mat.text.join(' | '), '');
+  t('in a Hebrew line it reads left to right, between the word before it and the word after it', mat.order.join(' | '), '');
+  t('a long product breaks between its factors, never inside a matrix', (mat.most > 2 ? '' : 'not wrapped') + mat.cut.join(' | '), '');
+
   // ── a power typed with a caret is raised outside KaTeX, as an index is
   // lowered ("e^(iπ/2)", "e^z", "(½)^(t/T½)"); the caret of a number, which
   // tells a learner how to type a power ("2.25×10^8"), is kept ──
@@ -479,6 +537,10 @@ const SCAN = `((host) => {
     if (kx) {
       const bad = P('הזווית ' + tex('\\argV\u0303=-\\arctan(184/138)') + ' שלילית'), ok = P('הזווית ' + tex('\\arg V\u0303=-\\arctan(184/138)') + ' שלילית');
       out.unread = [count('unread', bad), count('unread', ok)].join(',');
+      // the name for a screen reader: none, the source, a tag; and the page's own, its power in words and the sign "<" of a relation kept
+      const named = P('הזרם ' + tex('e^{-t/\\tau}<1') + ' דועך'), own = named.querySelector('.katex').getAttribute('aria-label') || '';
+      const say = (n) => { const e = named.querySelector('.katex'); if (n === null) e.removeAttribute('aria-label'); else e.setAttribute('aria-label', n); return count('name', named); };
+      out.name = [say(null), say('e^{-t}'), say('e<sup>-t</sup>'), say('R ' + _SAY_POW + ' T'), say('∫₀ ' + _SAY_POW + ' R'), say(own), own.includes(_SAY_POW) && own.includes('<') ? 1 : 0].join(',');
       // a tip as showSimTooltip builds it; "stacked" is the fault itself, the rule that reached every span inside
       const css = document.createElement('style'); css.textContent = '.bidi-probe-stacked span{text-wrap:pretty}'; host.appendChild(css);
       const tip = (stack) => { const e = document.createElement('div'); e.className = 'sim-tip' + (stack ? ' bidi-probe-stacked' : ''); e.innerHTML = '<span>🔬 משמאל ' + tex('z=a+i\\theta') + ', מימין ' + tex('e^{z}') + ' והדרך ' + tex('1+z/N') + '</span>';
@@ -491,6 +553,7 @@ const SCAN = `((host) => {
   t('the walk finds a conjugate\'s star set on the far side of its letter ("ו־z* מקיף", "z + z" and then "* ממשי", "Ã*"); none once the page has set the line, and none in a footnote\'s star or a product', more.star, '1,1,1,0,0,0');
   if (K.ON) {
     t('the walk finds a formula KaTeX could not read ("\\argṼ"), and none in the same formula written rightly', more.unread, '1,0');
+    t('the walk finds a formula with no name for a screen reader, one named by its source, by its tags, with a transpose or an upper limit as a power; none in the page\'s own, whose power is in words', more.name, '1,1,1,1,1,0,1');
     t('the walk finds the formulas of a simulation\'s tip stacked by text-wrap, and none in the tip as the page sets it', more.tip, '3,0');
   }
 
@@ -571,7 +634,7 @@ const SCAN = `((host) => {
   const keys = Object.keys(bad);
   const total = keys.reduce((a, k) => a + bad[k].length, 0);
   const of = (re) => keys.reduce((a, k) => a + bad[k].filter(h => re.test(h)).length, 0);
-  const split = of(/^split:/), prefix = of(/^prefix/), star = of(/^star:/), unread = of(/^unread:/), stacked = of(/^tip:/), unseen = of(/^not shown$/), notip = of(/^no tip$/);
+  const split = of(/^split:/), prefix = of(/^prefix/), star = of(/^star:/), unread = of(/^unread:/), stacked = of(/^tip:/), name = of(/^name:/), unseen = of(/^not shown$/), notip = of(/^no tip$/);
   console.log(`   ${scanned} tab-renders scanned` + (ONLY.length ? ` (${ONLY.join(', ')})` : ''));
   if (further) console.log(`   ${further} further views of the Academy's lessons (each quiz question answered, a problem's hints, its steps solved), ${tips} simulations with their tip shown`);
   if (total) {
@@ -580,13 +643,14 @@ const SCAN = `((host) => {
   }
   // (also with a filter: a name that fits no chapter, such as a lesson's key, scans nothing and must not pass)
   t('the walk scanned the lessons', scanned > 0, true);
-  t('no formula renders right-to-left', total - split - prefix - star - unread - stacked - unseen - notip, 0);
+  t('no formula renders right-to-left', total - split - prefix - star - unread - stacked - name - unseen - notip, 0);
   t('no relation split over two elements renders right-to-left', split, 0);
   t('no √, ∑ or × is left out of its operand\'s run in a Hebrew line', prefix, 0);
   t('no conjugate\'s star is set apart from its letter', star, 0);
   if (K.ON) {
     t('no formula is drawn as its red source (one KaTeX could not read)', unread, 0);
     t('no formula of a simulation\'s tip is stacked into a column', stacked, 0);
+    t('every formula has a name for a screen reader: a line of text, and no source', name, 0);
   }
   if (chapters.some(c => c.acad)) {
     t('every fold and every further view of an Academy lesson was open when it was scanned', unseen, 0);

@@ -748,3 +748,31 @@ Conventions of the Academy, in both languages:
 | קרונית · קומה תחתונה, עליונה | cart · lower, upper level (never "the lower speed": that is the smaller one) |
 | מגדלור · פנס · הבזק · קרן · חוף | lighthouse · lamp · flash · beam of light · shore |
 | קלף · מושבה · מאזניים א, ב | parchment · colony · scale A, scale B |
+
+## Terms added with Mathematical methods, chapter 7 (v28.67)
+
+| Hebrew | English |
+|---|---|
+| מטריצה · עמודה · שורה · איבר | matrix · column · row · entry |
+| האלכסון הראשי · סכום האלכסון · מטריצת היחידה | the main diagonal · the sum along the diagonal (never "trace") · the identity matrix |
+| העתקה ליניארית · תמונה (של חץ) · נשלח אל | linear map · image (never "copy", "picture") · is sent to |
+| מכפלה · הרכבה · קודם … אחר כך | product · composition · first … then, in the order of the Hebrew, beside every product |
+| תורן · בד · קלף · מקום (לקלף) · המכונה | flagpole (never "column", "pole") · the cloth · card · place (never "slot") · the machine |
+| מתיחה (של המישור) · מתיחה (מאמץ) · כיווץ · סיבוב · סיבוב של בורג | stretch · tension · shrinking · rotation · turn of the screw |
+| שיקוף · משוקף · כתב ראי · התהפך | reflection ("reflects in a mirror") · mirrored · mirror writing · has turned over |
+| דטרמיננטה · נמעכה · המטריצה ההפוכה · דרך חזרה | determinant · flattened · the inverse matrix · the way back |
+| צל · היטל, הטלה · רכיב | shadow · projection · component (three words in Hebrew, kept apart) |
+| בסיס אורתונורמלי · מכפלה פנימית · משוחלפת | orthonormal basis · inner product · transpose |
+| כיוון עצמי · וקטור עצמי · ערך עצמי | eigen-direction (a line, with a hyphen) · eigenvector (an arrow on it) · eigenvalue; never exchanged |
+| הגדול בערכו המוחלט · כמעט מכל התחלה · בטווח הארוך | largest in absolute value · from almost every start · in the long run |
+| סימטרית · לכסון, ללכסן · צירים ראשיים | symmetric · diagonalization, to diagonalize · principal axes |
+| קשיחות · הציר הקשה, הרך · קו של אנרגיה שווה | stiffness · the stiff, the soft axis · a line of equal energy |
+| דסקית · שולחן אוויר · שביל · מקום המנוחה | puck · air table · trail · the place of rest |
+| משואה · קריאה · פס · כתם (של מקומות) · מתלכדים · בלי גבול | beacon · reading · strip · patch · coincide · unbounded |
+| מד חמצן · המוגלובין עם / בלי חמצן · בליעה · ריכוז | pulse oximeter · hemoglobin with / without oxygen · absorption · concentration |
+| מקטב · משרעת · עוצמה · עובר, מעביר | polarizer · amplitude · intensity · passes |
+| בורג · כתם לייזר · טבעת · ההחטאה | screw · the spot · ring · the miss |
+| מארז (דלק) · במחסן · צמודים · צימוד | fuel element · in storage (a "store" is a shop) · side by side · coupling |
+| דור · שרשרת · לגווע · גורם לדור · תערובת | generation · chain · to die out · factor per generation · mixture |
+| מאמץ · מאמץ גזירה · לחיצה · פיתול · כפיפה · פריך | stress · shear stress · compression · twisting · bending · brittle |
+| מעבר הרים · פסגה · קערה | mountain pass · summit · bowl |

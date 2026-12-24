@@ -96,7 +96,7 @@ const MSG = {
         tryIt(ans * ans, 'sq', MSG.sq);
         tryIt(ans * 1.07, 'near', MSG.near);
         tryIt(ans * 3.7, 'plain', '');
-        (step.slip || []).forEach(v => { out.slips++; tryIt(v[0], 'own', ''); });
+        (step.slip || []).forEach(v => { out.slips++; tryIt(v[0], 'own', ''); if (/[<>\\]|\$\{/.test(v[1])) out.bad.push('markup in the words of the slip ' + v[0] + ': ' + v[1].slice(0, 60)); });
         delete state.problemState[key];
       });
     }

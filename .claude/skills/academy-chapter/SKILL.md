@@ -10,6 +10,8 @@ theoretical physics in the app's own form. A **course** is chapters, a
 **chapter** is short lessons, a **lesson** is one idea, learnt in up to four
 stages: theory, simulation, quiz, guided problem.
 
+What is written, and what comes next, is in `NEXT.md` beside this file.
+
 The infrastructure is finished and is not to be rebuilt. Writing the Academy
 means writing lessons into it. Everything below is in
 `physics_game_v28.html` (the Hebrew master; `CLAUDE.md` holds the rule for the

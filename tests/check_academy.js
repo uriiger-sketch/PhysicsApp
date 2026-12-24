@@ -374,6 +374,7 @@ const MODEL_BEFORE_RULE = ['mm-calculus.mm-derivative', 'mm-calculus.mm-taylor-s
         for (let i = 0; i < 30 && got().indexOf('minus-two') < 0; i++) await wait(100);
         await wait(200);
         const e = document.getElementById('sr-live');
+        for (let i = 0; i < 30 && e && !e.textContent; i++) await wait(100);   // (_say empties it first, and fills it from a timer)
         return { done: got(), live: e ? e.textContent : null, carets: heard.filter(h => h.indexOf('^') >= 0).length };
       } finally { _say = say0; if (state.missions) delete state.missions[k]; }
     }, EU);

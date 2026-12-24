@@ -149,6 +149,42 @@ const PD_QUARTER = [...PD_FREE, ...PD_PEND, PD_CHECK(null, 'the pendulum as it o
   PD_HAND(1, 2), PD_HAND(0, -2), ...PD_OPEN(null, "p.v.join()==='-2,2'&&p.L===4&&p.q===13", '-2…2 cm'),
   PD_HAND(1, 10), PD_HAND(0, 8), ...PD_OPEN(null, "p.v.join()==='8,10'&&p.q===20", '8…10 cm'),
   PD_HAND(0, 7.2), ...PD_OPEN(null, "p.v.join()==='7.2,10'&&p.q===24", '7.2…10 cm'), PD_HAND(0, 6.6)];
+// chapter 7, linear algebra
+// Mission recipes of mm-linear-algebra.mm-determinant (chapter G, lesson 2), in the form of tests/missions/acad-math-methods.js.
+// To merge: everything named DT_ and the entry go into that file; its helpers are repeated here under this lesson's own prefix, so
+// that the file runs by itself and nothing clashes.
+const DT_KEY = 'mm-linear-algebra.mm-determinant';
+const DT_CHECK = (id, what) => ['eval', `new Promise((ok, no) => {
+  document.getElementById('sim-canvas').dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', bubbles: true, cancelable: true }));
+  setTimeout(() => { const g = Object.keys((state.missions || {})['${DT_KEY}'] || {})${id ? `.filter(k => k === '${id}')` : ''};
+    if (g.length) no(new Error(${JSON.stringify(what)} + ': ' + g.join(', ') + ' finished')); else ok(); }, 250); })`];
+const DT_P = "document.getElementById('sim-canvas')._probe()";
+const DT_SETTLED = ['until', "document.getElementById('sim-canvas')._settled()", 3];
+// a wrong try: its numbers stand on the screen, it was judged, and no mission (or only not this one) is finished
+const DT_OPEN = (id, seen, what) => [DT_SETTLED, ['until', `(p=>${seen})(${DT_P})`, 1], DT_CHECK(id, what)];
+// the figure opens with a ship that waits: dragged before the answer it stays; the question answered (the second of four); the sailing finishes nothing
+const DT_GO = (x, y) => ['drag', `(W,H,p)=>{const [a,b]=p.ship,X=p.x0+(${x})*p.s,Y=p.y0-(${y})*p.s,o=a>W/3?-30:30;return [[a,b],[a+o,b],[X,Y]];}`];
+const DT_FREE = [DT_CHECK(null, 'at the opening state'), DT_GO(0, 3), ['until', `(p=>p.shut&&p.x===3&&p.y===-3&&p.a==null)(${DT_P})`, 1], ['click', '.sk-predict .sk-opt:nth-of-type(2)'],
+  ['until', `${DT_P}.stage==='free'`, 12], ['until', `(p=>p.x===-1.5&&p.y===2.6&&p.A===400)(${DT_P})`, 1], DT_CHECK(null, 'the reveal')];
+const DT_TWIN = [...DT_FREE, DT_GO(0.6, 0), ...DT_OPEN(null, 'p.a===3.6&&p.b===2.4', 'on the line, 3.6 and 2.4'),
+  DT_GO(-0.6, 1.8), ...DT_OPEN(null, 'p.a===3&&p.b===4', 'the readings exchanged'),
+  DT_GO(0.6, 1.8), ...DT_OPEN(null, 'p.a===4&&p.b===3&&p.tw[0]&&!p.tw[1]', 'one place'),
+  DT_GO(0.4, 1.9), ...DT_OPEN(null, 'p.x===0.4&&p.tw[0][0]===0.4&&!p.tw[1]', 'a second place on the same side'), DT_GO(0.6, -1.8)];
+const DT_HIDDEN = [...DT_FREE, DT_GO(0, 0.1), ...DT_OPEN(null, 'p.A===5970&&p.b===3', 'between the beacons, 3.0 km from both'),
+  DT_GO(7, 2), ...DT_OPEN(null, 'p.A===1521', '1521 m²'), DT_GO(5, 0), ...DT_OPEN(null, 'p.d===0&&p.A==null&&p.b===2', 'on the line itself, 2.0 km from beacon 2'), DT_GO(7.4, 0.4)];
+const DT_CIRCLE = [...DT_FREE, DT_GO(2, 3), ...DT_OPEN(null, 'p.A===410&&!p.ms.length', '410 m²'),
+  DT_GO(0, 3), ...DT_OPEN(null, 'p.ms.length===1', 'one mark'), DT_GO(1, 3), ...DT_OPEN(null, 'p.A===401&&p.ms.length===1', '1.0 km from the first mark'),
+  DT_GO(2.1, 2.1), ...DT_OPEN(null, 'p.ms.length===2', 'two marks'), DT_GO(-2.1, 2.1)];
+// ── chapter G, lesson 5 ──
+const DG = 'mm-linear-algebra.mm-diagonalization', PR_DG = 'document.getElementById("sim-canvas")._probe()';
+// the answer and its reveal, 5 s on the screen at the figure's own pace: nothing is finished by them. The springs stay 100 and 100 N/m, at 60°
+const REVEALED_DG = [FRESH(DG), ANSWER(2), ['until', `${PR_DG}.stage==='shown'`, 6], NOT_YET(DG, null, 'the reveal')];
+const SPRING_DG = (k, b) => [['set', 'mm-dg-k', k], ['set', 'mm-dg-b', b]];
+// the puck taken where it is and let go at (x, y) cm; and what is printed when it has been judged
+const PULL_DG = (x, y) => ['drag', `(W,H,p,cv)=>{const g=cv._dbg(),X=v=>g.o[0]+v*g.cm,Y=v=>g.o[1]-v*g.cm;return [[X(p.at[0]),Y(p.at[1])],[X(${x}),Y(${y})]];}`];
+const FOUND_DG = id => ['until', DONE(DG, id), 4];
+const JUDGED_DG = (w, n) => ['until', `${PR_DG}.judged&&${PR_DG}.w==='${w}'&&${PR_DG}.n==='${n}'`, 4];
+const OPEN_DG = (id, x, y, w, n, what) => [PULL_DG(x, y), JUDGED_DG(w, n), NOT_YET(DG, id, what)];
 
 module.exports = [
   // ── one pendulum, four worlds: a run is timed from the first passage through
@@ -954,4 +990,146 @@ module.exports = [
         band: { slider: 'mm-ga-n', values: [16, 40] } }] },
   ];
   })(),
+  // ── chapter G, lesson 1 · a machine of three cards, two arrows (from here to the last })(), into the common file) ──
+  ...(() => {
+  const MX = 'mm-linear-algebra.mm-matrices';
+  const SLOT = j => ['tap', `(W,H,p,cv)=>cv._probe().slots[${j}].slice(0,2)`];
+  const CARDS = (...a) => a.map(c => ['click', `mm-mx-${c}`]);
+  // the row has played: its cards from the first one, and the product as it is printed
+  const ROW = (cards, m) => ['until', `(q=>!q.playing&&q.stage===0&&q.row.join()==='${cards}'&&q.m.replace(/\\u2212/g,'-')==='${m}')(${PR})`, 9];
+  // the chip that tells what is missing is on
+  const OPEN = f => ['until', `(q=>!!q.chip&&q.chip.state!=='ok'&&${f})(${PR})`, 1];
+  // the arrow on the dashed line, as the chip prints it
+  const LINE = (l, a) => OPEN(`q.on.join()==='${l},${a}'&&q.chip.text.includes('${l}')`);
+  const REVEAL = [FRESH(MX), ANSWER(3), ['until', `${PR}.stage===2`, 9], NOT_YET(MX, null, 'the reveal')];
+  // the head of arrow i to (x, y)
+  const HEAD = (i, x, y) => ['drag', `(W,H,p,cv)=>(q=>[q.px[${i}],[q.o[0]+${x}*q.unit,q.o[1]-(${y})*q.unit]])(cv._probe())`];
+  const AT = s => ['until', `${PR}.at.join()==='${s}'`, 1];
+  return [
+    { sim: MX, missions: [
+      // 1 outline: x̂ to (−1.2, 0.4), ŷ to (0.6, 1.2), each component within 0.1: 81 settings of 13,845,841. Open: the cloth on the
+      // other side of the pole; the corner beside the pole's head taken for x̂; the arrows exchanged. The last run ends 6 px off
+      { steps: [FRESH(MX), ['click', 'sk-mm-mx-ta'], ['until', `${PR}.tab==='a'`, 1], NOT_YET(MX, null, 'the second tab as it opens'),
+          HEAD(1, 0.6, 1.2), AT('1,0,0.6,1.2'), HEAD(0, 1.2, 0.4), AT('1.2,0.4,0.6,1.2'), OPEN('q.fits[1]&&q.det>0'), NOT_YET(MX, 'outline', 'the cloth on the other side'),
+          HEAD(0, -0.6, 1.6), AT('-0.6,1.6,0.6,1.2'), OPEN('q.fits[1]&&!q.fits[0]'), NOT_YET(MX, 'outline', 'the corner taken for the image of x̂'),
+          HEAD(1, -1.2, 0.4), HEAD(0, 0.6, 1.2), AT('0.6,1.2,-1.2,0.4'), OPEN('!q.fits[0]&&!q.fits[1]'), NOT_YET(MX, 'outline', 'the two exchanged'),
+          HEAD(1, 0, -1), HEAD(0, -1.2, 0.4), HEAD(1, 0.6, 1.2), NOW(MX, 'outline')],
+        band: { drag: 21, r: 6 } },
+      // 2 clockwise: two mirrors, the diagonal one first; three layouts of the 216, at every φ. Open: the row of the prediction (the other
+      // way), three mirrors (a mirror again), and the turn of −φ at 90°, whose flag is the right one but whose card is no mirror
+      { steps: [...REVEAL, ...CARDS('cd'), ROW('cx,cd,cd', '1.00,0.00;0.00,-1.00'), OPEN('q.det<0'), NOT_YET(MX, 'clockwise', 'three mirrors'),
+          SLOT(2), SLOT(2), ROW('cx,cd,', '0.00,-1.00;1.00,0.00'), OPEN('q.chip.state==="todo"'), NOT_YET(MX, 'clockwise', 'the other way'),
+          ['set', 'mm-mx-phi', 90], SLOT(0), ...CARDS('cm'), SLOT(1), ROW('cm,,', '0.00,1.00;-1.00,0.00'), OPEN('q.chip.state==="todo"'), NOT_YET(MX, 'clockwise', 'a turn is no mirror'),
+          SLOT(0), ...CARDS('cd', 'cx'), ROW('cd,cx,', '0.00,1.00;-1.00,0.00'), NOW(MX, 'clockwise')],
+        band: { open: 'a row of cards, no value: 3 of the 216 rows finish it, at each of the slider\'s 19 angles' } },
+      // 3 slant: −30°, stretch, 30°: one of the 4104 rows and angles. Open: stretch then turn (1.80 at 46°), turn back and stretch (2.00 at 0°),
+      // the turns exchanged (1.32 at 11°), and the right row at 25° (1.99 at 28°)
+      { steps: [...REVEAL, ['set', 'mm-mx-phi', 30], SLOT(0), ...CARDS('cs', 'cp'), ROW('cs,cp,', '1.73,-0.50;1.00,0.87'), LINE('1.80', 46), NOT_YET(MX, 'slant', 'stretch, then turn'),
+          SLOT(0), ...CARDS('cm', 'cs'), ROW('cm,cs,', '1.73,1.00;-0.50,0.87'), LINE('2.00', 0), NOT_YET(MX, 'slant', 'turn back, stretch'),
+          SLOT(0), ...CARDS('cp', 'cs', 'cm'), ROW('cp,cs,cm', '1.75,-0.43;-0.43,1.25'), LINE('1.32', 11), NOT_YET(MX, 'slant', 'the turns exchanged'),
+          ['set', 'mm-mx-phi', 25], SLOT(0), ...CARDS('cm', 'cs', 'cp'), ROW('cm,cs,cp', '1.82,0.38;0.38,1.18'), LINE('1.99', 28), NOT_YET(MX, 'slant', 'the right row at 25°'),
+          ['set', 'mm-mx-phi', 30], NOW(MX, 'slant')],
+        band: { slider: 'mm-mx-phi', values: [30, 30] } }] },
+  ];
+  })(),
+  { sim: DT_KEY, missions: [
+    // 1 twin: 56 places pass on each side of the line (x 0.2 … 0.9, |y| 1.1 … 2.3 km). Open: (0.6, 0), (−0.6, 1.8), one place, two on one side
+    { steps: DT_TWIN, band: { drag: DT_TWIN.length - 1, r: 6 } },
+    // 2 hidden: 358 places pass, |x| from 7 km on, |y| 0 … 0.9 km; on the line itself the patch has no end. Open: (0, 0.1) 3.0 km away, (7, 2) 1521 m², (5, 0) 2.0 km away
+    { steps: DT_HIDDEN, band: { drag: DT_HIDDEN.length - 1, r: 6 } },
+    // 3 circle: 1098 places pass, 2.60 … 3.47 km from the middle; three of them, 2.0 km apart. Open: (2, 3) 410 m², one, two, and one too near the first
+    { steps: DT_CIRCLE, band: { drag: DT_CIRCLE.length - 1, r: 6 } }] },
+  // ── chapter G, lesson 3 · a row of filters and two screws (from here to the last })(), into the common file) ──
+  ...(() => {
+  const OB = 'mm-linear-algebra.mm-orthonormal-basis';
+  const SETTLED_OB = ['until', `!${PR}.going&&document.getElementById('sim-canvas')._settled()`, 3];
+  const SEEN_OB = id => `document.getElementById('${id}').offsetParent!==null`;
+  // the printed percent of what comes out, and the printed miss in millimetres with its count of turns
+  const OUT_OB = v => ['until', `!${PR}.going&&${PR}.tab==='f'&&${PR}.I==='${v}'`, 3];
+  const MISS_OB = (v, n) => ['until', `!${PR}.going&&${PR}.miss==='${v}'&&${PR}.turns===${n}`, 3];
+  // before the answer: one filter, no controls, and a tap on it asks for the answer; then the three stand there with 53.1
+  const ANSWERED_OB = [FRESH(OB), ['until', `${PR}.shut&&${PR}.I==='25.0'&&!${SEEN_OB('inp-mm-ob-a')}&&!${SEEN_OB('btn-mm-ob-add')}`, 2],
+    ANSWER(1), ['until', `!${PR}.going&&!${PR}.shut&&${PR}.A.length===3`, 8], OUT_OB('53.1'), ['until', SEEN_OB('inp-mm-ob-a'), 1], NOT_YET(OB, 'turnlight', 'the three of the prediction')];
+  // the n-th filter chosen by its place on the canvas, and turned to a
+  const TURN_OB = (n, a) => [['eval', `(()=>{const c=document.getElementById('sim-canvas'),p=${PR},r=c.getBoundingClientRect(),k=r.width/p.W;
+    c.dispatchEvent(new MouseEvent('click',{clientX:r.left+p.xs[${n}]*k,clientY:r.top+p.Y0*k,bubbles:true}));})()`], ['until', `${PR}.cur===${n}`, 1], ['set', 'mm-ob-a', a]];
+  const ADD_OB = n => [['click', 'mm-ob-add'], ['until', `${PR}.A.length===${n}&&${PR}.xs.length===${n + 1}`, 2], ['wait', 0.9]];
+  const S1_OB = v => ['set', 'mm-ob-1', v], S2_OB = v => ['set', 'mm-ob-2', v], N1_OB = ['click', 'mm-ob-n1'], N2_OB = ['click', 'mm-ob-n2'], ZERO_OB = ['click', 'mm-ob-zero'];
+  const SCREWS_OB = [FRESH(OB), ['click', 'sk-mm-ob-s'], ['until', `${PR}.tab==='s'&&${PR}.beta===90&&${SEEN_OB('inp-mm-ob-1')}`, 1], MISS_OB('88.5', 0)];
+  // the two buttons in turn: every press one turn, with the miss that is printed after it
+  const GO_OB = (first, L) => L.flatMap((v, i) => [(i + first) % 2 ? N1_OB : N2_OB, MISS_OB(v, i + 1)]);
+  return [
+    { sim: OB, missions: [
+      // 1 turnlight: 62.0 percent or more as printed. Open: four evenly spread (60.5), five at 10 … 50 (50.4)
+      { steps: [...ANSWERED_OB, ...ADD_OB(4), ...TURN_OB(0, 18), ...TURN_OB(1, 36), ...TURN_OB(2, 54), ...TURN_OB(3, 72), OUT_OB('60.5'), NOT_YET(OB, 'turnlight', 'four filters'),
+          ...ADD_OB(5), OUT_OB('60.5'), NOT_YET(OB, 'turnlight', 'a fifth beside the fourth'), ...TURN_OB(4, 50), ...TURN_OB(3, 40), ...TURN_OB(2, 30), ...TURN_OB(1, 20), ...TURN_OB(0, 10), OUT_OB('50.4'), NOT_YET(OB, 'turnlight', '10 to 50'),
+          ...TURN_OB(0, 15), ...TURN_OB(1, 30), ...TURN_OB(2, 45), ...TURN_OB(3, 60), ...TURN_OB(4, 75), NOW(OB, 'turnlight')],
+        band: { slider: 'mm-ob-a', values: [65.5, 84.5] } },
+      // 2 nearest: both directions, from 0, with the two buttons only. Open: one direction alone, two presses at 60 degrees, a slider moved by hand
+      { steps: [...SCREWS_OB, S1_OB(60), S2_OB(65), MISS_OB('0.0', 2), NOT_YET(OB, 'nearest', 'by hand'), ZERO_OB, MISS_OB('88.5', 0),
+          ...GO_OB(1, ['65.0', '0.0']), SETTLED_OB, NOT_YET(OB, 'nearest', 'one direction only'), N1_OB, MISS_OB('0.0', 2),
+          ['click', 'mm-ob-b60'], ['until', `${PR}.beta===60`, 1], MISS_OB('88.5', 0), ...GO_OB(1, ['65.0', '32.5']), SETTLED_OB, NOT_YET(OB, 'nearest', 'two presses'),
+          ...GO_OB(1, ['16.5', '8.3', '4.4', '2.2']).map(st => st[0] === 'until' ? ['until', st[1].replace(/turns===(\d)/, (m, n) => 'turns===' + (+n + 2)), st[2]] : st), SETTLED_OB, NOT_YET(OB, 'nearest', '2.2 mm'),
+          N1_OB, MISS_OB('0.9', 7), NOW(OB, 'nearest'), ZERO_OB, ['until', `${PR}.ring[0]===20&&${PR}.ring[1]===90`, 1]],
+        band: { open: 'two procedures of button presses; no value is set by hand' } },
+      // 3 twoturns: at 60 degrees, one turn of each screw. Open: the two nearest points (32.5 with the first ring), the ring's own 60 and 65, the target in three turns, and at right angles
+      { steps: [...SCREWS_OB, S1_OB(60), S2_OB(65), MISS_OB('0.0', 2), NOT_YET(OB, 'twoturns', 'at right angles'), ['click', 'mm-ob-b60'], MISS_OB('88.5', 0),
+          S1_OB(60), S2_OB(65), MISS_OB('33.6', 2), NOT_YET(OB, 'twoturns', 'the own distances of the ring'), S1_OB(22), MISS_OB('10.3', 3), S2_OB(75), MISS_OB('0.5', 4), NOT_YET(OB, 'twoturns', 'four turns'),
+          ZERO_OB, N1_OB, MISS_OB('65.0', 1), N2_OB, MISS_OB('32.5', 2), SETTLED_OB, NOT_YET(OB, 'twoturns', 'the two nearest points'), ZERO_OB, S1_OB(22), S2_OB(73), MISS_OB('2.3', 2), NOT_YET(OB, 'twoturns', '2.3 mm'),
+          S2_OB(75), MISS_OB('0.5', 2), NOW(OB, 'twoturns')],
+        band: { open: 'whole millimetres, 73 to 77 with the first screw at 23: the buttons − and + make the last steps, as the mission asks for the place and not for a fine hand' } }] },
+  ];
+  })(),
+  // ── chapter G, lesson 4 · an arrow and its image, two fuel elements (from here to the last })(), into the common file) ──
+  ...(() => {
+  const EV = 'mm-linear-algebra.mm-eigenvalues';
+  const EV_F = v => ['set', 'mm-ev-f', v], EV_G = v => ['set', 'mm-ev-g', v], EV_P = v => ['set', 'mm-ev-p', v];
+  const EV_REST = ['until', `document.getElementById('sim-canvas')._settled()`, 3];
+  // the arrow by its buttons, half a degree a press, the short way round, and the verdict of the rest after them
+  const EV_AT = a => [['eval', `(()=>{const n=Math.round(((${a}-${PR}.a+540)%360-180)*2),b=document.getElementById('btn-mm-ev-a-'+(n>0?'up':'dn'));for(let i=0;i<Math.abs(n);i++)b.click();})()`],
+    ['until', `Math.abs(${PR}.a-${a})<1e-6`, 2], EV_REST];
+  // the arrow by a finger on its ray, k px from the middle, along the arc to the angle a (a > 360: round through the x axis)
+  const EV_TURN = (a, k) => ['drag', `(W,H,p)=>{const o=[],n=Math.max(1,Math.ceil(Math.abs(${a}-p.a)/6));for(let i=0;i<=n;i++){const t=(p.a+(${a}-p.a)*i/n)*Math.PI/180;o.push([p.o[0]+${k}*Math.cos(t),p.o[1]-${k}*Math.sin(t)]);}return o;}`];
+  // before the answer the arrow turns and nothing is finished; the reveal finishes nothing, and its first touch frees the slider
+  const EV_FREE = [FRESH(EV), ...EV_AT(43.5), ...EV_AT(60), NOT_YET(EV, null, 'before the answer'), ANSWER(1), ['until', `${PR}.stage==='end'`, 20], NOT_YET(EV, null, 'the reveal')];
+  const EV_TAB = v => [['click', 'sk-mm-ev-' + v], ['until', `${PR}.tab==='${v}'`, 2]];
+  const EV_OWN = [...EV_FREE, ...EV_AT(27.5), ...EV_AT(82.5), NOT_YET(EV, 'own', 'both directions at 20 degrees'), EV_F(30), ...EV_AT(60.5), ...EV_AT(60), NOT_YET(EV, 'own', '60 degrees'),
+    ...EV_AT(27), ...EV_AT(83), ['until', `!${PR}.mk[0]&&!${PR}.mk[1]`, 1], NOT_YET(EV, 'own', '27 and 83 degrees'),
+    ...EV_AT(76.5), ['until', `${PR}.mk[1]`, 2], ...EV_AT(256.5), NOT_YET(EV, 'own', 'one direction twice'), ...EV_AT(60), EV_TURN(43.5, 130), NOW(EV, 'own')];
+  return [
+    { sim: EV, missions: [
+      // 1 own: φ = 30.0 and a release within 2.0° of each own direction: 40.0 … 47.0 and 75.0 … 78.0. Open: 60 between them (6.6°), 27 and 83 (those of
+      // the prediction, 10.3° and 10.8°), one direction twice (43.5 and 223.5), and both directions of φ = 20. The last one is found by a finger
+      { steps: EV_OWN,
+        band: { drag: EV_OWN.length - 2, r: 6 } },
+      // 2 none: φ = 37.0 and the whole ring painted. Open: a blank ring at 37.0, 36.5 (two left, 59.5 and 67.0), 37.5, 40
+      { steps: [...EV_FREE, EV_F(37), NOT_YET(EV, 'none', 'a ring with blanks'), EV_F(20), EV_TURN(160, 76), EV_TURN(245, 76), ['until', `${PR}.seen===360`, 2],
+          EV_F(36.5), NOT_YET(EV, 'none', '36.5 degrees'), EV_F(40), NOT_YET(EV, 'none', '40 degrees'), EV_F(37.5), NOT_YET(EV, 'none', '37.5 degrees'), EV_F(37), NOW(EV, 'none')],
+        band: { open: 'the smallest value of the slider is the question itself: one step of 0.5°, reached with − and +, and the ring says on which side of it one stands' } },
+      // 3 safe: the factor prints 0.95 (coupling 24 … 26) and the share of element 1 moves by 2.0 at most (48 … 52): 13 settings. Open: 25 and 100 (the
+      // lines bend), 41 and 55 (straight, factor 1.00), 23 and 49 (0.94). The tab needs no answer to the prediction
+      { steps: [FRESH(EV), ...EV_TAB('b'), NOT_YET(EV, null, 'the tab as it opens'), EV_G(25), ['until', `${PR}.lam==='0.95'&&${PR}.s1==='50.9'`, 2], NOT_YET(EV, 'safe', 'all in element 1'),
+          EV_G(41), EV_P(55), ['until', `${PR}.lam==='1.00'&&${PR}.sw<=2`, 2], NOT_YET(EV, 'safe', 'straight and level'), EV_G(23), EV_P(49), ['until', `${PR}.lam==='0.94'`, 2], NOT_YET(EV, 'safe', '23 percent'),
+          EV_P(60), EV_G(25), NOT_YET(EV, 'safe', '60 percent in element 1'), EV_P(50), NOW(EV, 'safe')],
+        band: { open: 'two printed numbers to be met, 13 settings of the two sliders: 24 … 26 % with 48 … 52 % (5 of 101 positions, a hair under the 5 % rule), one step a press of − and +' } }] },
+  ];
+  })(),
+  // ── a puck on two springs: its trail draws the own directions
+  { sim: DG, missions: [
+    // 1 line: 300 N/m at 60°, trails up to 0.4 cm wide from 3 cm or more, one on each of the lines 50.4° and 140.4°.
+    // Open: along spring 1 (5.1), 45° and 135° from the theory (0.8), along spring 2 (1.4), a short pull, the same line from its other end, another spring
+    { steps: [...REVEALED_DG, ...SPRING_DG(300, 60), ...OPEN_DG('line', 4, 0, '5.1', '2.215', 'along spring 1'), ...OPEN_DG('line', 2.8, 2.8, '0.8', '2.215', '45°'), ...OPEN_DG('line', -2.8, 2.8, '0.8', '2.215', '135°'),
+        ...OPEN_DG('line', 2, 3.5, '1.4', '2.215', 'along spring 2'), ...OPEN_DG('line', 2.5, 3, '0.0', '2.215', 'one line'), ...OPEN_DG('line', -2.5, -3, '0.0', '2.215', 'the same line, from its other end'),
+        ...OPEN_DG('line', -2.1, 1.7, '0.1', '2.215', 'a pull of 2.7 cm'), ['set', 'mm-dg-k', 200], ...OPEN_DG('line', -2.8, 2.8, '0.0', '1.932', 'at 200 N/m'), ['set', 'mm-dg-k', 300], PULL_DG(-3.1, 2.6), FOUND_DG('line')],
+      band: { drag: 32, r: 6 } },
+    // 2 round: 100 N/m at 90°, let go 3 cm or more from the middle and 15° or more from both springs.
+    // Open: 200 N/m at 90° (6.0), 100 N/m at 60° (2.2), the right springs with a pull along one of them, and with a short pull
+    { steps: [...REVEALED_DG, ...SPRING_DG(200, 90), ...OPEN_DG('round', 3, 3, '6.0', '1.414', '200 N/m at 90°'), ...SPRING_DG(100, 60), ...OPEN_DG('round', 3, 3, '2.2', '1.732', '100 N/m at 60°'),
+        ['set', 'mm-dg-b', 90], ...OPEN_DG('round', 4, 0.4, '0.0', '1.000', 'along spring 1'), ...OPEN_DG('round', 0, -4, '0.0', '1.000', 'along spring 2'), ...OPEN_DG('round', 2, 2, '0.0', '1.000', 'a pull of 2.8 cm'), PULL_DG(3, 3), FOUND_DG('round')],
+      band: { drag: 24, r: 14 } },
+    // 3 curve: the ratio within 0.001 of 2, 3 or 4 and a trail 1.0 cm wide or more: 400 or 25 N/m at 90° or 89°, 325 N/m at 45°.
+    // Open: 1.500, which crosses itself; 1.732, not closed; 2.002, a band; the right springs with a trail of 0.6 cm
+    { steps: [...REVEALED_DG, ...SPRING_DG(225, 90), ...OPEN_DG('curve', 3, 3, '6.0', '1.500', '225 N/m at 90°'), ...SPRING_DG(100, 60), ...OPEN_DG('curve', 3, 3, '2.2', '1.732', '100 N/m at 60°'),
+        ...SPRING_DG(200, 58), ...OPEN_DG('curve', 0, 4, '5.5', '2.002', '200 N/m at 58°'), ...SPRING_DG(400, 90), ...OPEN_DG('curve', 4, 0.3, '0.6', '2.000', 'a trail of 0.6 cm'), PULL_DG(3, 3), FOUND_DG('curve')],
+      band: { drag: 24, r: 20 } }] },
 ];
