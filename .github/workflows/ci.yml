@@ -95,7 +95,7 @@ jobs:
     name: Browser tests (${{ matrix.edition }})
     needs: static
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90   # on main, with the full tier, nearly an hour
     strategy:
       fail-fast: false
       matrix:
@@ -191,9 +191,10 @@ jobs:
 
   replays:
     # the pace of everything that moves, and every mission replayed by a range
-    # of values: about 35 min an edition, so a job of its own beside the
-    # browser tests (together they outran the browser job's hour)
-    name: Pace and missions (${{ matrix.edition }})
+    # of values: more than an hour an edition, so two jobs of their own beside
+    # the browser tests: the pace of everything with the Bagrut course's
+    # missions, and the missions of the Academy's written lessons
+    name: Pace and missions (${{ matrix.edition }}, ${{ matrix.track }})
     if: github.event_name != 'pull_request'
     needs: static
     runs-on: ubuntu-24.04
@@ -202,8 +203,11 @@ jobs:
       fail-fast: false
       matrix:
         edition: [physics_game_v28.html, physics_game_en.html]
+        track: [bagrut, academy]
     env:
       APP_FILE: ${{ matrix.edition }}
+      # the subjects of the track: a new one of the Bagrut course is added here and in "flow"
+      SUBJECTS: ${{ matrix.track == 'academy' && 'academy' || 'mechanics optics electro circuits magnetism' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -225,10 +229,11 @@ jobs:
         run: printf '0.0.0.0 %s\n' cdn.jsdelivr.net | sudo tee -a /etc/hosts
 
       - name: Pace
+        if: matrix.track == 'bagrut'   # all of it, the Academy too: named subjects leave out the check of the pace buttons
         run: node tests/check_pace.js
 
       - name: Missions
-        run: node tests/check_missions.js
+        run: node tests/check_missions.js $SUBJECTS
 
   flow:
     # check_flow drives every section through the UI: over 15 min for all
