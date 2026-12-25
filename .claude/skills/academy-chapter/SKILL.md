@@ -148,6 +148,11 @@ ACAD_CONTENT['qm-spin-amplitudes.qm-stern-gerlach']={
   `\u2066…\u2069` around the two, or the N changes sides.
 - A key that the simulation does not use, but that would leave the lesson
   (← →), is answered by the picture's own key handler.
+- The text above a prediction is read by somebody who has not answered yet: it
+  says what is on the screen now, and names nothing that comes after the answer.
+- "And the other way round" is a new claim: prove it, or leave it out.
+- What winds (a screw, a coil) has a handedness, and the sign in a conserved
+  sum depends on it: test the drawing against `r × p`, in both page directions.
 - A label of one word (a tab, a tag on the canvas) gets the English that the
   same Hebrew word already has somewhere else. Look it up in `i18n/en`; where
   the meaning differs (״כדור״ was "Sphere", ״ישרה״ "Upright"), give the label

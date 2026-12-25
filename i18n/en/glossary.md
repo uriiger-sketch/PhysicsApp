@@ -848,3 +848,32 @@ Conventions of the Academy, in both languages:
 | חוט · התרופף · מתוח | string · went slack · taut |
 | קרון · מסילה (ברכבת הרים) · מחיר צל | car · track · shadow price |
 | נעצר (לשונית) | It stops (a released unit; the texts quote the tab so) |
+
+## Terms added with Analytical mechanics, chapter 3 (v28.72)
+
+| Hebrew | English |
+|---|---|
+| תנע מוכלל · קואורדינטה ציקלית · אות חסרה | generalized momentum · cyclic coordinate · a missing letter |
+| גודל נשמר · חוק שימור · נשמר · נשאר | conserved quantity · conservation law · is conserved (a law) · stays (a bar, a line, a number) |
+| סימטריה · סימטריה רציפה · אינווריאנטית | symmetry (of `L`, never of the path) · continuous symmetry · invariant |
+| הומוגני · איזוטרופי | homogeneous · isotropic |
+| הזזה · סיבוב · שיקוף | shift (never "push"; the titles say "translation", and lessons 2 and 3 name it once) · rotation ("turn" is the verb, and one round) · reflection |
+| בסדר ראשון · בכל תנועה אפשרית · לא הרגישה | to first order · in every possible motion · did not notice (of `L` only) |
+| תנע זוויתי (סביב נקודה, סביב ציר) | angular momentum (about a point, about an axis; the point is always named) |
+| חוק השטחים · מכסה שטח · נקודת המשיכה | the law of areas · sweeps out area · the point of the pull |
+| סיכה · חור · גומייה · מסמר | pin · hole · rubber band · nail |
+| לקחת (יחד) · נשאר מאחור · בד | to take along · left behind · cloth |
+| עמק · דופן · לאורך / לרוחב | valley · wall · along / across |
+| נדנדה · קמה · מתיישבת · מעבר · קצה | swing · stands up · sits down · pass · end |
+| הרגליים נתנו, קיבלו · נשאר בנדנדה · המתנה | the legs gave, got · left in the swing · wait |
+| בא מבחוץ · כל המשתתפים | comes from outside · all who take part |
+| גודל אחר · האנרגיה פחות … | another quantity · the energy less … |
+| מתח חילופין · מעבר (ברווח) | alternating voltage · crossing |
+| השעה | the hour (of the day; "the laws of nature do not depend on the hour") |
+| החלק של `q` בשינוי (η) | the share of `q` in the change |
+| פתית שלג · דיסקה · גלגל שיניים · שיניים | snowflake · disc (the puck stays "puck") · gear · teeth |
+| סוכריית מקל · פס (כרוך) · צינור · כיסוי | candy cane · strip (wound) · tube · cover |
+| מתקדם בסיבוב · פסיעה | how far it advances in a turn · pitch |
+| בורג רגיל · בורג הפוך · לאותו צד | an ordinary screw · a left-handed screw · in the same sense |
+| רצועה (שאינה מחליקה) · היקף | belt (that does not slip) · rim |
+| אופקי (קו בגרף) | horizontal (not "flat") |

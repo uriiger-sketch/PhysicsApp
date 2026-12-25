@@ -60,6 +60,25 @@ const LE_BUILD = [...LE_ANSWER, ...LE_PAIR(0, 1, null, 'the right cards, and no 
 const LE_STILL = [...LE_MARK, ...LE_SIDE(null, 38.6, 38.6, 'the weight'), LE_DRAG(25), LE_AT(25), ...LE_SIDE(null, 5.7, 7.1, 'the middle of the rod'),
   LE_DRAG(0), LE_AT(0), ...LE_SIDE(null, 25, 25.7, 'the cart'), LE_DRAG(20), LE_CHECK(null, 'the right place, not run')];
 const LE_MIDDLE = [...LE_MARK, LE_DRAG(25), LE_AT(25), LE_25, ...LE_SIDE('middle', 6.4, 6.4, 'the mass it had'), ...LE_MASS(0.15, 4.6), ...LE_MASS(0.25, 3.6)];
+const MS_KEY = 'am-symmetries.am-momentum-from-symmetry';
+const MS_P = "document.getElementById('sim-canvas')._probe()";
+const MS_CHECK = what => ['eval', `new Promise((ok, no) => setTimeout(() => { const g = Object.keys((state.missions || {})['${MS_KEY}'] || {});
+    if (g.length) no(new Error(${JSON.stringify(what)} + ': ' + g.join(', ') + ' finished')); else ok(); }, 250))`];
+const MS_WON = id => ['until', `!!((state.missions||{})['${MS_KEY}']||{})['${id}']`, 10];
+const MS_OPEN = (seen, what) => [['until', `(p=>!p.due&&!p.drag&&${seen})(${MS_P})`, 8], MS_CHECK(what)];
+const MS_ANSWER = [MS_CHECK('at the opening state'), ['until', `(p=>p.shut&&p.stage==='ask')(${MS_P})`, 2], ['click', '.sk-predict .sk-opt:nth-of-type(1)'], ['until', `${MS_P}.stage==='end'`, 10],
+  MS_CHECK('the reveal'), ['click', 'am-ms-go'], ['until', `(p=>p.stage==='free'&&p.g==='')(${MS_P})`, 2]];
+const MS_WHO = g => ['eval', `(() => { for (const n of 'abcdt') { const b = document.getElementById('btn-am-ms-' + n), on = b.getAttribute('aria-pressed') === 'true', want = '${g}'.toLowerCase().includes(n); if (on !== want) b.click(); } })()`];
+const MS_STEP = (b, n) => Array.from({ length: n }, () => ['click', `am-ms-mv-${b}`]);
+const MS_TRY = (g, seen, what) => [MS_WHO(g), ...MS_OPEN(`p.g==='${g}'&&${seen}`, what)];
+const MS_PULL = (x, y) => ['drag', `(W,H,p)=>{const a=p.at.way,b=[a[0]+(${x}-p.w[0])*p.px,a[1]-(${y}-p.w[1])*p.px];return [a,[(a[0]+b[0])/2,(a[1]+b[1])/2],b];}`];
+const MS_LAID = (x, y, lo, hi, what) => [MS_PULL(x, y), ...MS_OPEN(`Math.hypot(p.w[0]-(${x}),p.w[1]-(${y}))<0.5&&p.d>=${lo}&&p.d<=${hi}`, what)];
+const MS_PAIR = [...MS_ANSWER, MS_WHO('AC'), ...MS_STEP('rt', 2), ...MS_OPEN("p.g==='AC'&&p.s===2&&p.d===0", 'A and C, 2 cm'), MS_WHO('B'), ...MS_STEP('rt', 1), ...MS_OPEN("p.g==='B'&&p.s===3&&p.d===0", 'B alone'),
+  ...MS_TRY('ABC', 'p.d===0', 'A, B and C'), ...MS_TRY('AB', 'p.d>=1.2', 'A and B'), ...MS_TRY('AD', 'p.d>=2', 'A and D'), ...MS_TRY('BC', 'p.d>=1.2', 'B and C'), ...MS_TRY('BD', 'p.d>=1.3', 'B and D'), ...MS_TRY('CD', 'p.d>=1.9', 'C and D')];
+const MS_WITH = [...MS_ANSWER, MS_WHO('D'), ...MS_STEP('up', 3), ...MS_OPEN("p.g==='D'&&p.s===3&&p.d>=1.3", 'D alone'), ...MS_TRY('ABCD', 'p.d>=1.3', 'all four pucks'), ...MS_TRY('t', 'p.d>=1.3', 'the table alone'),
+  ...MS_TRY('ABCt', 'p.d>=1.3', 'everything but D'), ...MS_STEP('dn', 1), MS_WHO('Dt'), ...MS_OPEN("p.g==='Dt'&&p.s===2&&p.d===0", 'D and the table, 2 cm')];
+const MS_WAY = [...MS_ANSWER, ['click', 'sk-am-ms-tb'], ['until', `${MS_P}.tab==='b'`, 2], ...MS_LAID(10, 0, 4.3, 5.5, 'along the picture’s side'), ...MS_LAID(10, -0.2, 4.4, 5.7, 'along the way of the puck'),
+  ...MS_LAID(-5.3, 8.5, 11, 13, 'square to the ditch'), ...MS_LAID(5.1, 3.2, 0, 0.6, 'the right way, 6 cm')];
 
 module.exports = [
   // ── chapter A, lesson 1 · a bowl, two covers, stripes (from here to the last })(), into the common file) ──
@@ -288,5 +307,97 @@ module.exports = [
           ['set', 'am-lm-u', 6.6], ['click', 'am-lm-c-go'], ['click', 'am-lm-c-go'], NOW(LM, 'thread')],
         band: { slider: 'am-lm-u', values: [6.3, 6.9] } }] },
   ].map(q => { const h = q.missions[1]; h.band.drag = h.steps.length - 4; return q; });
+  })(),
+  // ── chapter C, lesson 1 · a pin from which one measures (from here to the last })(), into the common file) ──
+  ...(() => {
+  const CY = 'am-symmetries.am-cyclic-coordinates';
+  // the answer, the seven seconds of the pin, and nothing is finished by them
+  const OPEN_CY = [FRESH(CY), ['until', `${PR}.shut`, 1], ANSWER(3), ['until', `${PR}.stage==='shown'`, 14], NOT_YET(CY, null, 'the pin shows the answer')];
+  const TAB_CY = t => [['click', 'sk-am-cy-' + t], ['until', `${PR}.tab==='${t}'&&${PR}.seen.${t}===0`, 1]];
+  // the pin pulled to (x, y), in cm (AU for the comet) from the middle of the picture
+  const PIN_CY = (x, y) => ['drag', `(W,H,p,cv)=>[p.h,[p.o[0]+(${x})*p.px,p.o[1]-(${y})*p.px]]`];
+  // a try that fails: judged, with these printed numbers, and the mission is open
+  const FAIL_CY = (x, y, is, id, what) => [PIN_CY(x, y), ['until', `(p=>p.seen[p.tab]===1&&!p.due&&(q=>${is})(p.q))(${PR})`, 2], NOT_YET(CY, id, what)];
+  const other = [...OPEN_CY, ...FAIL_CY(12, 15.3, 'q.lo>=28&&q.lo<=36', null, 'the same side, farther along'), ...FAIL_CY(4, -7.5, 'q.lo<=-16&&q.lo>=-22', null, 'the other side, nearer')];
+  const hole = [...OPEN_CY, ...TAB_CY('b'), ...FAIL_CY(13.55, 4.93, 'q.r>8&&q.r<11', 'hole', 'the focus of the ellipse'), ...FAIL_CY(2.82, 1.03, 'q.r>=1.4&&q.r<=1.6', 'hole', '3 cm aside, on the long axis')];
+  const sun = [...OPEN_CY, ...TAB_CY('c'), ...FAIL_CY(0, 0, 'q.r>3&&q.r<4', 'sun', 'the middle of the ellipse'), ...FAIL_CY(1.11, 0, 'q.r>1.7&&q.r<2.2', 'sun', 'half way to the Sun')];
+  return [
+    { sim: CY, missions: [
+      // 1 other: any place on the other side whose bars print −28 to −36, 10.7 px to each side; the last point of the finger may lie 6 px off
+      { steps: [...other, PIN_CY(4, -13), NOW(CY, 'other')], band: { drag: other.length, r: 6 } },
+      // 2 hole: printed ratio 1.3 or less, 8.3 px in the worst direction
+      { steps: [...hole, PIN_CY(0, 0), NOW(CY, 'hole')], band: { drag: hole.length, r: 6 } },
+      // 3 sun: the same rule, 9.4 px; the Sun stands at 2.218 AU
+      { steps: [...sun, PIN_CY(2.218, 0), NOW(CY, 'sun')], band: { drag: sun.length, r: 6 } }] },
+  ];
+  })(),
+  { sim: MS_KEY, missions: [
+    // 1 pair: one pair of six, exactly two pucks, at 3 cm or more. Open: the five other pairs (1.2 to 3.2 mJ), B alone, A with B and C, and A with C at 2 cm
+    { steps: [...MS_PAIR, MS_WHO('AC'), MS_WON('pair')], band: { open: 'switches: one pair of six; the shift is 3 cm or more, any way' } },
+    // 2 with: D with the table, and any rest that keeps A and C together: 4 of the 16 groups with D. Open: D alone, all four pucks, the table alone, the table without D, and 2 cm
+    { steps: [...MS_WITH, ...MS_STEP('up', 1), MS_WON('with')], band: { open: 'switches: 4 groups of the 16 with D; the shift is 3 cm or more, any way' } },
+    // 3 way: 10 cm or more along the ditch or back, up to 1.5 cm aside. Open: the side of the picture 4.9 mJ, the way of the puck 5.0, square to the ditch 12.0, and 6 cm the right way
+    { steps: [...MS_WAY, MS_PULL(11.9, 7.4), MS_WON('way')], band: { drag: MS_WAY.length, r: 6 } }] },
+  // ── chapter C, lesson 3 · a child who stands up and sits down on a swing, and a swing with a motor (from here to the last })(), into the common file) ──
+  ...(() => {
+  const EC = 'am-symmetries.am-energy-conservation';
+  // no sliders before the answer; after it three passes play, and ״to the end״ is pressed in the first
+  const OPEN_EC = [FRESH(EC), ['until', `${PR}.shut&&document.getElementById('inp-am-ec-u').offsetParent===null`, 1], ANSWER(4),
+    ['until', `${PR}.stage==='rev'&&${PR}.going>0`, 4], ['click', 'am-ec-go'], ['until', `${PR}.stage==='free'&&${PR}.state==='done'&&${PR}.deg===33`, 2], NOT_YET(EC, null, 'the reveal')];
+  // a run and ״to the end״: places u (stands up) and d (sits down), −9 … 9; there: what the probe says when it is over
+  const RUN_EC = (u, d, there) => [['set', 'am-ec-u', u], ['set', 'am-ec-d', d], ['click', 'am-ec-go'], ['until', `${PR}.u===${u}&&${PR}.d===${d}&&${PR}.going!=null`, 2], ['click', 'am-ec-go'],
+    ['until', `${PR}.state==='done'&&${PR}.u===${u}&&${PR}.d===${d}&&${there}`, 3]];
+  const DEG = n => `${PR}.deg===${n}`, SIX = n => `${PR}.six===${n}`;
+  // a run in the tab of the motor
+  const WAIT_EC = (w, there) => [['set', 'am-ec-w', w], ['click', 'am-ec-go'], ['until', `${PR}.w===${w}&&${PR}.going!=null`, 2], ['click', 'am-ec-go'], ['until', `${PR}.state==='done'&&${PR}.w===${w}&&${there}`, 3]];
+  // the last run of a mission: the band varies its slider, so it waits for the mission alone. It goes to its end by itself (6.4 and 3.8 s on the screen)
+  const LAST_EC = (id, steps) => [...steps, ['click', 'am-ec-go'], ['until', DONE(EC, id), 20]];
+  return [
+    { sim: EC, missions: [
+      // 1 high: ״קמים״ 5 to 1 tenths before the bottom, ״יושבים״ at either end: 10 of 361. Open: the opening places (20°), both up at the bottom and down at the end (54°), 6 tenths before (52°), 1 after (50°), both half way up (33°), and 72° from 40°
+      { steps: [...OPEN_EC, ...RUN_EC(-7, 1, DEG(20)), NOT_YET(EC, null, 'the opening places'), ...RUN_EC(0, 9, DEG(54)), NOT_YET(EC, 'high', 'up at the bottom, down at the end'), ...RUN_EC(-6, 9, DEG(52)), NOT_YET(EC, 'high', '6 tenths before'),
+          ...RUN_EC(5, 5, DEG(33)), ...RUN_EC(1, 1, `${DEG(38)}&&${PR}.late==='down'`), NOT_YET(EC, 'high', 'both at the same place'),
+          ['click', 'am-ec-40'], ...RUN_EC(-3, 9, `${PR}.far===true&&${DEG(72)}`), NOT_YET(EC, 'high', 'from 40°'), ['click', 'am-ec-20'], ...LAST_EC('high', [['set', 'am-ec-d', 9], ['set', 'am-ec-u', -2]])],
+        band: { slider: 'am-ec-u', values: [-5, -1] } },
+      // 2 calm: 33 of 361; with ״קמים״ at the end it goes to, ״יושבים״ from 6 tenths before the bottom to the bottom (7 of 19). Open: 39° (the opening places), 26° (the end, half way up), 21° (half way up, half way down), and 9° from 20°
+      { steps: [...OPEN_EC, ...RUN_EC(9, -3, DEG(9)), NOT_YET(EC, 'calm', 'from 20°'), ['click', 'am-ec-40'], ...RUN_EC(-7, 1, DEG(39)), NOT_YET(EC, 'calm', 'the opening places'), ...RUN_EC(9, 5, DEG(26)), NOT_YET(EC, 'calm', 'the end, half way up'),
+          ...RUN_EC(5, -5, DEG(21)), ...RUN_EC(9, 1, DEG(16)), NOT_YET(EC, 'calm', '16°'), ...LAST_EC('calm', [['set', 'am-ec-u', 9], ['set', 'am-ec-d', -3]])],
+        band: { slider: 'am-ec-d', values: [-6, 0] } },
+      // 3 hour: two waits 0.20 s apart with the motor off, then 0.15 to 0.60 s (10 of 31) and 1.10 to 1.25 s (4 of 31). Open: waits 0.15 s apart; one wait of the two; 0 (36°), 0.75 (37°), 1.50 (32°), 0.65 (42°), 1.05 (15°)
+      { steps: [...OPEN_EC, ['click', 'sk-am-ec-tm'], ['until', `${PR}.tab==='m'&&${PR}.on===false`, 1], ...WAIT_EC(0, SIX(20)), ...WAIT_EC(0.15, `${SIX(20)}&&${PR}.got.off===false`), ...WAIT_EC(0.8, `${SIX(20)}&&${PR}.got.off===true`), NOT_YET(EC, 'hour', 'the motor off'),
+          ['click', 'am-ec-on'], ['until', `${PR}.on===true`, 1], ...WAIT_EC(0, SIX(36)), ...WAIT_EC(0.75, SIX(37)), ...WAIT_EC(1.5, SIX(32)), ...WAIT_EC(0.65, SIX(42)), ...WAIT_EC(1.05, SIX(15)), NOT_YET(EC, 'hour', 'five waits beside the two'),
+          ...WAIT_EC(1.2, SIX(8)), NOT_YET(EC, 'hour', '1.20 s alone'), ...LAST_EC('hour', [['set', 'am-ec-w', 0.3]])],
+        band: { slider: 'am-ec-w', values: [0.15, 0.6] } }] },
+  ];
+  })(),
+  // ── chapter C, lesson 4 · mixing (from here to the last })(), into the course's file) ──
+  ...(() => {
+  const NT = 'am-symmetries.am-noether';
+  // the knob is hidden before the answer; the run that answers is skipped, and the knob opens at 0
+  const NT_OPEN = [FRESH(NT), ['until', `${PR}.shut&&document.getElementById('inp-am-nt-a').offsetParent===null`, 1], ANSWER(1), ['until', `${PR}.stage==='rev'`, 3], NOT_YET(NT, null, 'the run that answers'),
+    ['click', 'am-nt-go'], ['until', `${PR}.stage==='free'&&${PR}.state==='done'&&${PR}.bare`, 3], NOT_YET(NT, null, 'the end of that run')];
+  // the knob at a, and the line goes up and down by v (mJ·s, as printed)
+  const NT_SEE = v => ['until', `${PR}.state==='done'&&${PR}.v==='${v}'`, 3];
+  const NT_AT = (a, v) => [['set', 'am-nt-a', a], NT_SEE(v), NOT_YET(NT, null, `a = ${a} cm`)];
+  const NT_RUN = (b, a, v, what) => [['set', 'am-nt-b', b], ['set', 'am-nt-a', a], ['click', 'am-nt-go'], ['click', 'am-nt-go'], ['until', `${PR}.b===${b}&&${PR}.state==='done'&&${PR}.v==='${v}'`, 3], NOT_YET(NT, null, what)];
+  const NT_CARD = (i, what) => [['click', 'am-nt-c' + i], ['until', `${PR}.card===${i}`, 1], NOT_YET(NT, null, what)];
+  return [
+    { sim: NT, missions: [
+      // 1 flat: 1.40 to 1.75 cm, 8 of 121 places. Open: 0 (0.114), 1.00 (0.042), 1.35 and 1.80 (one step outside), 2.50 (0.065)
+      { steps: [...NT_OPEN, ...NT_AT(1, '0.042'), ...NT_AT(0, '0.114'), ...NT_AT(2.5, '0.065'), ...NT_AT(1.8, '0.015'), ...NT_AT(1.35, '0.017'), ['set', 'am-nt-a', 1.6], NOW(NT, 'flat')],
+        band: { slider: 'am-nt-a', values: [1.4, 1.75] } },
+      // 2 before: a strip of 14 cm, 2.05 to 2.45 cm, 9 of 121 places (7 to 9 on each of the seven strips: work/am3/sim4/bands.js). Open: 16 cm with the 1.60 of the
+      // first strip (0.058), the same strip once more with the right a, the strip of 10 cm, 4 cm with half its advance (0.119), with 0.45 and 0.85 (one step outside)
+      { steps: [...NT_OPEN, ['click', 'sk-am-nt-t-o'], ['until', `${PR}.tab==='o'&&${PR}.b===4&&${PR}.state==='idle'`, 1], ...NT_RUN(16, 1.6, '0.058', '16 cm with 1.60'), ['until', `${PR}.tried===16`, 1],
+          ...NT_RUN(16, 2.55, '0.000', '16 cm a second time'), ...NT_RUN(10, 1.6, '0.001', 'the strip of the first tab'), ...NT_RUN(4, 2, '0.119', '4 cm with 2.00'), ...NT_RUN(6, 0.75, '0.017', '6 cm with 0.75'), ...NT_RUN(4, 0.85, '0.019', '4 cm with 0.85'),
+          ['set', 'am-nt-b', 14], ['set', 'am-nt-a', 2.25], ['click', 'am-nt-go'], ['click', 'am-nt-go'], NOW(NT, 'before')],
+        band: { slider: 'am-nt-a', values: [2.05, 2.45] } },
+      // 3 hidden: −1.25 to −0.65 cm, 13 of 121 places, then one card of four. Open: 0 (0.041), 0.95 (0.081), −0.60 and −1.30 (one step outside; no cards yet),
+      // the flat line alone, the cards 12 cm falling, 6 cm falling (the right size, the wrong side), 12 cm rising
+      { steps: [...NT_OPEN, ['click', 'sk-am-nt-t-c'], ['until', `${PR}.tab==='c'&&${PR}.v==='0.041'`, 1], ...NT_AT(0.95, '0.081'), ...NT_AT(-0.6, '0.015'), ...NT_AT(-1.3, '0.015'),
+          ['until', `!${PR}.found&&document.getElementById('btn-am-nt-c2').offsetParent===null`, 1], ['set', 'am-nt-a', -0.95], ['until', `${PR}.found`, 2], NOT_YET(NT, null, 'the flat line alone'),
+          ...NT_CARD(1, '12 cm, falling'), ...NT_CARD(0, '6 cm, falling'), ...NT_CARD(3, '12 cm, rising'), ['click', 'am-nt-c2'], NOW(NT, 'hidden')],
+        band: { slider: 'am-nt-a', values: [-1.25, -0.65] } }] },
+  ];
   })(),
 ];

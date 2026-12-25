@@ -107,6 +107,24 @@ Each in one lesson only, unless it says otherwise. Added by the professor with `
 | θ̈, ÿ | the letter with the combining sign U+0308 | `\ddot` |
 | {q, p} | `\{ \}`: the integrator adds it to the renderer with this chapter (K-4) | `\lbrace` |
 
+## 4c. Chapter C, local letters
+Each in one lesson only, unless it says otherwise. Added by the professor with `ch3/blueprint.md`; nothing above is changed.
+- **C1:** `p_X` the generalized momentum of the cart's place, `p_φ` that of the angle; from C2 on `p_φ` of a body in the plane is called `ℓ`. `X`, `θ`, `s`, `M`, `m` as in B2. The half axes of an ellipse stand in words. `dt` a short time.
+- **C2:** `x₁, x₂`, `p₁, p₂` two pucks on one line; `δL` the change of `L`, to first order, when a whole motion is moved, `ε` how far (it carries the metre or the radian). `A, B, C, D` are names of pucks, not letters of quantities.
+- **C3:** `R(t)`, `r(t)`, `k(t)` lengths and a spring's constant that somebody else sets: given functions, not coordinates. `V` the constant speed of a train (as in B2).
+- **C4:** `η_i` the share of `q_i` in a change; `η_x = −y`, `η_y = x` for a turn; `η_i = q̇_i` for a motion moved in time. `a` how far a tube is pushed for each radian by which it is turned, in cm; `p_z` along the tube, `ℓ` round it. `a` > 0 is an ordinary screw: on a tube that lies across, the strip goes down from left to right on the near side, whichever way `z` runs. The strip's advance in one turn has no letter: `2πa` in a formula, words otherwise. `Λ` (§1) is not written: `−mgt` stands in its place. `R₁, R₂`, `ℓ₁, ℓ₂` two wheels with a belt (`example`).
+- No letter for the conserved mixture `ℓ + a p_z`, nor for the areas of C1.
+- **Reported, not solved:** `a` is a half axis in D, a spacing in E, and the push per radian in C4; `b` is taken by the half axis and the impact parameter, which is why the advance of the strip has none.
+
+## 4d. Chapter D, local letters
+Each in one lesson only, unless it says otherwise. Added by the professor with `ch4/blueprint.md`; nothing above is changed.
+- **D1:** `\vec R` the centre of mass, `\vec r` from body 1 to body 2, `v` the speed of the one against the other. `μ` and `α = Gm₁m₂` hold in D1 to D4; `τ` the time of one round, from D1 on.
+- **D2:** in the tab with the black hole the learner reads distances in radii of the hole and no number on the vertical axis; the level is ״הקו״ and never ״האנרגיה״. In the calculation alone `r` is counted in `GM/c²`, half such a radius, and `U_eff` in `mc²`: `−1/r + ℓ²/2r² − ℓ²/r³`. The same term with its letters in D4: `−αℓ²/(μ²c²r³)`.
+- **D3:** `a` the half axis (said once, in a parenthesis of 3.6: in C4 it counted centimetres for each radian), `e`, `r₀`, as in §0.
+- **D4:** a pull of size `krⁿ`, `F = −krⁿ`: `n` its power, `k` its strength (a spring's constant only for `n` = 1). `φ₁` the angle from one nearest point to the next, `360°/√(n + 3)` for small swings; `Δφ = φ₁ − 360°` the turn of the perihelion in one round.
+- **D5:** `p` the momentum far away, the same before and after; `b`, `θ`, `σ` as in row D; `dΩ = 2π sin θ dθ` a solid angle (״זווית מרחבית״, built there, since no lesson before it has the word); `R` the radius of a hard ball. `E` is the energy far away, `μ` is nearly the mass of the projectile, the nucleus being much heavier.
+- **Reported, not solved:** `n` and `k` are a mode's number and a spring's constant, or a wave's number, in E; `a` is a spacing there. The sentence on `τ` (§0) falls in D1, not in B or E. ״דרך״ and ״מסלול״ (§6) both occur in D: the second for an orbit with a size and an energy, the first for its drawn line.
+
 ## 5. Constants
 Those of *mm* §6 (`g = 9.8`, `GM = 3.98×10¹⁴`, `R_E = 6.37×10⁶ m`, `c = 3.00×10⁸`), and: `ħ = 1.05×10⁻³⁴ J·s`; electron 9.11×10⁻³¹ kg; Sun `GM = 1.327×10²⁰ m³/s²`; 1 AU = 1.496×10¹¹ m. The running systems and their numbers: `COURSE.md`, which is binding.
 

@@ -357,7 +357,7 @@ const t = (name, ok, info) => { n++; if (!ok) fail++; console.log(`   ${ok ? 'PA
   {
     const ctx = await newCtx(), p = await page(ctx, 'a.html');
     const r = await p.evaluate(async () => {
-      const wait = ms => new Promise(r => setTimeout(r, ms)), bad = [], used = [], lostF = [], left = []; let kept = 0;
+      const wait = ms => new Promise(r => setTimeout(r, ms)), bad = [], used = [], lostF = [], left = [], dropF = []; let kept = 0, hid = 0;
       const at = () => state.chapter + '.' + state.section, host = () => document.querySelector('#app .sim-container');
       for (const [s, chs] of [['mechanics', MECH_CHAPTERS], ['optics', OPTICS_CHAPTERS], ['electro', ELECTRO_CHAPTERS], ['circuits', DC_CHAPTERS], ['magnetism', MAG_CHAPTERS]].concat(__acadCourses()))
         for (const c of chs) for (const x of c.sections) {
@@ -380,6 +380,13 @@ const t = (name, ok, info) => { n++; if (!ok) fail++; console.log(`   ${ok ? 'PA
             e.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
             if (at() !== c.id + '.' + x.id) { left.push(c.id + '.' + x.id + ' (' + where + ' ' + key + ')'); state.subject = s; state.chapter = c.id; state.section = x.id; state.tab = 'sim'; render(); await wait(450); break; }
           }
+          // (Academy) a control that hides itself while it has the keyboard: its place goes to the picture or to a control that stays, and not to the page
+          const acad = !['mechanics', 'optics', 'electro', 'circuits', 'magnetism'].includes(s);
+          const h = acad && [...host().querySelectorAll('button[id^="btn-"]')].find(e => e.offsetParent && !e.disabled && acadCtl(e.id.slice(4)) && acadCtl(e.id.slice(4)).row === e);
+          if (h && host().querySelector('#sim-canvas')) {
+            h.focus({ preventScroll: true });
+            if (document.activeElement === h) { hid++; acadShow([h.id.slice(4)], false); const f = document.activeElement; if (f === h || !host().contains(f)) dropF.push(at() + ' → ' + (f.id || f.tagName)); acadShow([h.id.slice(4)], true); }
+          }
           const np = document.querySelectorAll('#app .sk-panel').length, nt = document.querySelectorAll('#app .sk-tabs').length;
           if (np !== 1 || nt > 1) bad.push(c.id + '.' + x.id + ' panels=' + np + ' tabs=' + nt);
         }
@@ -387,12 +394,13 @@ const t = (name, ok, info) => { n++; if (!ok) fail++; console.log(`   ${ok ? 'PA
       state.subject = 'mechanics'; state.chapter = MECH_CHAPTERS[1].id; state.section = MECH_CHAPTERS[1].sections[0].id; state.tab = 'sim'; render(); await wait(450);
       const k0 = at(); if (document.activeElement) document.activeElement.blur();
       document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
-      return { bad, used, kept, lostF, left, page: at() !== k0 };
+      return { bad, used, kept, lostF, left, dropF, hid, page: at() !== k0 };
     });
     console.log(`   ${r.used.length} simulations use the kit: ${r.used.join(' ')}`);
     t('every simulation with the kit: two restarts leave one panel and at most one mode bar', r.used.length >= 1 && r.bad.length === 0, r.bad.join(' | '));
     const some = a => a.length + ': ' + a.slice(0, 6).join(' | ') + (a.length > 6 ? ' …' : '');
     t(`the keyboard: a canvas that had the focus has it after a restart (${r.kept} simulations)`, r.kept >= 1 && r.lostF.length === 0, some(r.lostF));
+    t(`the keyboard: a control that hides itself hands on its place (${r.hid} of the Academy's simulations)`, r.hid >= 40 && r.dropF.length === 0, some(r.dropF));
     t('the keyboard: an arrow pressed in a simulation, on its canvas or on a button, never opens another lesson', r.left.length === 0, some(r.left));
     t('the keyboard: ...and an arrow pressed on the page still does', r.page);
     await ctx.close();

@@ -13,6 +13,8 @@
 // Academy that has a sheet (ACAD_FORMULAS) is held to the same: its own
 // chapters and rows and no other subject's, then the shared sections. The card of
 // a finished chapter shows the first of the same formulas, and is measured here.
+// The symbols that stand beside a formula in the lessons are held to be whole on a
+// phone of 320 px (they were squeezed by their own explanation).
 const { chromium } = require('playwright');
 const path = require('path');
 const { L, LANG } = require('./_lang.js');
@@ -158,6 +160,15 @@ const t = (name, ok, info) => { checks++; if (!ok) { fail++; console.log(`   FAI
   t('work is of a constant force; friction\'s work is negative', cond.work === L('עבודה של כוח קבוע (θ: הזווית בין F ל־Δx)') && cond.fric === L('עם חיכוך (W_f היא עבודת החיכוך — שלילית)'), JSON.stringify([cond.work, cond.fric]));
   t('single-slit minima exclude m = 0; the critical angle needs n₁ > n₂', /0/.test(cond.slit || '') && /±1/.test(cond.slit || '') && /n₁ > n₂/.test(cond.crit || ''), JSON.stringify([cond.slit, cond.crit]));
   t('the thin film, the solenoid and the deflection name their symbols', /λ/.test(cond.film || '') && cond.sol && /V:/.test(cond.defl || '') && /L:/.test(cond.defl || ''), JSON.stringify([cond.film, cond.sol, cond.defl]));
+  await p.setViewportSize({ width: 320, height: 568 }); await p.waitForTimeout(300);
+  const sym = await p.evaluate(() => { const cut = [], wide = []; let n = 0;
+    for (const s of SUBJECTS) for (const { c, s: x } of _lessons(s)) {
+      if (!CONTENT[c + '.' + x] || !CONTENT[c + '.' + x].theory) continue;
+      state.subject = s.id; state.chapter = c; state.section = x; state.tab = 'theory'; render();
+      document.querySelectorAll('#main-content .param-wrap').forEach(q => { const m = q.querySelector('.math-ltr'); if (!m) return; n++;
+        if (m.scrollWidth > m.clientWidth + 3) cut.push(x + ' ' + m.textContent.slice(0, 12) + ' ' + m.clientWidth + '/' + m.scrollWidth); if (q.scrollWidth > q.clientWidth + 1) wide.push(x + ' ' + m.textContent.slice(0, 12)); }); }
+    return { n, cut, wide }; });
+  t(`at 320 px every symbol beside a formula is whole (${sym.n} symbols)`, sym.n > 600 && !sym.cut.length && !sym.wide.length, JSON.stringify([sym.n, sym.cut.slice(0, 6), sym.wide.slice(0, 6)]));
   t('no page errors', errs.length === 0, errs.slice(0, 2).join(' | '));
   await ctx.close();
   await b.close();

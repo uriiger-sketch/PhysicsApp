@@ -1,6 +1,6 @@
 # The Academy: what is done, and what comes next
 
-Written at v28.71.
+Written at v28.72.
 
 ## Done
 
@@ -30,11 +30,20 @@ the recipe, the bead on a rotating hoop, the double pendulum, multipliers and fo
 constraint). With it the page learnt to keep the keyboard's focus in a simulation when the
 screen is turned, and an arrow pressed inside a simulation no longer opens another lesson.
 
+Chapter 3 (v28.72): symmetries and conservation laws, four lessons (a letter that is missing from
+the Lagrangian, momentum out of a shift and a turn, when the energy is conserved, Noether's
+theorem). Its kit parts: columns of what went in and out, a point that is dragged, areas swept,
+a strip wound round a tube. The winding is physics: with an ordinary screw `ℓ + a·p_z` stays.
+
 ## Next: the second course goes on
 
-Chapter 3 of analytical mechanics (`ACADEMY` in the master has the plan of all seven),
+Chapter 4 of analytical mechanics, the central force (five lessons), is being written: the plan is
+examined, the lessons and simulations follow. After it, chapters 5 to 7 (`ACADEMY` in the master has the plan of all seven),
 then special relativity, electrodynamics, thermodynamics, statistical mechanics and quantum
 theory, which have no lesson written yet.
+
+A promise to keep in electrodynamics: in a uniform magnetic field a shift keeps the generalized
+momentum and not `mv` (chapter 3, lesson 2, speaks only of forces from a potential).
 
 ## Not yet tried by anyone
 
@@ -63,3 +72,6 @@ in about one reload of ten, on an empty page too; from a server 0 of 210 reloads
 - `mm-orthonormal-basis`, mission 3: one component has two wordings in the three explanations.
 - A formula's name for a screen reader: a subscript with no small letter of its own runs into its letter ("vy").
 - `check_missions` could refuse a recipe that waits for a word of the page.
+- `am-energy-conservation`: the chip at the end of the reveal, 33°, is after three passes and should say so; in its prediction the right answer is the only one without a reason.
+- `am-momentum-from-symmetry`: under the cloth the model line speaks of "what you took", where nobody takes; in the chip there the shift should come before the limit; Enter does nothing, silently, while something is missing.
+- `am-noether`: the text after the second mission has a word for the advance of the strip that stands nowhere else.
