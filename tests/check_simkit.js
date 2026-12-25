@@ -176,6 +176,23 @@ const t = (name, ok, info) => { n++; if (!ok) fail++; console.log(`   ${ok ? 'PA
       h2.querySelectorAll('.sk-opt')[1].click(); k2.check({ answered });
       out.armSolved = k2.solved(0) && state.xp - xpA === 10;
       state.xp = xpA; delete state.missions['kit.__arm__']; saveState(); h2.remove();
+      // a mission whose words would answer the prediction waits for it, and its hint too. The page
+      // moves a text's last words out of .sk-t, so the whole of .sk-tx is read, and the texts are long
+      state.section = '__first__'; delete state.missions['kit.__first__'];
+      const TELLS = 'בלשונית ״קפיץ״: קצרו את משך התנועה ככל שאפשר, ומצאו תנועה ש־S שלה עדיין שלילית.', WAITS = 'בלשונית ״קפיץ״: המשימה תופיע כאן אחרי שתענו על התחזית.';
+      const firsts = (spec, acts) => { const h = document.createElement('div'); h.className = 'sim-container';
+        h.innerHTML = '<div class="sim-canvas-wrap"><canvas width="300" height="100"></canvas></div>'; document.getElementById('app').appendChild(h);
+        const k = simKit(h.querySelector('canvas'), { missions: [Object.assign({ text: TELLS, hint: 'H', why: 'W', done: s => s.ok }, spec)] });
+        const see = () => { const c = h.querySelector('.sk-tx').cloneNode(true), b = h.querySelector('.sk-hint-b'); c.querySelector('.sk-st').remove();
+          const x = c.textContent.replace(/[\u2066-\u2069\u200e\u200f\u2060]/g, '').replace(/\s+/g, ' ').trim();
+          return (x === TELLS ? 'tells' : x === WAITS ? 'waits' : '?' + x) + (getComputedStyle(b).display === 'none' ? '' : '+hint') + (getComputedStyle(h.querySelector('.sk-hint')).display === 'none' ? '' : ' open'); };
+        const out = [see()]; acts.forEach(f => { f(k, h); out.push(see()); }); h.remove(); return out.join(' > '); };
+      const ask = k => k.predict({ q: 'Q?', opts: ['a', 'b'], correct: 0, why: 'W' }), pick = (k, h) => h.querySelectorAll('.sk-opt')[1].click(), none = k => k.predict(null), hint = (k, h) => h.querySelector('.sk-hint-b').click();
+      const solve = (k, h) => { k.arm(); k.check({ ok: true }); }, F = { first: WAITS };
+      const xpF = state.xp;
+      out.first = { answered: firsts(F, [ask, pick]), 'taken back': firsts(F, [ask, none]), 'no first': firsts({}, [ask, pick]), 'open hint': firsts(F, [hint, ask, pick]) };
+      out.first.solved = firsts(F, [ask, solve]); out.first['solved before'] = firsts(F, [ask]);
+      state.xp = xpF; delete state.missions['kit.__first__']; saveState();
       // a sim whose page is gone (its loop outlived it for a moment) finishes
       // nothing: it reads the next page's controls, not what the learner did
       state.section = '__gone__';
@@ -194,6 +211,10 @@ const t = (name, ok, info) => { n++; if (!ok) fail++; console.log(`   ${ok ? 'PA
     t('kit: a mission true from the start is not solved before the learner touches the sim', !r.beforeTouch);
     t('kit: a hint opens (aria-expanded) and, like a prediction, is not a touch of the sim', r.hintOpen && !r.afterHintAndPredict && r.predictRole === 'group');
     t('kit: kit.arm() (a sim whose mission is answering its prediction opts in, from the callback) arms it: the answer finishes the mission at once', !r.armBefore && r.armSolved, r.armBefore + ' ' + r.armSolved);
+    const F1 = { answered: 'tells+hint > waits > tells+hint', 'taken back': 'tells+hint > waits > tells+hint', 'no first': 'tells+hint > tells+hint > tells+hint',
+      'open hint': 'tells+hint > tells+hint open > waits > tells+hint', solved: 'tells+hint > waits > tells', 'solved before': 'tells > tells' };
+    t('a mission with `first` waits, without its hint, while a prediction is open: its own words come back whole with the answer, and a solved mission always shows them',
+      Object.keys(F1).every(k => (r.first || {})[k] === F1[k]), JSON.stringify(r.first));
     t('kit: a sim whose canvas has left the page finishes no mission (and the same kit on the page does)', r.goneSolved === false && r.backSolved === true, r.goneSolved + ' ' + r.backSolved);
     t('kit: the prediction marks the right answer and the wrong choice, with a sign as well as a colour', r.marks === '-RW' && r.signs === '-✓✗' && r.answerShown, r.marks + ' ' + r.signs);
     t('kit: the prediction calls back once with (choice, correct)', JSON.stringify(r.cb) === '[2,false]' && r.cbAgain, JSON.stringify(r.cb));

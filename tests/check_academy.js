@@ -547,6 +547,10 @@ const MODEL_BEFORE_RULE = ['mm-calculus.mm-derivative', 'mm-calculus.mm-taylor-s
       fb: ['e^{2+3i}', 'e^{2+i\\pi}', 'e^{i\\pi+2+3i}'].map(f => _texFallback(_texCx(f))) });
     t('a written-out complex number is braced at the outer level of a formula, and not inside braces',
       !!r && r.cx.join(' | ') === ['z={0.866-0.500i}', 'e^{2+3i}', '\\dfrac{-3-4i}{25}', 'e^{i\\pi}+{2-3i}'].join(' | '), r ? r.cx.join(' | ') : 'no _texCx on the page');
+    // braces that are written, a dot over a letter with a command (and not over the s of \\dots), the two letters of mechanics
+    const got = await p.evaluate((L) => L.map(f => _texFallback(f)), ['\\{q,p\\}=1', '\\left\\{f,H\\right\\}', '\\dot\\theta^2', '\\ddot\\varphi+\\ddot x', '\\dot{q}_i', '\\vec\\ell=I\\vec\\omega', 'S/\\hbar', '\\frac{\\partial L}{\\partial\\dot q}', '\\frac{d}{dt}\\frac{\\partial L}{\\partial\\dot\\theta}-\\frac{\\partial L}{\\partial\\theta}=0', '\\frac{d}{dt}\\left(\\frac{\\partial L}{\\partial\\dot y}\\right)=0', 'S=1+w+w^2+\\dots']);
+    const want = ['{q,p}=1', '{f,H}', 'θ̇²', 'φ̈+ẍ', 'q̇ᵢ', '<span class="tf-vec">ℓ</span>=I<span class="tf-vec">ω</span>', 'S/ℏ', '∂L/∂q̇', 'd/dt\u2009(∂L/∂θ̇)-∂L/∂θ=0', 'd/dt\u2009(∂L/∂ẏ)=0', 'S=1+w+w²+…'];
+    t('...and prints braces that are written, a dot over a Greek letter, ℓ and ℏ', got.map(x => x.normalize('NFD').replace(/\s/g, '')).join('|') === want.map(x => x.normalize('NFD').replace(/\s/g, '')).join('|'), JSON.stringify(got));
     t('...so the offline renderer raises an exponent that holds one: no empty exponent', !!r && r.fb.every(h => !/<sup[^>]*><\/sup>/.test(h)), r ? r.fb.join(' | ').slice(0, 300) : '');
     await p.close();
   }

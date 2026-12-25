@@ -1,0 +1,148 @@
+<!-- Kept as the authors use it. `$ACAD` is their staging folder (not in the repository); its lessons are the regions ACADEMY:CONTENT and ACADEMY:SIMS of the master. -->
+# מכניקה אנליטית (`analytical-mechanics`, key `am`) — notation and conventions
+
+Fixed by the professor before the first lesson, **for all seven chapters**; examined by P1, and closed by the chair's rulings K-1 to K-6; opened once more, by `ch1/chair-1.md`, for the sentence on ״סדר ראשון״ (§1), the local letters of chapter A (§4) and the conventions of the figures (§7). A later chapter that finds a collision reports it, and the chair decides. Refer to it as *am* §n. Everything in `$ACAD/mm/NOTATION.md` holds here too (relations, units, figures and tolerances, KaTeX, Hebrew around numbers, the rules for simulations, §14.5 and §15.6), **except what §0 names**. A chapter may add a letter in its own subsection; it may not change one of these.
+
+## 0. Where this course departs from the first one, and why
+
+| Letter | In *mm* | Here, in all seven chapters | Why, and how it is said to the learner |
+|---|---|---|---|
+| `T` | the period; the Bagrut's too | **kinetic energy, and nothing else** | `T − U`, `T + U` and `½Σ…` are written so in every book. Once, in A4: ״`T` היא האנרגיה הקינטית, `E_k` של הבגרות״ |
+| the period | `T`, `T₀` | **`τ`**; `τ₀ = 2π/ω₀` for the small swing; mostly `2π/ω` written out | `T` is taken. Once, where it first comes (B or E): ״זמן המחזור, שסימנו ב־`T`, הוא כאן `τ`״ |
+| `τ` | a delay, a time constant, a torque | the period only | A time constant is `1/γ`. A torque has no letter: `r×F` or `dℓ/dt`. A proper time is said in words |
+| a travel time | – | **`t`**; as a functional `t[y]` | The catalogue had `T[y]`. A stopwatch reads `t` in every lesson of the Bagrut course |
+| `L` | the pendulum's length | **the Lagrangian, and nothing else** | |
+| the pendulum's length | `L` | **`R`**; `R₁, R₂` for the double one | It hangs on a light **rod**, never on a thread (a thread goes slack; `2√(gR)` is true on a rod only). The weight moves on a circle of radius `R`, like the bead on its hoop: ״מטוטלת היא חרוז על חישוק עומד״. The two Lagrangians are then one line. Once: ״אורך המוט, `L` של המטוטלת הקודמת, הוא כאן `R`״ |
+| `R` | Earth's radius | the fixed distance of a body from a point or an axis: the pendulum's light rod, the hoop, the top's centre of mass from its tip | Earth's radius is `R_E` here. `\vec R` with an arrow is the centre of mass (D1 only) |
+| angular momentum | – (`r×p` once) | **`ℓ`**, `\vec{ℓ}`, everywhere, also of a rigid body (the letter is typed: `\ell` prints "ell" offline) | `L` is taken. In quantum theory `L` returns, and there it is said |
+| `p` | a momentum, a dipole, a density, a pressure | **a momentum**: `mv`, or `p_i = ∂L/∂q̇_i` | The conic has another parameter: |
+| the conic | – | **`r = r₀/(1 + e cos φ)`**; `r₀ = ℓ²/(μα)`; **for an attraction only** (D1–D4) | `r₀` is the radius of the circle with the same `ℓ`: a thing the learner knows, in place of a "semi-latus rectum". `e` in D is the eccentricity only; no exponential appears there |
+| `q` | charge | a generalized coordinate; its unit is said each time (m, rad) | In D5 the charges have no letter. `Z₁, Z₂` are the numbers of protons, and the strength is given as a number: `α = Z₁Z₂ · 1.44 MeV·fm` (helium on gold: 227.5 MeV·fm) |
+| `δ` | kept for Dirac's delta | before a quantity, the change **to first order** when the way is changed: `δy`, `δS` | Dirac's delta always has its argument in brackets, `δ(t)`: the two cannot be confused. `d` is a step *along* the motion, `δ` a step *to a neighbour* at the same moment. That sentence is said where `δS` first comes (A4) |
+| `S` | light power per area | **the action, J·s** | |
+| `h` | a height | **`Σ p_i q̇_i − L`** | A height is `y` or `z`, always. Planck's constant only as `ħ`: in a formula the character `ℏ` (U+210F), in plain text `ħ`; never `\hbar` |
+| `H` | the atmosphere's scale height | the Hamiltonian | |
+| `F` | a force, a transform | in A2 and A3 **the integrand** `F(x, y, y′)`; a force otherwise | In A2 and A3 no force has a letter; in A4 the force is written `−dU/dy` |
+| `Ω` | a flow's rotation | **a rotation that is imposed or slow**: the hoop's, the precession of a top | `ω₀` a small oscillation's own frequency, `ω` a mode's frequency (E), `\vec ω` a body's rotation (F). `Ω` as a solid angle only in D5, where nothing turns |
+| `λ` | wavelength, decay constant, eigenvalue | a multiplier (B5) | A wavelength in words. The eigenvalue in E and F is written `ω²`, `I₁` |
+| `i` | the imaginary unit | a subscript that counts coordinates or points | The imaginary unit returns in G5 alone, where the subscript is `n` |
+| `M` | – | a large mass (D, F); the matrix of masses in E4 only, with `K`, that of springs | |
+| `P`, `Q` | probability, quality factor | new canonical variables (G4 only) | |
+| `θ₀` | the amplitude | the bead's place of rest | An amplitude is `θ_m`. Once, in E2: ״המשרעת, `θ₀` של הקורס הקודם, היא כאן `θ_m`״ |
+| `I` | the unit matrix | the matrix of inertia (F) | The unit matrix is not written; an own value is subtracted along the diagonal |
+| `κ` | a torsion constant | the weak spring between two bodies (E3, E4) | *mm*'s torsion constant does not occur here |
+
+### The catalogue's lines that change
+
+| id | Now | New | Why |
+|---|---|---|---|
+| `am-fermat-principle`, title | עקרון פרמה: הדרך המהירה של האור | **עקרון פרמה: איך האור מוצא את דרכו** | the lesson's own discovery is that the way need not be the quickest; and it is the course's question |
+| the same, sub | זמן מינימלי ⇒ חוק סנל | **זמן סטציונרי ⇒ חוק סנל** | the same |
+| `am-brachistochrone`, sub | הברכיסטוכרון: פונקציונל T[y], ציקלואידה | **הברכיסטוכרון: פונקציונל t[y], ציקלואידה** | `T` |
+| `am-bead-on-hoop`, sub | אילוץ תלוי זמן, cos θ₀ = g/(ω²R) | **אילוץ תלוי זמן, cos θ₀ = g/(Ω²R)** | `Ω` is imposed, `ω` is the bead's |
+| `am-kepler-orbits`, sub | r = p/(1+e cos φ), … | **r = r₀/(1+e cos φ), …** | `p` |
+| `am-inertia-tensor`, sub | L = Iω: … | **ℓ = Iω: …** | `L` |
+| `am-harmonic-approximation`, sub | …, ω² = U″(q₀)/m | **…, ω₀² = U″(q₀)/m** | `ω₀` is a small swing's own frequency |
+| the course's `lede`, first sentence | מדוע כדור, כוכב לכת ואפילו קרן אור בוחרים דווקא במסלול שלהם? | **איך כדור, כוכב לכת ואפילו קרן אור מוצאים את דרכם?** | nobody chooses |
+
+All the other lines stand. ״עקרון הפעולה המינימלית״ stays as a title: it is the principle's name in every book; the lesson says that the name says too much, and shows where it is right (the ball) and where it is not (the spring, after half a swing). It says so where the learner has just seen it, in the why of the mission `half`: ״השם ״הפעולה המינימלית״ נכון רק עד שם״.
+
+Titles that released lessons quote, and that therefore do not change: ״כל בור פוטנציאל הוא מתנד הרמוני״, ״דיוקן הפאזה של מטוטלת״, ״מטוטלות מצומדות ופעימות״, ״בעיית שני הגופים״, ״אופנים נורמליים״, ״צירים ראשיים״.
+
+## 1. One number for a whole curve
+- A functional is written with square brackets, `t[y]`, `J[y]`, `S[y]`: ״מספר לכל עקומה״. `t` is a time, `S` an action, `J` any other. Once: ״סוגריים מרובעים: בפנים עומדת עקומה שלמה, לא מספר״.
+- The integrand is `F(x, y, y′)`; `y′ = dy/dx` is a slope and has no unit when x and y are lengths. In A the prime is a derivative by `x`; in E `U″` is by its own argument; the dot is by time, always.
+- Ends: `A` (start) and `B` (end), of a road, a slide, a motion. They never move. For a motion the times `t_A`, `t_B` are fixed too.
+- **A neighbour of a curve:** `y + εη(x)`, `η` the shape of the change, 0 at both ends. In A `ε` is a small number without a unit and `η` has the unit of `y`. In C it is the reverse: `ε` carries the metre or the radian, and `η` is the pattern. There `q + εη(q)` is a shift. **If `L` does not change** to first order in `ε`, the conserved number is `Σ p_i η_i`. If `L` changes by `ε dΛ/dt`, it is `Σ p_i η_i − Λ` (the ball moved up: `Λ = −mgt`, and `p + mgt` is conserved). A shift in time is its own case and gives `h`.
+- **Stationary** (״סטציונרי״): the change of the number is 0 to first order in `ε`. **First order** (״סדר ראשון״) is the part of a change that grows like the error itself. It is explained once for the whole course, in A1 on the lifeguard who is 1 m and then 2 m off: ״חלק שגדל כמו הטעות עצמה נקרא ״סדר ראשון״, וכאן אין כזה. נשאר רק הריבוע״, and then: ״שינוי קטן בדרך אינו משנה את הזמן בסדר ראשון. כשמקטינים את השינוי פי 10, ההפרש בזמן קטן פי 100 בערך. לזמן כזה קוראים סטציונרי.״ The definition is the first of these sentences, and the numbers illustrate it: the factor 100 holds where the time has a second-order part; where it has none (a focus, a well that is flat to second order) the difference falls faster, 1000 for a third-order part. Later lessons say ״בסדר ראשון״ and do not explain it again; a lesson that leans on it hard may point to ״המצילה״. "Least" is said only where it is proved or computed. The words ״הטבע בוחר״, ״רוצה״, ״חוסך״ are not used by the text.
+- The curve as points: `y_0, y_1, … y_N` with equal steps `Δx`; the slope in a segment (״קטע״, between two points) `(y_{i+1} − y_i)/Δx`; the height belongs to a strip (״רצועה״, `Δx` wide, round a point). ״פרוסה״ is the slice of an integral only. The derivative by one point is `∂J/∂y_i`.
+- Heights: in A2 `y` is measured **down** from the start (״`y` נמדד כלפי מטה״, printed on the figure), so `v = √(2gy)`. In A3 `y` is the distance from the axis of the rings. In A4 and after it `y` points up.
+
+## 2. Euler and Lagrange
+- `∂F/∂y − d/dx(∂F/∂y′) = 0`, in this order and sign, as the catalogue; for motions `d/dt(∂L/∂q̇) − ∂L/∂q = 0` (B2's line; A4 writes `d/dt(∂L/∂ẏ) = ∂L/∂y`, which reads as Newton's law).
+- **`y′` (or `q̇`) as a variable of its own.** `F` is a machine with separate entries: height and slope. `∂F/∂y′` asks what `F` does when the slope entry is turned and the height entry is held. Said with these words in A3, once more in one line in B2: ״`q` ו־`q̇` הן שתי כניסות נפרדות של `L`. הקשר ביניהן, `q̇=dq/dt`, חוזר רק כשמציבים תנועה.״
+- `∂/∂` is a derivative by one entry; `d/dt`, `d/dx` is the change met by whoever walks along the curve. A lesson that has both says so once.
+- When `x` (or `t`) is not among the entries: `y′ ∂F/∂y′ − F = const`. **This sign**, because it is the sign of `h = q̇ ∂L/∂q̇ − L`. The constant is written `C` with a sign of our choice.
+- **Table of the bridge** (A4): `x → t`, `y → y`, `y′ → ẏ`, `F → L`, `J → S`.
+
+## 3. Energy, action, momentum
+- `L = T − U`, J. `E = T + U`. `U` as in *mm* (`E_p` of the Bagrut); forces are `−dU/dy`. Work is `W`, done by the named force.
+- **The zero of `U`:** the ball's hands; the lowest point of a pendulum or a hoop, `U = mgR(1 − cos θ)`, so that the pendulum's separatrix is at `2mgR`; infinity in D. A constant added to `U` moves every `S` between the same two times by the same amount, and so changes no comparison.
+- `S = ∫L dt`, **J·s, always written with the unit**. `ħ = 1.05×10⁻³⁴ J·s`. An angular momentum has the same unit: said in C2, used in G5.
+- `p_i = ∂L/∂q̇_i`: ״התנע המוכלל״. Its unit is J·s over the unit of `q_i`: kg·m/s for a length, J·s for an angle.
+- `h = Σ p_i q̇_i − L` as a function of `q, q̇` (B3, C3); **`H` the same number written with `p`** (G). `h = E` when the places of the bodies depend on the `q`s alone, with no `t` written in, and `U` has no velocity in it. `h` is conserved when `∂L/∂t = 0`. These are two separate questions, and the hoop answers no to the first and yes to the second. Every sentence says which one is conserved.
+- `q̇ = ∂H/∂p`, `ṗ = −∂H/∂q`. Bracket: `{f₁, f₂} = Σ_i (∂f₁/∂q_i ∂f₂/∂p_i − ∂f₁/∂p_i ∂f₂/∂q_i)`, hence `{q, p} = 1`, `df/dt = {f, H} + ∂f/∂t`.
+- `S[y]` is a number for any motion; `S(q, t)` (G5) is that of the motion that happens and arrives at `q` at `t`. For the ball `my²/(2t) − mgyt/2 − mg²t³/24`; at the catch `∂S/∂y = −2.45 kg·m/s = mv` and `∂S/∂t = −12.0 J = −E`.
+- "Orbits do not cross" (G2) holds when `H` has no `t` in it; `Ω = MgR/(I₃ω₃)` (F4) is for a fast top, `≈` in the lesson and `=` in the `sub`.
+- Not in the course, and not by a letter: a generalized force `Q_i` (״הכוח המוכלל״, `∂L/∂q_i`), friction inside `L`. Where friction matters (E) it is *mm*'s `−bẋ`, added to the equation.
+- A constraint: `f(q, t) = 0`; multiplier `λ`, `L + λf`; the force of the constraint is `λ∇f`.
+
+## 4. Letters by chapter
+| | |
+|---|---|
+| **A** | A1: `v₁, v₂` speeds in two media, `n = c/v`, given in one line and not assumed; `θ₁, θ₂` from the normal; `x` the crossing point. The arrow of a way has the angle `−ω·t`, a lag, as in *mm*; the arrow of a motion (A4, G5) has `+S/ħ`. A2: `r` radius and `φ` turning angle of the wheel that draws the cycloid, `x = r(φ − sin φ)`, `y = r(1 − cos φ)`. A3: `R` radius of the rings, `D` the distance between them, `C` the constant of the first integral = the waist's radius; `cosh` is built in one line, `cosh u = (e^u + e^{−u})/2`; `x` is measured from the middle between the rings. A4: `m`, `ω₀` of the spring. **Local, in one lesson only:** `s₁, s₂` the two parts of a way, `ω` the angular frequency of light (A1; the same letter as for any oscillation); `s` the distance along the ramp from its lowest point (A2, problem); `β` a ray's angle from the horizontal (A3, problem); `z, φ` height and angle on the can, `z` in the place of `x` and `φ` in the place of `y` (A3, example); `a, b, c` the coordinates of the two maps (A4, code only). A temperature has no letter |
+| **B** | `q₁ … q_n`; `θ` from the downward vertical, as in *mm*; `φ` round the vertical axis; `Ω` the hoop's rotation, `Ω_c = √(g/R)`; `θ₀` the bead's place of rest; for the bead `U_eff = U − ½m(ΩR sin θ)²`: as in D, `U_eff` is all of `h` that has no velocity in it. `λ > 0` pushes outwards, `λ < 0` pulls in |
+| **C** | `ε, η` as in §1; `\vec p`, `\vec ℓ`, `h` |
+| **D** | `μ = m₁m₂/(m₁+m₂)`, `M = m₁+m₂`, the sum only (the Earth's `3.98×10¹⁴` is written `Gm₁` there); `r, φ`; `U = −α/r` with `α = Gm₁m₂`; `U_eff = U + ℓ²/(2μr²)`; `E`; `e`, `r₀`, half axes `a, b`; the turn of the perihelion is `Δφ`; `1/r` is written out. D5: `U = +α/r`, no conic: `tan(θ/2) = α/(2Eb)`; `b` the distance by which it would miss (it is the hyperbola's half axis: one letter, one length), `θ` the angle of scattering, `σ` an area; ״חלקיקי אלפא״ in words |
+| **E** | `u` a small deviation (as *mm* ch. C); `ω₀² = U″(q₀)/m`, where `m` is what stands beside `½q̇²`: a mass for a length, `mR²` for an angle; `U″` a derivative by its argument; `k` the spring at the wall and `κ` the one between, in E3–E4; mode `n`; `A` an amplitude; `K, M` matrices (E4); in E5 `a` the spacing and `k` the wave number, the spring's stiffness there in words |
+| **F** | `I` the matrix; F2–F3: `I₁ < I₂ < I₃`; F4: `I₃` about the body's own axis, `I₁ = I₂` across it, about the tip, and either may be the larger; `ω₁, ω₂, ω₃` components along the body's axes; top: `θ` tilt, `φ` precession, `Ω = φ̇`; `R` tip to centre of mass, `M` its mass |
+| **G** | `H, q, p`; `Q, P`; `ρ` density in phase space; `S(q, t)`; `ψ` |
+
+## 4a. Chapter B, local letters
+Each in one lesson only, unless it says otherwise. Added by the professor with `ch2/blueprint.md`; nothing above is changed.
+- **B1:** `\vec N` the force of the rod or the wire on the body (the Bagrut's normal); `\delta\vec r` a step to a neighbour that the constraint allows; `φ` the angle of the crank (`example`). `f(x,y,t)=0` the constraint, written with places and not with `q`: once `q` is chosen no constraint is left.
+- **B2:** `X` the place of the cart or the wedge, `θ` the rod's angle, `x, y` the place of the weight, `y` up from the cart; `s` the way along a slope, and in quiz 1 the place of a small box from a mark on the big one, whose place is `X` (masses `m` and `M`); `V` the constant speed of a train; `M` the cart's mass, in the figure's model line only; `φ′` the angle as seen from a merry-go-round (`enrich`): there the prime is a name, not a derivative.
+- **B3:** as in the row **B** above. The friction that is added to the equation has no letter. In the problem `f` is the distance of the focus.
+- **B4:** `θ₁, θ₂`, both from the vertical; one `R` for both rods, one `m`; `Δθ₁` the difference between the twins. No letter for the time they stay together.
+- **B5:** `z(x, y)` the height of a hill; `f` the constraint, `f = r − R`; `λ > 0` outwards. The angle from the top of a dome is `α`, in the problem, the figure and the sheet only.
+- `τ` does not occur in B: its sentence (§0) stays for E.
+- **Reported, not solved:** `α` is `Gm₁m₂` in D; `f` is a constraint in B1 and B5 and a focal distance in B3's problem.
+
+## 4b. How the letters are typed (P1 ran the page's offline renderer)
+| Wanted | Write | Not |
+|---|---|---|
+| ℓ, its arrow | `ℓ`, `\vec{ℓ}` | `\ell` ("ell") |
+| ħ in a formula | `ℏ` (U+210F) | `\hbar`; `ħ` in KaTeX changes the font |
+| φ̇, θ̇ | `\dot{\varphi}`, `\dot{\theta}` | `\dot\varphi` ("dot φ") |
+| θ̈, ÿ | the letter with the combining sign U+0308 | `\ddot` |
+| {q, p} | `\{ \}`: the integrator adds it to the renderer with this chapter (K-4) | `\lbrace` |
+
+## 5. Constants
+Those of *mm* §6 (`g = 9.8`, `GM = 3.98×10¹⁴`, `R_E = 6.37×10⁶ m`, `c = 3.00×10⁸`), and: `ħ = 1.05×10⁻³⁴ J·s`; electron 9.11×10⁻³¹ kg; Sun `GM = 1.327×10²⁰ m³/s²`; 1 AU = 1.496×10¹¹ m. The running systems and their numbers: `COURSE.md`, which is binding.
+
+## 6. Hebrew terms (* = to add to `i18n/en/glossary.md` before translation)
+| Hebrew | English | Use |
+|---|---|---|
+| דרך | path (of light, of a slide) * | a line in space: of light, of a slide |
+| תנועה (אפשרית, שכנה) | (possible, neighboring) motion * | **where and when**: a whole `y(t)`. Never ״מסלול״ in this sense |
+| מסלול | orbit, trajectory * | the line in space that a body leaves, without times |
+| דרך שכנה · תנועה שכנה | neighboring path · neighboring motion * | differs a little everywhere, equal at the ends |
+| התנועה האמיתית | the real motion * | the motion that obeys the equation; never said of a path of light (there: ״ההחזרה שרואים״) |
+| לסכם | to add up | pieces along a curve, slices of time; as in the first course |
+| סטציונרי · סדר ראשון | stationary · first order | |
+| פונקציונל · לגראנז׳יאן · פעולה | functional · Lagrangian · action | ״הפעולה״ with J·s |
+| משוואת אוילר־לגראנז׳ | the Euler–Lagrange equation * | |
+| כניסה (של F) | entry (of F) * | the slope is one of its entries |
+| מגלשה · ברכיסטוכרון · ציקלואידה | slide · brachistochrone · cycloid * | |
+| קרום סבון · מותן | soap film · waist * | |
+| קואורדינטה מוכללת · תנע מוכלל · כוח מוכלל | generalized coordinate, momentum, force | |
+| אילוץ · כופל לגראנז׳ | constraint · Lagrange multiplier | |
+| גודל נשמר · גודל קבוע לאורך העקומה | conserved quantity · constant along the curve * | the second in A3 only |
+| חישוק · חרוז | hoop · bead | A3's ״חישוק דק״, which holds the film's waist, is a **thin hoop** |
+| רצועה · קטע · פרוסה | strip · segment · slice | round a point · between two points · of an integral (A3) |
+
+The older rows (glossary, "Terms added with the Academy") stand: מסה מצומצמת, הפוטנציאל האפקטיבי, אופנים נורמליים, דיוקן הפאזה, נקיפה and the rest.
+
+## 7. What a simulation of this course may show (added to *mm* §14.5, §15.6)
+- **A number for each way stands beside the way it belongs to**, and is of the way that is drawn at that instant.
+- Of two ways compared, the difference is computed as a difference (an integral of the difference), not by subtracting two rounded numbers.
+- A slider or a drag that changes a way keeps its ends in place. An end that the hand cannot move is drawn as a pin.
+- The way that happens is not drawn before the learner has found it, or before the reveal; its number may stand as a target.
+- Reduced motion: the bodies at the end, their way drawn, and the times beside them.
+- **Nothing moves for ever.** A figure at rest is still: colours, bodies and waves stand. A run is played once, or twice after a release, ends, and shows its end; a tap shows it again. (A thing that moves by itself for more than 5 s beside a text needs a way to stop it, and it costs every phone its battery.)
+- **One scale in a tab.** What the learner is asked to compare is drawn at one fixed scale at every setting; nothing is "scaled to fit" beside a number. A chain of arrows may be turned as a whole, so that its sum lies flat: only the differences between the angles mean anything, and the `desc` says so.
+- **A map and the thing that its point stands for** share an axis where they can, with a dashed line between them.
+- **A colour scale never gives an answer away:** no numbers beside a map whose lowest place is to be found.
+- **Fingers, keys, voice:** Tab to the next handle, arrows move it (Shift: five steps), Enter lets go; − and + for all that is dragged; a button with the chosen handle's name goes on to the next one; after each step `acadSay` says where the handle stands and what the picture answers. The full rule: `ch1/blueprint.md` §0.
+- **A verdict comes when the thing has happened** (the bead has arrived, the film is at rest), not while the hand is down.
+- **The brief of a simulation begins with one line: what the hand finds here that the text has not said** (C-2). If it cannot be written, theory or simulation must change.

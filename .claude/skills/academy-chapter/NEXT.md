@@ -1,6 +1,6 @@
 # The Academy: what is done, and what comes next
 
-Written at v28.69.
+Written at v28.70.
 
 ## Done
 
@@ -19,19 +19,32 @@ The app is one script put together from many files, so a second `function x` sil
 takes the place of the first, wherever that was used. `check_version` now refuses a name
 that is declared twice; run it on every merged page before the long checks.
 
-## Next: the second course
+The second course, **Analytical mechanics**, chapter 1 of 7 (v28.70): variational
+principles, four lessons (Fermat's principle, the brachistochrone, the Euler-Lagrange
+equation, least action), read, voted on and re-read by the same panel. Its letters stand in
+`notation/analytical-mechanics.md`. The engine learnt one thing with it: a mission whose own
+words would answer the prediction waits for the answer (`first` in a mission of `simKit`).
 
-The catalogue (`ACADEMY` in the master) goes on with analytical mechanics, special
-relativity, electrodynamics, thermodynamics, statistical mechanics and quantum
-theory. None has a lesson written yet. *Analytical mechanics* is in work, from its
-first chapter (`am-variational`, four lessons).
+## Next: the second course goes on
+
+Chapter 2 of analytical mechanics (`ACADEMY` in the master has the plan of all seven),
+then special relativity, electrodynamics, thermodynamics, statistical mechanics and quantum
+theory, which have no lesson written yet.
 
 ## Not yet tried by anyone
 
-A real phone, a real screen reader, Safari, and the sound of chapter 8 by ear.
+A real phone, a real screen reader, Safari, and the sound of chapter 8 of the first course by ear.
+
+## For whoever writes a check that reloads the page
+
+Serve it (`http://localhost`). Opened as a file, the Chromium of these checks forgets `localStorage`
+in about one reload of ten, on an empty page too; from a server 0 of 210 reloads lost it.
 
 ## Small things kept for a later version
 
+- After a turn of the screen, the explanation of an answered prediction is spoken a second time (all simulations with a prediction).
+- `am-euler-lagrange` has the longest theory of the course so far, about ten minutes; in its prediction the right answer is also the longest.
+- `am-euler-lagrange`: the film's colours in plain bands are drawn a fifth quicker here, but nobody has measured it on a phone, where they may be slower.
 - The words of the end of a course come after the last quiz; they could wait for the last problem.
 - `mm-fourier-series`, the tab of the jump at 20 %: "2 tones" in digits, better in words.
 - `mm-dirac-delta`: while the reveal plays at half pace, its lit "¼×" is in truth 1/8.

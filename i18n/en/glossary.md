@@ -800,3 +800,24 @@ Conventions of the Academy, in both languages:
 | דלתא של דיראק · מקור נקודתי · קליפה | the Dirac delta function, a delta · point source · shell |
 | פי 1.2 לפחות · פי כמה X מ־Y | at least 1.2 times · "X is how many times Y?" (never "How many times Y is X?") |
 | צר, קצר, קטן פי 2 | half as wide, half as long, half as large (never "two times narrower") |
+
+## Terms added with Analytical mechanics, chapter 1 (v28.70)
+
+| Hebrew | English |
+|---|---|
+| דרך (של אור, של חרוז) · דרך שכנה | path (of light, of a bead) · neighboring path |
+| תנועה (אפשרית, שכנה) · התנועה האמיתית · מסלול | (possible, neighboring) motion: where and when · the real motion · trajectory: the line in space, without times |
+| סטציונרי · בסדר ראשון | stationary (never "least" or "minimal" where the Hebrew does not say so) · to first order |
+| עקרון הפעולה המינימלית · פעולה | the principle of least action (a title only; in the text the action is stationary) · action |
+| פונקציונל · לגראנז׳יאן · כניסה (של F) | functional · Lagrangian · entry (of F) |
+| משוואת אוילר־לגראנז׳ · קיצור הדרך | the Euler–Lagrange equation · the shortcut |
+| לסכם | to add up |
+| T · t · τ | kinetic energy · a time · a period (letters of this course) |
+| חץ · שרשרת · ראש לזנב · האות · העוצמה | arrow · chain · head to tail · the signal · the power |
+| כיסוי · פתח · פסים · המרחק מפס לפס · סריג עקיפה | cover · opening · stripes · the distance from stripe to stripe (the period, not the gap) · diffraction grating |
+| מגלשה · חרוז · קרש · קשת מעגל · שכבה | slide · bead · plank · circular arc · layer |
+| קרום סבון · טבעת · מותן · חישוק · לקרוס · להיסגר | soap film · ring · waist · hoop · to collapse · to close |
+| רצועה · קטע · פרוסה | strip (around a point) · segment (between two points) · slice (of an integral) |
+| מד · כרטיס · סימון | gauge · card · mark |
+| שיא · שפל | the top (of a throw) · the lowest point ("low" on a label) |
+| אוכף · רכס · מקום המנוחה · סטייה | saddle · ridge · place of rest · deviation |

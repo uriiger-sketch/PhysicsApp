@@ -138,6 +138,13 @@ ACAD_CONTENT['qm-spin-amplitudes.qm-stern-gerlach']={
   which sit right under the tip; it still defines once a quantity the
   missions are judged by, when its label does not say it (the miss). It may
   carry `M()`, now that the tip renders KaTeX on one line.
+- A mission whose own words would answer the open prediction carries `first`:
+  what stands in its place, without its hint, until the prediction is
+  answered (`simKit`; `half` in `am-least-action`).
+- A label of one word (a tab, a tag on the canvas) gets the English that the
+  same Hebrew word already has somewhere else. Look it up in `i18n/en`; where
+  the meaning differs (״כדור״ was "Sphere", ״ישרה״ "Upright"), give the label
+  a Hebrew string of its own.
 - Docked on a phone, a canvas is as large as leaves its model line and
   sliders on the screen under it; one that cannot have that keeps 72 % of
   its size (or 62 % of the screen), and the sliders scroll beneath it
