@@ -808,6 +808,16 @@ const MODEL_BEFORE_RULE = ['mm-calculus.mm-derivative', 'mm-calculus.mm-taylor-s
   await p.click('#main-content button[onclick="finishTheory()"]'); await until(p, () => (window.__fxSim || 0) >= 1 && !!document.getElementById('inp-fx-a')); await settle(p);
   v = await p.evaluate(() => ({ tab: state.tab, drawn: window.__fxSim || 0, ctl: !!document.getElementById('inp-fx-a'), fin: !!document.querySelector('button[onclick="finishSim()"]') }));
   t('...its simulation is the Academy\'s own code and controls', v.tab === 'sim' && v.drawn >= 1 && v.ctl && v.fin, JSON.stringify(v));
+  // the keyboard there: a restart (a turn of the phone too) makes the canvas and the controls anew. What had the focus has it again, and an
+  // arrow left over on the picture opens no other lesson. (Every simulation is walked for this in check_simkit.js.)
+  await p.focus('#inp-fx-a'); await p.evaluate(() => { window.__fxSim = 0; restartSim(); }); await until(p, () => (window.__fxSim || 0) >= 1); await settle(p);
+  v = await p.evaluate(() => { const f = document.activeElement.id || document.activeElement.tagName, k = state.chapter + '.' + state.section, c = document.querySelector('#app .sim-container canvas');
+    for (const key of ['ArrowLeft', 'ArrowRight']) c.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    const now = state.chapter + '.' + state.section; if (now !== k) { [state.chapter, state.section] = k.split('.'); state.tab = 'sim'; render(); }
+    return { f, now, stays: now === k }; });
+  t('...a restart gives the focus back to the control that had it', v.f === 'inp-fx-a', v.f);
+  t('...and an arrow pressed on the picture leaves the lesson open', v.stays, v.now);
+  await settle(p);
   await p.click('button[onclick="finishSim()"]'); await settle(p);
   t('"done" leads from the simulation to the problem', await p.evaluate(() => state.tab === 'problem' && !!document.querySelector('.problem-card')));
   await p.fill('#si0', '2'); await p.evaluate(() => chkStep(0)); await settle(p);

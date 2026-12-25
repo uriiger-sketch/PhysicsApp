@@ -34,6 +34,15 @@
 //    turn and lost it on the second (the kit rebuilt with nothing to keep,
 //    B-09) fails here. (A Bagrut simulation is rebuilt by a turn, its sliders
 //    kept and its run started again: it promises no more.)
+// 5. The keyboard in a simulation. A restart and a turn of the phone make the
+//    canvas and the controls anew (_simFresh): what had the focus was removed,
+//    the focus fell to <body>, and the next arrow, meant for the picture, opened
+//    another lesson. So, in the walk of 3: a canvas that takes the focus has it
+//    again after a restart, and an arrow pressed on the canvas or on a button of
+//    the simulation leaves the lesson open, whatever the simulation did with it
+//    (an arrow pressed on the page still opens the next one). In the walk of 4:
+//    after the turn the focus is on the canvas that had it, after the turn back
+//    on the button that had it (or, if it is hidden there, on the canvas).
 // No page errors anywhere.
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -348,7 +357,8 @@ const t = (name, ok, info) => { n++; if (!ok) fail++; console.log(`   ${ok ? 'PA
   {
     const ctx = await newCtx(), p = await page(ctx, 'a.html');
     const r = await p.evaluate(async () => {
-      const wait = ms => new Promise(r => setTimeout(r, ms)), bad = [], used = [];
+      const wait = ms => new Promise(r => setTimeout(r, ms)), bad = [], used = [], lostF = [], left = []; let kept = 0;
+      const at = () => state.chapter + '.' + state.section, host = () => document.querySelector('#app .sim-container');
       for (const [s, chs] of [['mechanics', MECH_CHAPTERS], ['optics', OPTICS_CHAPTERS], ['electro', ELECTRO_CHAPTERS], ['circuits', DC_CHAPTERS], ['magnetism', MAG_CHAPTERS]].concat(__acadCourses()))
         for (const c of chs) for (const x of c.sections) {
           const C = CONTENT[c.id + '.' + x.id]; if (!C || !C.sim) continue;
@@ -356,14 +366,35 @@ const t = (name, ok, info) => { n++; if (!ok) fail++; console.log(`   ${ok ? 'PA
           await wait(450);
           if (!document.querySelector('#app .sk-panel')) continue;
           used.push(x.id);
-          restartSim(); await wait(450); restartSim(); await wait(450);
+          restartSim(); await wait(450);
+          // the canvas that has the keyboard, made anew
+          let cv = host().querySelector('canvas'); cv.focus({ preventScroll: true });
+          const had = document.activeElement === cv;
+          restartSim(); await wait(450);
+          cv = host().querySelector('canvas');
+          if (had) { kept++; if (document.activeElement !== cv) lostF.push(at() + ' → ' + document.activeElement.tagName); }
+          // an arrow, on the picture and on a button that is seen
+          const b = [...host().querySelectorAll('button')].find(e => e.offsetParent && !e.disabled);
+          for (const [where, e] of [['canvas', cv], ['button', b]]) for (const key of ['ArrowLeft', 'ArrowRight']) {
+            if (!e || !e.isConnected) continue;
+            e.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+            if (at() !== c.id + '.' + x.id) { left.push(c.id + '.' + x.id + ' (' + where + ' ' + key + ')'); state.subject = s; state.chapter = c.id; state.section = x.id; state.tab = 'sim'; render(); await wait(450); break; }
+          }
           const np = document.querySelectorAll('#app .sk-panel').length, nt = document.querySelectorAll('#app .sk-tabs').length;
           if (np !== 1 || nt > 1) bad.push(c.id + '.' + x.id + ' panels=' + np + ' tabs=' + nt);
         }
-      return { bad, used };
+      // the other side of the rule: on the page itself an arrow still opens another lesson
+      state.subject = 'mechanics'; state.chapter = MECH_CHAPTERS[1].id; state.section = MECH_CHAPTERS[1].sections[0].id; state.tab = 'sim'; render(); await wait(450);
+      const k0 = at(); if (document.activeElement) document.activeElement.blur();
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
+      return { bad, used, kept, lostF, left, page: at() !== k0 };
     });
     console.log(`   ${r.used.length} simulations use the kit: ${r.used.join(' ')}`);
     t('every simulation with the kit: two restarts leave one panel and at most one mode bar', r.used.length >= 1 && r.bad.length === 0, r.bad.join(' | '));
+    const some = a => a.length + ': ' + a.slice(0, 6).join(' | ') + (a.length > 6 ? ' …' : '');
+    t(`the keyboard: a canvas that had the focus has it after a restart (${r.kept} simulations)`, r.kept >= 1 && r.lostF.length === 0, some(r.lostF));
+    t('the keyboard: an arrow pressed in a simulation, on its canvas or on a button, never opens another lesson', r.left.length === 0, some(r.left));
+    t('the keyboard: ...and an arrow pressed on the page still does', r.page);
     await ctx.close();
   }
 
@@ -385,7 +416,8 @@ const t = (name, ok, info) => { n++; if (!ok) fail++; console.log(`   ${ok ? 'PA
       walk(cv && cv._probe ? cv._probe() : null, '', 0);
       return out;
     });
-    const bad = [], turned = [];
+    const bad = [], turned = [], fell = []; let held = 0;
+    const who = () => p.evaluate(() => { const a = document.activeElement, h = document.querySelector('#app .sim-container'); return !a || a === document.body || !h.contains(a) ? '' : a.tagName === 'CANVAS' ? 'canvas' : a.id; });
     for (const [s, c, x] of list) {
       await p.setViewportSize({ width: 390, height: 844 });
       const has = await p.evaluate(async ([s, c, x]) => {
@@ -411,8 +443,16 @@ const t = (name, ok, info) => { n++; if (!ok) fail++; console.log(`   ${ok ? 'PA
       await p.waitForTimeout(600);
       const a1 = await read(); await p.waitForTimeout(400); const a2 = await read();
       const still = Object.keys(a2).filter(k => k in a1 && a1[k] === a2[k]);
+      // the keyboard is on the picture when the phone is turned, and on a button of the simulation when it is turned back
+      await p.evaluate(() => document.querySelector('#app .sim-container canvas').focus({ preventScroll: true }));
+      const f0 = await who();
       await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(1500);
+      const f1 = await who();
+      const b0 = await p.evaluate(() => { const b = [...document.querySelectorAll('#app .sim-container button[id^="btn-"]')].find(e => e.offsetParent && !e.disabled); if (b) b.focus({ preventScroll: true }); return b ? b.id : ''; });
       await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(1500);
+      const b1 = await who();
+      if (f0) { held++; if (f1 !== f0) fell.push(c + '.' + x + ' turned: ' + f0 + ' → ' + (f1 || 'body')); }
+      if (b0) { held++; if (b1 !== b0 && b1 !== 'canvas') fell.push(c + '.' + x + ' turned back: ' + b0 + ' → ' + (b1 || 'body')); }
       const z = await read();
       const lost = still.filter(k => z[k] !== a2[k]);
       turned.push(x + (pressed.length ? '' : ' (nothing to press)'));
@@ -423,6 +463,8 @@ const t = (name, ok, info) => { n++; if (!ok) fail++; console.log(`   ${ok ? 'PA
     const BAGRUT = ['mechanics', 'optics', 'electro', 'circuits', 'magnetism'], acadN = list.filter(x => !BAGRUT.includes(x[0])).length;
     t('every simulation of the figure kit with a probe: turned to 844 × 390 and back, the state it had', bad.length === 0 && (!acadN || turned.length > 0),
       bad.join(' | ') || `${acadN} Academy simulations written, none turned`);
+    t(`the keyboard: what had the focus has it after a turn of the phone, and after the turn back (${held} times)`, fell.length === 0 && (!acadN || held > 0),
+      `${fell.length}: ${fell.slice(0, 6).join(' | ')}${fell.length > 6 ? ' …' : ''}`);
     await ctx.close();
   }
 

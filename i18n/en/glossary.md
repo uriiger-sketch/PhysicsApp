@@ -821,3 +821,30 @@ Conventions of the Academy, in both languages:
 | מד · כרטיס · סימון | gauge · card · mark |
 | שיא · שפל | the top (of a throw) · the lowest point ("low" on a label) |
 | אוכף · רכס · מקום המנוחה · סטייה | saddle · ridge · place of rest · deviation |
+
+## Terms added with Analytical mechanics, chapter 2 (v28.71)
+
+| Hebrew | English |
+|---|---|
+| אילוץ (הולונומי, תלוי בזמן) · דרגות חופש | (holonomic, time-dependent) constraint · degrees of freedom |
+| קואורדינטות מוכללות · העתק וירטואלי | generalized coordinates · virtual displacement |
+| מקום (של גוף) | place (where an object is; not "position" beside it) |
+| משקולת · מוט קל · נקודת התלייה | weight · light rod · point of suspension |
+| מסגרת · ציר (בין מוטות) · בורג · עומדת / זזה | frame · hinge · screw · holds / moves |
+| עגלה (שמושכים ביד) · ידית · עגלה על מסילה | hand cart · handle · cart on a track |
+| ארכובה · בוכנה · טריז · תיבה · חריץ | crank · piston · wedge · block · groove |
+| המתכון · המכונה · מה שכתבתם | the recipe · the machine · what you wrote (beside "the real motion") |
+| קצב (Ω, φ̇) · תדירות זוויתית (ω) | rate · angular frequency (never mixed) |
+| חישוק · חרוז · מקום המנוחה · סף | hoop · bead · place of rest · threshold |
+| הנוף · בור · ראש גבעה · הפוטנציאל האפקטיבי | the landscape · well · top of a hill · the effective potential |
+| וסת (של מנוע קיטור) · כוחות מדומים | governor · fictitious forces |
+| משוואות מצומדות · האופנים הנורמליים · יחד, באותו קצב | coupled equations · normal modes · in step, with one frequency |
+| תאומות · הזמן יחד · נפרדו · תחזית | twins · the time together · parted · forecast |
+| רגישות לתנאי ההתחלה · כאוס · שומר (האנרגיה) | sensitivity to initial conditions · chaos · watchman |
+| צעד של פי 10 · סרגל | a step of a factor of 10 (it "buys" seconds) · ruler |
+| כופל לגראנז׳ · אגף ימין | Lagrange multiplier · right-hand side |
+| שביל · פסגה (של הר) · פסגה (של כיפה, של מעגל) · קו גובה | path · summit · the top · contour line |
+| כיפה עגולה וחלקה · תחנה · פנימה / החוצה | round, smooth dome · station · inward / outward |
+| חוט · התרופף · מתוח | string · went slack · taut |
+| קרון · מסילה (ברכבת הרים) · מחיר צל | car · track · shadow price |
+| נעצר (לשונית) | It stops (a released unit; the texts quote the tab so) |

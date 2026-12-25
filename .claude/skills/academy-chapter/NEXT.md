@@ -1,6 +1,6 @@
 # The Academy: what is done, and what comes next
 
-Written at v28.70.
+Written at v28.71.
 
 ## Done
 
@@ -25,9 +25,14 @@ equation, least action), read, voted on and re-read by the same panel. Its lette
 `notation/analytical-mechanics.md`. The engine learnt one thing with it: a mission whose own
 words would answer the prediction waits for the answer (`first` in a mission of `simKit`).
 
+Chapter 2 (v28.71): Lagrange's equations, five lessons (constraints and generalized coordinates,
+the recipe, the bead on a rotating hoop, the double pendulum, multipliers and forces of
+constraint). With it the page learnt to keep the keyboard's focus in a simulation when the
+screen is turned, and an arrow pressed inside a simulation no longer opens another lesson.
+
 ## Next: the second course goes on
 
-Chapter 2 of analytical mechanics (`ACADEMY` in the master has the plan of all seven),
+Chapter 3 of analytical mechanics (`ACADEMY` in the master has the plan of all seven),
 then special relativity, electrodynamics, thermodynamics, statistical mechanics and quantum
 theory, which have no lesson written yet.
 
@@ -45,6 +50,9 @@ in about one reload of ten, on an empty page too; from a server 0 of 210 reloads
 - After a turn of the screen, the explanation of an answered prediction is spoken a second time (all simulations with a prediction).
 - `am-euler-lagrange` has the longest theory of the course so far, about ten minutes; in its prediction the right answer is also the longest.
 - `am-euler-lagrange`: the film's colours in plain bands are drawn a fifth quicker here, but nobody has measured it on a phone, where they may be slower.
+- `am-double-pendulum`: after the run of 10⁻⁹ the slider still shows the difference that stood there. In step 3 of its
+  problem 0.295 (upside down) gets no word of its own, nor does 9.9 in step 4 of `am-lagrange-multipliers`.
+- `am-generalized-coordinates`, simulation: the line that counts takes three rows at 320 px.
 - The words of the end of a course come after the last quiz; they could wait for the last problem.
 - `mm-fourier-series`, the tab of the jump at 20 %: "2 tones" in digits, better in words.
 - `mm-dirac-delta`: while the reveal plays at half pace, its lit "¼×" is in truth 1/8.

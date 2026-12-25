@@ -141,6 +141,13 @@ ACAD_CONTENT['qm-spin-amplitudes.qm-stern-gerlach']={
 - A mission whose own words would answer the open prediction carries `first`:
   what stands in its place, without its hint, until the prediction is
   answered (`simKit`; `half` in `am-least-action`).
+- No combining dots (θ̇, θ̈, φ̇) on a canvas or a chip: in some fonts they slide
+  beside the letter. The formula sheet draws them with `acadDots`; theory uses
+  the formula renderer.
+- A number and its unit before a Hebrew word (״15 N פנימה״) are one piece:
+  `\u2066…\u2069` around the two, or the N changes sides.
+- A key that the simulation does not use, but that would leave the lesson
+  (← →), is answered by the picture's own key handler.
 - A label of one word (a tab, a tag on the canvas) gets the English that the
   same Hebrew word already has somewhere else. Look it up in `i18n/en`; where
   the meaning differs (״כדור״ was "Sphere", ״ישרה״ "Upright"), give the label

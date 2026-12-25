@@ -9,7 +9,7 @@ The facts in the descriptions are the app's own: five subjects, 28 chapters,
 14 sensor labs in mechanics; six enrichment labs beyond the syllabus; the
 Academy, university-level courses in the same lessons, of which the first
 is open whole (Mathematical methods, eight chapters: thirty-eight lessons)
-and the second has begun (Analytical mechanics, one chapter: four lessons);
+and the second has begun (Analytical mechanics, two chapters: nine lessons);
 offline, no account, no ads, nothing collected. Change a number here when the course changes, and the
 Academy's lines when a chapter of it opens.
 
@@ -92,7 +92,7 @@ here (see CLAUDE.md at the repository root).
 • פיזור רתרפורד — חלקיקי α על רדיד זהב, והניסוי שגילה את גרעין האטום
 
 האקדמיה: אחרי הבגרות
-קורסים לתואר ראשון, באותם שיעורים קצרים: תיאוריה, סימולציה, חידון ובעיה מודרכת. הקורס כלים מתמטיים פתוח כולו, שמונה פרקים: ״לחשוב כמו פיזיקאים״: ניתוח ממדים, הנגזרת, האינטגרל, טור טיילור וקירובים לגדלים קטנים; ״מספרים מרוכבים״: המישור המרוכב, כפל כסיבוב ומתיחה, נוסחת אוילר ופאזורים; ״משוואות דיפרנציאליות״: דעיכה מעריכית, שיטת אוילר, המתנד ההרמוני, ריסון ותהודה; ״וקטורים, שדות וגרדיאנט״: מכפלות של וקטורים, קואורדינטות כדוריות, נגזרות חלקיות, הגרדיאנט ואינטגרל קווי; ״שטף, דיברגנץ ורוטור״: שטף דרך משטח, משפט גאוס ומשפט סטוקס; ״הסתברות והתפלגויות״: ממוצע וסטיית תקן, צפיפות הסתברות, הילוך מקרי והתפלגות גאוס; ״אלגברה ליניארית״: מטריצות, דטרמיננטה, ערכים עצמיים ולכסון; ו״טור פורייה והתמרת פורייה״: גל כסכום של סינוסים, ספקטרום, משפט רוחב הפס והדלתא של דיראק. הקורס השני, מכניקה אנליטית, נפתח בפרק ״עקרונות וריאציוניים״: עקרון פרמה, המגלשה המהירה ביותר, משוואת אוילר־לגראנז׳ ועקרון הפעולה המינימלית.
+קורסים לתואר ראשון, באותם שיעורים קצרים: תיאוריה, סימולציה, חידון ובעיה מודרכת. הקורס כלים מתמטיים פתוח כולו, שמונה פרקים: ״לחשוב כמו פיזיקאים״: ניתוח ממדים, הנגזרת, האינטגרל, טור טיילור וקירובים לגדלים קטנים; ״מספרים מרוכבים״: המישור המרוכב, כפל כסיבוב ומתיחה, נוסחת אוילר ופאזורים; ״משוואות דיפרנציאליות״: דעיכה מעריכית, שיטת אוילר, המתנד ההרמוני, ריסון ותהודה; ״וקטורים, שדות וגרדיאנט״: מכפלות של וקטורים, קואורדינטות כדוריות, נגזרות חלקיות, הגרדיאנט ואינטגרל קווי; ״שטף, דיברגנץ ורוטור״: שטף דרך משטח, משפט גאוס ומשפט סטוקס; ״הסתברות והתפלגויות״: ממוצע וסטיית תקן, צפיפות הסתברות, הילוך מקרי והתפלגות גאוס; ״אלגברה ליניארית״: מטריצות, דטרמיננטה, ערכים עצמיים ולכסון; ו״טור פורייה והתמרת פורייה״: גל כסכום של סינוסים, ספקטרום, משפט רוחב הפס והדלתא של דיראק. בקורס השני, מכניקה אנליטית, פתוחים שני פרקים: ״עקרונות וריאציוניים״: עקרון פרמה, המגלשה המהירה ביותר, משוואת אוילר־לגראנז׳ ועקרון הפעולה המינימלית; ו״משוואות לגראנז׳״: דרגות חופש, חרוז על חישוק מסתובב, המטוטלת הכפולה והכאוס, וכוחות אילוץ.
 
 ועוד
 • חזרה מעורבת: שאלות מכל הנושאים שסיימתם, בסדר מעורב — קודם אלה שטעיתם בהן
@@ -177,7 +177,7 @@ Six open labs beyond the syllabus, where the physics of the course meets the fro
 • Rutherford Scattering — α particles on a gold foil, and the experiment that revealed the atomic nucleus
 
 THE ACADEMY: AFTER HIGH SCHOOL
-First-year university courses, in the same short lessons. The first course, Mathematical methods, is open whole, eight chapters: dimensional analysis, the derivative, the integral, Taylor series; complex numbers, Euler's formula, phasors; differential equations, the oscillator, resonance; vectors, fields, and the gradient; flux, divergence, and curl; probability, the random walk, the Gaussian distribution; matrices, eigenvalues, diagonalization; Fourier series and transform, the Dirac delta. The second, Analytical mechanics, opens with "Variational principles": Fermat's principle, the fastest slide, the Euler-Lagrange equation, the principle of least action.
+First-year university courses, in the same short lessons. The first course, Mathematical methods, is open whole, eight chapters: dimensional analysis, the derivative, the integral, Taylor series; complex numbers, Euler's formula, phasors; differential equations, the oscillator, resonance; vectors, fields, and the gradient; flux, divergence, and curl; probability, the random walk, the Gaussian distribution; matrices, eigenvalues, diagonalization; Fourier series and transform, the Dirac delta. The second, Analytical mechanics, has two chapters: Fermat's principle, the fastest slide, the Euler-Lagrange equation, the principle of least action; then Lagrange's equations: degrees of freedom, a bead on a rotating hoop, the double pendulum and chaos, forces of constraint.
 
 ALSO
 • Mixed review: questions from every topic you have finished, in mixed order, the ones you got wrong first
