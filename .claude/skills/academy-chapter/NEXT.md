@@ -1,6 +1,6 @@
 # The Academy: what is done, and what comes next
 
-Written at v28.75.
+Written at v28.76.
 
 ## Done
 
@@ -49,11 +49,21 @@ Chapter 6 (v28.75): the rotation of a rigid body, four lessons (the inertia tens
 theorem, the top). Its kit parts: solid bodies drawn back to front from every side, a still ball with the way of a
 vector on it, a slider that goes round.
 
-## Next: the second course goes on
+Chapter 7 (v28.76): Hamilton and phase space, five lessons (Hamilton's equations as a landscape, the drop that keeps
+its area, Poisson's bracket, a new page for the same motion, the Hamilton-Jacobi equation and the way to the quanta).
+Its kit parts: a map painted in a closed line of states, contours along one line, two lenses tied to a ring, a run that is
+computed while it plays. A formula's name for a screen reader now says a bracket `{g, f}`.
+What is spoken after an answer names each formula by its spoken name; before, the letters that KaTeX draws were
+read out ("20112−5112" for 2011² − 511²). With it the second course is whole: seven chapters, thirty-two lessons, one formula sheet (v28.70 to v28.76).
 
-Chapter 7 of analytical mechanics, Hamilton's mechanics (five lessons), is the last of the course (`ACADEMY` in the
-master has the plan): written, with its simulations being built and its panel to come. Then come special relativity, electrodynamics, thermodynamics, statistical
-mechanics and quantum theory, which have no lesson written yet.
+## Next: the third course
+
+Special relativity is the next in the plan (`ACADEMY` in the master), then electrodynamics, thermodynamics, statistical
+mechanics and quantum theory. None has a lesson written yet. Each begins as the first two did: a professor's blueprint and
+the course's notation, an examination of the blueprint by all five seats, and only then the lessons.
+
+A promise to keep in quantum theory: lesson 5 of chapter 7 ends with Schrödinger's equation in sight, and says that a wave
+whose crests are the lines of equal action is what classical mechanics was all along.
 
 A promise to keep in electrodynamics: in a uniform magnetic field a shift keeps the generalized
 momentum and not `mv` (chapter 3, lesson 2, speaks only of forces from a potential).
@@ -87,6 +97,9 @@ in about one reload of ten, on an empty page too; from a server 0 of 210 reloads
 - `check_missions` could refuse a recipe that waits for a word of the page.
 - `am-energy-conservation`: the chip at the end of the reveal, 33°, is after three passes and should say so; in its prediction the right answer is the only one without a reason.
 - `am-momentum-from-symmetry`: under the cloth the model line speaks of "what you took", where nobody takes; in the chip there the shift should come before the limit; Enter does nothing, silently, while something is missing.
+- Chapters 5 and 6 of analytical mechanics (`k51`, `k52`, `k54`, `k55`, `k62`): while the keyboard is on the picture, the line of keys
+  stands over the result of a run. Chapter 7 has it right: `hint: run||chip ? null : …` in `acadStatus`.
+- `am-poisson-brackets`: after the answer the picture shows 20° and 20°, and the sliders stand at 12°.
 - `am-noether`: the text after the second mission has a word for the advance of the strip that stands nowhere else.
 - `am-closed-orbits`: who changes the power and goes to the other tab before the path is drawn hears last the path of the tab left behind; better the reading of the tab that is seen.
 - `am-effective-potential`, aloud: "ℓ" in the lines and in the names of its buttons; better the full name.

@@ -924,7 +924,7 @@ Conventions of the Academy, in both languages:
 | עקמומיות · תחתית · ראש גבעה · מעבר הרים | curvature · bottom · top of a hill · mountain pass |
 | לרעוד, רעידה (של אטומים, של סרגל) | to vibrate, vibration |
 | עומק (של בור) · שפה · הקיר הימני · צעד החוצה, פנימה | depth · rim · the right wall · a step outward, inward |
-| ליד התחתית · על הפרבולה (ערכים ליד מחוון) | Very low · Not bent (beside a slider, for the room; in a text "near the bottom", "on the parabola") |
+| ליד התחתית · על הפרבולה (ערכים ליד מחוון) | Near bottom · Not bent (beside a slider, for the room; in a text "near the bottom", "on the parabola") |
 | תנודה קטנה מאוד · קו בכל חזרה | a very small swing · a stroke at every return |
 | מקדים · מאחר · נשאר מאחור | is ahead · is late · falls behind |
 | מצב · מישור הפאזה · דיוקן הפאזה · המפה | state · phase plane · phase portrait · the map |
@@ -981,3 +981,30 @@ Conventions of the Academy, in both languages:
 | היגוי · כידון | steering · handlebars |
 | הקוטב · קוטב השמיים | the pole · the celestial pole |
 | הזמן איטי פי 4 · בזמן אמת | 4× slow motion (on a canvas; in a sentence: time runs slower by a factor of 4) · in real time |
+
+## Terms added with Analytical mechanics, chapter 7 (v28.76)
+
+| Hebrew | English |
+|---|---|
+| המילטוניאן · משוואות המילטון | Hamiltonian · Hamilton’s equations |
+| מצב · מקום | state (a position and a momentum) · position |
+| הדף · המפה · דרך | page (the two axes) · map (the page with states and paths) · path |
+| נוף · הולכים בנוף של · קו גובה · במעלה הנוף | landscape · to walk in the landscape of · contour line · uphill |
+| בור (בנוף של H) · תחתית הבור · גבעה · אוכף · רכס | hollow · the bottom of the hollow · hill · saddle · ridge |
+| העקמומיות לאורך p · רבע סיבוב · הקפה אחת | the curvature along p · a quarter turn · one round |
+| מנוף · עגלה · כבל · גוש · להשקיט | crane · trolley · cable · block · to still |
+| טיפה (של מצבים) · שפת הטיפה · היקף · חוט | drop · the edge of the drop · perimeter · thread |
+| נמעך · לדחוס · לזרוק מצבים | squashed · to compress · to throw states away |
+| משפט ליוביל | Liouville’s theorem |
+| אלומה · חצי הרוחב · חצי הגובה · חריר | beam · half-width · half-height · pinhole |
+| כתם (של אור, על מטרה) · כתם (על הרצפה) · זכוכית מגדלת | spot · stain · magnifying glass |
+| הסוגר של g ו־f · סוגרי פואסון | the bracket of g and f (the order is the sign) · Poisson brackets |
+| הזזה · דחיפה · סיבוב · לולאה · הפער · הלוך וחזור | shift · push · turn · loop · gap · there and back |
+| טרנספורמציה קנונית · החלפה · מותר · ליישר מעגל | canonical transformation · exchange · allowed · to straighten a circle |
+| לאט · ברכות · בבת אחת | slowly · softly · at one stroke |
+| האורך בסוף · משך השינוי | the length at the end · the duration of the change |
+| מנות · מדרגות | portions · steps (of energy) |
+| משוואת המילטון־יעקובי · מספר לכל סוף | the Hamilton–Jacobi equation · a number for every end |
+| חזית · קרן · פסגות · פתח · פסים | front · ray · crests · opening · fringes |
+| מדרכה · הגה · גלגל (בלוויין) | curb · steering wheel · wheel |
+| הזמן מהיר פי 2 | 2× fast motion, or fast motion ×2 (on a canvas; in a sentence: time runs faster by a factor of 2) |

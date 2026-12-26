@@ -135,6 +135,26 @@ const PA_STEEP = [...PA_ANSWER, ...PA_PLATE, ...PA_RUN, ...PA_OPEN('p.F===3.5', 
   ['set', 'am-pa-q', 114], PA_WON('quiet'), ...PA_AT(0, 3.5, 'along the roof', PA_Q), ...PA_AT(42, 2.8, '42 degrees', PA_Q), ...PA_AT(48, 3.5, '48 degrees', PA_Q), ...PA_AT(60, 4.5, '60 degrees', PA_Q), ...PA_AT(78, 4.5, '78 degrees', PA_Q)];
 const PA_BALL = [...PA_ANSWER, ['set', 'am-pa-h', 8.5], ['until', `(p=>!p.due&&!p.held&&p.state==='none'&&p.h===8.5)(${PA_P})`, 5], PA_CHECK('nothing was run yet'), ['set', 'am-pa-h', 10], ...PA_RUN, ...PA_OPEN('p.F===1.1', 'as high as wide'),
   ...PA_HIGH(7.5, 0.6, '7.5 cm'), ...PA_HIGH(12.5, 4.4, 'the highest'), ...PA_HIGH(5, 1.1, 'the lowest'), ...PA_HIGH(8.25, 0.2, '8.25 cm'), ...PA_HIGH(9, 0.2, '9 cm')];
+const PS_KEY = 'am-hamilton.am-phase-space';
+const PS_P = "document.getElementById('sim-canvas')._probe()";
+const PS_CHECK = (what, had = []) => ['eval', `new Promise((ok, no) => setTimeout(() => { const g = Object.keys((state.missions || {})['${PS_KEY}'] || {}).filter(x => !${JSON.stringify(had)}.includes(x));
+    if (g.length) no(new Error(${JSON.stringify(what)} + ': ' + g.join(', ') + ' finished')); else ok(); }, 250))`];
+const PS_WON = id => ['until', `!!((state.missions||{})['${PS_KEY}']||{})['${id}']`, 10];
+const PS_OPEN = (seen, what) => [['until', `(p=>!p.due&&!p.drag&&p.state==='end'&&${seen})(${PS_P})`, 8], PS_CHECK(what)];
+const PS_ANSWER = [PS_CHECK('at the opening state'), ['until', `(p=>p.shut&&p.stage==='ask'&&p.tab==='b')(${PS_P})`, 2], ['click', '.sk-predict .sk-opt:nth-of-type(1)'], ['until', `${PS_P}.stage==='rev'||${PS_P}.stage==='free'`, 3],
+  ['eval', `(()=>{if(${PS_P}.stage==='rev')document.getElementById('btn-am-ps-go').click();})()`], ['until', `(p=>p.stage==='free'&&p.held&&p.tab==='b')(${PS_P})`, 9], PS_CHECK('the reveal')];
+const PS_RUN = [['click', 'am-ps-go'], ['until', `(p=>p.run||p.state==='end')(${PS_P})`, 3], ['eval', `(()=>{if(${PS_P}.run)document.getElementById('btn-am-ps-go').click();})()`], ['until', `(p=>p.state==='end')(${PS_P})`, 9]];
+const PS_TAB = t => [['click', 'sk-am-ps-t' + t], ['until', `${PS_P}.tab==='${t}'`, 3]];
+const PS_PUT = (q, p, len, what) => [['set', 'am-ps-p', p], ['set', 'am-ps-q', q], ...PS_OPEN(`p.q===${q}&&p.p===${p}&&p.len===${len}&&p.area===0.61`, what)];
+const PS_RUB = (g, pct, what) => [['set', 'am-ps-g', g], ...PS_OPEN(`p.g===${g}&&p.pct[0]===${pct}&&p.pct[1]===${pct}`, what)];
+const PS_LENS = (x, k, mm, what) => [['set', 'am-ps-x', x], ['set', 'am-ps-k', k], ...PS_OPEN(`p.x===${x}&&p.k===${k}&&p.mm===${mm}`, what)];
+const PS_THREAD = [...PS_ANSWER, ...PS_TAB('a'), ['set', 'am-ps-p', 4], ['set', 'am-ps-q', 90], ['until', `(p=>!p.due&&p.state==='none'&&p.q===90&&p.p===4)(${PS_P})`, 5], PS_CHECK('nothing was run yet'), ['set', 'am-ps-p', 0], ['set', 'am-ps-q', 45], ...PS_RUN, ...PS_OPEN('p.len===1.2', 'from rest at 45'),
+  ...PS_PUT(180, 0, 63, 'a thread from the top, at rest'), ...PS_PUT(0, 7, 58, 'a thread from the bottom'), ...PS_PUT(90, 0, 3, 'from rest at 90'), ...PS_PUT(90, 3, 9, 'a little under the limit'), ...PS_PUT(90, 6, 17, 'over the top, too much'), ...PS_PUT(90, 7, 14, 'the most'), ...PS_PUT(-90, -3, 9, 'the other side, a little under the limit')];
+const PS_QUARTER = [...PS_ANSWER, ['set', 'am-ps-g', 0.2], ['until', `(p=>!p.due&&!p.held&&p.state==='none'&&p.g===0.2)(${PS_P})`, 5], PS_CHECK('nothing was run yet'), ['set', 'am-ps-g', 0.05], ...PS_RUN, ...PS_OPEN('p.pct[0]===55&&p.pct[1]===55', '0.05'),
+  ...PS_RUB(0.1, 30, '0.10'), ...PS_RUB(0.12, 24, 'a quarter of the area'), ...PS_RUB(0.15, 17, '0.15'), ...PS_RUB(0.18, 12, '0.18'), ...PS_RUB(0.21, 8, '0.21'), ...PS_RUB(0, 100, 'no friction'), ...PS_RUB(0.3, 3, 'the most')];
+const PS_SPOT = [...PS_ANSWER, ...PS_TAB('c'), ...PS_OPEN('p.x===2&&p.k===0&&p.mm===2.83', 'as it opens'), ...PS_LENS(10, 0, 10.01, 'the widest, no lens'), ...PS_LENS(10, 0.2, 2.04, 'too weak'), ['set', 'am-ps-x', 2], ['set', 'am-ps-k', 0.5], ...PS_LENS(10, 0.5, 10.01, 'the widest, the strongest lens'),
+  ...PS_LENS(10, 0.3, 2.04, 'too strong'), ...PS_LENS(1, 0.25, 4, 'the narrowest beam'), ...PS_LENS(5, 0.25, 0.8, '5.0 mm'), ...PS_LENS(7.5, 0.25, 0.53, '7.5 mm')];
+const CT_NOW = (key, id) => ['until', DONE(key, id), 2];
 
 module.exports = [
   // ── chapter A, lesson 1 · a bowl, two covers, stripes (from here to the last })(), into the common file) ──
@@ -787,6 +807,130 @@ module.exports = [
       { steps: [...STP_OPEN, ...STP_AT('am-st-w', 39, 39, 0, '0.9', -1), ...STP_AT('am-st-w', 9, 9, 0, '16.2', -1), ...STP_AT('am-st-w', 11, 11, 0, '11.2', -1), ...STP_AT('am-st-p', 0.1, 11, 0.1, '10.5', -1), ...STP_AT('am-st-w', 12, 12, 0.1, '8.8', -1),
           ...STP_AT('am-st-w', 13, 13, 0.1, '7.5', -1), ...STP_AT('am-st-p', 0, 13, 0, '8.2', -1), ['set', 'am-st-w', 12], NOW(STP, 'slow')],
         band: { slider: 'am-st-w', values: [12] } }] },
+  ];
+  })(),
+  // ── chapter G, lesson 1 · a landscape, and a crane (from here to the last })(), into the common file) ──
+  ...(() => {
+  const HE = 'am-hamilton.am-hamilton-equations';
+  // the answer: the hollow, one round, and the hill, half a round; nothing is finished by them
+  const HE_OPEN = [FRESH(HE), ['until', `${PR}.shut`, 1], ANSWER(2), ['until', `${PR}.stage==='rev'`, 1], ['until', `${PR}.stage==='shown'`, 16], NOT_YET(HE, null, 'the hill of the answer')];
+  const HE_TAB = (id, tab) => [['click', 'sk-' + id], ['until', `${PR}.tab==='${tab}'&&${PR}.state==='none'`, 1]];
+  // a run to its end; a setting that is judged as it is let go, with this print, and does not pass
+  const HE_RUN = [['click', 'am-he-go'], ['until', `${PR}.state==='run'`, 1], ['until', `${PR}.state==='end'`, 10]];
+  const HE_FAIL = (id, v, printed, m, what) => [['set', id, v], ['until', `(p=>p.state==='end'&&JSON.stringify(p.v)==='${JSON.stringify(printed)}')(${PR})`, 2], NOT_YET(HE, m, what)];
+  // the right pair before anything has run: no verdict; then the hollow of the start is run, and near thoughts follow
+  const fast = [...HE_OPEN, ['set', 'am-he-a', -2], ['set', 'am-he-b', -0.5], ['until', `(p=>p.state==='none'&&p.a===-2&&p.b===-0.5)(${PR})`, 1], NOT_YET(HE, 'fast', 'the right pair, and nothing has run'),
+    ['set', 'am-he-a', 1], ['set', 'am-he-b', 1], ...HE_RUN, ['until', `JSON.stringify(${PR}.v)==='[-1,6.3]'`, 1], NOT_YET(HE, 'fast', 'the hollow'),
+    ['set', 'am-he-a', 2], ...HE_FAIL('am-he-b', 0.5, [-1, 6.3], 'fast', 'the right numbers, and a hollow'), ['set', 'am-he-a', -1], ...HE_FAIL('am-he-b', -1, [1, 6.3], 'fast', 'the right time, and no -2.00'),
+    ['set', 'am-he-a', -2], ...HE_FAIL('am-he-b', 0, ['stands'], 'fast', 'what the one gains the other loses'), ...HE_FAIL('am-he-b', -1, [1, 4.4], 'fast', 'only one of them doubled'),
+    ...HE_FAIL('am-he-b', -0.25, [1, 8.9], 'fast', 'a quarter: a step too gentle'), ...HE_FAIL('am-he-b', -0.75, [1, 5.1], 'fast', 'a step too steep')];
+  const stop = [...HE_OPEN, ...HE_TAB('am-he-r', 'bring'), ['set', 'am-he-d', 1], ['set', 'am-he-w', 3], ['until', `(p=>p.state==='none'&&p.d===1&&p.w===3)(${PR})`, 1], NOT_YET(HE, 'stop', 'the right place, and nothing has run'),
+    ['set', 'am-he-d', 1.5], ['set', 'am-he-w', 1], ...HE_RUN, ['until', `${PR}.v===1.79`, 1], NOT_YET(HE, 'stop', 'the opening places'),
+    ...HE_FAIL('am-he-w', 3, 0.99, 'stop', 'half a swing, and not half the way'), ...HE_FAIL('am-he-d', 2, 1.99, 'stop', 'all at once'), ...HE_FAIL('am-he-d', 0.9, 0.2, 'stop', 'a step too short'),
+    ['set', 'am-he-w', 6], ...HE_FAIL('am-he-d', 1, 1.99, 'stop', 'half the way, a whole swing'), ...HE_FAIL('am-he-w', 1.6, 1.33, 'stop', 'half the way, a quarter of a swing'), ...HE_FAIL('am-he-w', 2.8, 0.22, 'stop', 'a step too soon'), ...HE_FAIL('am-he-w', 3.2, 0.2, 'stop', 'a step too late')];
+  const calm = [...HE_OPEN, ...HE_TAB('am-he-c', 'calm'), ['set', 'am-he-s', 1], ['set', 'am-he-m', 1.4], ['until', `(p=>p.state==='none'&&p.s===1&&p.m===1.4)(${PR})`, 1], NOT_YET(HE, 'catch', 'the right place, and nothing has run'),
+    ['set', 'am-he-s', 0.4], ['set', 'am-he-m', 0.4], ...HE_RUN, ['until', `${PR}.v===0.91`, 1], NOT_YET(HE, 'catch', 'the opening places'),
+    ['set', 'am-he-s', 0.6], ...HE_FAIL('am-he-m', 0.6, 0.81, 'catch', 'the trolley over the load, which runs'), ['set', 'am-he-s', 0.8], ...HE_FAIL('am-he-m', 1.4, 0.23, 'catch', 'the moment, and a step too short'), ...HE_FAIL('am-he-s', 1.2, 0.23, 'catch', 'the moment, and a step too long'), ...HE_FAIL('am-he-s', 2, 1, 'catch', 'the whole width'),
+    ...HE_FAIL('am-he-s', -1, 1.99, 'catch', 'against the load'), ['set', 'am-he-m', 3], ...HE_FAIL('am-he-s', 1, 1.4, 'catch', 'half a swing, as in the mission before'), ...HE_FAIL('am-he-m', 1.2, 0.32, 'catch', 'the step ends at the end of the swing'), ...HE_FAIL('am-he-m', 1.8, 0.31, 'catch', 'the step begins at the end of the swing')];
+  return [
+    { sim: HE, missions: [
+      // 1 fast: a hill, one curvature -2.00, one round in 6.3 s: 2 of 289 places; with the one at -2.00 one of 17
+      { steps: [...fast, ['set', 'am-he-b', -0.5], NOW(HE, 'fast')], band: { slider: 'am-he-b', values: [-0.5, -0.5] } },
+      // 2 stop: at most 0.10 m left: 1.0 m and 3.0 s, one of 651 places; one of 31 waits
+      { steps: [...stop, ['set', 'am-he-w', 3], NOW(HE, 'stop')], band: { slider: 'am-he-w', values: [3, 3] } },
+      // 3 catch: at most 0.15 m left: 1.0 m at 1.4 and 1.6 s, -1.0 m at 4.4 and 4.6 s, four of 609 places; two of 29 moments
+      { steps: [...calm, ['set', 'am-he-m', 1.4], NOW(HE, 'catch')], band: { slider: 'am-he-m', values: [1.4, 1.6] } }] },
+  ];
+  })(),
+  { sim: PS_KEY, missions: [
+    // 1 thread: from 90 degrees, 40 times at least: 4 of the 15 momenta (4, 5: 60, 63 times; -4, -5: 52, 55). Open: 45 at rest (1.2), 180 at rest and 0 with 7 (63, 58: threads, but not from 90), 90 with 0, 3, 6, 7 (3, 9, 17, 14), -90 with -3 (9)
+    { steps: [...PS_THREAD, ['set', 'am-ps-q', 90], ['set', 'am-ps-p', 4], PS_WON('thread')], band: { slider: 'am-ps-p', values: [4, 5] } },
+    // 2 quarter (a tenth is left): 0.19 and 0.20: 2 of 31 places (10, 9 %). Open: 0.05 (55), 0.10 (30), 0.12 (24), 0.15 (17), 0.18 (12), 0.21 (8), 0 (100), 0.30 (3)
+    { steps: [...PS_QUARTER, ['set', 'am-ps-g', 0.2], PS_WON('quarter')], band: { slider: 'am-ps-g', values: [0.19, 0.2] } },
+    // 3 spot: 0.25 1/m with 8.0 to 10.0 mm: 5 of 209 places. Open: 2.0 without a lens (2.83), 1.0 with 0.25 (4.00), 10.0 with 0, 0.20, 0.30, 0.50 (10.01, 2.04, 2.04, 10.01), 5.0 and 7.5 with 0.25 (0.80, 0.53)
+    { steps: [...PS_SPOT, ['set', 'am-ps-x', 9], PS_WON('spot')], band: { slider: 'am-ps-x', values: [8, 10] } }] },
+  // ── chapter G, lesson 3 · there and back (from here to the last })(), into the common file) ──
+  ...(() => {
+  const PB = 'am-hamilton.am-poisson-brackets';
+  // no slider before the answer; after it the four turns of 20° and 20° play, and ״to the end״ is pressed in them
+  const OPEN_PB = [FRESH(PB), ['until', `${PR}.shut&&document.getElementById('inp-am-pb-x').offsetParent===null`, 1], ANSWER(4),
+    ['until', `${PR}.stage==='rev'&&${PR}.going>0`, 4], ['click', 'am-pb-go'], ['until', `${PR}.stage==='shown'&&${PR}.state==='end'&&${PR}.deg===6.9`, 2], NOT_YET(PB, null, 'the reveal')];
+  // two angles in ״ball״ and the end picture by itself: what is left, in degrees as printed, and to which side
+  const TURN_PB = (x, y, deg, side) => [['set', 'am-pb-x', x], ['set', 'am-pb-y', y], ['until', `${PR}.x===${x}&&${PR}.y===${y}&&${PR}.state==='end'&&${PR}.deg===${deg}&&${PR}.side==='${side}'`, 4]];
+  // ״map״ opens with an end picture, the spring and a shift, 0.15 s: it is nobody's run and counts for nothing. Then the first run, by its button, and ״to the end״
+  const RUN_PB = [['click', 'sk-am-pb-t-map'], ['until', `${PR}.tab==='map'&&${PR}.state==='open'&&${PR}.cm===4.6&&${PR}.p===0.125`, 2], NOT_YET(PB, null, 'the picture that the map opens with'), ['click', 'am-pb-on'], ['until', `${PR}.going>0`, 2], ['click', 'am-pb-on'], ['until', `${PR}.state==='end'&&${PR}.cm===4.6&&${PR}.p===0.125`, 3]];
+  // a landscape or a thing to do, by its button; the gap in cm and in kg·m/s as printed
+  const PICK_PB = (id, cm, p) => [['click', `am-pb-${id}`], ['until', `(${PR}.L==='${id}'||${PR}.A==='${id}')&&${PR}.state==='end'&&${PR}.cm===${cm}&&${PR}.p===${p}`, 4]];
+  const WAIT_PB = (t, cm, p) => [['set', 'am-pb-t', t], ['until', `${PR}.t===${t}&&${PR}.state==='end'&&${PR}.cm===${cm}&&${PR}.p===${p}`, 4]];
+  // the last step of a mission: the band varies its slider, so it waits for the mission alone
+  const LAST_PB = (id, slider, v) => [['set', slider, v], ['until', DONE(PB, id), 5]];
+  return [
+    { sim: PB, missions: [
+      // 1 ten: 10° (9.5 to 10.5) against the clock, equal sizes: 24 and −24 or −24 and 24, 2 of 961 places. Open: 12 and −12 (2.5), 48 and −48 (38.1), 20 and −20 (6.9), 28 and −28 (13.4), 48 and −12 (9.7, not equal), 24 and 24 (9.9, with the clock)
+      { steps: [...OPEN_PB, ...TURN_PB(12, -12, 2.5, 'against'), NOT_YET(PB, null, '12 and -12'), ...TURN_PB(48, -12, 9.7, 'against'), NOT_YET(PB, null, 'two different sizes'), ...TURN_PB(48, -48, 38.1, 'against'), NOT_YET(PB, null, 'four times as much'), ...TURN_PB(28, -28, 13.4, 'against'), NOT_YET(PB, null, '28 and -28'), ...TURN_PB(20, -20, 6.9, 'against'), NOT_YET(PB, null, '20 and -20'),
+          ...TURN_PB(24, 24, 9.9, 'with'), NOT_YET(PB, null, 'with the clock'), ...LAST_PB('ten', 'am-pb-y', -24)],
+        band: { slider: 'am-pb-y', values: [-24, -24] } },
+      // 2 less: 12° about x, 10° (9.5 to 10.5) left, to either side: 48, 52, −48 or −52 about y, 4 of 31 places. Open: 24 (5.0), 36 (7.4), 44 (9.0), 56 (11.3), 48 about x and 12 about y (9.7, but not the 12 that was asked)
+      { steps: [...OPEN_PB, ...TURN_PB(12, 24, 5, 'with'), NOT_YET(PB, null, '24, as before'), ...TURN_PB(12, 36, 7.4, 'with'), NOT_YET(PB, null, 'the same sum'), ...TURN_PB(12, 44, 9, 'with'), NOT_YET(PB, null, '44'), ...TURN_PB(12, 56, 11.3, 'with'), NOT_YET(PB, null, '56'), ...TURN_PB(48, 12, 9.7, 'with'), NOT_YET(PB, null, 'the two exchanged'), ...TURN_PB(12, 12, 2.5, 'with'), ...LAST_PB('less', 'am-pb-y', 48)],
+        band: { slider: 'am-pb-y', values: [48, 52] } },
+      // 3 same: a free body and a fall, each with a shift: 2 of 6 pairs, at every wait but 0. Open: the spring with a shift (4.6 cm, 0.125) and with a push (5.0 cm, 0.116), a push of a free body and in the fall (7.5 cm), one pair alone, the second pair with no wait at all
+      { steps: [...OPEN_PB, ...RUN_PB, NOT_YET(PB, null, 'the spring with a shift'), ...PICK_PB('push', 5, 0.116), ...PICK_PB('free', 7.5, 0), ...PICK_PB('fall', 7.5, 0), NOT_YET(PB, null, 'three pushes'), ...PICK_PB('free', 7.5, 0), ...PICK_PB('shift', 0, 0), NOT_YET(PB, null, 'one pair alone'),
+          ...WAIT_PB(0, 0, 0), ...PICK_PB('fall', 0, 0), ['wait', 0.8], NOT_YET(PB, null, 'the second pair with no wait'), ...LAST_PB('same', 'am-pb-t', 0.15)],
+        band: { slider: 'am-pb-t', values: [0.01, 0.2] } }] },
+  ];
+  })(),
+  // ── chapter G, lesson 4 · a page that is stretched, a string that is drawn through a ring (from here to the last })(), into the common file) ──
+  ...(() => {
+  const CT = 'am-hamilton.am-canonical-transformations';
+  // no control before the answer; the pull that answers (0.5 m in 15 s) is taken to its end by a tap on the picture and leaves 16.8 degrees
+  const CT_OPEN = [FRESH(CT), ['until', `${PR}.shut&&${PR}.deg===undefined&&${PR}.worst===undefined&&document.getElementById('inp-am-ct-r').offsetParent===null`, 1], ANSWER(1),
+    ['until', `${PR}.going>0`, 2], NOT_YET(CT, null, 'the pull that answers'), ['click', '#sim-canvas'], ['until', `${PR}.stage==='shown'&&${PR}.state==='end'&&${PR}.deg==='16.8'`, 2], NOT_YET(CT, null, '0.5 m in 15 s, which the learner has not chosen')];
+  // the first pull of the learner's own, by its button, and by a tap on the picture to its end
+  const CT_RUN = (deg, worst) => [['click', 'am-ct-go'], ['until', `${PR}.going>0.25`, 3], ['click', '#sim-canvas'], ['until', `${PR}.state==='end'&&${PR}.deg==='${deg}'&&${PR}.worst==='${worst}'`, 2]];
+  // a slider of ״החוט״ comes to rest: the degrees of the shown pendulum, and by how much E/ω of the 24 has changed at most
+  const CT_AT = (z, v, deg, worst, what) => [['set', `am-ct-${z}`, v], ['until', `${PR}.${z}===${v}&&${PR}.state==='end'&&${PR}.deg==='${deg}'&&${PR}.worst==='${worst}'`, 3], NOT_YET(CT, null, what)];
+  // ״הדף״: a stretch is a step of a sixth of a doubling, −6 to 6; half width, half height and the bracket as printed
+  const CT_PAGE = (z, v, w, h, B, what) => [['set', `am-ct-${z}`, v], ['until', `${PR}.${z}===${v}&&${PR}.state==='end'&&${PR}.w==='${w}'&&${PR}.h==='${h}'&&${PR}.B==='${B}'`, 3], NOT_YET(CT, null, what)];
+  return [
+    { sim: CT, missions: [
+      // 1 round: ×1.59 across and ×0.63 up, 1 of 169 places. Open: the four other circles (brackets 1.59, 1.26, 0.79, 0.63), the text's own example (×2.00, ×0.50: 1.00, no circle), and the neighbours on both sliders
+      { steps: [...CT_OPEN, ['click', 'sk-am-ct-p'], ['until', `${PR}.tab==='page'&&${PR}.B==='1.00'`, 1], NOT_YET(CT, null, 'the page as it opens'), ...CT_PAGE('a', 6, '0.20', '0.25', '2.00', 'across alone, to the end'), ...CT_PAGE('b', -2, '0.20', '0.20', '1.59', 'a circle, by the ratio alone'),
+          ...CT_PAGE('b', -6, '0.20', '0.13', '1.00', 'allowed, and no circle'), ...CT_PAGE('a', 3, '0.14', '0.13', '0.71', 'neither'), ...CT_PAGE('b', -5, '0.14', '0.14', '0.79', 'a circle: what the one gains the other loses'), ...CT_PAGE('b', -3, '0.14', '0.18', '1.00', 'allowed, one step too little'),
+          ...CT_PAGE('a', 5, '0.18', '0.18', '1.26', 'a circle, of the mean of the two'), ...CT_PAGE('b', -5, '0.18', '0.14', '1.00', 'allowed, one step too much'), ...CT_PAGE('a', 4, '0.16', '0.14', '0.89', 'the right width, too low'), ...CT_PAGE('b', -3, '0.16', '0.18', '1.12', 'the right width, too high'), ['set', 'am-ct-b', -4], CT_NOW(CT, 'round')],
+        band: { slider: 'am-ct-b', values: [-4] } },
+      // 2 slow: 2.0 s, the shortest that keeps the 24 to 4 % at 0.5 m (2.3 %), 1 of 31 places. Open: the opening (1.0 s: 19.8), at once (182.8, though the area inside stays), 1.5 s (8.5), every longer time (2.5 s: 3.7; 3.0 s: 0.5; 15 s: 0.2), and 2.0 s at another length
+      { steps: [...CT_OPEN, ['until', `${PR}.r===0.5&&${PR}.t===1`, 1], ...CT_RUN('18.3', '19.8'), NOT_YET(CT, null, '1.0 s, as it opens'), ...CT_AT('t', 0, '10.0', '182.8', 'at once'), ...CT_AT('t', 15, '16.8', '0.2', 'the longest'), ...CT_AT('t', 3, '16.8', '0.5', '3.0 s: kept, but not the shortest'),
+          ...CT_AT('t', 2.5, '17.1', '3.7', '2.5 s: kept, but not the shortest'), ...CT_AT('t', 1.5, '17.3', '8.5', 'one step too quick'), ['set', 'am-ct-r', 0.6], ...CT_AT('t', 2, '14.8', '2.9', 'the time, at another length'), ['set', 'am-ct-t', 1.5], ['set', 'am-ct-r', 0.5], ['until', `${PR}.r===0.5&&${PR}.state==='end'&&${PR}.worst==='8.5'`, 3], ['set', 'am-ct-t', 2], CT_NOW(CT, 'slow')],
+        band: { slider: 'am-ct-t', values: [2] } },
+      // 3 half: 2.5 m in 10 s (5.0 degrees), 1 of 25 lengths. Open: 0.5 m (16.9), twice as long (5.9), 1.6 m (the momentum kept: 7.0), the neighbours (5.2, 4.9), the end (4.7), and two places where the shown pendulum has 5.0 in another time: twice as long in 1.0 s, 2.5 m in 2.0 s
+      { steps: [...CT_OPEN, ...CT_RUN('18.3', '19.8'), ...CT_AT('r', 2, '5.0', '66.0', 'twice as long, in 1.0 s: 5.0 for this one alone'), ...CT_AT('t', 10, '5.9', '0.3', 'twice as long'), ...CT_AT('r', 0.5, '16.9', '0.3', 'shorter'), ...CT_AT('r', 1.6, '7.0', '0.3', '1.6 m'),
+          ...CT_AT('r', 2.4, '5.2', '0.7', 'a step too short'), ...CT_AT('r', 2.7, '4.7', '0.4', 'the longest'), ...CT_AT('r', 2.6, '4.9', '0.6', 'a step too long'), ['set', 'am-ct-t', 2], ...CT_AT('r', 2.5, '5.0', '5.6', '2.5 m, in 2.0 s'), ['set', 'am-ct-r', 2.6], ['set', 'am-ct-t', 10], ['until', `${PR}.state==='end'&&${PR}.deg==='4.9'`, 3], ['set', 'am-ct-r', 2.5], CT_NOW(CT, 'half')],
+        band: { slider: 'am-ct-r', values: [2.5] } }] },
+  ];
+  })(),
+  // ── chapter G, lesson 5 · particles that fall through an opening (from here to the last })(), into the course's file) ──
+  ...(() => {
+  const HJ = 'am-hamilton.am-hamilton-jacobi';
+  // the answer; what plays (the stream closing in as the particles grow heavier) finishes nothing, and neither does its end
+  const HJ_OPEN = [FRESH(HJ), ['until', `${PR}.shut`, 1], ANSWER(2), ['until', `${PR}.stage==='rev'`, 3], ['until', `${PR}.stage==='shown'`, 12], NOT_YET(HJ, null, 'the end of the reveal')];
+  // an opening that fails: at rest, with this stain, and nothing (or only not `id`) is finished
+  const HJ_AT = (mass, a, stain, id) => [['set', 'am-hj-a', a], ['until', `(p=>!p.due&&p.mass===${mass}&&p.open===${a}&&p.stain===${stain})(${PR})`, 2], NOT_YET(HJ, id || null, `${a} mm, mass x${mass}`)];
+  const HJ_MASS = m => [['click', 'sk-am-hj-m' + m], ['until', `${PR}.mass===${m}`, 1]];
+  const HJ_GLASS = (d, k) => [['set', 'am-hj-d', d], ['until', `(p=>!p.due&&p.down===${d}&&p.closer===${k})(${PR})`, 2], NOT_YET(HJ, null, `${d} mm under the opening`)];
+  return [
+    { sim: HJ, missions: [
+      // 1 slit: electrons, 1 of 19 places (8.2 mm). Open: 2 (27.3), 5 (11.2), 7 (8.6), 9 (8.4), 12, whose hill is the slimmest to the eye (10.5), 20 (14.9); and 8 with the wrong particles (5.9)
+      { steps: [...HJ_OPEN, ...HJ_MASS(8), ...HJ_AT(8, 8, 5.9), ...HJ_AT(8, 5, 3.8), ...HJ_MASS(1), ...HJ_AT(1, 5, 11.2), ...HJ_AT(1, 2, 27.3), ...HJ_AT(1, 20, 14.9), ...HJ_AT(1, 12, 10.5), ...HJ_AT(1, 9, 8.4), ...HJ_AT(1, 7, 8.6), ['set', 'am-hj-a', 8], NOW(HJ, 'slit')],
+        band: { slider: 'am-hj-a', values: [8, 8] } },
+      // 2 heavy: whose best opening is half that of the electrons? Four times as heavy at 4 mm (4.1 mm), 1 of 76 places. First the electrons' own, 8 mm. Open: half of it with electrons (13.8),
+      //   with twice the mass (7.1) and its own best, 6 (5.8), with eight times (3.7) and its own best, 3 (2.9, the narrowest of all); four times at 8 (6.2), 2 (6.9), 6, the slimmest hill (5.3), 5 and 3 (4.8 each)
+      { steps: [...HJ_OPEN, ...HJ_MASS(1), ...HJ_AT(1, 4, 13.8), ['set', 'am-hj-a', 8], NOW(HJ, 'slit'),
+        ...HJ_MASS(2), ...HJ_AT(2, 4, 7.1, 'heavy'), ...HJ_AT(2, 6, 5.8, 'heavy'), ...HJ_MASS(8), ...HJ_AT(8, 4, 3.7, 'heavy'), ...HJ_AT(8, 3, 2.9, 'heavy'),
+        ...HJ_MASS(4), ...HJ_AT(4, 8, 6.2, 'heavy'), ...HJ_AT(4, 2, 6.9, 'heavy'), ...HJ_AT(4, 6, 5.3, 'heavy'), ...HJ_AT(4, 5, 4.8, 'heavy'), ...HJ_AT(4, 3, 4.8, 'heavy'), ['set', 'am-hj-a', 4], NOW(HJ, 'heavy')],
+        band: { slider: 'am-hj-a', values: [4, 4] } },
+      // 3 dense: 36, 38 and 40 mm, 3 of 30 places. Open: 12, twice the energy (1.4), 24, half of the time (1.7), 30, half way (1.8), 34, half of the crests (1.9), 44, three quarters of the way (2.1)
+      { steps: [...HJ_OPEN, ['click', 'sk-am-hj-t-wave'], ['until', `${PR}.tab==='wave'`, 1], NOT_YET(HJ, 'dense', 'the other tab'), ...HJ_GLASS(12, 1.4), ...HJ_GLASS(24, 1.7), ...HJ_GLASS(30, 1.8), ...HJ_GLASS(34, 1.9), ...HJ_GLASS(44, 2.1), ...HJ_GLASS(58, 2.4), ['set', 'am-hj-d', 38], NOW(HJ, 'dense')],
+        band: { slider: 'am-hj-d', values: [36, 40] } }] },
   ];
   })(),
 ];

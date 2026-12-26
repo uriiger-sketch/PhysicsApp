@@ -8,8 +8,8 @@ The facts in the descriptions are the app's own: five subjects, 28 chapters,
 115 topics, each with theory, a simulation, a quiz and a guided problem;
 14 sensor labs in mechanics; six enrichment labs beyond the syllabus; the
 Academy, university-level courses in the same lessons, of which the first
-is open whole (Mathematical methods, eight chapters: thirty-eight lessons)
-and the second has begun (Analytical mechanics, six chapters: twenty-seven lessons);
+two are open whole (Mathematical methods, eight chapters: thirty-eight
+lessons; Analytical mechanics, seven chapters: thirty-two lessons);
 offline, no account, no ads, nothing collected. Change a number here when the course changes, and the
 Academy's lines when a chapter of it opens.
 
@@ -92,7 +92,7 @@ here (see CLAUDE.md at the repository root).
 • פיזור רתרפורד — חלקיקי α על רדיד זהב, והניסוי שגילה את גרעין האטום
 
 האקדמיה: אחרי הבגרות
-קורסים לתואר ראשון, באותם שיעורים קצרים: תיאוריה, סימולציה, חידון ובעיה מודרכת. הקורס כלים מתמטיים פתוח כולו, שמונה פרקים: ״לחשוב כמו פיזיקאים״: ניתוח ממדים, הנגזרת, האינטגרל, טור טיילור וקירובים לגדלים קטנים; ״מספרים מרוכבים״: המישור המרוכב, כפל כסיבוב ומתיחה, נוסחת אוילר ופאזורים; ״משוואות דיפרנציאליות״: דעיכה מעריכית, שיטת אוילר, המתנד ההרמוני, ריסון ותהודה; ״וקטורים, שדות וגרדיאנט״: מכפלות של וקטורים, קואורדינטות כדוריות, נגזרות חלקיות, הגרדיאנט ואינטגרל קווי; ״שטף, דיברגנץ ורוטור״: שטף דרך משטח, משפט גאוס ומשפט סטוקס; ״הסתברות והתפלגויות״: ממוצע וסטיית תקן, צפיפות הסתברות, הילוך מקרי והתפלגות גאוס; ״אלגברה ליניארית״: מטריצות, דטרמיננטה, ערכים עצמיים ולכסון; ו״טור פורייה והתמרת פורייה״: גל כסכום של סינוסים, ספקטרום, משפט רוחב הפס והדלתא של דיראק. בקורס השני, מכניקה אנליטית, פתוחים שישה פרקים: ״עקרונות וריאציוניים״: עקרון פרמה, המגלשה המהירה ביותר, משוואת אוילר־לגראנז׳ ועקרון הפעולה המינימלית; ״משוואות לגראנז׳״: דרגות חופש, חרוז על חישוק מסתובב, המטוטלת הכפולה והכאוס, וכוחות אילוץ; ״סימטריות וחוקי שימור״: למה התנע והאנרגיה נשמרים, ומשפט נתר; ״כוח מרכזי ובעיית קפלר״: מסלולי כוכבי הלכת, ואיך גילו מה יש בתוך האטום; ״תנודות קטנות״: ממטוטלת אחת ועד גל; ו״סיבוב של גוף קשיח״: ספר שמתהפך באוויר, וסביבון שאינו נופל.
+קורסים לתואר ראשון, באותם שיעורים קצרים: תיאוריה, סימולציה, חידון ובעיה מודרכת. הקורס כלים מתמטיים פתוח כולו, שמונה פרקים: ״לחשוב כמו פיזיקאים״: ניתוח ממדים, הנגזרת, האינטגרל, טור טיילור וקירובים לגדלים קטנים; ״מספרים מרוכבים״: המישור המרוכב, כפל כסיבוב ומתיחה, נוסחת אוילר ופאזורים; ״משוואות דיפרנציאליות״: דעיכה מעריכית, שיטת אוילר, המתנד ההרמוני, ריסון ותהודה; ״וקטורים, שדות וגרדיאנט״: מכפלות של וקטורים, קואורדינטות כדוריות, נגזרות חלקיות, הגרדיאנט ואינטגרל קווי; ״שטף, דיברגנץ ורוטור״: שטף דרך משטח, משפט גאוס ומשפט סטוקס; ״הסתברות והתפלגויות״: ממוצע וסטיית תקן, צפיפות הסתברות, הילוך מקרי והתפלגות גאוס; ״אלגברה ליניארית״: מטריצות, דטרמיננטה, ערכים עצמיים ולכסון; ו״טור פורייה והתמרת פורייה״: גל כסכום של סינוסים, ספקטרום, משפט רוחב הפס והדלתא של דיראק. גם הקורס השני, מכניקה אנליטית, פתוח כולו, שבעה פרקים: ״עקרונות וריאציוניים״: עקרון פרמה, המגלשה המהירה ביותר, משוואת אוילר־לגראנז׳ ועקרון הפעולה המינימלית; ״משוואות לגראנז׳״: דרגות חופש, חרוז על חישוק מסתובב, המטוטלת הכפולה והכאוס, וכוחות אילוץ; ״סימטריות וחוקי שימור״: למה התנע והאנרגיה נשמרים, ומשפט נתר; ״כוח מרכזי ובעיית קפלר״: מסלולי כוכבי הלכת, ואיך גילו מה יש בתוך האטום; ״תנודות קטנות״: ממטוטלת אחת ועד גל; ״סיבוב של גוף קשיח״: ספר שמתהפך באוויר, וסביבון שאינו נופל; ו״המילטון ומרחב הפאזה״: מפה של מצבים, והדרך אל הקוונטים.
 
 ועוד
 • חזרה מעורבת: שאלות מכל הנושאים שסיימתם, בסדר מעורב — קודם אלה שטעיתם בהן
@@ -177,7 +177,7 @@ Six open labs beyond the syllabus, where the physics of the course meets the fro
 • Rutherford Scattering — α particles on a gold foil, and the experiment that revealed the atomic nucleus
 
 THE ACADEMY: AFTER HIGH SCHOOL
-First-year university courses, in the same short lessons. The first course, Mathematical methods, is open whole, eight chapters: derivatives, integrals, Taylor series; complex numbers and phasors; differential equations, the oscillator, resonance; vector fields, gradient, flux, divergence, curl; probability and the random walk; matrices and eigenvalues; Fourier series and transform, the Dirac delta. The second, Analytical mechanics, has six chapters: Fermat's principle, the fastest slide, least action; Lagrange's equations, a bead on a rotating hoop, the double pendulum and chaos; symmetries and Noether's theorem; planetary orbits and the inside of the atom; small oscillations, from one pendulum to a wave; a book that flips in the air, and a top that does not fall.
+First-year university courses, in the same short lessons. Two are open whole. Mathematical methods, eight chapters: derivatives, integrals, Taylor series; complex numbers and phasors; differential equations, the oscillator, resonance; vector fields, gradient, flux, divergence, curl; probability and the random walk; matrices and eigenvalues; Fourier analysis, the Dirac delta. Analytical mechanics, seven chapters: Fermat's principle, the fastest slide, least action; Lagrange's equations, a bead on a rotating hoop, the double pendulum and chaos; symmetries and Noether's theorem; planetary orbits and the inside of the atom; small oscillations, from one pendulum to a wave; a book that flips in the air, and a top that does not fall; phase space, and the way to the quanta.
 
 ALSO
 • Mixed review: questions from every topic you have finished, in mixed order, the ones you got wrong first
