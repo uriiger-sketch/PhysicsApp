@@ -568,20 +568,24 @@ const PHYSICS = {
     t(`a hostile lab address opens nothing and runs nothing (${h.slice(0, 30)})`, !r.pwn && !r.open && r.app > 50 && /^#\/[\w-]+\/[\w-]+\/(theory|sim|quiz|problem)$/.test(r.hash), JSON.stringify(r));
   }
 
-  // the card in a section leads to its lab, and back to that section
-  const ties = await p.evaluate(() => Object.keys(XLAB_TIES).map(k => ({ k, lab: XLAB_TIES[k][0], ok: !!CONTENT[k] && !!_xlabById(XLAB_TIES[k][0]) })));
+  // the card in a section leads to its lab, and back to that section: a section
+  // of both tracks, the school course's last, for its search is the one that
+  // lists the labs (below)
+  const ties = await p.evaluate(() => Object.keys(XLAB_TIES).map(k => ({ k, lab: XLAB_TIES[k][0], acad: Object.prototype.hasOwnProperty.call(ACAD_CONTENT, k), ok: !!CONTENT[k] && !!_xlabById(XLAB_TIES[k][0]) })));
   t('every section that leads to a lab exists, and so does its lab', ties.length > 0 && ties.every(x => x.ok), ties.filter(x => !x.ok).map(x => x.k + '→' + x.lab).join(' '));
-  const tie = ties.find(x => x.ok && (!ONLY || x.lab === ONLY)) || ties[0];
-  await p.goto('about:blank'); await p.goto(URL + '#/' + tie.k.replace('.', '/') + '/theory'); await ready(p); await p.waitForTimeout(500);
-  t('a section that leads to a lab shows its card', await p.locator('#app .xlab-tiecard').count() === 1, tie.k);
-  await p.locator('#app .xlab-tiecard .btn').click(); await p.waitForTimeout(600);
-  s = await st(p);
-  t('the card opens its lab', s.open && s.lab === tie.lab, JSON.stringify(s));
-  await p.evaluate(() => xlabBack()); await p.waitForTimeout(600);
-  s = await st(p);
-  const where = await p.evaluate(() => state.chapter + '.' + state.section + '/' + state.tab);
-  t('"back" returns to that very section', !s.open && where === tie.k + '/theory', where);
-  t('…with the keyboard on the card that was used', await p.evaluate(() => !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('.xlab-tiecard'))));
+  const of = a => ties.find(x => x.ok && x.acad === a && (!ONLY || x.lab === ONLY)), opened = [of(true), of(false)].filter(Boolean);
+  for (const tie of opened.length ? opened : [ties[0]]) {
+    await p.goto('about:blank'); await p.goto(URL + '#/' + tie.k.replace('.', '/') + '/theory'); await ready(p); await p.waitForTimeout(500);
+    t('a section that leads to a lab shows its card', await p.locator('#app .xlab-tiecard').count() === 1, tie.k);
+    await p.locator('#app .xlab-tiecard .btn').click(); await p.waitForTimeout(600);
+    s = await st(p);
+    t('the card opens its lab', s.open && s.lab === tie.lab, JSON.stringify(s));
+    await p.evaluate(() => xlabBack()); await p.waitForTimeout(600);
+    s = await st(p);
+    const where = await p.evaluate(() => state.chapter + '.' + state.section + '/' + state.tab);
+    t('"back" returns to that very section', !s.open && where === tie.k + '/theory', where);
+    t('…with the keyboard on the card that was used', await p.evaluate(() => !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('.xlab-tiecard'))));
+  }
 
   // the search finds every lab by its name, and a result opens it
   const found = await p.evaluate(() => _xlabList().map(L => { const d = document.createElement('div'); d.innerHTML = L.title;

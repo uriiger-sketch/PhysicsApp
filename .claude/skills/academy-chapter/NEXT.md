@@ -1,6 +1,6 @@
 # The Academy: what is done, and what comes next
 
-Written at v28.72.
+Written at v28.73.
 
 ## Done
 
@@ -35,12 +35,18 @@ the Lagrangian, momentum out of a shift and a turn, when the energy is conserved
 theorem). Its kit parts: columns of what went in and out, a point that is dragged, areas swept,
 a strip wound round a tube. The winding is physics: with an ordinary screw `ℓ + a·p_z` stays.
 
+Chapter 4 (v28.73): the central force and the Kepler problem, five lessons (two bodies as one, the wall
+near the centre, Kepler's orbits, why the ellipse closes, Rutherford's scattering). Its kit parts: a level
+line lifted by hand over a landscape, axes for a frame given outright, what lies beyond the frame.
+Its first and last lessons lead to the laboratories of the merging black holes and of Rutherford.
+
 ## Next: the second course goes on
 
-Chapter 4 of analytical mechanics, the central force (five lessons), is being written: the plan is
-examined, the lessons and simulations follow. After it, chapters 5 to 7 (`ACADEMY` in the master has the plan of all seven),
-then special relativity, electrodynamics, thermodynamics, statistical mechanics and quantum
-theory, which have no lesson written yet.
+Chapter 5 of analytical mechanics, small oscillations and normal modes (five lessons), is written and before
+its panel. The lessons of chapter 6, the rigid body, are written, and its four simulations are being built.
+Chapter 7, Hamilton's mechanics, is planned whole and being examined; with it the course is complete
+(`ACADEMY` in the master has the plan). Then come special relativity, electrodynamics, thermodynamics, statistical
+mechanics and quantum theory, which have no lesson written yet.
 
 A promise to keep in electrodynamics: in a uniform magnetic field a shift keeps the generalized
 momentum and not `mv` (chapter 3, lesson 2, speaks only of forces from a potential).
@@ -75,3 +81,8 @@ in about one reload of ten, on an empty page too; from a server 0 of 210 reloads
 - `am-energy-conservation`: the chip at the end of the reveal, 33°, is after three passes and should say so; in its prediction the right answer is the only one without a reason.
 - `am-momentum-from-symmetry`: under the cloth the model line speaks of "what you took", where nobody takes; in the chip there the shift should come before the limit; Enter does nothing, silently, while something is missing.
 - `am-noether`: the text after the second mission has a word for the advance of the strip that stands nowhere else.
+- `am-closed-orbits`: who changes the power and goes to the other tab before the path is drawn hears last the path of the tab left behind; better the reading of the tab that is seen.
+- `am-effective-potential`, aloud: "ℓ" in the lines and in the names of its buttons; better the full name.
+- `am-rutherford-scattering`, "half a beam" at a place not yet shot: the voice says only that the half is covered; the screen says that nothing was shot here yet.
+- `am-two-body`, the closing text of the second mission: the motion "knows" the difference; better that one sees it from the motion.
+- In the whole app, at 320 px with the phone's text at 130 %: a slider's label runs under the slider (`.range-wrap` does not wrap).

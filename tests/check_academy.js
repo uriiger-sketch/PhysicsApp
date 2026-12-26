@@ -389,8 +389,11 @@ const MODEL_BEFORE_RULE = ['mm-calculus.mm-derivative', 'mm-calculus.mm-taylor-s
   // a 390 px phone and a 360 px one: on each of the simulation's own tabs, as
   // it opens and with its sliders at four places of their ranges (both ends
   // among them: the longest numbers). MODEL_ROWS, above, is the rule.
+  // Then once more with the prediction answered (afterPick): a figure may hold
+  // its line back until then, or make it longer. Here with motion reduced, so
+  // that what the answer plays is at its end at once.
   {
-    const SLIDE = [null, 0, 0.5, 0.87, 1], seen = {}, bad = [], skipped = {};
+    const SLIDE = [null, 0, 0.5, 0.87, 1], seen = {}, bad = [], skipped = {}, picked = {};
     let lines = 0;
     for (const W of [390, 360]) {
       p = await open({ viewport: { width: W, height: 780 }, phone: true });
@@ -398,26 +401,35 @@ const MODEL_BEFORE_RULE = ['mm-calculus.mm-derivative', 'mm-calculus.mm-taylor-s
       const sims = await p.evaluate(() => { ACADEMY_SHOW = 'preview'; _validPos(); const out = [];
         ACADEMY.forEach(c => c.chapters.forEach(ch => ch.sections.forEach(se => { const k = ch.id + '.' + se.id; if (_own(ACAD_CONTENT, k) && CONTENT[k].sim) out.push([ch.id, se.id]); })));
         return out; });
+      let last = null;
+      for (const afterPick of [false, true]) { if (afterPick) await p.emulateMedia({ reducedMotion: 'reduce' });
       for (const [ch, se] of sims) { const k = ch + '.' + se;
         await p.evaluate(([ch, se]) => { try { localStorage.setItem('simtip_' + ch + '.' + se, '1'); } catch (e) {} openLesson(ch, se); setTab('sim'); window.scrollTo(0, 0); }, [ch, se]);
         // (a simulation writes its line with its first frame; one that has none is not waited for long)
         await p.waitForFunction(() => { const m = document.querySelector('#main-content .sk-model-tx'); return !!m && !!m.textContent.trim(); }, null, { timeout: 2500 }).catch(() => {});
         await frames();
+        if (afterPick) {
+          if (!await p.evaluate(() => { const e = document.querySelector('#main-content .sk-predict .sk-opt:not([disabled])'); if (!e) return false; e.click(); return true; })) continue;
+          picked[k] = (picked[k] || 0) + 1; await frames(); await p.waitForTimeout(250);
+        }
         const tabs = await p.evaluate(() => [...document.querySelectorAll('#main-content .sk-tab')].map(e => e.id).filter(Boolean));
         for (const tab of (tabs.length ? tabs : [null])) {
           if (tab) { await p.evaluate(id => { const e = document.getElementById(id); if (e) e.click(); }, tab); await frames(); }
-          for (const f of SLIDE) {
+          for (const f of (afterPick ? [null, 0, 1] : SLIDE)) {
             if (f !== null) { await p.evaluate(f => { document.querySelectorAll('#main-content .sim-controls input[type=range]').forEach(e => { if (!e.offsetParent) return;
               const mn = +e.min, mx = +e.max, st = +e.step || 1; e.value = String(mn + Math.round(f * (mx - mn) / st) * st);
               e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }); }, f); await frames(); }
             const r = await p.evaluate(MODEL_ROWS);
             if (!r) continue;
-            (seen[k] = seen[k] || {})[W] = (seen[k][W] || 0) + 1; lines++;
+            (seen[k] = seen[k] || {})[W] = (seen[k][W] || 0) + 1; lines++; last = [ch, se];
             if (MODEL_BEFORE_RULE.indexOf(k) >= 0) { if (r.bad.length) skipped[k] = (skipped[k] || 0) + 1; continue; }
-            r.bad.forEach(x => bad.push(W + ' px, ' + se + (tab ? ' (' + tab.replace(/^btn-sk-/, '') + ')' : '') + (f === null ? ', as it opens' : ', sliders at ' + f) + ': ' + x));
+            r.bad.forEach(x => bad.push(W + ' px, ' + se + (tab ? ' (' + tab.replace(/^btn-sk-/, '') + ')' : '') + (f === null ? ', as it opens' : ', sliders at ' + f) + (afterPick ? ', after the prediction' : '') + ': ' + x));
           }
         }
-      }
+      } }
+      if (last) { await p.evaluate(([ch, se]) => { openLesson(ch, se); setTab('sim'); }, last); await frames(); await p.waitForTimeout(250);
+        await p.evaluate(() => { const e = document.querySelector('#main-content .sk-predict .sk-opt:not([disabled])'); if (e) e.click(); });
+        await p.waitForFunction(() => { const m = document.querySelector('#main-content .sk-model-tx'); return !!m && !!m.textContent.trim(); }, null, { timeout: 4000 }).catch(() => {}); }
       // the check itself, on a line written wrongly and one written rightly (planted in the last line read)
       v = await p.evaluate((src) => { const M = document.querySelector('#main-content .sk-model-tx'); if (!M) return null;
         const rows = (0, eval)('(' + src + ')'), keep = M.innerHTML, F = (nb, x) => '<span class="math-ltr sk-f' + (nb ? ' sk-nb' : '') + '" dir="ltr">' + x + '</span>';
@@ -432,7 +444,7 @@ const MODEL_BEFORE_RULE = ['mm-calculus.mm-derivative', 'mm-calculus.mm-taylor-s
     }
     const held = Object.keys(seen).filter(k => MODEL_BEFORE_RULE.indexOf(k) < 0), thin = Object.keys(seen).filter(k => !(seen[k][390] >= 3 && seen[k][360] >= 3));
     t('the model lines of the Academy\'s simulations are read on a phone: three states of each at least, at 390 and at 360 px', (held.length > 0 || !cat.open) && !thin.length,
-      Object.keys(seen).length + ' simulations with a line; too few states: ' + thin.join(', '));
+      Object.keys(seen).length + ' simulations with a line, ' + Object.keys(picked).length + ' of them read after the prediction too; too few states: ' + thin.join(', '));
     const of = (re) => bad.filter(x => re.test(x));
     t('no row of a model line starts with the dot between two pieces', !of(/a row starts with/).length, of(/a row starts with/).length + ': ' + of(/a row starts with/).slice(0, 3).join(' | '));
     t('no formula that is held whole (.sk-nb) lies in two boxes', !of(/an \.sk-nb in/).length, of(/an \.sk-nb in/).length + ': ' + of(/an \.sk-nb in/).slice(0, 3).join(' | '));

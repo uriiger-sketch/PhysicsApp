@@ -79,6 +79,24 @@ const MS_WITH = [...MS_ANSWER, MS_WHO('D'), ...MS_STEP('up', 3), ...MS_OPEN("p.g
   ...MS_TRY('ABCt', 'p.d>=1.3', 'everything but D'), ...MS_STEP('dn', 1), MS_WHO('Dt'), ...MS_OPEN("p.g==='Dt'&&p.s===2&&p.d===0", 'D and the table, 2 cm')];
 const MS_WAY = [...MS_ANSWER, ['click', 'sk-am-ms-tb'], ['until', `${MS_P}.tab==='b'`, 2], ...MS_LAID(10, 0, 4.3, 5.5, 'along the picture’s side'), ...MS_LAID(10, -0.2, 4.4, 5.7, 'along the way of the puck'),
   ...MS_LAID(-5.3, 8.5, 11, 13, 'square to the ditch'), ...MS_LAID(5.1, 3.2, 0, 0.6, 'the right way, 6 cm')];
+const EP_KEY = 'am-central-force.am-effective-potential';
+const EP_P = "document.getElementById('sim-canvas')._probe()";
+const EP_CHECK = (what, had = []) => ['eval', `new Promise((ok, no) => setTimeout(() => { const g = Object.keys((state.missions || {})['${EP_KEY}'] || {}).filter(x => !${JSON.stringify(had)}.includes(x));
+    if (g.length) no(new Error(${JSON.stringify(what)} + ': ' + g.join(', ') + ' finished')); else ok(); }, 250))`];
+const EP_WON = id => ['until', `!!((state.missions||{})['${EP_KEY}']||{})['${id}']`, 10];
+const EP_OPEN = (seen, what, had) => [['until', `(p=>!p.due&&!p.drag&&${seen})(${EP_P})`, 8], EP_CHECK(what, had)];
+const EP_ANSWER = [EP_CHECK('at the opening state'), ['until', `(p=>p.shut&&p.stage==='ask')(${EP_P})`, 2], ['click', '.sk-predict .sk-opt:nth-of-type(1)'], ['until', `${EP_P}.stage==='rev'||${EP_P}.stage==='free'`, 3],
+  ['eval', `(()=>{if(${EP_P}.stage==='rev')document.getElementById('btn-am-ep-go').click();})()`], ['until', `(p=>p.stage==='free'&&p.v===-400&&p.near===0.76&&p.far===1.46)(${EP_P})`, 9], EP_CHECK('the reveal')];
+const EP_PULL = v => ['drag', `(W,H,p)=>{const P=p.P,y=P[3]-(${v}-P[4])/(P[5]-P[4])*(P[3]-P[1]),g=p.grip;return [g,[g[0],(g[1]+y)/2],[g[0],y]];}`];
+const EP_LAID = (v, seen, what, had) => [EP_PULL(v), ...EP_OPEN(`p.v===${v}&&${seen}`, what, had)];
+const EP_SEND = [['click', 'am-ep-go'], ['until', `(p=>p.run||p.sent)(${EP_P})`, 3], ['until', `(p=>p.sent&&!p.run)(${EP_P})`, 9]];
+const EP_HOLE = [['click', 'sk-am-ep-tb'], ['until', `(p=>p.tab==='b'&&p.v===5&&p.m===4.6)(${EP_P})`, 3]];
+const EP_NEAR = [...EP_ANSWER, ...EP_LAID(-270, 'p.near===0.62', '-270'), ...EP_LAID(60, 'p.far===null&&p.near<0.5', 'above zero'), EP_PULL(-900), ...EP_OPEN('p.rest&&p.near===1&&p.far===1', 'on the ground'),
+  ...EP_LAID(-440, 'p.near===0.92', '-440'), ['set', 'am-ep-l', 0.9], ...EP_OPEN('p.l===0.9&&p.near===0.56&&p.far===1.45', 'near, with ℓ 0.90'), ['set', 'am-ep-l', 1], ...EP_OPEN('p.l===1&&p.near===0.92', 'back')];
+const EP_TIGHT = [...EP_ANSWER, EP_PULL(-250), EP_WON('near'), ...EP_OPEN('p.near===0.6&&p.far===2.95', 'where the first ended', ['near']), ...EP_LAID(-440, 'p.near===0.92', '-440', ['near']),
+  ['set', 'am-ep-l', 0.9], ...EP_LAID(-540, 'p.l===0.9&&p.near===0.72', 'ℓ 0.90 near its ground', ['near']), ['set', 'am-ep-l', 0.8], ...EP_LAID(-440, 'p.near===0.4&&p.far===1.62', 'ℓ 0.80, the line at -440', ['near'])];
+const EP_OVER = [...EP_ANSWER, ...EP_HOLE, ...EP_SEND, ...EP_OPEN('p.sent&&!p.hole.fall', 'as it opens'), EP_PULL(50), ...EP_SEND, ...EP_OPEN('p.v===50&&!p.hole.fall', 'the line at 50'),
+  ['set', 'am-ep-m', 4.3], EP_PULL(40), ...EP_SEND, ...EP_OPEN('p.v===40&&p.m===4.3&&!p.hole.fall', 'ℓ 4.3, the line at 40'), EP_PULL(5), ...EP_OPEN('p.v===5&&!p.sent', 'not sent')];
 
 module.exports = [
   // ── chapter A, lesson 1 · a bowl, two covers, stripes (from here to the last })(), into the common file) ──
@@ -398,6 +416,126 @@ module.exports = [
           ['until', `!${PR}.found&&document.getElementById('btn-am-nt-c2').offsetParent===null`, 1], ['set', 'am-nt-a', -0.95], ['until', `${PR}.found`, 2], NOT_YET(NT, null, 'the flat line alone'),
           ...NT_CARD(1, '12 cm, falling'), ...NT_CARD(0, '6 cm, falling'), ...NT_CARD(3, '12 cm, rising'), ['click', 'am-nt-c2'], NOW(NT, 'hidden')],
         band: { slider: 'am-nt-a', values: [-1.25, -0.65] } }] },
+  ];
+  })(),
+  // ── chapter D, lesson 1 · where one stands (from here to the last })(), into the common file) ──
+  ...(() => {
+  const TB = 'am-central-force.am-two-body';
+  // the answer, a round from each of the two stars, and nothing is finished by them
+  const OPEN_TB = [FRESH(TB), ['until', `${PR}.shut`, 1], ANSWER(3), ['until', `${PR}.stage==='shown'`, 14], NOT_YET(TB, null, 'the two rounds show the answer')];
+  // a setting that fails: judged, with this printed number, and the mission is open
+  const FAIL_TB = (id, v, printed, m, what) => [['set', id, v], ['until', `(p=>p.judged[p.tab]&&p.v===${printed})(${PR})`, 2], NOT_YET(TB, m, what)];
+  const stone = [...OPEN_TB, ...FAIL_TB('am-tb-s', 0.5, 0.51, 'stone', 'the middle'), ...FAIL_TB('am-tb-s', 0.3, 0.1, 'stone', 'one place beside it')];
+  const giant = [...OPEN_TB, ...FAIL_TB('am-tb-s', 0.3, 0.1, 'stone', 'one place beside the other mission’s'), ['click', 'am-tb-pb'],
+    ['until', `(p=>p.pair==='b'&&p.judged.a&&p.v===1.02)(${PR})`, 1], NOT_YET(TB, 'giant', 'the place kept from pair א'),
+    ...FAIL_TB('am-tb-s', 0.25, 1.13, 'giant', 'the place of pair א'), ...FAIL_TB('am-tb-s', 0, 1.65, 'giant', 'on the giant')];
+  const dark = [...OPEN_TB, ['click', 'sk-am-tb-b'], ['until', `${PR}.tab==='b'&&${PR}.v===1017`, 1],
+    ...FAIL_TB('am-tb-m', 5, 279, 'dark', 'five Suns'), ...FAIL_TB('am-tb-m', 8.5, 200, 'dark', 'half a Sun too light'), ...FAIL_TB('am-tb-m', 10.5, 177, 'dark', 'half a Sun too heavy')];
+  return [
+    { sim: TB, missions: [
+      // 1 stone: printed 0.00 AU, one place of 21 (each a finger's width by itself)
+      { steps: [...stone, ['set', 'am-tb-s', 0.25], NOW(TB, 'stone')], band: { slider: 'am-tb-s', values: [0.25, 0.25] } },
+      // 2 giant: the same rule in pair ב
+      { steps: [...giant, ['set', 'am-tb-s', 0.8], NOW(TB, 'giant')], band: { slider: 'am-tb-s', values: [0.8, 0.8] } },
+      // 3 dark: printed days within 8 of 186: 9.0, 9.5, 10.0
+      { steps: [...dark, ['set', 'am-tb-m', 9.5], NOW(TB, 'dark')], band: { slider: 'am-tb-m', values: [9, 10] } }] },
+  ];
+  })(),
+  { sim: EP_KEY, missions: [
+    // 1 near: ℓ of the Earth, the line from -250 to -10, 25 of 56 places. Open: -270 (0.62), above zero, the ground, and 0.56 AU with ℓ 0.90
+    { steps: [...EP_NEAR, EP_PULL(-130), EP_WON('near')], band: { drag: EP_NEAR.length, r: 6 } },
+    // 2 tight: 79 of 716 settings, ℓ 0.70 to 0.85. Open: 0.60 and 2.95, ℓ 0.90 at -540, ℓ 0.80 at -440
+    { steps: [...EP_TIGHT, EP_PULL(-620), EP_WON('tight')], band: { drag: EP_TIGHT.length, r: 6 } },
+    // 3 over: by ℓ with the line at 5: 5 of 15 places; by the line at ℓ 4.6: 90, 95, 100 of 20 places. Open: as it opens, 50, and a miss by 0.14
+    { steps: [...EP_OVER, ['set', 'am-ep-m', 3.8], ...EP_SEND, EP_WON('over')], band: { slider: 'am-ep-m', values: [3.6, 4] } }] },
+  // ── chapter D, lesson 3 · two on one circle, and the station is ahead (from here to the last })(), into the common file) ──
+  ...(() => {
+  const KO = 'am-central-force.am-kepler-orbits';
+  // no slider before the answer; after it one round with 24 m/s more plays, and ״to the end״ is pressed in it
+  const OPEN_KO = [FRESH(KO), ['until', `${PR}.shut&&document.getElementById('inp-am-ko-v').offsetParent===null`, 1], ANSWER(1),
+    ['until', `${PR}.stage==='rev'&&${PR}.going>0`, 4], ['click', 'am-ko-go'], ['until', `${PR}.stage==='free'&&${PR}.state==='done'&&${PR}.dist===803&&${PR}.n===0`, 2], NOT_YET(KO, null, 'the reveal')];
+  // the n-th round, at the speed w (−48 … 48, against the station's), and ״to the end״; dist: how far ahead the station is after it (km, minus: behind)
+  const ROUND_KO = (w, n, dist) => [['set', 'am-ko-v', w], ['click', 'am-ko-go'], ['until', `${PR}.w===${w}&&${PR}.going!=null`, 2], ['click', 'am-ko-go'], ['until', `${PR}.state==='done'&&${PR}.n===${n}&&${PR}.dist===${dist}`, 3]];
+  // the last round of a mission: the band varies its slider, so it waits for the mission alone. It goes to its end by itself (2.4 s on the screen)
+  const LAST_KO = (id, w) => [['set', 'am-ko-v', w], ['click', 'am-ko-go'], ['until', DONE(KO, id), 12]];
+  const AGAIN_KO = d => [['click', `am-ko-${d}`], ['until', `${PR}.state==='idle'&&${PR}.n===0&&${PR}.dist===${d === '0' ? `${PR}.from` : d}`, 1]];
+  return [
+    { sim: KO, missions: [
+      // 1 catch: in one round only 24 m/s slower (1 of 25: 4 km). Open: faster by 24 (803 km ahead), slower by 48 (384 km behind) and by 20 (70 km ahead), and a round at the station's own speed (400)
+      { steps: [...OPEN_KO, ...ROUND_KO(24, 1, 803), NOT_YET(KO, 'catch', '24 m/s faster'), ...AGAIN_KO('0'), ...ROUND_KO(-48, 1, -384), NOT_YET(KO, 'catch', '48 m/s slower'), ...AGAIN_KO('400'), ...ROUND_KO(-20, 1, 70), NOT_YET(KO, 'catch', '20 m/s slower'),
+          ...AGAIN_KO('0'), ...ROUND_KO(0, 1, 400), NOT_YET(KO, null, 'the speed of the station'), ...AGAIN_KO('0'), ...LAST_KO('catch', -24)],
+        band: { slider: 'am-ko-v', values: [-24, -24] } },
+      // 2 stay: beside the station, and the next round at its speed (1 of 25). Open: the meeting alone; left at 24 slower (391 km behind); and faster by 24 (408 km ahead)
+      { steps: [...OPEN_KO, ...ROUND_KO(-24, 1, 4), NOT_YET(KO, 'stay', 'the meeting alone'), ...ROUND_KO(-24, 2, -391), NOT_YET(KO, 'stay', 'the slider left where it was'), ...AGAIN_KO('0'),
+          ...ROUND_KO(-24, 1, 4), ...ROUND_KO(24, 2, 408), NOT_YET(KO, 'stay', '24 m/s faster than the station'), ...AGAIN_KO('0'), ...ROUND_KO(-24, 1, 4), ...LAST_KO('stay', 0)],
+        band: { slider: 'am-ko-v', values: [0, 0] } },
+      // 3 cheap: from 800 km with 32 m/s in all: 16 slower three times, 12 four, 8 six, 4 twelve, each followed by the station's speed. Open: 24 slower twice (48 m/s), 48 once (96), and 12 slower twice from 400 km
+      { steps: [...OPEN_KO, ...AGAIN_KO('800'), ...ROUND_KO(-24, 1, 404), ...ROUND_KO(-24, 2, 9), ...ROUND_KO(0, 3, 9), ['until', `${PR}.sum===48`, 1], NOT_YET(KO, 'cheap', '48 m/s in all'),
+          ...AGAIN_KO('0'), ...ROUND_KO(-48, 1, 16), ...ROUND_KO(0, 2, 16), ['until', `${PR}.sum===96`, 1], NOT_YET(KO, 'cheap', '96 m/s in all'),
+          ...AGAIN_KO('400'), ...ROUND_KO(-12, 1, 201), ...ROUND_KO(-12, 2, 2), ...ROUND_KO(0, 3, 2), ['until', `${PR}.sum===24`, 1], NOT_YET(KO, 'cheap', 'from 400 km'),
+          ...AGAIN_KO('800'), ...ROUND_KO(-16, 1, 535), ...ROUND_KO(-16, 2, 271), ...ROUND_KO(-16, 3, 6), NOT_YET(KO, 'cheap', 'the meeting alone'), ...LAST_KO('cheap', 0)],
+        band: { slider: 'am-ko-v', values: [0, 0] } }] },
+  ];
+  })(),
+  // ── chapter D, lesson 4 · closed orbits (from here to the last })(), into the course's file) ──
+  ...(() => {
+  const CO = 'am-central-force.am-closed-orbits';
+  // no control before the answer; the run that answers is skipped by a tap on the picture, and the sliders stand at what it drew
+  const CO_OPEN = [FRESH(CO), ['until', `${PR}.shut&&${PR}.T==='120.1'&&${PR}.closed===3&&document.getElementById('inp-am-co-n').offsetParent===null`, 1], ANSWER(1), ['until', `${PR}.stage==='rev'`, 1], NOT_YET(CO, null, 'the run that answers'),
+    ['click', '#sim-canvas'], ['until', `${PR}.stage==='free'&&${PR}.T==='125.1'&&${PR}.off==='15.3'`, 2], NOT_YET(CO, null, 'the end of that run')];
+  // a power and a push, run to the end: what is printed then (nearest to nearest, the farthest distance)
+  const CO_SET = (n, u) => [['set', 'am-co-n', n], ['set', 'am-co-u', u], ['click', 'am-co-go']];
+  const CO_RUN = (n, u, T, b, what) => [...CO_SET(n, u), ['until', `${PR}.state==='done'&&${PR}.n===${n}&&${PR}.u===${u}&&${T === null ? `${PR}.free` : `${PR}.T==='${T}'&&${PR}.b==='${b}'`}`, 3], NOT_YET(CO, null, what || `n = ${n}, push ${u}`)];
+  const CO_TWO = (m, T, what) => [['set', 'am-co-m', m], ['click', 'am-co-go'], ['until', `${PR}.tab==='b'&&${PR}.state==='done'&&${PR}.n===${m}&&${PR}.T==='${T}'`, 3], NOT_YET(CO, null, what || `n = ${m}`)];
+  return [
+    { sim: CO, missions: [
+      // 1 two: −2 and 1, each at two pushes of 0.30 or more, 0.20 apart: 2 of 18 powers, and 6 of the 21 pairs of pushes. Open: 6 at 0.05 (closes, but the push is too small) and 0.30 (5.8° over after three),
+      // 3.5 at 0.30 and 0.50 (closes at the second alone), −2.5 at 0.60 (escapes), −2 at 0.05 and 0.30, at 0.30 and 0.45 (0.15 apart), −2 twice as it should be, and 1 once
+      { steps: [...CO_OPEN, ...CO_RUN(6, 0.05, '120.1', '1.02'), ...CO_RUN(6, 0.3, '121.9', '1.10'), ...CO_RUN(3.5, 0.3, '142.3', '1.12'), ...CO_RUN(3.5, 0.5, '144.1', '1.20'), ...CO_RUN(-2.5, 0.6, null),
+          ...CO_RUN(-2, 0.05, '360.0', '1.05'), ...CO_RUN(-2, 0.3, '360.0', '1.43'), ...CO_RUN(-2, 0.45, '360.0', '1.82', '0.15 apart'), ...CO_RUN(-2, 0.5, '360.0', '2.00', 'one pull, twice'), ...CO_RUN(1, 0.3, '180.0', '1.16', 'the second pull, once'),
+          ...CO_SET(1, 0.55), NOW(CO, 'two')],
+        band: { slider: 'am-co-u', values: [0.5, 0.6] } },
+      // 2 match: −1 (1 of 18 powers) at 0.35 to 0.45 (3 of 12 pushes). Open: −1 at 0.30 and 0.50 (one step outside: 1.26 and 1.49 for 1.37), and at 0.40 the powers −1.5, −0.5, −2, 1
+      { steps: [...CO_OPEN, ...CO_RUN(-1, 0.3, '253.6', '1.26'), ...CO_RUN(-1, 0.5, '251.9', '1.49'), ...CO_RUN(-1.5, 0.4, '292.3', '1.46'), ...CO_RUN(-0.5, 0.4, '226.3', '1.31'), ...CO_RUN(-2, 0.4, '360.0', '1.67'), ...CO_RUN(1, 0.4, '180.0', '1.22'),
+          ...CO_SET(-1, 0.4), NOW(CO, 'match')],
+        band: { slider: 'am-co-u', values: [0.35, 0.45] } },
+      // 3 hair: −2.05 (9.8° forward), 1 of 21 places. Open: −2.00 (the tab opens on it), −1.95 (9.0° backward), −2.10 (20.4°), and its neighbours −2.04 (7.8°) and −2.06 (11.8°)
+      { steps: [...CO_OPEN, ['click', 'sk-am-co-b'], ['until', `${PR}.tab==='b'`, 1], ['click', '#sim-canvas'], ['until', `${PR}.state==='done'&&${PR}.T==='360.0'&&${PR}.closed===1`, 2], NOT_YET(CO, null, 'the tab as it opens'),
+          ...CO_TWO(-1.95, '351.0'), ...CO_TWO(-2.1, '380.4'), ...CO_TWO(-2.04, '367.8'), ...CO_TWO(-2.06, '371.8'), ['set', 'am-co-m', -2.05], ['click', 'am-co-go'], NOW(CO, 'hair')],
+        band: { slider: 'am-co-m', values: [-2.05, -2.05], exact: 'one hundredth of the power is two degrees a round: the neighbours give 7.8° and 11.8°, and the task allows 9 to 11' } }] },
+  ];
+  })(),
+  // ── chapter D, lesson 5 · what is in the box (from here to the last })(), into the course's file) ──
+  ...(() => {
+  const RS = 'am-central-force.am-rutherford-scattering';
+  const RS_OPEN = [FRESH(RS), ['until', `${PR}.shut`, 1], ANSWER(3), ['until', `${PR}.stage==='rev'`, 3], ['until', `${PR}.stage==='shown'`, 8], NOT_YET(RS, null, 'the end of the reveal'),
+    ['click', 'sk-am-rs-a'], ['until', `(p=>!p.stage&&p.box==='a'&&p.counts&&p.counts.join()==='1000,1000')(${PR})`, 1]];
+  const RS_BOX = x => [['click', `sk-am-rs-${x}`], ['until', `${PR}.box==='${x}'`, 1]];
+  const RS_AT = (t, E) => [['set', 'am-rs-t', t], ['click', `am-rs-e${E}`], ['until', `(p=>p.t===${t}&&p.E===${E})(${PR})`, 1]];
+  const RS_SHOT = (up, down) => [['click', 'am-rs-go'], ['until', `(p=>!p.run&&p.known&&p.counts.join()==='${up},${down}')(${PR})`, 4]];
+  const RS_COVER = on => [['click', 'am-rs-half'], ['until', `${PR}.half===${on}`, 1]];
+  const RS_HERE = [['until', `${PR}.ready`, 2], ['click', 'am-rs-here']];
+  // a press that fails: the place keeps its hand, and nothing is finished
+  const RS_WRONG = (seat, id, what) => [...RS_HERE, ['until', `(p=>p.seat===${seat}&&p.chip&&p.chip.state==='todo')(${PR})`, 1], NOT_YET(RS, id, what)];
+  const RS_BALL = [...RS_BOX('b'), ...RS_AT(60, 10), ...RS_SHOT(1000, 1000), ...RS_HERE, ['until', `${PR}.seat===1`, 1]];
+  const RS_PULL = [...RS_COVER(true), ...RS_BOX('c'), ...RS_AT(90, 10), ...RS_SHOT(1000, 0), ...RS_WRONG(1, 'pull', 'the button in the box that pushes'), ...RS_BOX('a'), ...RS_HERE, ['until', `${PR}.seat===2`, 1]];
+  // a strength that fails: at rest, with this number of the line beside a count of 1000
+  const RS_LINE = (al, n, what) => [['set', 'am-rs-a', al], ['until', `(p=>!p.due&&p.line&&p.line.line===${n}&&p.line.n===1000)(${PR})`, 3], NOT_YET(RS, 'strength', what)];
+  return [
+    { sim: RS, missions: [
+      // 1 ball: open are a guess in each box, the one other setting at which a point gives 1000 too (60°, 20 MeV), and a point after its count has changed
+      { steps: [...RS_OPEN, ...RS_WRONG(0, null, 'a guess in the first box'), ...RS_BOX('b'), ...RS_WRONG(0, null, 'a right guess, nothing measured'), ...RS_AT(60, 20), ...RS_SHOT(1000, 1000), ...RS_WRONG(0, null, '60° at 20 MeV tells nothing'),
+          ...RS_BOX('a'), ...RS_AT(60, 10), ...RS_SHOT(4000, 4000), ...RS_WRONG(0, null, 'a point'), ...RS_BOX('b'), ...RS_SHOT(1000, 1000), ...RS_HERE, NOW(RS, 'ball')],
+        band: { open: 'a choice between three boxes, after one of 22 measurements that tell; there is no value to hit' } },
+      // 2 pull: open are the button before a shot with half the beam, after one at the ball alone, and in the box that pushes
+      { steps: [...RS_OPEN, ...RS_BALL, ...RS_BOX('a'), ...RS_WRONG(1, 'pull', 'no shot with half the beam'), ...RS_COVER(true), ...RS_BOX('b'), ...RS_SHOT(1000, 0), ...RS_BOX('a'), ...RS_WRONG(1, 'pull', 'half the beam at the ball alone'),
+          ...RS_SHOT(0, 4000), ...RS_BOX('c'), ...RS_WRONG(1, 'pull', 'the button in the box that pushes'), ...RS_BOX('a'), ...RS_HERE, NOW(RS, 'pull')],
+        band: { open: 'a choice between boxes, after one shot with half the beam; there is no value to hit' } },
+      // 3 strength: 1 of 19 places. Open: 180 (810 for 1000), 220 (1210), and 200 with one energy alone, or with two at one angle
+      { steps: [...RS_OPEN, ...RS_BALL, ...RS_PULL, ...RS_COVER(false), ...RS_BOX('c'), ...RS_LINE(180, 810, '180 MeV·fm'), ...RS_LINE(220, 1210, '220 MeV·fm'), ...RS_LINE(200, 1000, 'one energy alone'),
+          ...RS_AT(90, 20), ...RS_SHOT(250, 250), NOT_YET(RS, 'strength', 'two energies, one angle'), ['set', 'am-rs-a', 160],
+          ...RS_AT(60, 20), ...RS_SHOT(1000, 1000), NOT_YET(RS, 'strength', '160 MeV·fm, two energies'), ['set', 'am-rs-a', 200], NOW(RS, 'strength')],
+        band: { slider: 'am-rs-a', values: [200, 200] } }] },
   ];
   })(),
 ];

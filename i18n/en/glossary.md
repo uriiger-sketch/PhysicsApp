@@ -877,3 +877,39 @@ Conventions of the Academy, in both languages:
 | בורג רגיל · בורג הפוך · לאותו צד | an ordinary screw · a left-handed screw · in the same sense |
 | רצועה (שאינה מחליקה) · היקף | belt (that does not slip) · rim |
 | אופקי (קו בגרף) | horizontal (not "flat") |
+
+## Terms added with Analytical mechanics, chapter 4 (v28.73)
+
+| Hebrew | English |
+|---|---|
+| בעיית שני הגופים · מסה מצומצמת · מרכז המסה · הקו שביניהם | two-body problem · reduced mass · center of mass · the line between them |
+| גוף · כוכב לכת · כוכב חמה · כוכב לבדו · הנעלם | object · planet · Mercury · a star alone · the unseen companion (never "the unknown") |
+| ענק · זוג | giant · pair (of stars) |
+| דרך · מסלול | path (the drawn line, which need not close) · orbit (its size and its energy) |
+| הקפה · זמן ההקפה · סיבוב · תנודה | round · period · turn (an angle) · swing (one in and out). The three clocks are never mixed: "after 3 swings, which are 2 turns" |
+| הפוטנציאל האפקטיבי · נוף · קו · קיר | effective potential · landscape · line · wall ("centrifugal barrier" once; "centrifugal force" only in the misconception) |
+| בור · תחתית · עמק · ראש הקיר | well · bottom · valley · top of the wall |
+| האנרגיה של ההקפה · האיבר של ההקפה | the energy of going around · the term of going around (a part of the kinetic energy) |
+| נקודת מפנה · הנקודה הקרובה, הרחוקה | turning point · near point, far point |
+| קשור · מחובר בקפיץ | bound · attached by a spring (never "connected" for bound) |
+| לוותר על ℓ · ההתחלה קובעת · חזר ממרחק | to give up ℓ · the start sets · came back from |
+| חתך חרוט · אליפסה · פרבולה · היפרבולה | conic section · ellipse · parabola · hyperbola |
+| אקסצנטריות · חצי הציר הגדול (הארוך) · מוקד | eccentricity · semi-major axis · focus (foci) |
+| קפיץ בתחפושת · שני ריבועים, שוב · באותו משקל, שוקל | a spring in disguise · two squares, again · weigh the same, weighs |
+| לבלום · להאיץ · דחיפה · בלי דחיפה | to brake · to speed up · push · no push |
+| להשיג · להגיע אל · לפגוש, פגישה | to catch up with · to reach · to meet |
+| המהירות: כמו של התחנה · נמוכה ב־ · גבוהה ב־ | your speed: like the station’s · lower by · higher by (the buttons: Slower, Faster) |
+| ״כאן״ · כך רואה אתכם התחנה · מבט מדרום | "here" · how the station sees you · seen from the south |
+| מקרוב לקרוב · רוזטה · הדרך נסגרת | from nearest to nearest · rosette · the path closes |
+| כל דרך קשורה · בתנודות קטנות | every bound path · for small swings (neither is ever dropped) |
+| משיכה כמו 1/r² · יורדת כמו · תלולה · החזקה | a pull like 1/r² · falls off as · steep · the power |
+| עודף · חסרות (מעלות) | too far (by) · short (by) |
+| הדרך האפורה | the gray path (American spelling) |
+| נקיפת הפריהליון · מתקדמת · עומדת במקום | perihelion precession · advances · stays in place |
+| שניית קשת · דקת קשת · פחוס · בליטה | arcsecond · arcminute · flattened · bulge (around the equator) |
+| פיזור · אלומה · חצי אלומה | scattering · beam · half the beam |
+| פרמטר הפגיעה · זווית הסטייה · זווית מרחבית | impact parameter · angle of deflection · solid angle |
+| חתך הפעולה | cross section: an area of the beam |
+| נקודה שדוחפת, שמושכת · כאן הנקודה מושכת · כדור קשה · החוזק | a point that pushes, that pulls · here the point pulls · a hard ball · the strength (α) |
+| לירות · חור · מונה · ספירה | to shoot · hole · counter · count |
+| חלקיקי אלפא · יריעה · מגה־אלקטרון־וולט | alpha particles (in words; α is the strength) · foil · megaelectron volts (spoken) |
