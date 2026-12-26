@@ -97,6 +97,24 @@ const EP_TIGHT = [...EP_ANSWER, EP_PULL(-250), EP_WON('near'), ...EP_OPEN('p.nea
   ['set', 'am-ep-l', 0.9], ...EP_LAID(-540, 'p.l===0.9&&p.near===0.72', 'ℓ 0.90 near its ground', ['near']), ['set', 'am-ep-l', 0.8], ...EP_LAID(-440, 'p.near===0.4&&p.far===1.62', 'ℓ 0.80, the line at -440', ['near'])];
 const EP_OVER = [...EP_ANSWER, ...EP_HOLE, ...EP_SEND, ...EP_OPEN('p.sent&&!p.hole.fall', 'as it opens'), EP_PULL(50), ...EP_SEND, ...EP_OPEN('p.v===50&&!p.hole.fall', 'the line at 50'),
   ['set', 'am-ep-m', 4.3], EP_PULL(40), ...EP_SEND, ...EP_OPEN('p.v===40&&p.m===4.3&&!p.hole.fall', 'ℓ 4.3, the line at 40'), EP_PULL(5), ...EP_OPEN('p.v===5&&!p.sent', 'not sent')];
+const PH_KEY = 'am-oscillations.am-phase-portrait';
+const PH_P = "document.getElementById('sim-canvas')._probe()";
+const PH_CHECK = (what, had = []) => ['eval', `new Promise((ok, no) => setTimeout(() => { const g = Object.keys((state.missions || {})['${PH_KEY}'] || {}).filter(x => !${JSON.stringify(had)}.includes(x));
+    if (g.length) no(new Error(${JSON.stringify(what)} + ': ' + g.join(', ') + ' finished')); else ok(); }, 250))`];
+const PH_WON = id => ['until', `!!((state.missions||{})['${PH_KEY}']||{})['${id}']`, 10];
+const PH_OPEN = (seen, what, had) => [['until', `(p=>!p.due&&!p.drag&&p.state==='end'&&${seen})(${PH_P})`, 8], PH_CHECK(what, had)];
+const PH_ANSWER = [PH_CHECK('at the opening state'), ['until', `(p=>p.shut&&p.stage==='ask')(${PH_P})`, 2], ['click', '.sk-predict .sk-opt:nth-of-type(1)'], ['until', `${PH_P}.stage==='rev'||${PH_P}.stage==='free'`, 3],
+  ['eval', `(()=>{if(${PH_P}.stage==='rev')document.getElementById('btn-am-ph-go').click();})()`], ['until', `(p=>p.stage==='free'&&p.held&&p.th===-90&&p.p===2)(${PH_P})`, 9], PH_CHECK('the reveal')];
+const PH_RUN = [['click', 'am-ph-go'], ['until', `(p=>p.run||p.state==='end')(${PH_P})`, 3], ['eval', `(()=>{if(${PH_P}.run)document.getElementById('btn-am-ph-go').click();})()`], ['until', `(p=>p.state==='end')(${PH_P})`, 9]];
+const PH_PUSH = [['click', 'sk-am-ph-tb'], ['until', `(p=>p.tab==='b'&&p.w===20&&p.q===2)(${PH_P})`, 3], ...PH_RUN];
+const PH_SET = (w, q, e, what, had) => [['set', 'am-ph-q', q], ['set', 'am-ph-w', w], ...PH_OPEN(`p.w===${w}&&p.q===${q}&&p.E===${e}`, what, had)];
+const PH_BOTH = [...PH_ANSWER, ['set', 'am-ph-p', 4.5], ['until', `(p=>!p.due&&p.state==='none'&&p.E===19.9)(${PH_P})`, 5], PH_CHECK('nothing was run yet'), ...PH_RUN, ...PH_OPEN('p.found.length===1', 'one of the two'),
+  ['set', 'am-ph-p', 4], ...PH_OPEN('p.E===17.8', '4.0'), ['set', 'am-ph-p', 5], ...PH_OPEN('p.E===22.3', '5.0'), ['set', 'am-ph-p', 6.5], ...PH_OPEN('p.E===30.9', '6.5'), ['set', 'am-ph-p', 4.5], ...PH_OPEN('p.E===19.9&&p.found.length===1', 'the first one again'),
+  ['set', 'am-ph-t', 90], ['set', 'am-ph-p', -4.5], ...PH_OPEN('p.th===90&&p.E===19.9&&p.found.length===1', 'on the other side'), ['set', 'am-ph-p', -4], ['set', 'am-ph-t', -90], ...PH_OPEN('p.th===-90&&p.E===17.8', '-4.0')];
+const PH_OVER = [...PH_ANSWER, ...PH_PUSH, ...PH_OPEN('p.E===6.9', 'as it opens'), ...PH_SET(20, 3.2, 10, '3.2 at the right end'), ...PH_SET(0, 3.2, 10, '3.2 at the left end'), ...PH_SET(8, 3.2, 19.5, '3.2 at 19 degrees before the bottom'),
+  ...PH_SET(10, 3.1, 19.4, '3.1 at the bottom'), ...PH_SET(10, 3.3, 20.7, '3.3 at the bottom'), ...PH_SET(20, 3.5, 11, '3.5 at the right end')];
+const PH_STOP = [...PH_ANSWER, ...PH_PUSH, ...PH_SET(20, 0.5, 5, '0.5 at the right end'), ...PH_SET(20, 3.5, 11, '3.5 at the right end'), ...PH_SET(10, 3, 18.8, '3.0 with the motion'), ...PH_SET(30, 2, 0.6, '2.0 at the bottom, against the motion'),
+  ['set', 'am-ph-w', 28], ...PH_SET(28, 3.2, 0.6, '3.2 two places early')];
 
 module.exports = [
   // ── chapter A, lesson 1 · a bowl, two covers, stripes (from here to the last })(), into the common file) ──
@@ -536,6 +554,125 @@ module.exports = [
           ...RS_AT(90, 20), ...RS_SHOT(250, 250), NOT_YET(RS, 'strength', 'two energies, one angle'), ['set', 'am-rs-a', 160],
           ...RS_AT(60, 20), ...RS_SHOT(1000, 1000), NOT_YET(RS, 'strength', '160 MeV·fm, two energies'), ['set', 'am-rs-a', 200], NOW(RS, 'strength')],
         band: { slider: 'am-rs-a', values: [200, 200] } }] },
+  ];
+  })(),
+  // ── chapter E, lesson 1 · a parabola in a well (from here to the last })(), into the common file) ──
+  ...(() => {
+  const HA = 'am-oscillations.am-harmonic-approximation';
+  // the answer, two swings of one molecule, and nothing is finished by them
+  const HA_OPEN = [FRESH(HA), ['until', `${PR}.shut`, 1], ANSWER(4), ['until', `${PR}.stage==='shown'`, 8], NOT_YET(HA, null, 'the two swings show the answer')];
+  // a run to its end; a setting that is judged as it is let go, with this printed number, and does not pass
+  const HA_RUN = [['click', 'am-ha-go'], ['until', `${PR}.state==='run'`, 1], ['until', `${PR}.state==='end'`, 9]];
+  const HA_FAIL = (id, v, printed, m, what) => [['set', id, v], ['until', `(p=>p.state==='end'&&JSON.stringify(p.v)==='${JSON.stringify(printed)}')(${PR})`, 2], NOT_YET(HA, m, what)];
+  // 520 is on its place before the first run: no number, no verdict; then the run is of a parabola that is too open
+  const hug = [...HA_OPEN, ['set', 'am-ha-k', 520], ['until', `${PR}.state==='none'&&${PR}.k===520`, 1], NOT_YET(HA, 'hug', 'the right spring, and nothing has run'),
+    ['set', 'am-ha-k', 250], ...HA_RUN, ['until', `${PR}.v===-1.49`, 1], NOT_YET(HA, 'hug', 'a parabola that is too open'),
+    ...HA_FAIL('am-ha-k', 170, -2.1, 'hug', 'the parabola that goes along the outer wall'), ...HA_FAIL('am-ha-k', 900, 1.67, 'hug', 'the narrowest one'),
+    ...HA_FAIL('am-ha-k', 470, -0.18, 'hug', 'a step too open'), ...HA_FAIL('am-ha-k', 540, 0.17, 'hug', 'a step too narrow')];
+  const twice = [...HA_OPEN, ['set', 'am-ha-k', 500], ...HA_RUN, NOW(HA, 'hug'), NOT_YET(HA, 'twice', 'the small swing'),
+    ...HA_FAIL('am-ha-h', 2.3, 1.41, 'twice', 'half the depth'), ...HA_FAIL('am-ha-h', 4, 2.73, 'twice', 'the highest start'),
+    ...HA_FAIL('am-ha-h', 3.3, 1.87, 'twice', 'a step too low'), ...HA_FAIL('am-ha-h', 3.6, 2.13, 'twice', 'a step too high')];
+  const even = [...HA_OPEN, ['click', 'sk-am-ha-b'], ['until', `${PR}.tab==='b'`, 1], ...HA_RUN, ['until', `JSON.stringify(${PR}.v)==='[0,0]'`, 1], NOT_YET(HA, 'even', 'both walls in place: they keep time, but nothing is bent'),
+    ...HA_FAIL('am-ha-r', 1, [9.5, 4.8], 'even', 'the right wall one step out'), ...HA_FAIL('am-ha-l', 1, [0, 0], 'even', 'one step and one step: not far enough'),
+    ...HA_FAIL('am-ha-r', 3, [19.1, 9.5], 'even', 'the left wall one step in'), ...HA_FAIL('am-ha-l', -3, [57.3, 28.6], 'even', 'both walls out'), ...HA_FAIL('am-ha-l', 2.5, [4.8, 2.4], 'even', 'half a step beside it')];
+  return [
+    { sim: HA, missions: [
+      // 1 hug: at most 0.15 of a swing after five: 480 to 530 N/m, 6 of 81 places
+      { steps: [...hug, ['set', 'am-ha-k', 510], NOW(HA, 'hug')], band: { slider: 'am-ha-k', values: [480, 530] } },
+      // 2 twice: 1.90 to 2.10: 3.35 to 3.55 eV, 5 of 79 places
+      { steps: [...twice, ['set', 'am-ha-h', 3.45], NOW(HA, 'twice')], band: { slider: 'am-ha-h', values: [3.35, 3.55] } },
+      // 3 even: with the right wall 3 out the left one 3 in (its slider runs from left to right: +3), one of 13 places
+      { steps: [...even, ['set', 'am-ha-l', 3], NOW(HA, 'even')], band: { slider: 'am-ha-l', values: [3, 3] } }] },
+  ];
+  })(),
+  { sim: PH_KEY, missions: [
+    // 1 both: at -90 degrees +4.5 and -4.5, 2 of 29 places (19.9 J). Open: one of them, 4.0 (17.8), 5.0 (22.3), and the same two at +90
+    { steps: [...PH_BOTH, ['set', 'am-ph-p', -4.5], PH_WON('both')], band: { slider: 'am-ph-p', values: [-4.5, -4.5] } },
+    // 2 over: 3.2 at places 9, 10, 11: 3 of 1,240 settings. Open: 19.5 J at place 8, 19.4 J with 3.1, and 3.3, which is more than the mission allows
+    { steps: [...PH_OVER, ['set', 'am-ph-q', 3.2], ['set', 'am-ph-w', 10], PH_WON('over')], band: { slider: 'am-ph-w', values: [9, 11] } },
+    // 3 stop: places 29 to 31, 29 of 1,240 settings. Open: every push at the end, 2.0 at the bottom (0.6 J), 3.2 two places early (0.6 J)
+    { steps: [...PH_STOP, ['set', 'am-ph-q', 3], ['set', 'am-ph-w', 30], PH_WON('stop')], band: { slider: 'am-ph-w', values: [29, 31] } }] },
+  // ── chapter E, lesson 3 · two and a spring (from here to the last })(), into the common file) ──
+  ...(() => {
+  const CP = 'am-oscillations.am-coupled-pendulums';
+  // no slider before the answer; after it the run from 10° and 5° plays, and ״to the end״ is pressed in it
+  const OPEN_CP = [FRESH(CP), ['until', `${PR}.shut&&document.getElementById('inp-am-cp-a').offsetParent===null`, 1], ANSWER(2),
+    ['until', `${PR}.stage==='rev'&&${PR}.going>0`, 4], ['click', 'am-cp-go'], ['until', `${PR}.stage==='free'&&${PR}.state==='end'&&${PR}.w1[0]===5&&${PR}.w1[1]===10`, 2], NOT_YET(CP, null, 'the reveal')];
+  // a run was seen in ״התחלה״: both places, and the end picture by itself. w: the widths at the hand-over
+  const START_CP = (a, b, w) => [['set', 'am-cp-a', a], ['set', 'am-cp-b', b], ['until', `${PR}.a===${a}&&${PR}.b===${b}&&${PR}.state==='end'&&${PR}.w1[0]===${w[0]}&&${PR}.w1[1]===${w[1]}`, 4]];
+  // the first run of another tab, by its button, and ״to the end״
+  const RUN_CP = (tab, there) => [['click', `sk-am-cp-t-${tab}`], ['until', `${PR}.tab==='${tab}'&&${PR}.state==='none'`, 1], ['click', 'am-cp-go'], ['until', `${PR}.going>0`, 2], ['click', 'am-cp-go'], ['until', `${PR}.state==='end'&&${there}`, 3]];
+  const SPRING_CP = (k, t) => [['set', 'am-cp-k', k], ['until', `${PR}.kp===${k}&&${PR}.state==='end'&&${PR}.T===${t}`, 4]];
+  const ROD_CP = (l, m) => [['set', 'am-cp-l', l], ['until', `${PR}.len===${l}&&${PR}.state==='end'&&${PR}.pct===${m}`, 4]];
+  // the last step of a mission: the band varies its slider, so it waits for the mission alone
+  const LAST_CP = (id, slider, v) => [['set', slider, v], ['until', DONE(CP, id), 5]];
+  return [
+    { sim: CP, missions: [
+      // 1 calm: one start of each kind, from 5° or more (24 of 441 starts; for each place of the first 2 of 21 of the second). Open: 10 and 5, 10 and 0, 10 and 9 (still 1° to and fro), 0 and 0, 3 and 3 (too small), 8 and 8 alone, the same kind again (−6 and −6)
+      { steps: [...OPEN_CP, ...START_CP(10, 0, [0, 10]), NOT_YET(CP, 'calm', '10 and 0'), ...START_CP(10, 9, [9, 10]), NOT_YET(CP, 'calm', '10 and 9'), ...START_CP(0, 0, [0, 0]), NOT_YET(CP, 'calm', 'both at rest'), ...START_CP(3, 3, [3, 3]), ...START_CP(3, -3, [3, 3]), NOT_YET(CP, 'calm', 'both kinds, from 3°'),
+          ...START_CP(8, 8, [8, 8]), NOT_YET(CP, 'calm', 'one kind'), ...START_CP(-6, -6, [6, 6]), NOT_YET(CP, 'calm', 'the same kind again'), ...START_CP(-6, 2, [2, 6]), ...LAST_CP('calm', 'am-cp-b', 6)],
+        band: { slider: 'am-cp-b', values: [6, 6] } },
+      // 2 clock: 2.1 to 2.3 N/m (5.1, 4.9, 4.7 s), 3 of 36. Open: 1.0 (10.3 s), 2.0 (5.4), 2.4 (4.5), 4.0 (2.9)
+      { steps: [...OPEN_CP, ...RUN_CP('spring', `${PR}.T===10.3`), NOT_YET(CP, null, 'a spring of 1.0'), ...SPRING_CP(4, 2.9), NOT_YET(CP, 'clock', '4.0 N/m'), ...SPRING_CP(2, 5.4), NOT_YET(CP, 'clock', '2.0 N/m'), ...SPRING_CP(2.4, 4.5), NOT_YET(CP, 'clock', '2.4 N/m'), ...LAST_CP('clock', 'am-cp-k', 2.2)],
+        band: { slider: 'am-cp-k', values: [2.1, 2.3] } },
+      // 3 tune: a rod of 1.08 or 1.10 m (100, 98 %), 2 of 31. Open: 1.00 (64), 0.80 (9), 1.40 (19), 1.06 (96), 1.12 (92)
+      { steps: [...OPEN_CP, ...RUN_CP('unlike', `${PR}.pct===64`), NOT_YET(CP, null, 'equal rods'), ...ROD_CP(0.8, 9), ...ROD_CP(1.4, 19), NOT_YET(CP, 'tune', '1.40 m'), ...ROD_CP(1.06, 96), NOT_YET(CP, 'tune', '1.06 m'), ...ROD_CP(1.12, 92), NOT_YET(CP, 'tune', '1.12 m'), ...LAST_CP('tune', 'am-cp-l', 1.08)],
+        band: { slider: 'am-cp-l', values: [1.08, 1.1] } }] },
+  ];
+  })(),
+  // ── chapter E, lesson 4 · normal modes (from here to the last })(), into the course's file) ──
+  ...(() => {
+  const NMO = 'am-oscillations.am-normal-modes';
+  // no control before the answer; the light that answers is skipped by a tap on the picture, and leaves both its numbers in the chip
+  const NMO_OPEN = [FRESH(NMO), ['until', `${PR}.shut&&${PR}.tab==='b'&&document.getElementById('btn-am-nm-go').offsetParent===null&&document.getElementById('inp-am-nm-x').offsetParent===null`, 1], ANSWER(2),
+    ['until', `${PR}.going<2`, 1], NOT_YET(NMO, null, 'the light that answers'), ['click', '#sim-canvas'], ['until', `${PR}.stage==='free'&&${PR}.chip.text.includes('24.1')`, 1], NOT_YET(NMO, null, 'the end of that light')];
+  // ״צורה״ as it opens (−6, 6, −6), let go and skipped to its end
+  const NMO_SHAPE = [...NMO_OPEN, ['click', 'sk-am-nm-a'], ['click', 'am-nm-let'], ['until', `${PR}.going<1`, 1], ['click', '#sim-canvas'], ['until', `${PR}.state==='end'&&${PR}.gap==='2.7'&&${PR}.side===-1`, 1], NOT_YET(NMO, null, '-6, 6, -6')];
+  // three pulls, each by its chip and the slider: the end follows, and prints what is left
+  const NMO_PULL = q => ['am-nm-l', 'am-nm-c', 'am-nm-r'].flatMap((z, i) => [['click', z], ['set', 'am-nm-x', q[i]]]);
+  const NMO_LEFT = (q, gap, what) => [...NMO_PULL(q), ['until', `${PR}.state==='end'&&''+${PR}.q==='${q}'&&${PR}.gap==='${gap}'`, 2], NOT_YET(NMO, null, what || q.join(', '))];
+  const NMO_MID = (c, gap, id) => [['click', 'am-nm-c'], ['set', 'am-nm-x', c], ['until', `${PR}.state==='end'&&${PR}.q[1]===${c}&&${PR}.gap==='${gap}'`, 2], NOT_YET(NMO, id, `the middle at ${c}`)];
+  // a push: the button of the atom (nothing → right → left → nothing), and what the shaking grows to
+  const NMO_PUSH = (z, f, w, big, what) => [['click', z], ['until', `${PR}.state==='end'&&''+${PR}.f==='${f}'&&${PR}.w===${w}&&${PR}.big==='${big}'`, 3], NOT_YET(NMO, 'deaf', what || `pushes ${f} at rhythm ${w}`)];
+  return [
+    { sim: NMO, missions: [
+      // 1 shape: |middle| ≥ 7 and 0.5 pm left at the most: 94 of 18,081 pulls; with −6 at both ends 14 to 18, 5 of 41. Open: the ends against each other (the slow own motion: 0.0, but the middle stands),
+      // a small pull (0.1), all three alike (they glide away: 6.0), twice as much for the middle (12: 1.1), one step outside on either side (13: 0.8; 19: 0.8), and the right pull to the wrong side (8.7)
+      { steps: [...NMO_SHAPE, ...NMO_LEFT([-6, 0, 6], '0.0', 'the slow own motion'), ...NMO_LEFT([2, -5, 2], '0.1', 'a small pull'), ...NMO_LEFT([-6, -6, -6], '6.0', 'all alike'), ...NMO_LEFT([-6, -16, -6], '8.7'), ...NMO_LEFT([-3, 6, -3], '0.5', 'half each, which only rounding brings home: 7 and more'), ...NMO_LEFT([-6, 12, -6], '1.1'),
+          ...NMO_MID(13, '0.8', null), ...NMO_MID(19, '0.8', null), ['click', 'am-nm-c'], ['set', 'am-nm-x', 16], NOW(NMO, 'shape')],
+        band: { slider: 'am-nm-x', values: [14, 18] } },
+      // 2 heavy: 102 of 18,081; with −6 at both ends 7 to 9, 3 of 41. Its switch comes with mission 1. Open: 16, which was right before (3.4), 12 (1.7), one step outside on either side (6: 0.9; 10: 0.9)
+      { steps: [...NMO_SHAPE, ['until', `document.getElementById('btn-am-nm-heavy').offsetParent===null`, 1], ...NMO_PULL([-6, 16, -6]), NOW(NMO, 'shape'), ['click', 'am-nm-heavy'], ['until', `${PR}.state==='end'&&${PR}.m===24&&${PR}.gap==='3.4'`, 2], NOT_YET(NMO, 'heavy', 'the shape of the light atom'),
+          ...NMO_MID(12, '1.7', 'heavy'), ...NMO_MID(6, '0.9', 'heavy'), ...NMO_MID(10, '0.9', 'heavy'), ['set', 'am-nm-x', 8], NOW(NMO, 'heavy')],
+        band: { slider: 'am-nm-x', values: [7, 9] } },
+      // 3 deaf: at the fast rhythm, one atom pushed at least, 1.5 pm at the most: 2 of 26 pushes (the ends against each other). Open: the left end at both rhythms (8.6, 3.3), one end against the middle (12.0), light itself (−1, +1, −1: 15.3),
+      // the ends together (6.6), all three (2.2), no push at all, and the right push at the slow rhythm (17.2)
+      { steps: [...NMO_OPEN, ['click', 'am-nm-go'], ['until', `${PR}.going<1`, 1], ['click', '#sim-canvas'], ['until', `${PR}.state==='end'&&${PR}.big==='8.6'`, 1], NOT_YET(NMO, null, 'one end, slow'),
+          ...NMO_PUSH('am-nm-fast', '1,0,0', 2, '3.3'), ...NMO_PUSH('am-nm-pr', '1,0,1', 2, '6.6'), ...NMO_PUSH('am-nm-pc', '1,1,1', 2, '2.2', 'all three alike'), ...NMO_PUSH('am-nm-pc', '1,-1,1', 2, '15.3', 'as light does'),
+          ['click', 'am-nm-slow'], ['click', 'am-nm-pc'], ...NMO_PUSH('am-nm-pr', '1,0,-1', 1, '17.2', 'the right push at the slow rhythm'), ['click', 'am-nm-pr'], ['click', 'am-nm-fast'], ['click', 'am-nm-pl'], ['click', 'am-nm-pl'],
+          ['until', `${PR}.state!=='end'&&''+${PR}.f==='0,0,0'&&${PR}.w===2&&!!${PR}.chip`, 2], NOT_YET(NMO, null, 'no push at all'), ['click', 'am-nm-pr'], ['click', 'am-nm-pr'], ['click', 'am-nm-pl'], NOW(NMO, 'deaf')],
+        band: { open: 'three buttons and a rhythm, no slider: 2 of 26 pushes pass, the ends to the right and to the left or the other way round' } }] },
+  ];
+  })(),
+  // ── chapter E, lesson 5 · a hand at the end of a chain (from here to the last })(), into the course's file) ──
+  ...(() => {
+  const CW = 'am-oscillations.am-chain-to-waves';
+  // the answer; what plays (the hand at 5, then at 25) finishes nothing, and neither does its end
+  const CW_OPEN = [FRESH(CW), ['until', `${PR}.shut`, 1], ANSWER(3), ['until', `${PR}.stage==='rev'`, 3], ['until', `${PR}.stage==='shown'`, 14], NOT_YET(CW, null, 'the end of the reveal')];
+  // a rate that fails: at rest, with this number, and the mission is open
+  const CW_RATE = (w, field, v, id) => [['set', 'am-cw-w', w], ['until', `(p=>!p.due&&p.w===${w}&&p.${field}===${v})(${PR})`, 2], NOT_YET(CW, id, `${w} rad/s`)];
+  const CW_TWIN = (n, off) => [['set', 'am-cw-n', n], ['until', `(p=>!p.due&&p.n===${n}&&p.misses===${off})(${PR})`, 2], NOT_YET(CW, 'twin', `${n} waves`)];
+  return [
+    { sim: CW, missions: [
+      // 1 half: 1 of 29 places (0.53). Open: 25 (0.25), 22 (0.41), 20 (each as much as the one before)
+      { steps: [...CW_OPEN, ...CW_RATE(30, 'ratio', 0.15, null), ...CW_RATE(22, 'ratio', 0.41, null), ...CW_RATE(20, 'ratio', 1, null), ['set', 'am-cw-w', 21], NOW(CW, 'half')],
+        band: { slider: 'am-cw-w', values: [21, 21] } },
+      // 2 lag: 1 of 29 places (8.0 masses a second). Open: 5 (9.9), 10 (9.5), 17 (8.4), 19 (7.6)
+      { steps: [...CW_OPEN, ...CW_RATE(5, 'crest', 9.9, null), ...CW_RATE(10, 'crest', 9.5, null), ...CW_RATE(17, 'crest', 8.4, null), ...CW_RATE(19, 'crest', 7.6, null), ['set', 'am-cw-w', 18], NOW(CW, 'lag')],
+        band: { slider: 'am-cw-w', values: [18, 18] } },
+      // 3 twin: 10 or 14, 2 of 14 places. Open: 4 (6 masses off), 6 (8 off), 12 (10 off), and 2, the blue wave itself
+      { steps: [...CW_OPEN, ['click', 'sk-am-cw-b'], ['until', `${PR}.tab==='b'`, 1], NOT_YET(CW, 'twin', 'the other tab'), ...CW_TWIN(6, 8), ...CW_TWIN(2, 0), ...CW_TWIN(4, 6), ...CW_TWIN(12, 10), ...CW_TWIN(9, 11), ['set', 'am-cw-n', 10], NOW(CW, 'twin')],
+        band: { slider: 'am-cw-n', values: [10, 10] } }] },
   ];
   })(),
 ];

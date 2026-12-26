@@ -1,6 +1,6 @@
 # The Academy: what is done, and what comes next
 
-Written at v28.73.
+Written at v28.74.
 
 ## Done
 
@@ -40,12 +40,16 @@ near the centre, Kepler's orbits, why the ellipse closes, Rutherford's scatterin
 line lifted by hand over a landscape, axes for a frame given outright, what lies beyond the frame.
 Its first and last lessons lead to the laboratories of the merging black holes and of Rutherford.
 
+Chapter 5 (v28.74): small oscillations and normal modes, five lessons (every bottom is a spring, the map of the
+pendulum, two coupled pendulums, the molecule's modes, a chain of masses that becomes a wave). Its kit parts: several
+grips on one picture, places that run from left to right in both editions, a map whose sides are one line, a first
+run that plays while the next ones follow the hand.
+
 ## Next: the second course goes on
 
-Chapter 5 of analytical mechanics, small oscillations and normal modes (five lessons), is written and before
-its panel. The lessons of chapter 6, the rigid body, are written, and its four simulations are being built.
-Chapter 7, Hamilton's mechanics, is planned whole and being examined; with it the course is complete
-(`ACADEMY` in the master has the plan). Then come special relativity, electrodynamics, thermodynamics, statistical
+Chapter 6 of analytical mechanics, the rigid body (four lessons, four simulations), is written and before its panel.
+Chapter 7, Hamilton's mechanics (five lessons), is written and its simulations are being built; with it the course is
+complete (`ACADEMY` in the master has the plan). Then come special relativity, electrodynamics, thermodynamics, statistical
 mechanics and quantum theory, which have no lesson written yet.
 
 A promise to keep in electrodynamics: in a uniform magnetic field a shift keeps the generalized

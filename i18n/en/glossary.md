@@ -913,3 +913,42 @@ Conventions of the Academy, in both languages:
 | נקודה שדוחפת, שמושכת · כאן הנקודה מושכת · כדור קשה · החוזק | a point that pushes, that pulls · here the point pulls · a hard ball · the strength (α) |
 | לירות · חור · מונה · ספירה | to shoot · hole · counter · count |
 | חלקיקי אלפא · יריעה · מגה־אלקטרון־וולט | alpha particles (in words; α is the strength) · foil · megaelectron volts (spoken) |
+
+## Terms added with Analytical mechanics, chapter 5 (v28.74)
+
+| Hebrew | English |
+|---|---|
+| קצב (של תנודה) · תדירות זוויתית · רעידות בשנייה | frequency (ω; never "rate", which stays for a motor or a turning) · angular frequency · vibrations per second (hertz) |
+| תנודה · נדנדה · משרעת, גודל התנודה | swing (the motion) · playground swing · amplitude (never "swing width") |
+| משקולת (של מטוטלת) · משקולת על קפיץ | bob · a mass on a spring. The bob stands at a place, the swing has a size |
+| עקמומיות · תחתית · ראש גבעה · מעבר הרים | curvature · bottom · top of a hill · mountain pass |
+| לרעוד, רעידה (של אטומים, של סרגל) | to vibrate, vibration |
+| עומק (של בור) · שפה · הקיר הימני · צעד החוצה, פנימה | depth · rim · the right wall · a step outward, inward |
+| ליד התחתית · על הפרבולה (ערכים ליד מחוון) | Very low · Not bent (beside a slider, for the room; in a text "near the bottom", "on the parabola") |
+| תנודה קטנה מאוד · קו בכל חזרה | a very small swing · a stroke at every return |
+| מקדים · מאחר · נשאר מאחור | is ahead · is late · falls behind |
+| מצב · מישור הפאזה · דיוקן הפאזה · המפה | state · phase plane · phase portrait · the map |
+| תנודה · סיבוב · הגבול, הספרטריקס (שתי משפחות של קווים) | swing · rotation · the boundary, the separatrix |
+| הפסגה (של מטוטלת) · חסר עד הפסגה · בקצה | the top · short of the top · at the end (of the swing) |
+| דחיפה · מתי · כמה | push · when · how much |
+| מצומדות · הסכום · ההפרש · חץ | coupled · the sum · the difference · arrow |
+| פעימות · להתחלף · האנרגיה עוברת · סרט | beats · to exchange (swings), to trade places · the energy passes over · ribbon |
+| יחד · זו מול זו | together · in opposite directions (chip: Opposite); in a molecule "against" ("the carbon against the oxygens"). Never "opposite each other" |
+| לא זהות · לכוון (מטוטלת) · בולם | not identical · to tune · damper |
+| אופן נורמלי · צורה (של אופן) | normal mode: a motion in which all the parts pass through their places of rest at the same moment · shape |
+| גלישה, גולשת · סימטריה להזזה | the gliding, it glides · symmetry under a shift |
+| ניצבות לפי המסות · המתכון · איבר (במטריצה) | perpendicular, according to the masses · the recipe · entry |
+| סימן · חזרו יחד · ברגע הטוב ביותר | mark · back together · at the best moment |
+| הקצב האיטי, המהיר · האופן האיטי, המהיר | the slow, the fast frequency · the slow, the fast mode |
+| דחיפה שהמולקולה כמעט אינה מרגישה · אטום כבד באמצע | a push that the molecule hardly feels · heavy atom in the middle |
+| ״יש אופנים שהאור דוחף היטב, ובראשם הכיפוף״ | "modes that light pushes well, above all the bend": some of them, never all |
+| קומה · תקרה (של קומה) | story · ceiling |
+| שרשרת · מרווח · שכנה | chain · spacing · neighbor |
+| מספר הגל · אורך הגל · פסגה (של גל) · סינוס שרץ | wave number · wavelength · crest · a sine that travels |
+| קו · גל (בלשונית ״בין המסות״) | line (what is drawn) · wave (what is counted along the chain) |
+| משוואת הגלים · מיתר | the wave equation · string |
+| היד · הקצה (של השרשרת) · הגבול (של הקצב) | the hand · the end · the limit |
+| פס ברזל · דפיקה · מסנן | iron rail · knock · filter |
+| הכוח השקול | net force |
+| גומייה · פי 2 קל יותר | rubber band · half as heavy |
+| האנרגיה לפי הקפיץ | the energy according to the spring |

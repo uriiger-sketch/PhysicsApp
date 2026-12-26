@@ -125,6 +125,16 @@ Each in one lesson only, unless it says otherwise. Added by the professor with `
 - **D5:** `p` the momentum far away, the same before and after; `b`, `θ`, `σ` as in row D; `dΩ = 2π sin θ dθ` a solid angle (״זווית מרחבית״, built there, since no lesson before it has the word); `R` the radius of a hard ball. `E` is the energy far away, `μ` is nearly the mass of the projectile, the nucleus being much heavier.
 - **Reported, not solved:** `n` and `k` are a mode's number and a spring's constant, or a wave's number, in E; `a` is a spacing there. The sentence on `τ` (§0) falls in D1, not in B or E. ״דרך״ and ״מסלול״ (§6) both occur in D: the second for an orbit with a size and an energy, the first for its drawn line.
 
+## 4e. Chapter E, local letters
+Each in one lesson only, unless it says otherwise. Added by the professor with `ch5/blueprint.md`; nothing above is changed.
+- **All of E:** ״קצב״ of a swing is its angular frequency `ω`, by the chair's ruling C-1 (`ch5/chair-0.md`): defined in E1 1.3, ״הקצב `ω`״ once in E3, E4 and E5; where a motor turns, and in every quiz question, ״תדירות זוויתית״ or the letter. In English "frequency", never "rate" but for a motor. `ω₀² = U″(q₀)/m`, `m` being whatever stands beside `½q̇²` (`mR²` for an angle).
+- **E1:** `u = q − q₀` the deviation from a place of rest; `D` the depth and `b` the width of a molecule's well, `U = D(1 − e^(−u/b))²`; `γ` the growth on a hill, `γ² = |U″|/m`; `μ` as in D1. In the calculation of the tab ״קירות״ alone: `r`, `l` how far the two walls are moved.
+- **E2:** `θ_m` the amplitude (said once: ״המשרעת, `θ₀` של הקורס הקודם, היא כאן `θ_m`״), `p = mR²θ̇`, `τ` the time of a swing at any amplitude.
+- **E3:** `x₁, x₂` the deviations along the way, `s = x₁ + x₂`, `d = x₁ − x₂`, `κ` (״קפא״) the spring between the two, `A` the deviation of the start, `ω₁` of `s` and `ω₂` of `d`.
+- **E4:** `x` a column of all deviations (angles too), `K` and `M` symmetric matrices, `v` and `w` shapes, `v_n` the shape number `n`, `c_n` how much of it there is at the start; `k` the spring of one bond, `m_O`, `m_C` the masses; `λ = ω²R/g` in the `example`, `ω²/1000` in the problem; `k₁`, `k₂` the walls of the house. The transpose `ᵀ` as in *mm*, upright.
+- **E5:** `a` the spacing (said: ״באות הזאת סימנו כבר דברים אחרים״), `j` the number of a mass, `u_j` its deviation, `k` the wave number (said: ״ולא קפיץ״), `N` the number of masses, `n` of an own motion; `c = aω₀` the speed of long waves; `λ` and `f` once, in 5.5 (`λf = ω/k`); `Y` in the problem only. The stiffness of a spring has no letter there: ״קבוע הקפיץ״.
+- **Reported, not solved:** `k` (a spring in E1 to E4, a wave number in E5, a strength in D4); `n` (a mode, in D4 a power); `a` (C4 for each radian, D a half axis); `b` (D5's impact parameter); `M` (in D the sum of two masses); `λ` (a wave's length in E5, an own value in E4). ״קצב״ is ruled: above.
+
 ## 5. Constants
 Those of *mm* §6 (`g = 9.8`, `GM = 3.98×10¹⁴`, `R_E = 6.37×10⁶ m`, `c = 3.00×10⁸`), and: `ħ = 1.05×10⁻³⁴ J·s`; electron 9.11×10⁻³¹ kg; Sun `GM = 1.327×10²⁰ m³/s²`; 1 AU = 1.496×10¹¹ m. The running systems and their numbers: `COURSE.md`, which is binding.
 
