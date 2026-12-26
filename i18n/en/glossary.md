@@ -952,3 +952,32 @@ Conventions of the Academy, in both languages:
 | הכוח השקול | net force |
 | גומייה · פי 2 קל יותר | rubber band · half as heavy |
 | האנרגיה לפי הקפיץ | the energy according to the spring |
+
+## Terms added with Analytical mechanics, chapter 6 (v28.75)
+
+| Hebrew | English |
+|---|---|
+| גוף קשיח, גוף (בפרק זה) | rigid body, body (elsewhere in the course: object) |
+| התמד סביב הציר · טנזור ההתמד · ההתמדים הראשיים | moment of inertia about the axis · inertia tensor · principal moments of inertia. "Moment" alone is not used: מומנט is torque |
+| ציר (מוט פלדה במסבים) · ציר (קו) · ציר סימטריה | axle · axis · axis of symmetry |
+| ציר שקט · ציר ראשי | quiet axle (steel in bearings) · principal axis (a direction in the body) |
+| מסב · לצדדים הפוכים · לאותו צד | bearing · in opposite directions · in the same direction |
+| מוט נטוי · נטייה · תמונת המראה | slanting rod · tilt · mirror image |
+| מהירות זוויתית · קצב הסיבוב | angular velocity (the arrow) · rate of rotation |
+| לוח בצורת האות ר · גג · רגל | plate in the shape of a 7 · bar · leg |
+| שיפוד · פאה · אלכסון ארוך | skewer · face · long diagonal |
+| היפוך · להתהפך | turnover · to turn over (never "turn" alone) |
+| הציר הארוך, האמצעי, הקצר · סטייה | the long, the middle, the short axis · deviation (on a slider: angle from the middle axis) |
+| כדור (של כיוונים) · כדור (גוף) | sphere · ball |
+| העיניים · ה־X · מי שיושב על הספר | the eyes · the X · whoever sits on the book |
+| ראש הספר · גב הספר · הכריכה הקדמית | head of the book · spine · front cover. The English page shows a book bound the English way: its spine is on the left |
+| אום כנפיים · הלוויין נשכב | wing nut · the satellite lies down |
+| נקיפה · לנקוף | precession · to precess |
+| תנודה (של הקצה) · נוטציה | nod, to nod · nutation |
+| סביב עצמו · סביב היד · סביב העמוד | spin · around the hand (in the text) · around the post (in the simulation) |
+| הקצה · יורד · משחררים | the end, the free end · dips ("falls" only for a real fall) · letting go |
+| קדימה · אחורה · פיגר · הקדים | forward (along its way around) · back · fell behind · got ahead |
+| סביבון · סביבון (של חנוכה) · גירוסקופ | top · Hanukkah top (a disk here; "dreidel" only for one with four sides) · gyroscope |
+| היגוי · כידון | steering · handlebars |
+| הקוטב · קוטב השמיים | the pole · the celestial pole |
+| הזמן איטי פי 4 · בזמן אמת | 4× slow motion (on a canvas; in a sentence: time runs slower by a factor of 4) · in real time |

@@ -1,6 +1,6 @@
 # The Academy: what is done, and what comes next
 
-Written at v28.74.
+Written at v28.75.
 
 ## Done
 
@@ -45,11 +45,14 @@ pendulum, two coupled pendulums, the molecule's modes, a chain of masses that be
 grips on one picture, places that run from left to right in both editions, a map whose sides are one line, a first
 run that plays while the next ones follow the hand.
 
+Chapter 6 (v28.75): the rotation of a rigid body, four lessons (the inertia tensor, principal axes, the tennis racket
+theorem, the top). Its kit parts: solid bodies drawn back to front from every side, a still ball with the way of a
+vector on it, a slider that goes round.
+
 ## Next: the second course goes on
 
-Chapter 6 of analytical mechanics, the rigid body (four lessons, four simulations), is written and before its panel.
-Chapter 7, Hamilton's mechanics (five lessons), is written and its simulations are being built; with it the course is
-complete (`ACADEMY` in the master has the plan). Then come special relativity, electrodynamics, thermodynamics, statistical
+Chapter 7 of analytical mechanics, Hamilton's mechanics (five lessons), is the last of the course (`ACADEMY` in the
+master has the plan): written, with its simulations being built and its panel to come. Then come special relativity, electrodynamics, thermodynamics, statistical
 mechanics and quantum theory, which have no lesson written yet.
 
 A promise to keep in electrodynamics: in a uniform magnetic field a shift keeps the generalized

@@ -135,6 +135,15 @@ Each in one lesson only, unless it says otherwise. Added by the professor with `
 - **E5:** `a` the spacing (said: ״באות הזאת סימנו כבר דברים אחרים״), `j` the number of a mass, `u_j` its deviation, `k` the wave number (said: ״ולא קפיץ״), `N` the number of masses, `n` of an own motion; `c = aω₀` the speed of long waves; `λ` and `f` once, in 5.5 (`λf = ω/k`); `Y` in the problem only. The stiffness of a spring has no letter there: ״קבוע הקפיץ״.
 - **Reported, not solved:** `k` (a spring in E1 to E4, a wave number in E5, a strength in D4); `n` (a mode, in D4 a power); `a` (C4 for each radian, D a half axis); `b` (D5's impact parameter); `M` (in D the sum of two masses); `λ` (a wave's length in E5, an own value in E4). ״קצב״ is ruled: above.
 
+## 4f. Chapter F, local letters
+Each in one lesson only, unless it says otherwise. Added by the professor with `ch6/blueprint.md`; nothing above is changed.
+- **All of F:** `\vec{\omega}` an arrow along the axis of the turning, by the right hand (said in F1 1.2, against the swing's rate of E), `ω` its size, ״קצב״ again the rate of a turning; `\vec{ℓ}` the sum of `r×p`: about a point of the axle (F1, F2), about the centre of mass (F3), about the hold (F4), said once in each. `I` the matrix, ״טנזור ההתמד״; one value ״ההתמד סביב הציר״. ״מומנט״ is a torque and nothing else; that books say ״מומנט ההתמד״ stands in one parenthesis (F1 1.7). No letter for a torque: `\vec r\times\vec F`.
+- **F1:** `x, y, z` with `z` along the axle and `x` in the plane that is drawn, at the moment that is drawn. In the calculation alone: `ρ` a weight's distance from the axle, `z` its place along it.
+- **F2, F3:** `I₁ < I₂ < I₃`, `ω_i`, `ℓ_i = I_iω_i` along the body's own axes: ״ציר 1״ the long one, ״ציר 2״ the middle one (״האמצעי״), ״ציר 3״ the short one, through the cover. `λ` an own value as long as it is unknown (F2 2.2 and `example`).
+- **F3:** `γ` the growth near the middle axis; a dot on `\vec{ℓ}` or `\omega_i` is the change seen from the body; typed `\dot{\omega}_1`, with braces. In the problem `L` and `r` are a cylinder's length and radius.
+- **F4:** `I₃` about the wheel's own axle, `R` from the hold to the centre of mass, `Ω` the going round, `θ` from the vertical, `φ` round it. The simulation shows the free end's height over the level and never `θ`. `I₁` across, about the hold, in the calculation and in the notes only. `a` a disc's radius in the `example`, a cylinder's in F2's mission `ball`.
+- **Reported, not solved:** `λ` as an own value (§0 has "`ω²`, `I₁`"); `L` as a cylinder's length in F3's problem and on the sheet, while it is the Lagrangian in F4 4.8; `I₁, I₂, I₃` are ordered by size in F2 and F3 and by the body's shape in F4; `r` a radius and a place.
+
 ## 5. Constants
 Those of *mm* §6 (`g = 9.8`, `GM = 3.98×10¹⁴`, `R_E = 6.37×10⁶ m`, `c = 3.00×10⁸`), and: `ħ = 1.05×10⁻³⁴ J·s`; electron 9.11×10⁻³¹ kg; Sun `GM = 1.327×10²⁰ m³/s²`; 1 AU = 1.496×10¹¹ m. The running systems and their numbers: `COURSE.md`, which is binding.
 

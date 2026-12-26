@@ -115,6 +115,26 @@ const PH_OVER = [...PH_ANSWER, ...PH_PUSH, ...PH_OPEN('p.E===6.9', 'as it opens'
   ...PH_SET(10, 3.1, 19.4, '3.1 at the bottom'), ...PH_SET(10, 3.3, 20.7, '3.3 at the bottom'), ...PH_SET(20, 3.5, 11, '3.5 at the right end')];
 const PH_STOP = [...PH_ANSWER, ...PH_PUSH, ...PH_SET(20, 0.5, 5, '0.5 at the right end'), ...PH_SET(20, 3.5, 11, '3.5 at the right end'), ...PH_SET(10, 3, 18.8, '3.0 with the motion'), ...PH_SET(30, 2, 0.6, '2.0 at the bottom, against the motion'),
   ['set', 'am-ph-w', 28], ...PH_SET(28, 3.2, 0.6, '3.2 two places early')];
+const PA_KEY = 'am-rigid-body.am-principal-axes';
+const PA_P = "document.getElementById('sim-canvas')._probe()";
+const PA_CHECK = (what, had = []) => ['eval', `new Promise((ok, no) => setTimeout(() => { const g = Object.keys((state.missions || {})['${PA_KEY}'] || {}).filter(x => !${JSON.stringify(had)}.includes(x));
+    if (g.length) no(new Error(${JSON.stringify(what)} + ': ' + g.join(', ') + ' finished')); else ok(); }, 250))`];
+const PA_WON = id => ['until', `!!((state.missions||{})['${PA_KEY}']||{})['${id}']`, 10];
+const PA_OPEN = (seen, what, had) => [['until', `(p=>!p.due&&!p.drag&&p.state==='end'&&${seen})(${PA_P})`, 8], PA_CHECK(what, had)];
+const PA_ANSWER = [PA_CHECK('at the opening state'), ['until', `(p=>p.shut&&p.stage==='ask')(${PA_P})`, 2], ['click', '.sk-predict .sk-opt:nth-of-type(1)'], ['until', `${PA_P}.stage==='rev'||${PA_P}.stage==='free'`, 3],
+  ['eval', `(()=>{if(${PA_P}.stage==='rev')document.getElementById('btn-am-pa-go').click();})()`], ['until', `(p=>p.stage==='free'&&p.held&&p.tab==='b'&&p.F===undefined)(${PA_P})`, 9], PA_CHECK('the reveal')];
+const PA_RUN = [['click', 'am-pa-go'], ['until', `(p=>p.run||p.state==='end')(${PA_P})`, 3], ['eval', `(()=>{if(${PA_P}.run)document.getElementById('btn-am-pa-go').click();})()`], ['until', `(p=>p.state==='end')(${PA_P})`, 9]];
+const PA_PLATE = [['click', 'sk-am-pa-ta'], ['until', `(p=>p.tab==='a'&&p.q===90)(${PA_P})`, 3]];
+const PA_AT = (q, F, what, had) => [['set', 'am-pa-q', q], ...PA_OPEN(`p.q===${q}&&p.F===${F}`, what, had)];
+const PA_HIGH = (h, F, what, had) => [['set', 'am-pa-h', h], ...PA_OPEN(`p.h===${h}&&p.F===${F}`, what, had)];
+const PA_QUIET = [...PA_ANSWER, ...PA_PLATE, ['set', 'am-pa-q', 24], ['until', `(p=>!p.due&&p.state==='none'&&p.q===24)(${PA_P})`, 5], PA_CHECK('nothing was run yet'), ['set', 'am-pa-q', 90], ...PA_RUN, ...PA_OPEN('p.F===3.5', 'along the leg'),
+  ...PA_AT(0, 3.5, 'along the roof'), ...PA_AT(48, 3.5, 'near a diagonal'), ...PA_AT(126, 1.9, 'near the other diagonal'), ...PA_AT(18, 1, '18 degrees'), ...PA_AT(108, 1, '108 degrees'),
+  ...PA_AT(24, 0, 'one of the two'), ['until', `${PA_P}.found.length===1`, 2], ...PA_AT(30, 1, '30 degrees'), ...PA_AT(24, 0, 'the first one again')];
+const PA_Q = ['quiet'];
+const PA_STEEP = [...PA_ANSWER, ...PA_PLATE, ...PA_RUN, ...PA_OPEN('p.F===3.5', 'along the leg'), ...PA_AT(156, 4.7, 'the steepest place before the quiet axles'), ...PA_AT(24, 0, 'one quiet axle'), ...PA_AT(162, 4.7, 'the steepest place after one of the two'),
+  ['set', 'am-pa-q', 114], PA_WON('quiet'), ...PA_AT(0, 3.5, 'along the roof', PA_Q), ...PA_AT(42, 2.8, '42 degrees', PA_Q), ...PA_AT(48, 3.5, '48 degrees', PA_Q), ...PA_AT(60, 4.5, '60 degrees', PA_Q), ...PA_AT(78, 4.5, '78 degrees', PA_Q)];
+const PA_BALL = [...PA_ANSWER, ['set', 'am-pa-h', 8.5], ['until', `(p=>!p.due&&!p.held&&p.state==='none'&&p.h===8.5)(${PA_P})`, 5], PA_CHECK('nothing was run yet'), ['set', 'am-pa-h', 10], ...PA_RUN, ...PA_OPEN('p.F===1.1', 'as high as wide'),
+  ...PA_HIGH(7.5, 0.6, '7.5 cm'), ...PA_HIGH(12.5, 4.4, 'the highest'), ...PA_HIGH(5, 1.1, 'the lowest'), ...PA_HIGH(8.25, 0.2, '8.25 cm'), ...PA_HIGH(9, 0.2, '9 cm')];
 
 module.exports = [
   // ── chapter A, lesson 1 · a bowl, two covers, stripes (from here to the last })(), into the common file) ──
@@ -673,6 +693,100 @@ module.exports = [
       // 3 twin: 10 or 14, 2 of 14 places. Open: 4 (6 masses off), 6 (8 off), 12 (10 off), and 2, the blue wave itself
       { steps: [...CW_OPEN, ['click', 'sk-am-cw-b'], ['until', `${PR}.tab==='b'`, 1], NOT_YET(CW, 'twin', 'the other tab'), ...CW_TWIN(6, 8), ...CW_TWIN(2, 0), ...CW_TWIN(4, 6), ...CW_TWIN(12, 10), ...CW_TWIN(9, 11), ['set', 'am-cw-n', 10], NOW(CW, 'twin')],
         band: { slider: 'am-cw-n', values: [10, 10] } }] },
+  ];
+  })(),
+  // ── chapter F, lesson 1 · to quieten an axle (from here to the last })(), into the common file) ──
+  ...(() => {
+  const IT = 'am-rigid-body.am-inertia-tensor';
+  // the answer: the rod alone, its mirror image, both; nothing is finished by them, though the axle is quiet at their end
+  const IT_OPEN = [FRESH(IT), ['until', `${PR}.shut`, 1], ANSWER(4), ['until', `${PR}.stage==='rev'`, 1], ['until', `${PR}.stage==='shown'`, 16], NOT_YET(IT, null, 'the two rods show the answer')];
+  const IT_TAB = [['click', 'sk-am-it-a'], ['until', `${PR}.tab==='a'&&${PR}.state==='none'`, 1]];
+  // a run to its end; a setting that is judged as it is let go, with these printed numbers, and does not pass
+  const IT_RUN = [['click', 'am-it-go'], ['until', `${PR}.state==='run'`, 1], ['until', `${PR}.state==='end'`, 9]];
+  const IT_FAIL = (id, v, printed, m, what) => [['set', id, v], ['until', `(p=>p.state==='end'&&JSON.stringify(p.v)==='${JSON.stringify(printed)}')(${PR})`, 2], NOT_YET(IT, m, what)];
+  // both numbers in place, and nothing has run: no verdict. Then the opening places are run, and near ones follow
+  const run = [...IT_OPEN, ...IT_TAB, ['set', 'am-it-ar', 7.5], ['set', 'am-it-az', 8], ['until', `(p=>p.state==='none'&&p.far===7.5&&p.along===8&&p.rest===0)(${PR})`, 1], NOT_YET(IT, 'run', 'the right place, and nothing has run'),
+    ['set', 'am-it-ar', 12], ['set', 'am-it-az', -8], ...IT_RUN, ['until', `JSON.stringify(${PR}.v)==='[4.3,-0.7]'`, 1], NOT_YET(IT, 'run', 'the opening places'),
+    ...IT_FAIL('am-it-az', 8, [1.2, 2.4], 'run', 'opposite the fixed one, and not balanced at rest'), ...IT_FAIL('am-it-az', 5, [1.8, 1.8], 'run', 'ℓ on the axle, and not balanced at rest'),
+    ['set', 'am-it-az', 0], ...IT_FAIL('am-it-ar', 7.5, [1, -1], 'run', 'balanced at rest, in the middle of the axle'), ...IT_FAIL('am-it-az', 6, [0.2, -0.2], 'run', 'balanced at rest, two steps beside the place'),
+    ['set', 'am-it-ar', 7], ...IT_FAIL('am-it-az', 8, [-0.1, -0.3], 'run', 'opposite, a step too near'),
+    ['set', 'am-it-az', 10], ...IT_FAIL('am-it-ar', 7.5, [-0.2, 0.2], 'run', 'balanced at rest, two steps beyond the place')];
+  const pair = [...IT_OPEN, ...IT_RUN, ['until', `JSON.stringify(${PR}.v)==='[-2.3,2.3]'`, 1], NOT_YET(IT, 'pair', 'the place of the mirror image'),
+    ...IT_FAIL('am-it-bz', 0, [3.8, -3.8], 'pair', 'in the middle, where the second rod does nothing'), ...IT_FAIL('am-it-bz', 9, [0.4, -0.4], 'pair', 'a step too near the middle'), ...IT_FAIL('am-it-bz', 11, [-0.4, 0.4], 'pair', 'a step too far from it'),
+    ['set', 'am-it-br', 15], ['set', 'am-it-bz', 8], ['until', `(p=>p.state==='end'&&p.ok&&p.chip.state==='info')(${PR})`, 2], NOT_YET(IT, null, 'quiet, at another distance')];
+  const far = [...IT_OPEN, ...IT_RUN, ['set', 'am-it-bz', 10], NOW(IT, 'pair'), ...IT_FAIL('am-it-br', 20, [-2.6, 2.6], 'far', 'the place that was right at 12 cm'),
+    ...IT_FAIL('am-it-bz', 17, [-7, 7], 'far', 'farther from the middle'), ...IT_FAIL('am-it-bz', 5, [0.6, -0.6], 'far', 'a step too near'), ...IT_FAIL('am-it-bz', 7, [-0.6, 0.6], 'far', 'a step too far')];
+  return [
+    { sim: IT, missions: [
+      // 1 run: at most 0.1 N in each bearing: 7.5 cm and 7 to 9 cm, 3 of 775 places; at 7.5 cm 3 of 31
+      { steps: [...run, ['set', 'am-it-az', 8], NOW(IT, 'run')], band: { slider: 'am-it-az', values: [7, 9] } },
+      // 2 pair: at 12 cm only 10 cm, one of 31 places
+      { steps: [...pair, ['set', 'am-it-br', 12], ['set', 'am-it-bz', 10], NOW(IT, 'pair')], band: { slider: 'am-it-bz', values: [10, 10] } },
+      // 3 far: at 20 cm only 6 cm, one of 31 places
+      { steps: [...far, ['set', 'am-it-bz', 6], NOW(IT, 'far')], band: { slider: 'am-it-bz', values: [6, 6] } }] },
+  ];
+  })(),
+  { sim: PA_KEY, missions: [
+    // 1 quiet: 24 and 114 degrees, both: 2 of 30 places (0.0 N). Open: 0 and 90 (3.5 N), 48 (3.5), 126 (1.9), and one step beside each (1.0)
+    { steps: [...PA_QUIET, ['set', 'am-pa-q', 114], PA_WON('quiet')], band: { slider: 'am-pa-q', values: [114, 114] } },
+    // 2 steep: after both quiet axles, 66, 72, 156, 162 degrees: 4 of 30 places (4.7 N). Open: 0 and 90 (3.5 N), 42 (2.8), 48 (3.5), 60 and 78 (4.5)
+    { steps: [...PA_STEEP, ['set', 'am-pa-q', 66], PA_WON('steep')], band: { slider: 'am-pa-q', values: [66, 72] } },
+    // 3 ball: 8.5 and 8.75 cm: 2 of 31 places (0.1 N). Open: 10 (1.1 N), 7.5 (0.6), 12.5 (4.4), 5 (1.1), 8.25 and 9 (0.2)
+    { steps: [...PA_BALL, ['set', 'am-pa-h', 8.5], PA_WON('ball')], band: { slider: 'am-pa-h', values: [8.5, 8.75] } }] },
+  // ── chapter F, lesson 3 · the book in the space station (from here to the last })(), into the common file) ──
+  ...(() => {
+  const TR = 'am-rigid-body.am-tennis-racket';
+  // no slider before the answer; after it the throw from 4.0° plays, and ״to the end״ is pressed in it
+  const OPEN_TR = [FRESH(TR), ['until', `${PR}.shut&&document.getElementById('inp-am-tr-d').offsetParent===null`, 1], ANSWER(3),
+    ['until', `${PR}.stage==='rev'&&${PR}.going>0`, 4], ['click', 'am-tr-go'], ['until', `${PR}.stage==='shown'&&${PR}.state==='end'&&${PR}.T===1.7`, 2], NOT_YET(TR, null, 'the reveal')];
+  // a throw was seen in ״זריקה״: a place (0 the nearest to the middle axis, 16 the farthest), and the end picture by itself. s: which axis it leans to, T: from turning over to turning over
+  const THROW_TR = (v, s, T) => [['set', 'am-tr-d', v], ['until', `${PR}.v===${v}&&${PR}.s==='${s}'&&${PR}.state==='end'&&${PR}.T===${T}`, 4]];
+  const SIDE_TR = (s, T) => [['click', `am-tr-${s}`], ['until', `${PR}.s==='${s}'&&${PR}.state==='end'&&${PR}.T===${T}`, 4]];
+  // the first run of the satellite, by its button, and ״to the end״
+  const RUN_TR = [['click', 'sk-am-tr-t-lose'], ['until', `${PR}.tab==='lose'&&${PR}.state==='none'`, 1], ['click', 'am-tr-on'], ['until', `${PR}.going>0`, 2], ['click', 'am-tr-on'], ['until', `${PR}.state==='end'&&${PR}.eye==='none'`, 3]];
+  const LOSE_TR = (p, eye) => [['set', 'am-tr-p', p], ['until', `${PR}.p===${p}&&${PR}.state==='end'&&${PR}.eye==='${eye}'`, 4]];
+  // the last step of a mission: the band varies its slider, so it waits for the mission alone
+  const LAST_TR = (id, slider, v) => [['set', slider, v], ['until', DONE(TR, id), 5]];
+  return [
+    { sim: TR, missions: [
+      // 1 both: 1.4 s (1.3 to 1.5) to each axis: 8 or 11° to the short one, 4 or 5.7° to the long one, 2 of 17 places each. Open: 23° (1.0 s), 4.0° (1.7), 8° alone, 11° too (the same axis again), 11° to the long one (1.0); the first find is kept over another tab
+      { steps: [...OPEN_TR, ...THROW_TR(14, 'c', 1.1), ...THROW_TR(15, 'c', 1), NOT_YET(TR, 'both', '23 degrees'), ...THROW_TR(10, 'c', 1.7), NOT_YET(TR, 'both', '4 degrees'), ...THROW_TR(12, 'c', 1.4), NOT_YET(TR, 'both', 'the short axis alone'), ...THROW_TR(13, 'c', 1.3), NOT_YET(TR, 'both', 'the short axis again'),
+          ['click', 'sk-am-tr-t-lose'], ['until', `${PR}.tab==='lose'`, 1], ['click', 'sk-am-tr-t-throw'], ['until', `${PR}.tab==='throw'&&${PR}.state==='end'`, 3], ...SIDE_TR('e', 1), NOT_YET(TR, 'both', '11 degrees to the long axis'), ...LAST_TR('both', 'am-tr-d', 10)],
+        band: { slider: 'am-tr-d', values: [10, 11] } },
+      // 2 later: 3.0 s (2.9 to 3.1): 0.18 or 0.25° to the short axis, 2 of 17 places. Open: 23° (1.0), 4.0° (1.7), 2.0° (2.1), 0.35° (2.8), 0.13° (3.3)
+      { steps: [...OPEN_TR, ...THROW_TR(10, 'c', 1.7), NOT_YET(TR, null, '4 degrees'), ...THROW_TR(8, 'c', 2.1), NOT_YET(TR, 'later', '2 degrees'), ...THROW_TR(3, 'c', 2.8), NOT_YET(TR, 'later', '0.35 degrees'), ...THROW_TR(0, 'c', 3.3), NOT_YET(TR, 'later', '0.13 degrees'), ...LAST_TR('later', 'am-tr-d', 2)],
+        band: { slider: 'am-tr-d', values: [1, 2] } },
+      // 3 over: 50 per cent, 1 of 27. Open: 0, 25 and 47.5 (still round the long axis), 65 and 52.5 (over, but less is enough)
+      { steps: [...OPEN_TR, ...RUN_TR, NOT_YET(TR, null, 'nothing lost'), ...LOSE_TR(25, 'long'), ...LOSE_TR(65, 'short'), NOT_YET(TR, 'over', '65 per cent'), ...LOSE_TR(47.5, 'long'), NOT_YET(TR, 'over', '47.5 per cent'), ...LOSE_TR(52.5, 'short'), NOT_YET(TR, 'over', '52.5 per cent'), ...LAST_TR('over', 'am-tr-p', 50)],
+        band: { slider: 'am-tr-p', values: [50, 50] } }] },
+  ];
+  })(),
+  // ── chapter F, lesson 4 · a wheel held by one end of its axle (from here to the last })(), into the course's file) ──
+  ...(() => {
+  const STP = 'am-rigid-body.am-spinning-top';
+  // no control before the answer; the run that answers is skipped by a tap on the picture and leaves its number: 3.5 degrees down
+  const STP_OPEN = [FRESH(STP), ['until', `${PR}.shut&&${PR}.stage==='ask'&&${PR}.nod===undefined&&document.getElementById('btn-am-st-go').offsetParent===null&&document.getElementById('inp-am-st-w').offsetParent===null`, 1], ANSWER(1),
+    ['until', `${PR}.going<1`, 1], NOT_YET(STP, null, 'the run that answers'), ['click', '#sim-canvas'], ['until', `${PR}.stage==='free'&&${PR}.state==='end'&&${PR}.nod==='3.5'&&${PR}.side===-1`, 1], NOT_YET(STP, null, '20 rad/s from rest')];
+  // one slider let go: the end follows, and prints how far the free end swings (side: −1 below the level, 1 above it)
+  const STP_AT = (z, v, w, p, nod, side) => [['set', z, v], ['until', `${PR}.state==='end'&&${PR}.w===${w}&&${PR}.p===${p}&&${PR}.nod==='${nod}'&&${PR}.side===${side}`, 2], NOT_YET(STP, null, `spin ${w}, round ${p}`)];
+  // a push, and by a tap on the picture to its end; the row of pushes so far, and how high the end is
+  const STP_PUSH = (z, row, high) => [['click', `am-st-${z}`], ['until', `${PR}.going<1`, 1], ['click', '#sim-canvas'], ['until', `${PR}.state==='end'&&${PR}.L.join(' ')==='${row}'&&${PR}.high==='${high}'`, 1], NOT_YET(STP, null, row)];
+  const STP_NONE = [['click', 'am-st-none'], ['until', `${PR}.L.length===0&&${PR}.state!=='end'`, 1]];
+  return [
+    { sim: STP, missions: [
+      // 1 smooth: at 16 rad/s 1.0 alone of 31 (0.1 degrees). Open: from rest (5.4), one step short (0.9: 0.6 below), one step over (1.1: 0.4 above), the two ends of the slider (10.7 and 5.3), and a level way at another spin (20 with 0.8: 0.1)
+      { steps: [...STP_OPEN, ...STP_AT('am-st-p', 0.8, 20, 0.8, '0.1', -1), ...STP_AT('am-st-w', 16, 16, 0.8, '1.2', -1), ...STP_AT('am-st-p', 0, 16, 0, '5.4', -1), ...STP_AT('am-st-p', -1, 16, -1, '10.7', -1), ...STP_AT('am-st-p', 2, 16, 2, '5.3', 1),
+          ...STP_AT('am-st-p', 0.9, 16, 0.9, '0.6', -1), ...STP_AT('am-st-p', 1.1, 16, 1.1, '0.4', 1), ['set', 'am-st-p', 1], NOW(STP, 'smooth')],
+        band: { slider: 'am-st-p', values: [1] } },
+      // 2 rise: three pushes onward, 1 of 84 rows of one to three (15.9 degrees). Open: no push at all, one (5.3), two (10.6), two and one upward (10.5), as high but with a fourth (15.9), and three back (−15.6)
+      { steps: [...STP_OPEN, ['click', 'sk-am-st-b'], ['until', `${PR}.tab==='b'&&${PR}.high==='0.0'`, 1], NOT_YET(STP, null, 'no push'), ...STP_PUSH('on', 'on', '5.3'), ...STP_PUSH('on', 'on on', '10.6'), ...STP_PUSH('up', 'on on up', '10.5'),
+          ...STP_PUSH('on', 'on on up on', '15.9'), ...STP_NONE, ...STP_PUSH('back', 'back', '−5.2'), ...STP_PUSH('back', 'back back', '−10.4'), ...STP_PUSH('back', 'back back back', '−15.6'), ...STP_NONE,
+          ['click', 'am-st-on'], ['wait', 1], ['click', 'am-st-on'], ['wait', 1], ['click', 'am-st-on'], ['until', `${PR}.going<1&&${PR}.L.length===3`, 1], ['click', '#sim-canvas'], NOW(STP, 'rise')],
+        band: { open: 'four buttons and no slider: one row of up to three pushes passes out of 84, three pushes onward' } },
+      // 3 slow: from rest, 12 rad/s alone of 31 (9.5 degrees; 11 gives 11.2). Open: as it opens (20: 3.5), one step faster (13: 8.2), one step slower (11: 11.2), the slowest (9: 16.2), the fastest (39: 0.9), and 12 when the hand gives 0.1
+      { steps: [...STP_OPEN, ...STP_AT('am-st-w', 39, 39, 0, '0.9', -1), ...STP_AT('am-st-w', 9, 9, 0, '16.2', -1), ...STP_AT('am-st-w', 11, 11, 0, '11.2', -1), ...STP_AT('am-st-p', 0.1, 11, 0.1, '10.5', -1), ...STP_AT('am-st-w', 12, 12, 0.1, '8.8', -1),
+          ...STP_AT('am-st-w', 13, 13, 0.1, '7.5', -1), ...STP_AT('am-st-p', 0, 13, 0, '8.2', -1), ['set', 'am-st-w', 12], NOW(STP, 'slow')],
+        band: { slider: 'am-st-w', values: [12] } }] },
   ];
   })(),
 ];
