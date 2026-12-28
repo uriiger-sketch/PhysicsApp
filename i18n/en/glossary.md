@@ -1044,3 +1044,30 @@ Conventions of the Academy, in both languages:
 | פיונים · מטאור · התפרצות על השמש | pions · meteor · solar flare |
 | הסרט מואט פי מיליון | the film is slowed down by a factor of 1 million (on a canvas: slowed down 1 million times) |
 | להזניק (שחיינים) | to start the race |
+
+## Terms added with Special relativity, chapter 2 (v28.78)
+
+| Hebrew | English |
+|---|---|
+| שעון אור · תקתוק · מתקתק לאט | light clock · a tick · ticks slowly |
+| באלכסון · האלכסון | along a slant · the slant |
+| איטי פי · קצר פי · נמוך פי | slow by a factor of · shorter by a factor of · lower by a factor of |
+| נמשך פי 2 יותר זמן · פי 1.41 (בתמונה) | lasts twice as long · 1.41 times as long |
+| הגורם · להפוך את הנוסחה | the factor (never "Lorentz factor") · to turn the formula upside down |
+| זמן עצמי · אורך עצמי | proper time · proper length |
+| השעון שהיה בשני האירועים | the clock that was at both events |
+| לפי עצמו (שעון, מיואון) | by its own clock, by its own measure (never "by itself") |
+| התארכות הזמן · התקצרות האורך | time dilation · length contraction (names; in the text: slow, short) |
+| מוט · עמוד · סרט מידה · כתם צבע | rod · post · tape measure · spot of paint |
+| לסמן את הקצוות · ללכוד | to mark the ends · to catch (in the simulation) |
+| הקצה הקדמי · הקצה האחורי | the front end · the rear end |
+| לאורך התנועה · לרוחב התנועה | along the motion · across the motion |
+| השעון האחורי מקדים · מקדים ב־ | the rear clock is ahead · ahead by (never "runs ahead", "is fast") |
+| הקדים מההתחלה · התקדם ב־ | was ahead from the start · advanced by |
+| מכוונים לפי הרכבת | synchronized by the train |
+| מיואון · דועך · נשארו · זמן חיים | muon · decays · are left · lifetime |
+| לפי ההר · לפי כדור הארץ · לפי המעבדה | by the mountain · by Earth · by the lab |
+| מונה · מסלול · הדרך אליו | counter · track · the way to it |
+| שנת אור · חללית · מגדל | light-year · spaceship · tower |
+| לפגישה הבאה · צלמו · בין התמונות | Next meeting · Take a photo · Between the photos |
+| מוגדל פי 10, והסרט מואט פי 10 | Enlarged 10×, the film slowed 10× (narrow: Film 10× larger and slower) |

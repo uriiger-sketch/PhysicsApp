@@ -1,6 +1,6 @@
 # The Academy: what is done, and what comes next
 
-Written at v28.77.
+Written at v28.78.
 
 ## Done
 
@@ -63,10 +63,20 @@ platform", "by the train"), a picture shows one side at a time, and light runs a
 every picture of the course. Its kit parts, made for all seven chapters: the wagon and the platform with their clocks,
 light, and the button that goes from one side to the other (`acadTwo`).
 
+Chapter 2 of 7 (v28.78): time dilation and length contraction, four lessons (the light clock and the moving clock that
+ticks slowly, the moving rod that is short, the rear clock that is ahead, and the muons: two stories, the same facts).
+Its panel passed all 28 items of its ballot, none rejected.
+
 ## Next: the third course goes on
 
-Chapter 2, time dilation and length contraction: its blueprint has been examined twice, its lessons are being written.
-Then chapters 3 to 7 (`ACADEMY` in the master), and after them electrodynamics, thermodynamics, statistical mechanics and
+Chapter 3, the Lorentz transformations (the transformation, the addition of velocities, the Doppler effect,
+aberration and the headlight effect), is written and drawn and has been read by its panel, but not voted on: the four
+lessons, their simulations with voice, animations and recipes, the formula sheet, the kit's new parts (`acadMany` for a
+choice among several sides, `acadSteps` for a value of few places, `acadSpark`), and the five seats' 28 findings with
+their exact pairs (none a blocker; three major: the Doppler missions do not say by whose clock, a side that runs into
+the next noun, a held button that ends a film and wipes the result). What remains: the ballot and the vote, the fixes
+and their re-check, the chapter's page checks, the English edition and its independent reading, and the release.
+Then chapters 4 to 7 (`ACADEMY` in the master), and after them electrodynamics, thermodynamics, statistical mechanics and
 quantum theory. Each course begins as the first three did: a professor's blueprint and the course's notation, an examination
 of the blueprint by all five seats, and only then the lessons.
 

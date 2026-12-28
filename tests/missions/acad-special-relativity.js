@@ -36,6 +36,27 @@ const MT_WHOLE = [...MT_TABLE, ['set', 'sr-mm-l', 27], ['until', `(p=>!p.due&&p.
   ...MT_ARM(1, 0.04, 'the shortest'), ...MT_ARM(17, 0.62, 'as the square of the arm'), ...MT_ARM(22, 0.8, 'twice as long'), ...MT_ARM(25, 0.91, '25 m'), ...MT_ARM(30, 1.09, '30 m'), ...MT_WIND(25, 0.76, 'less wind'), ...MT_ARM(40, 1.01, 'a whole fringe, but by another wind'), ...MT_WIND(30, 1.45, 'the longest')];
 const MT_LIMIT = [...MT_TABLE, ...MT_RUN('sr-mm-turn'), ...MT_OPEN('p.L===11&&p.v===30&&p.fr===0.4', 'as in 1887'), ...MT_WIND(15, 0.1, 'half'), ...MT_WIND(8, 0.03, '8 km/s'), ...MT_WIND(2, 0, 'a twentieth'), ...MT_WIND(1, 0, 'a twentieth, below'), ...MT_WIND(0, 0, 'no wind'), ...MT_WIND(5, 0.01, '5 km/s'), ...MT_ARM(20, 0.02, '0.02, but with another arm'), ...MT_WIND(12, 0.12, '12 km/s'), ...MT_ARM(11, 0.06, '11 m again')];
 const MT_FLOW_ALL = [...MT_FLOW, MT_PULL(65), ['until', `(p=>!p.due&&!p.drag&&p.state==='end')(${MT_P})`, 8], MT_WON('flow')];
+const LC_KEY = 'sr-time-length.sr-length-contraction';
+const LC_P = "document.getElementById('sim-canvas')._probe()";
+const LC_CHECK = (what, but = []) => ['eval', `new Promise((ok, no) => setTimeout(() => { const g = Object.keys((state.missions || {})['${LC_KEY}'] || {}).filter(id => !${JSON.stringify(but)}.includes(id));
+    if (g.length) no(new Error(${JSON.stringify(what)} + ': ' + g.join(', ') + ' finished')); else ok(); }, 250))`];
+const LC_WON = id => ['until', `!!((state.missions||{})['${LC_KEY}']||{})['${id}']`, 10];
+const LC_ANSWER = [LC_CHECK('at the opening state'), ['until', `(p=>p.shut&&p.stage==='ask')(${LC_P})`, 2], ['click', '.sk-predict .sk-opt:nth-of-type(1)'], ['until', `${LC_P}.stage==='rev'||${LC_P}.stage==='free'`, 3],
+  ['eval', `(()=>{if(${LC_P}.stage==='rev')document.getElementById('btn-sr-lc-go').click();})()`], ['until', `(p=>p.stage==='free'&&!p.run&&!p.busy&&p.side==='p'&&p.state==='none'&&p.D===18)(${LC_P})`, 9], LC_CHECK('the reveal')];
+const LC_PULL = D => ['drag', `(W,H,p)=>[0,1,2,3,4,5].map(i=>[p.grip[0]+(${D}-p.D)*p.m*i/5,p.grip[1]])`];
+const LC_PUT = (D, what, but) => [LC_PULL(D), ['until', `(p=>!p.due&&!p.drag&&!p.run&&p.state==='none'&&p.D===${D})(${LC_P})`, 5], LC_CHECK(what + ', no pass yet', but)];
+const LC_END = [['eval', `(()=>{if(${LC_P}.run)document.getElementById('btn-sr-lc-go').click();})()`], ['until', `(p=>!p.run&&!p.busy&&!p.due&&p.state==='end')(${LC_P})`, 12]];
+const LC_PASS = [['click', 'sr-lc-go'], ['until', `(p=>p.run||p.state==='end')(${LC_P})`, 3], ...LC_END];
+const LC_SIDE = s => [['click', 'sr-lc-t'], ['until', `(p=>p.side==='${s}'&&!p.busy)(${LC_P})`, 5]];
+const LC_OPEN = (D, P, T, what, but) => [['until', `(p=>p.state==='end'&&p.D===${D}&&p.P===${P}&&p.T===${T})(${LC_P})`, 5], LC_CHECK(what, but)];
+const LC_TRY = (D, P, T, what, but) => [...LC_PUT(D, what, but), ...LC_PASS, ...LC_OPEN(D, P, T, what, but)];
+const LC_LENGTH = [...LC_ANSWER, ...LC_PASS, ...LC_OPEN(18, 120, 80, 'the rod\'s own length'), ...LC_TRY(22.5, 145, 100, 'the rod\'s numbers agree, by the platform'), ...LC_TRY(11.7, 85, 52, 'shorter twice'), ...LC_TRY(12.6, 90, 56, '10 ns too early'), ...LC_TRY(16.2, 110, 72, '10 ns too late'),
+  ...LC_SIDE('t'), ...LC_END, ...LC_OPEN(16.2, 110, 72, '10 ns too late, the same by the rod'), ...LC_TRY(14.4, 100, 64, 'the right place, by the rod'), ...LC_PUT(17.1, 'back'), ...LC_PUT(14.4, 'the right place, empty cards'), ...LC_SIDE('p'), LC_CHECK('the right place by the platform, empty cards'), ...LC_PUT(17.1, 'away again')];
+const LC_ONE = [...LC_ANSWER, ...LC_PASS, ...LC_OPEN(18, 120, 80, 'two clocks'), ...LC_TRY(32.4, 200, 144, 'out of the way, to the right'), ...LC_TRY(1.8, 30, 8, 'two posts, 1.8 m apart'), ...LC_TRY(14.4, 100, 64, 'the length, by two clocks', ['length']),
+  ...LC_SIDE('t'), ...LC_END, ...LC_TRY(0, 20, 0, 'one clock, by the rod', ['length']), ...LC_PUT(9, 'back', ['length']), ...LC_SIDE('p'), LC_CHECK('empty cards, by the platform', ['length'])];
+const LC_TRAIN = [...LC_ANSWER, ...LC_SIDE('t'), LC_CHECK('by the rod, no pass yet'), ...LC_PASS, ...LC_OPEN(18, 120, 80, 'its own length, on the platform\'s tape'), ...LC_TRY(14.4, 100, 64, 'the platform\'s numbers agree'), ...LC_TRY(11.7, 85, 52, 'shorter twice'), ...LC_TRY(20.7, 135, 92, '8 ns too early'), ...LC_TRY(24.3, 155, 108, '8 ns too late'), ...LC_TRY(0, 20, 0, 'one place'),
+  ...LC_PUT(18, 'back'), ...LC_SIDE('p'), LC_CHECK('empty cards, by the platform')];
+const LC_LAST = but => [['until', `(p=>!p.due&&!p.drag&&!p.run&&p.state==='none')(${LC_P})`, 5], LC_CHECK('the right place, no pass yet', but), ...LC_PASS];
 
 module.exports = [
   // ── chapter A, lesson 1 · a boat beside a wave, and two balls (from here to the last })(), into the common file) ──
@@ -149,6 +170,124 @@ module.exports = [
           ...SM_SIDE('t'), ['until', `${PR}.say.t==='once'`, 1], NOT_YET(SM, null, 'at once by the train'), ['set', 'sr-sm-l', 70], ['until', `${PR}.s===70&&${PR}.state==='end'&&${PR}.say.t==='front'`, 3], NOT_YET(SM, null, 'the right place, by the train: the mission asks for the platform'), ['set', 'sr-sm-l', 50], ...SM_SIDE('p'), ...SM_L(25, '15', '105', 'nearer to the rear door'), ...SM_L(100, '60', '0', 'beside the front door'), ...SM_L(80, '48', '28', 'as in the wagon of the text'),
           ...SM_L(65, '39', '49', 'one step too little'), ...SM_L(75, '45', '35', 'one step too much'), ['set', 'sr-sm-l', 70], SM_NOW('lamp')],
         band: { slider: 'sr-sm-l', values: [67.5, 72.5] } }] },
+  ];
+  })(),
+  // ── chapter B, lesson 1 · a light clock that flies past (from here to the last })(), into the common file) ──
+  ...(() => {
+  const TD = 'sr-time-length.sr-time-dilation';
+  // what must be printed, reckoned here once more and not taken from the simulation: Pythagoras
+  const NUM = (m, n) => { const t = +Math.hypot(m, n).toFixed(1); return [m, t, +(n / Math.hypot(m, n)).toFixed(2), Math.round(100 * t / m + 1e-9) / 100]; };
+  // the mirror pulled to a height and a way to the side; between two places the simulation takes the nearer
+  const TO = (m, n, o) => ['drag', `(W,H,p)=>[p.grip,[p.grip[0]+(${n}-p.at[1])*p.px[0],p.grip[1]-(${m}-p.at[0])*p.px[1]]]`, ...(o ? [o] : [])];
+  const printed = (tab, m, n) => ['until', `(p=>p.tab==='${tab}'&&JSON.stringify(p.at)==='${JSON.stringify([m, n])}'&&JSON.stringify(p.n)==='${JSON.stringify(NUM(m, n).slice(0, tab === 'train' ? 4 : 3))}')(${PR})`, 2];
+  const FAIL = tab => (m, n, id, what) => [TO(m, n), printed(tab, m, n), NOT_YET(TD, id, what)], T = FAIL('train'), P = FAIL('platform');
+  const TAB = (k, tab) => [['click', 'sk-sr-td-' + k], ['until', `${PR}.tab==='${tab}'`, 1]], first = v => ['until', `${PR}.first===${v}`, 1], NONE = ['until', `!('first' in ${PR})`, 1];
+  // the answer: "about 0.5 ns"; nothing is finished by it
+  const OPEN = [FRESH(TD), ['until', `${PR}.shut`, 1], ANSWER(2), ['until', `${PR}.stage==='rev'`, 1], ['until', `${PR}.stage==='shown'`, 16], NOT_YET(TD, null, 'the answer')];
+  // 1 double: wrong slants; the right one in the other tab; then the first clock, 1.05 m, and what is no second one
+  const double = [...OPEN, ...T(10, 10, 'double', '45 degrees'), ...T(10, 15, 'double', 'half again as far to the side as it is high'), ...T(10, 20, 'double', 'twice as far to the side as it is high'), ...T(10, 15.5, 'double', 'a little too steep'), ...T(10, 19.5, 'double', 'a little too flat'), NONE,
+    ...TAB('p', 'platform'), ...P(9, 15.5, 'double', 'by the train, with a clock of the platform'), NONE, ...TAB('t', 'train'), NOT_YET(TD, 'double', 'the tab opened'),
+    ...T(7, 12, 'double', 'one clock only'), first(1.05), ...T(10, 12, 'double', 'straight up from the first'), ...T(9, 15.5, 'double', 'a second clock 0.30 m higher'), first(1.05), ...T(7, 12.5, 'double', 'the first clock once more'),
+    TO(11, 19, { keep: true }), NOT_YET(TD, 'double', 'the finger still on the mirror'), ['lift'], NOW(TD, 'double')];
+  const at = double.findIndex(s => s[0] === 'drag' && s[2] && s[2].keep);
+  // 2 pair: 12 by the train and 20 by the platform
+  const pair = [...OPEN, ...T(16, 12, 'pair', 'the two numbers changed over'), ...T(12, 12, 'pair', '12 to the side'), ...T(12, 20, 'pair', '20 to the side'), ...T(12, 9, 'pair', '0.6c'), ...T(12, 14.5, 'pair', 'a little too steep'), ...T(12, 17.5, 'pair', 'a little too flat'), ...T(10, 17.5, 'pair', 'too low'), ...T(14, 14, 'pair', 'too high'),
+    ...TAB('p', 'platform'), ...P(12, 16, 'pair', 'by the train 20, by the platform 12'), ...TAB('t', 'train'), NOT_YET(TD, 'pair', 'the tab opened')];
+  // 3 mirror: 13 by the train and 5 by the platform, in the second tab; the same triangle in the first is another clock
+  const mirror = [...OPEN, ...T(5, 12, 'mirror', 'by the train 5, by the platform 13'), ...TAB('p', 'platform'), NOT_YET(TD, 'mirror', 'the tab opened'), ...P(13, 0, 'mirror', '13 is the height'), ...P(13, 5, 'mirror', '13 is the height, and 5 to the side'), ...P(5, 8, 'mirror', '8 to the side'), ...P(5, 10.5, 'mirror', 'a little too steep'), ...P(5, 13.5, 'mirror', 'a little too flat'),
+    ...P(7, 11, 'mirror', 'too high')];
+  return [
+    { sim: TD, missions: [
+      // 1 double: a factor of 1.85 to 2.15 as printed, at two heights 0.45 m or more apart: 50 of 559 places. The second one, at 1.65 m, may end at 1.50 m, which is 0.45 m from the first
+      { steps: double, band: { drag: at, r: 6 } },
+      // 2 pair: 11 to 13 ns and 19.0 to 21.0 ns: 16 places
+      { steps: [...pair, TO(12, 16), NOW(TD, 'pair')], band: { drag: pair.length, r: 6 } },
+      // 3 mirror: 4 to 6 ns and 12.0 to 14.0 ns: 14 places
+      { steps: [...mirror, TO(5, 12), NOW(TD, 'mirror')], band: { drag: mirror.length, r: 6 } },
+    ] },
+  ];
+  })(),
+  { sim: LC_KEY, missions: [
+    // 1 length: 13.5, 14.4, 15.3 m by the platform: 3 of 37 places, 27 px (95, 100, 105). Open: 11.7 (85), 12.6 (90), 16.2 (110), 18.0 (120), 22.5 (145), and 14.4 by the rod. Once won, post 2 stands at 14.4 and the cards say 100 | 64
+    { steps: [...LC_LENGTH, LC_PULL(14.4), ...LC_LAST(), LC_WON('length'), ['until', `(p=>p.D===14.4&&p.P===100&&p.T===64)(${LC_P})`, 5]], band: { drag: LC_LENGTH.length, r: 6 } },
+    // 2 one: 0.0 and 0.9 m by the platform: 2 of 37 places, and all that lies beyond the end. Open: 1.8, 14.4, 18.0, 32.4 m, and 0.0 by the rod. Once won, 0.0 m and 20 | 0
+    { steps: [...LC_ONE, LC_PULL(0), ...LC_LAST(['length']), LC_WON('one'), ['until', `(p=>p.D===0&&p.P===20&&p.T===0)(${LC_P})`, 5]], band: { drag: LC_ONE.length, r: 6 } },
+    // 3 train: 21.6, 22.5, 23.4 m by the rod: 3 of 37 places, 27 px by the platform (96, 100, 104). Open: 0.0 (0), 11.7 (52), 14.4 (64), 18.0 (80), 20.7 (92), 24.3 (108), and 22.5 by the platform. Once won, 22.5 m and 145 | 100
+    { steps: [...LC_TRAIN, LC_PULL(22.5), ...LC_LAST(), LC_CHECK('the right place, by the platform'), ...LC_SIDE('t'), ...LC_END, LC_WON('train'), ['until', `(p=>p.D===22.5&&p.P===145&&p.T===100)(${LC_P})`, 5]], band: { drag: LC_TRAIN.length, r: 6 } }] },
+  // ── chapter B, lesson 3 · two photographs (from here to the last })(), into the common file) ──
+  ...(() => {
+  const RC = 'sr-time-length.sr-rear-clock-ahead';
+  // a meeting is 'ij': the platform's clock i from the left, the train's clock j from the rear. What the two show there, and the order of the nine by each side
+  const P = q => 60 + 50 * q[0] - 30 * q[1], T = q => 110 + 30 * q[0] - 50 * q[1];
+  const ALL = ['00', '01', '02', '10', '11', '12', '20', '21', '22'], BY = { p: ALL.slice().sort((a, b) => P(a) - P(b)), t: ALL.slice().sort((a, b) => T(a) - T(b)) };
+  // where the picture stands after the prediction's film: where the film ends, by the train, at the first clock of the platform and the rear one of the train
+  const START = ['t', '00'];
+  const AT = (s, q) => ['until', `${PR}.side==='${s}'&&!${PR}.going&&${PR}.met==='${q}'&&${PR}.P===${P(q)}&&${PR}.T===${T(q)}`, 3];
+  // from meeting to meeting with the two buttons, by the side whose picture it is
+  const WALK = (s, a, b) => { const L = BY[s], out = [], d = Math.sign(L.indexOf(b) - L.indexOf(a)); for (let k = L.indexOf(a); L[k] !== b;) { k += d; out.push(['click', d > 0 ? 'sr-rc-next' : 'sr-rc-prev'], AT(s, L[k])); } return out; };
+  const SIDE = (s, q) => [['click', 'sr-rc-t'], AT(s, q)];
+  // no control before the answer; the film goes over to the train's side, and ״to the end״ is pressed in it: the platform's three clocks show 60, 92 and 124
+  const OPEN_RC = [FRESH(RC), ['until', `${PR}.shut&&document.getElementById('btn-sr-rc-shot').offsetParent===null`, 1], ANSWER(3),
+    ['until', `${PR}.stage==='rev'&&${PR}.going>0`, 4], ['click', 'sr-rc-shot'], ['until', `${PR}.stage==='shown'&&${PR}.nums.P.join()==='60,92,124'`, 2], AT(...START), NOT_YET(RC, null, 'the reveal'),
+    ...(START[0] === 't' ? [...SIDE('p', '00'), ...WALK('p', '00', '02')] : [])];
+  // one more photograph; then the line under the two says by how much each of the two clocks went on from the one that is earlier by the platform's clocks
+  const SHOT = (a, b) => { const [x, y] = b && P(b) < P(a) ? [b, a] : [a, b]; return [['click', 'sr-rc-shot'], ['until', b ? `${PR}.dP===${P(y) - P(x)}&&${PR}.dT===${T(y) - T(x)}` : `${PR}.shots.filter(q=>q).join()==='${a}'&&${PR}.dP==null`, 2]]; };
+  const NONE = what => NOT_YET(RC, null, what);
+  return [
+    { sim: RC, missions: [
+      // 1 train, by the platform: one clock of the train in both, 9 of 36 pairs. Open: one photograph; the same meeting again; one clock of the platform twice (30 and 50); two clocks of each (110 and 130; 20 and −20; and 70 and 10, though the train's went on less); and the right pair by the train's side (50 and 30). Then only the side is changed
+      { steps: [...OPEN_RC, ...WALK('p', '02', '01'), ...SHOT('01'), NONE('one photograph'), ['click', 'sr-rc-shot'], NONE('one meeting twice'),
+          ...WALK('p', '01', '02'), ...SHOT('01', '02'), NONE('one clock of the platform, by the platform'), ...WALK('p', '02', '01'), ['click', 'sr-rc-shot'], NONE('a meeting that stands in a photograph'),
+          ...WALK('p', '01', '10'), ...SHOT('02', '10'), NONE('110 and 130'), ...WALK('p', '10', '21'), ...SHOT('10', '21'), NONE('20 and -20'), ...WALK('p', '21', '00'), ...SHOT('21', '00'), NONE('two clocks of each side: 70 and 10'),
+          ...SIDE('t', '00'), NONE('70 and 10, by the train'), ...WALK('t', '00', '10'), ...SHOT('00', '10'), NONE('one clock of the train, by the train'), ['click', 'sr-rc-t'], ['until', DONE(RC, 'train'), 4]],
+        band: { open: 'a choice among nine meetings: 9 of the 36 pairs pass, by the platform' } },
+      // 2 platform, by the train: one clock of the platform in both, 9 of 36 pairs. Open: one clock of the train twice (50 and 30); two clocks of each, though the platform's went on less (10 and 70); the right pair by the platform's side (30 and 50); 70 and 10
+      { steps: [...OPEN_RC, ...SHOT('02'), ...SIDE('t', '02'), ...WALK('t', '02', '12'), ...SHOT('02', '12'), NONE('one clock of the train, by the train'), ...WALK('t', '12', '00'), ...SHOT('12', '00'), NONE('two clocks of each side: 10 and 70'),
+          ...SIDE('p', '00'), ...WALK('p', '00', '01'), ...SHOT('00', '01'), NONE('one clock of the platform, by the platform'), ...WALK('p', '01', '22'), ...SHOT('01', '22'), NONE('70 and 10, by the platform'), ...SIDE('t', '22'), NONE('70 and 10, by the train'),
+          ...WALK('t', '22', '21'), ['click', 'sr-rc-shot'], ['until', DONE(RC, 'platform'), 3]],
+        band: { open: 'a choice among nine meetings: 9 of the 36 pairs pass, by the train' } },
+      // 3 even, by either side: 5 of 36 pairs, 80 and 80 or 160 and 160. Open: one meeting twice (0 and 0); 110 and 130; one step to the right in both rows, where the train's clock goes back (20 and −20); one clock of the platform twice, by the platform
+      { steps: [...OPEN_RC, ...SHOT('02'), ['click', 'sr-rc-shot'], NONE('one meeting twice'), ...WALK('p', '02', '10'), ...SHOT('02', '10'), NONE('110 and 130'), ...WALK('p', '10', '21'), ...SHOT('10', '21'), NONE('20 and -20: the same size, the other way'),
+          ...WALK('p', '21', '20'), ...SHOT('21', '20'), NONE('one clock of the platform twice'), ...WALK('p', '20', '11'), ['click', 'sr-rc-shot'], ['until', DONE(RC, 'even'), 3]],
+        band: { open: 'a choice among nine meetings: 5 of the 36 pairs pass, by either side' } }] },
+  ];
+  })(),
+  // ── chapter B, lesson 4 · a thousand muons and a counter in a column without air, by the Earth or by the muon (from here to the last })(), into the common file) ──
+  ...(() => {
+  const MU = 'sr-time-length.sr-muons';
+  const MU_NOW = id => ['until', DONE(MU, id), 2];
+  const MU_AT = { 0.98: 0, 0.99: 2, 0.995: 5, 0.999: 10, 0.9994: 12, 0.9995: 13, 0.9996: 14, 0.9997: 15, 0.9998: 16 };
+  // a film to its end (the shortest is over by itself before the tap)
+  const MU_END = [['until', `${PR}.going>0||${PR}.state==='end'`, 3], ['click', '#sim-canvas'], ['until', `${PR}.state==='end'`, 2]];
+  // no control before the answer; the two showers that answer are taken to their end by a tap, and a second tap brings the counter, at 7.5 km, 0.995c, by the Earth, nothing counted
+  const MU_OPEN = [FRESH(MU), ['until', `${PR}.shut&&document.getElementById('inp-sr-mu-v').offsetParent===null`, 1], ANSWER(1), ['until', `${PR}.going>0`, 2], NOT_YET(MU, null, 'the showers that answer'), ['click', '#sim-canvas'],
+    ['until', `${PR}.stage==='shown'&&${PR}.side==='p'&&${PR}.z===7.5&&${PR}.b===0.995&&${PR}.n===undefined`, 2], NOT_YET(MU, null, 'the two showers of the prediction'),
+    ['click', '#sim-canvas'], ['until', `${PR}.stage==='free'&&!!${PR}.px`, 1]];
+  // the counter is pulled to z km below the top; the two cards are empty again
+  const MU_Z = z => [['until', `!${PR}.busy&&!!${PR}.px`, 2], ['drag', `(W,H,p)=>[p.px,[p.px[0],p.px[1]+(${z}-p.z)*p.k]]`]];
+  const MU_V = b => ['set', 'sr-mu-v', MU_AT[b]];
+  const MU_GO = [['until', `${PR}.n===undefined`, 1], ['click', 'sr-mu-go'], ...MU_END];
+  // one shower at z km and at b: how many are left, and the way by the muon
+  const MU_RUN = (z, b, n, way) => [['until', `${PR}.z===${z}&&${PR}.b===${b}`, 1], ...MU_GO, ['until', `${PR}.n==='${n}'&&${PR}.way==='${way}'`, 1]];
+  const MU_TRY = (z, b, n, way, what) => [...MU_Z(z), ...MU_RUN(z, b, n, way), NOT_YET(MU, null, what)];
+  // to the other side: the same film by it, and the cards stay
+  const MU_SIDE = s => [['click', 'sr-mu-t'], ['until', `${PR}.side==='${s}'`, 1], ...MU_END];
+  const MU_KM = [...MU_OPEN, ...MU_RUN(7.5, 0.995, '320', '0.75 km'), ['until', `${PR}.own==='2.51'`, 1], NOT_YET(MU, null, 'half the way down, as it opens'), ...MU_SIDE('t'), ['until', `${PR}.n==='320'&&${PR}.own==='2.51'`, 1], NOT_YET(MU, null, '0.75 km by the muon'),
+    ...MU_TRY(14, 0.995, '119', '1.40 km', 'a kilometre above the sea'), ...MU_TRY(11, 0.995, '188', '1.10 km', 'too long'), ...MU_TRY(9, 0.995, '254', '0.90 km', 'too short'), ...MU_TRY(1, 0.995, '859', '100 m', '1 km by the Earth'),
+    MU_V(0.99), ...MU_TRY(7, 0.99, '221', '0.99 km', 'the right way by the muon, at another speed'), MU_V(0.995), ['until', `${PR}.b===0.995&&${PR}.n===undefined`, 1], ['click', 'sr-mu-t'], ['until', `${PR}.side==='p'&&!${PR}.busy&&${PR}.going===undefined&&${PR}.n===undefined`, 2], NOT_YET(MU, null, 'the other side with empty cards: no film, nothing counted')];
+  const MU_HALF = [...MU_OPEN, ...MU_RUN(7.5, 0.995, '320', '0.75 km'), ...MU_TRY(0.5, 0.995, '927', '50 m', 'the way of 1.5 μs without anything else'), ...MU_TRY(6.5, 0.995, '372', '0.65 km', 'a mean life is not a half'), ...MU_TRY(3.75, 0.995, '565', '375 m', 'as if the same number went out in each kilometre'),
+    ...MU_TRY(4, 0.995, '544', '399 m', 'one place too high'), ...MU_TRY(5.25, 0.995, '450', '0.52 km', 'one place too low'), MU_V(0.98), ...MU_TRY(2.25, 0.98, '500', '448 m', 'half are left, at another speed'), MU_V(0.995), ['until', `${PR}.b===0.995`, 1]];
+  return [
+    { sim: MU, missions: [
+      // 1 km: 9.5 to 10.5 km, 5 of 61 places, 20 px; by the muon alone. Open: 7.5 km, where it opens, 1, 9, 11 and 14 km; 7 km at 0.99c, where the way by the muon is right; the right place by the Earth, until the side is changed and its film is over
+      { steps: [...MU_KM, ...MU_Z(10), ...MU_GO, ['until', `${PR}.side==='p'&&/^(0\\.9[5-9]|1\\.0[0-5]) km$/.test(${PR}.way)`, 1], NOT_YET(MU, null, 'the right place, by the Earth: the mission asks for the muon'), ...MU_SIDE('t'), MU_NOW('km')], band: { drag: MU_KM.length + 1, r: 8 } },
+      // 2 half: 4.25 to 5.00 km, 4 of 61 places, 16 px; by either side. Open: 7.5, 0.5, 6.5 and 3.75 km, the neighbours 4 and 5.25 km, 500 left at 0.98c
+      { steps: [...MU_HALF, ...MU_Z(4.625), ...MU_GO, MU_NOW('half')], band: { drag: MU_HALF.length + 1, r: 7 } },
+      // 3 sea: 0.9995c and 0.9996c, 2 of 17 stops, the counter at the sea; by either side (here by the muon). Open: 0.9995c with the counter at 7.5 km, 499 left at 10.25 km at 0.999c, the prediction's 0.999c, the last stop, the neighbours
+      { steps: [...MU_OPEN, MU_V(0.9995), ...MU_RUN(7.5, 0.9995, '698', '237 m'), NOT_YET(MU, null, 'the right speed, the counter half way down'), MU_V(0.999), ...MU_TRY(10.25, 0.999, '499', '458 m', 'half are left, but not at the sea'), ...MU_TRY(15, 0.999, '362', '0.67 km', 'the speed of the prediction'),
+          MU_V(0.9998), ...MU_RUN(15, 0.9998, '635', '300 m'), NOT_YET(MU, null, 'the last stop'), MU_V(0.9994), ...MU_RUN(15, 0.9994, '455', '0.52 km'), NOT_YET(MU, null, 'one stop too slow'), MU_V(0.9997), ...MU_RUN(15, 0.9997, '573', '367 m'), NOT_YET(MU, null, 'one stop too fast'),
+          ...MU_SIDE('t'), NOT_YET(MU, null, 'one stop too fast, by the muon'), MU_V(0.9995), ...MU_GO, MU_NOW('sea')],
+        band: { slider: 'sr-mu-v', values: [13, 14] } }] },
   ];
   })(),
 ];
