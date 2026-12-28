@@ -1,6 +1,6 @@
 # The Academy: what is done, and what comes next
 
-Written at v28.76.
+Written at v28.77.
 
 ## Done
 
@@ -56,11 +56,19 @@ computed while it plays. A formula's name for a screen reader now says a bracket
 What is spoken after an answer names each formula by its spoken name; before, the letters that KaTeX draws were
 read out ("20112−5112" for 2011² − 511²). With it the second course is whole: seven chapters, thirty-two lessons, one formula sheet (v28.70 to v28.76).
 
-## Next: the third course
+The third course, **Special relativity**, chapter 1 of 7 (v28.77): the principle of relativity and the speed of light,
+four lessons (chasing a ray of light, the Michelson-Morley experiment, Einstein's two postulates, "at the same moment").
+Its letters and its rules of words stand in `notation/special-relativity.md`: every statement says by which side ("by the
+platform", "by the train"), a picture shows one side at a time, and light runs at the same number of pixels a second in
+every picture of the course. Its kit parts, made for all seven chapters: the wagon and the platform with their clocks,
+light, and the button that goes from one side to the other (`acadTwo`).
 
-Special relativity is the next in the plan (`ACADEMY` in the master), then electrodynamics, thermodynamics, statistical
-mechanics and quantum theory. None has a lesson written yet. Each begins as the first two did: a professor's blueprint and
-the course's notation, an examination of the blueprint by all five seats, and only then the lessons.
+## Next: the third course goes on
+
+Chapter 2, time dilation and length contraction: its blueprint has been examined twice, its lessons are being written.
+Then chapters 3 to 7 (`ACADEMY` in the master), and after them electrodynamics, thermodynamics, statistical mechanics and
+quantum theory. Each course begins as the first three did: a professor's blueprint and the course's notation, an examination
+of the blueprint by all five seats, and only then the lessons.
 
 A promise to keep in quantum theory: lesson 5 of chapter 7 ends with Schrödinger's equation in sight, and says that a wave
 whose crests are the lines of equal action is what classical mechanics was all along.

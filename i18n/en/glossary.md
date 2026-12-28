@@ -1008,3 +1008,39 @@ Conventions of the Academy, in both languages:
 | חזית · קרן · פסגות · פתח · פסים | front · ray · crests · opening · fringes |
 | מדרכה · הגה · גלגל (בלוויין) | curb · steering wheel · wheel |
 | הזמן מהיר פי 2 | 2× fast motion, or fast motion ×2 (on a canvas; in a sentence: time runs faster by a factor of 2) |
+
+## Terms added with Special relativity, chapter 1 (v28.77)
+
+| Hebrew | English |
+|---|---|
+| לפי הרציף · לפי הרכבת · לפי מי? | by the platform · by the train · by whom? (first in the sentence, with a comma; never "from the point of view of", "in the frame of", "relative to") |
+| לפיכם · לפי הגולש (הופעה ראשונה בקורס) | by your measurements · by the surfer’s account (once, before the word is explained) |
+| ליד הרציף · ביחס ל־ | beside the platform (never "by" it) · relative to (a velocity) |
+| הצדדים · חלוקים על · מסכימים על · ויכוח | the sides · differ about · agree on · dispute |
+| על מה חלוקים, על מה מסכימים | what we differ about, what we agree on (the last box of every chapter) |
+| רואה · מודד · מראה · רושם · רואים בשעון | sees · measures · shows (a clock) · records (a clock) · is seen on (a clock) |
+| באותו רגע · באותו מקום · נפגשים, פגישה | at the same moment · at the same place · meet, meeting |
+| יחסיות הבו־זמניות | the relativity of simultaneity (the name of the lesson and of its box; in the text: at the same moment) |
+| לכוון שעונים · מכוון · לתקן (שעון שטועה) | to synchronize clocks · synchronized · to set right |
+| מקדים · מאחר (שעון) · רואים בו איחור | ahead · behind · seen … behind |
+| מאחר (אור, שחיין) · איחור | late, comes later · delay |
+| כלל · פוסטולט · חוק · להיכשל | rule (agreed on; neither true nor false) · postulate · law · to fail |
+| אירוע · שעוני הרציף · רשת של שעונים | event · the platform’s clocks · a network of clocks |
+| מערכת ייחוס אינרציאלית · מערכת המנוחה | inertial frame of reference · rest frame (once, lesson 3) |
+| עקרון היחסות · תא סגור · התג | the principle of relativity · closed cabin · the prime |
+| את מהירות האור אין מחסרים | with light, velocities are not subtracted |
+| המרחק נסגר ב־ | the distance closes at (nothing moves at c + v) |
+| זמן הדרך של האור · לחסר | the light’s travel time · to subtract (not "to correct") |
+| הלוך ושוב · הלוך · חזור | there and back · the way there · the way back |
+| גל קפוא · גל עומד (של מיתר) · הגל עומד | frozen wave · standing wave · the wave stands still |
+| גבעה · שקע · פסגה · פקק · שובל | hill · hollow · crest · cork · trail |
+| מתרחק · נסוג (גל, פקק) | runs ahead · goes back |
+| האֶתֶר · רוח של אֶתֶר · תווך | the ether · ether wind · medium |
+| רפסודה עוגנת · מצוף · לאורך הזרם · לרוחבו · במורד | anchored raft · buoy · along the current · across it · downstream |
+| זרוע · מראה חצי שקופה · פס · רבע סיבוב | arm · half-silvered mirror · fringe · quarter turn |
+| קרון · הדלת האחורית, הקדמית · לאורך המסילה, לרוחבה | train car, then car (never "wagon", "carriage") · the rear, the front door · along the track, across it |
+| פנס, מנורה · הבזק · ברק · סימן פיח | lamp · flash · lightning bolt, bolt · scorch mark |
+| סרט מדידה · כיף · מכה במצח | tape measure · high five · a bump on the forehead |
+| פיונים · מטאור · התפרצות על השמש | pions · meteor · solar flare |
+| הסרט מואט פי מיליון | the film is slowed down by a factor of 1 million (on a canvas: slowed down 1 million times) |
+| להזניק (שחיינים) | to start the race |
