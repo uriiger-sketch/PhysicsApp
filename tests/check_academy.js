@@ -389,8 +389,11 @@ const MODEL_BEFORE_RULE = ['mm-calculus.mm-derivative', 'mm-calculus.mm-taylor-s
   // a 390 px phone and a 360 px one: on each of the simulation's own tabs, as
   // it opens and with its sliders at four places of their ranges (both ends
   // among them: the longest numbers). MODEL_ROWS, above, is the rule.
+  // Then once more with the prediction answered (afterPick): a figure may hold
+  // its line back until then, or make it longer. Here with motion reduced, so
+  // that what the answer plays is at its end at once.
   {
-    const SLIDE = [null, 0, 0.5, 0.87, 1], seen = {}, bad = [], skipped = {};
+    const SLIDE = [null, 0, 0.5, 0.87, 1], seen = {}, bad = [], skipped = {}, picked = {};
     let lines = 0;
     for (const W of [390, 360]) {
       p = await open({ viewport: { width: W, height: 780 }, phone: true });
@@ -398,26 +401,35 @@ const MODEL_BEFORE_RULE = ['mm-calculus.mm-derivative', 'mm-calculus.mm-taylor-s
       const sims = await p.evaluate(() => { ACADEMY_SHOW = 'preview'; _validPos(); const out = [];
         ACADEMY.forEach(c => c.chapters.forEach(ch => ch.sections.forEach(se => { const k = ch.id + '.' + se.id; if (_own(ACAD_CONTENT, k) && CONTENT[k].sim) out.push([ch.id, se.id]); })));
         return out; });
+      let last = null;
+      for (const afterPick of [false, true]) { if (afterPick) await p.emulateMedia({ reducedMotion: 'reduce' });
       for (const [ch, se] of sims) { const k = ch + '.' + se;
         await p.evaluate(([ch, se]) => { try { localStorage.setItem('simtip_' + ch + '.' + se, '1'); } catch (e) {} openLesson(ch, se); setTab('sim'); window.scrollTo(0, 0); }, [ch, se]);
         // (a simulation writes its line with its first frame; one that has none is not waited for long)
         await p.waitForFunction(() => { const m = document.querySelector('#main-content .sk-model-tx'); return !!m && !!m.textContent.trim(); }, null, { timeout: 2500 }).catch(() => {});
         await frames();
+        if (afterPick) {
+          if (!await p.evaluate(() => { const e = document.querySelector('#main-content .sk-predict .sk-opt:not([disabled])'); if (!e) return false; e.click(); return true; })) continue;
+          picked[k] = (picked[k] || 0) + 1; await frames(); await p.waitForTimeout(250);
+        }
         const tabs = await p.evaluate(() => [...document.querySelectorAll('#main-content .sk-tab')].map(e => e.id).filter(Boolean));
         for (const tab of (tabs.length ? tabs : [null])) {
           if (tab) { await p.evaluate(id => { const e = document.getElementById(id); if (e) e.click(); }, tab); await frames(); }
-          for (const f of SLIDE) {
+          for (const f of (afterPick ? [null, 0, 1] : SLIDE)) {
             if (f !== null) { await p.evaluate(f => { document.querySelectorAll('#main-content .sim-controls input[type=range]').forEach(e => { if (!e.offsetParent) return;
               const mn = +e.min, mx = +e.max, st = +e.step || 1; e.value = String(mn + Math.round(f * (mx - mn) / st) * st);
               e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }); }, f); await frames(); }
             const r = await p.evaluate(MODEL_ROWS);
             if (!r) continue;
-            (seen[k] = seen[k] || {})[W] = (seen[k][W] || 0) + 1; lines++;
+            (seen[k] = seen[k] || {})[W] = (seen[k][W] || 0) + 1; lines++; last = [ch, se];
             if (MODEL_BEFORE_RULE.indexOf(k) >= 0) { if (r.bad.length) skipped[k] = (skipped[k] || 0) + 1; continue; }
-            r.bad.forEach(x => bad.push(W + ' px, ' + se + (tab ? ' (' + tab.replace(/^btn-sk-/, '') + ')' : '') + (f === null ? ', as it opens' : ', sliders at ' + f) + ': ' + x));
+            r.bad.forEach(x => bad.push(W + ' px, ' + se + (tab ? ' (' + tab.replace(/^btn-sk-/, '') + ')' : '') + (f === null ? ', as it opens' : ', sliders at ' + f) + (afterPick ? ', after the prediction' : '') + ': ' + x));
           }
         }
-      }
+      } }
+      if (last) { await p.evaluate(([ch, se]) => { openLesson(ch, se); setTab('sim'); }, last); await frames(); await p.waitForTimeout(250);
+        await p.evaluate(() => { const e = document.querySelector('#main-content .sk-predict .sk-opt:not([disabled])'); if (e) e.click(); });
+        await p.waitForFunction(() => { const m = document.querySelector('#main-content .sk-model-tx'); return !!m && !!m.textContent.trim(); }, null, { timeout: 4000 }).catch(() => {}); }
       // the check itself, on a line written wrongly and one written rightly (planted in the last line read)
       v = await p.evaluate((src) => { const M = document.querySelector('#main-content .sk-model-tx'); if (!M) return null;
         const rows = (0, eval)('(' + src + ')'), keep = M.innerHTML, F = (nb, x) => '<span class="math-ltr sk-f' + (nb ? ' sk-nb' : '') + '" dir="ltr">' + x + '</span>';
@@ -432,7 +444,7 @@ const MODEL_BEFORE_RULE = ['mm-calculus.mm-derivative', 'mm-calculus.mm-taylor-s
     }
     const held = Object.keys(seen).filter(k => MODEL_BEFORE_RULE.indexOf(k) < 0), thin = Object.keys(seen).filter(k => !(seen[k][390] >= 3 && seen[k][360] >= 3));
     t('the model lines of the Academy\'s simulations are read on a phone: three states of each at least, at 390 and at 360 px', (held.length > 0 || !cat.open) && !thin.length,
-      Object.keys(seen).length + ' simulations with a line; too few states: ' + thin.join(', '));
+      Object.keys(seen).length + ' simulations with a line, ' + Object.keys(picked).length + ' of them read after the prediction too; too few states: ' + thin.join(', '));
     const of = (re) => bad.filter(x => re.test(x));
     t('no row of a model line starts with the dot between two pieces', !of(/a row starts with/).length, of(/a row starts with/).length + ': ' + of(/a row starts with/).slice(0, 3).join(' | '));
     t('no formula that is held whole (.sk-nb) lies in two boxes', !of(/an \.sk-nb in/).length, of(/an \.sk-nb in/).length + ': ' + of(/an \.sk-nb in/).slice(0, 3).join(' | '));
@@ -547,6 +559,10 @@ const MODEL_BEFORE_RULE = ['mm-calculus.mm-derivative', 'mm-calculus.mm-taylor-s
       fb: ['e^{2+3i}', 'e^{2+i\\pi}', 'e^{i\\pi+2+3i}'].map(f => _texFallback(_texCx(f))) });
     t('a written-out complex number is braced at the outer level of a formula, and not inside braces',
       !!r && r.cx.join(' | ') === ['z={0.866-0.500i}', 'e^{2+3i}', '\\dfrac{-3-4i}{25}', 'e^{i\\pi}+{2-3i}'].join(' | '), r ? r.cx.join(' | ') : 'no _texCx on the page');
+    // braces that are written, a dot over a letter with a command (and not over the s of \\dots), the two letters of mechanics
+    const got = await p.evaluate((L) => L.map(f => _texFallback(f)), ['\\{q,p\\}=1', '\\left\\{f,H\\right\\}', '\\dot\\theta^2', '\\ddot\\varphi+\\ddot x', '\\dot{q}_i', '\\vec\\ell=I\\vec\\omega', 'S/\\hbar', '\\frac{\\partial L}{\\partial\\dot q}', '\\frac{d}{dt}\\frac{\\partial L}{\\partial\\dot\\theta}-\\frac{\\partial L}{\\partial\\theta}=0', '\\frac{d}{dt}\\left(\\frac{\\partial L}{\\partial\\dot y}\\right)=0', 'S=1+w+w^2+\\dots']);
+    const want = ['{q,p}=1', '{f,H}', 'θ̇²', 'φ̈+ẍ', 'q̇ᵢ', '<span class="tf-vec">ℓ</span>=I<span class="tf-vec">ω</span>', 'S/ℏ', '∂L/∂q̇', 'd/dt\u2009(∂L/∂θ̇)-∂L/∂θ=0', 'd/dt\u2009(∂L/∂ẏ)=0', 'S=1+w+w²+…'];
+    t('...and prints braces that are written, a dot over a Greek letter, ℓ and ℏ', got.map(x => x.normalize('NFD').replace(/\s/g, '')).join('|') === want.map(x => x.normalize('NFD').replace(/\s/g, '')).join('|'), JSON.stringify(got));
     t('...so the offline renderer raises an exponent that holds one: no empty exponent', !!r && r.fb.every(h => !/<sup[^>]*><\/sup>/.test(h)), r ? r.fb.join(' | ').slice(0, 300) : '');
     await p.close();
   }
@@ -609,9 +625,29 @@ const MODEL_BEFORE_RULE = ['mm-calculus.mm-derivative', 'mm-calculus.mm-taylor-s
     put.forEach(k => { CONTENT[k] = {}; }); const had = state.completed, few = said();
     state.completed = {}; keys.forEach(k => { state.completed[k + '.' + _doneStage(CONTENT[k])] = true; });   // learnt, every one
     const all = said(), k = keys[3], was = CONTENT[k];
-    delete CONTENT[k]; const some = said(); CONTENT[k] = was; state.completed = had; put.forEach(x => { delete CONTENT[x]; });
-    return { all, some, few, n: String(keys.length), name: sj.name };
+    delete CONTENT[k]; const some = said(); state.completed = {}; const left = said(); CONTENT[k] = was; state.completed = had; put.forEach(x => { delete CONTENT[x]; });
+    return { all, some, few, left, n: String(keys.length), open: String(keys.length - 1), name: sj.name };
   });
+  t('...and while one is closed, "all the open lessons" is said only to whoever learnt them', v.left !== v.some && v.left.includes(' 0 ') && v.left.includes(v.open) && !v.some.includes(' 0 '), JSON.stringify([v.left, v.some]));
+  // "go on" leads to the lesson the learner was at until it is finished, then to one not learnt yet; "back to" only when all are learnt
+  const goOn = await p.evaluate(() => {
+    const sj = _subj(ACADEMY[0].id), keys = [].concat(...sj.chapters.map(c => c.sections.map(s => [c.id, s.id]))), id = (k) => k.join('.'), put = keys.filter(k => !_own(CONTENT, id(k)));
+    put.forEach(k => { CONTENT[id(k)] = { theory: { title: 'x', html: '' }, quiz: [{ q: '', opts: ['', '', '', ''], correct: 0, explain: '' }], problem: { title: '', text: '', steps: [] } }; });
+    const had = [state.completed, state.lastPos, state.last], at = (i) => { state.lastPos = { [sj.id]: { c: keys[i][0], s: keys[i][1], t: 'quiz' } }; state.last = { academy: sj.id }; };
+    const learn = (from, to, whole) => { state.completed = {}; keys.slice(from, to).forEach(k => { ['quiz'].concat(whole ? ['problem'] : []).forEach(q => { state.completed[id(k) + '.' + q] = true; }); }); };
+    const see = () => { const read = (h, q) => { const d = document.createElement('div'); d.innerHTML = h; const b = d.querySelector(q); return b ? [b.getAttribute('onclick'), b.textContent] : null; }; return [read(_acadCourse(sj), '.acad-cta button'), read(_acadHome(), '.next-section-btn')]; };
+    const stay = `switchSubject('${sj.id}')`, to = (i) => `openLesson('${keys[i][0]}','${keys[i][1]}')`, last = keys.length - 1, names = [].concat(...sj.chapters.map(c => c.sections.map(s => s.title))), title = (i) => names[i], out = [];
+    const want = (name, on, i) => { const s = see(); out.push([name, s.every(b => b && b[0] === on && b[1].includes(title(i))), s]); return s; };
+    state.completed = {}; at(2); const go = want('not begun', stay, 2);
+    learn(0, 3, false); at(2); want('its problem is left', stay, 2);
+    learn(0, 3, true); at(2); want('finished: the next', to(3), 3);
+    learn(0, keys.length, true); delete state.completed[id(keys[1]) + '.quiz']; at(last); want('the last, with one left behind', to(1), 1);
+    learn(0, keys.length, true); at(last); const back = want('all learnt', stay, last);
+    [state.completed, state.lastPos, state.last] = had; put.forEach(k => { delete CONTENT[id(k)]; });
+    return { bad: out.filter(o => !o[1]), n: out.length, words: go[0][1].replace(title(2), '') !== back[0][1].replace(title(last), '') };
+  });
+  t('"go on" leads to a lesson that is not learnt, on the course\'s page and on the Academy\'s', goOn.n === 5 && !goOn.bad.length, JSON.stringify(goOn.bad));
+  t('...and says "back to" when all of them are', goOn.words);
   t('a course with lessons still to learn is not called finished', v.few !== v.all && v.few !== v.some && v.few.includes(' 0 ') && v.few.includes(v.n), v.few);
   t('a course is finished by its name and its number of lessons only when none is closed', v.all.includes(v.name) && v.all.includes(v.n) && !v.some.includes(v.n) && v.some !== v.all, JSON.stringify(v));
   const needy = await p.evaluate(() => { const c = ACADEMY.find(x => (x.needs || []).length); if (!c) return null; openCourse(c.id); return { id: c.id, needs: c.needs }; });
@@ -784,6 +820,16 @@ const MODEL_BEFORE_RULE = ['mm-calculus.mm-derivative', 'mm-calculus.mm-taylor-s
   await p.click('#main-content button[onclick="finishTheory()"]'); await until(p, () => (window.__fxSim || 0) >= 1 && !!document.getElementById('inp-fx-a')); await settle(p);
   v = await p.evaluate(() => ({ tab: state.tab, drawn: window.__fxSim || 0, ctl: !!document.getElementById('inp-fx-a'), fin: !!document.querySelector('button[onclick="finishSim()"]') }));
   t('...its simulation is the Academy\'s own code and controls', v.tab === 'sim' && v.drawn >= 1 && v.ctl && v.fin, JSON.stringify(v));
+  // the keyboard there: a restart (a turn of the phone too) makes the canvas and the controls anew. What had the focus has it again, and an
+  // arrow left over on the picture opens no other lesson. (Every simulation is walked for this in check_simkit.js.)
+  await p.focus('#inp-fx-a'); await p.evaluate(() => { window.__fxSim = 0; restartSim(); }); await until(p, () => (window.__fxSim || 0) >= 1); await settle(p);
+  v = await p.evaluate(() => { const f = document.activeElement.id || document.activeElement.tagName, k = state.chapter + '.' + state.section, c = document.querySelector('#app .sim-container canvas');
+    for (const key of ['ArrowLeft', 'ArrowRight']) c.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    const now = state.chapter + '.' + state.section; if (now !== k) { [state.chapter, state.section] = k.split('.'); state.tab = 'sim'; render(); }
+    return { f, now, stays: now === k }; });
+  t('...a restart gives the focus back to the control that had it', v.f === 'inp-fx-a', v.f);
+  t('...and an arrow pressed on the picture leaves the lesson open', v.stays, v.now);
+  await settle(p);
   await p.click('button[onclick="finishSim()"]'); await settle(p);
   t('"done" leads from the simulation to the problem', await p.evaluate(() => state.tab === 'problem' && !!document.querySelector('.problem-card')));
   await p.fill('#si0', '2'); await p.evaluate(() => chkStep(0)); await settle(p);
@@ -1032,6 +1078,29 @@ const MODEL_BEFORE_RULE = ['mm-calculus.mm-derivative', 'mm-calculus.mm-taylor-s
     const dirOk = await p.evaluate(() => document.documentElement.dir === 'ltr');
     t('no Hebrew on any Academy page of the edition', !heb.length, heb.slice(0, 4).join(' | '));
     t('...and the page reads left to right', dirOk);
+    await p.close();
+  }
+
+  { // the ground of a figure is kept on its canvas: the same picture as the drawn one, drawn once, and again after a change of size
+    const p = await open({ phone: true, viewport: { width: 390, height: 844 } });
+    const v = await p.evaluate(() => {
+      const real = _simBgDraw; let n = 0; window._simBgDraw = function (x, W, H) { n++; return real(x, W, H); };
+      const px = (c) => c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      const make = (W, H, k) => { const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k); c.getContext('2d').setTransform(k, 0, 0, k, 0, 0); return c; };
+      // whole pixels only: at 2.625 px to the unit the last column and row are half covered, and drawing them fills them frame by frame
+      const off = (a, b) => { const u = px(a), w = px(b), W = a.width; let m = 0; for (let i = 0; i < u.length; i++) { const q = i >> 2; if (q % W < W - 1 && q < W * (a.height - 1)) m = Math.max(m, Math.abs(u[i] - w[i])); } return m; };
+      const out = [];
+      for (const [W, H, k] of [[364, 300, 2.625], [364, 300, 1], [320, 410, 3]]) {
+        const a = make(W, H, k), b = make(W, H, k), x = a.getContext('2d'); n = 0;
+        simBg(x, W, H); x.fillStyle = '#fff'; x.fillRect(10, 10, 50, 50); simBg(x, W, H); simBg(x, W, H); const kept = n; real(b.getContext('2d'), W, H);
+        a.height = Math.round((H + 40) * k); x.setTransform(k, 0, 0, k, 0, 0); simBg(x, W, H + 40); out.push([kept, n, off(a, (() => { const c = make(W, H + 40, k); real(c.getContext('2d'), W, H + 40); return c; })())]);
+        const c = make(W, H, k); simBg(c.getContext('2d'), W, H); out[out.length - 1].push(off(c, b));
+      }
+      const t = make(200, 100, 1), y = t.getContext('2d'); y.translate(5, 0); n = 0; simBg(y, 200, 100); simBg(y, 200, 100); const shifted = n;
+      window._simBgDraw = real; return { out, shifted };
+    });
+    t('a figure\'s ground is drawn once and kept, and is the drawn one to the last value, in three sizes', v.out.every(o => o[0] === 1 && o[3] === 0), JSON.stringify(v));
+    t('...a new size draws it anew, and a shifted context is never given the kept one', v.out.every(o => o[1] === 2 && o[2] === 0) && v.shifted === 2, JSON.stringify(v));
     await p.close();
   }
 

@@ -57,8 +57,9 @@ reviews their own work.
 
 Give each agent the lesson's catalogue entry, the neighbouring lessons'
 titles (so it neither repeats nor skips), the course's notation so far, and
-the rules of section 3. A course's first lessons fix its notation: record
-it at the top of the course's block in `ACAD_CONTENT`.
+the rules of section 3. A course's notation is fixed before its first
+lesson, for all its chapters, and kept in `notation/<course id>.md` beside
+this file; a chapter adds a section of its own and changes none before it.
 
 ## 2. What a lesson is
 
@@ -137,6 +138,25 @@ ACAD_CONTENT['qm-spin-amplitudes.qm-stern-gerlach']={
   which sit right under the tip; it still defines once a quantity the
   missions are judged by, when its label does not say it (the miss). It may
   carry `M()`, now that the tip renders KaTeX on one line.
+- A mission whose own words would answer the open prediction carries `first`:
+  what stands in its place, without its hint, until the prediction is
+  answered (`simKit`; `half` in `am-least-action`).
+- No combining dots (θ̇, θ̈, φ̇) on a canvas or a chip: in some fonts they slide
+  beside the letter. The formula sheet draws them with `acadDots`; theory uses
+  the formula renderer.
+- A number and its unit before a Hebrew word (״15 N פנימה״) are one piece:
+  `\u2066…\u2069` around the two, or the N changes sides.
+- A key that the simulation does not use, but that would leave the lesson
+  (← →), is answered by the picture's own key handler.
+- The text above a prediction is read by somebody who has not answered yet: it
+  says what is on the screen now, and names nothing that comes after the answer.
+- "And the other way round" is a new claim: prove it, or leave it out.
+- What winds (a screw, a coil) has a handedness, and the sign in a conserved
+  sum depends on it: test the drawing against `r × p`, in both page directions.
+- A label of one word (a tab, a tag on the canvas) gets the English that the
+  same Hebrew word already has somewhere else. Look it up in `i18n/en`; where
+  the meaning differs (״כדור״ was "Sphere", ״ישרה״ "Upright"), give the label
+  a Hebrew string of its own.
 - Docked on a phone, a canvas is as large as leaves its model line and
   sliders on the screen under it; one that cannot have that keeps 72 % of
   its size (or 62 % of the screen), and the sliders scroll beneath it

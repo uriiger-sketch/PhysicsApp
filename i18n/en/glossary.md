@@ -800,3 +800,274 @@ Conventions of the Academy, in both languages:
 | דלתא של דיראק · מקור נקודתי · קליפה | the Dirac delta function, a delta · point source · shell |
 | פי 1.2 לפחות · פי כמה X מ־Y | at least 1.2 times · "X is how many times Y?" (never "How many times Y is X?") |
 | צר, קצר, קטן פי 2 | half as wide, half as long, half as large (never "two times narrower") |
+
+## Terms added with Analytical mechanics, chapter 1 (v28.70)
+
+| Hebrew | English |
+|---|---|
+| דרך (של אור, של חרוז) · דרך שכנה | path (of light, of a bead) · neighboring path |
+| תנועה (אפשרית, שכנה) · התנועה האמיתית · מסלול | (possible, neighboring) motion: where and when · the real motion · trajectory: the line in space, without times |
+| סטציונרי · בסדר ראשון | stationary (never "least" or "minimal" where the Hebrew does not say so) · to first order |
+| עקרון הפעולה המינימלית · פעולה | the principle of least action (a title only; in the text the action is stationary) · action |
+| פונקציונל · לגראנז׳יאן · כניסה (של F) | functional · Lagrangian · entry (of F) |
+| משוואת אוילר־לגראנז׳ · קיצור הדרך | the Euler–Lagrange equation · the shortcut |
+| לסכם | to add up |
+| T · t · τ | kinetic energy · a time · a period (letters of this course) |
+| חץ · שרשרת · ראש לזנב · האות · העוצמה | arrow · chain · head to tail · the signal · the power |
+| כיסוי · פתח · פסים · המרחק מפס לפס · סריג עקיפה | cover · opening · stripes · the distance from stripe to stripe (the period, not the gap) · diffraction grating |
+| מגלשה · חרוז · קרש · קשת מעגל · שכבה | slide · bead · plank · circular arc · layer |
+| קרום סבון · טבעת · מותן · חישוק · לקרוס · להיסגר | soap film · ring · waist · hoop · to collapse · to close |
+| רצועה · קטע · פרוסה | strip (around a point) · segment (between two points) · slice (of an integral) |
+| מד · כרטיס · סימון | gauge · card · mark |
+| שיא · שפל | the top (of a throw) · the lowest point ("low" on a label) |
+| אוכף · רכס · מקום המנוחה · סטייה | saddle · ridge · place of rest · deviation |
+
+## Terms added with Analytical mechanics, chapter 2 (v28.71)
+
+| Hebrew | English |
+|---|---|
+| אילוץ (הולונומי, תלוי בזמן) · דרגות חופש | (holonomic, time-dependent) constraint · degrees of freedom |
+| קואורדינטות מוכללות · העתק וירטואלי | generalized coordinates · virtual displacement |
+| מקום (של גוף) | place (where an object is; not "position" beside it) |
+| משקולת · מוט קל · נקודת התלייה | weight · light rod · point of suspension |
+| מסגרת · ציר (בין מוטות) · בורג · עומדת / זזה | frame · hinge · screw · holds / moves |
+| עגלה (שמושכים ביד) · ידית · עגלה על מסילה | hand cart · handle · cart on a track |
+| ארכובה · בוכנה · טריז · תיבה · חריץ | crank · piston · wedge · block · groove |
+| המתכון · המכונה · מה שכתבתם | the recipe · the machine · what you wrote (beside "the real motion") |
+| קצב (Ω, φ̇) · תדירות זוויתית (ω) | rate · angular frequency (never mixed) |
+| חישוק · חרוז · מקום המנוחה · סף | hoop · bead · place of rest · threshold |
+| הנוף · בור · ראש גבעה · הפוטנציאל האפקטיבי | the landscape · well · top of a hill · the effective potential |
+| וסת (של מנוע קיטור) · כוחות מדומים | governor · fictitious forces |
+| משוואות מצומדות · האופנים הנורמליים · יחד, באותו קצב | coupled equations · normal modes · in step, with one frequency |
+| תאומות · הזמן יחד · נפרדו · תחזית | twins · the time together · parted · forecast |
+| רגישות לתנאי ההתחלה · כאוס · שומר (האנרגיה) | sensitivity to initial conditions · chaos · watchman |
+| צעד של פי 10 · סרגל | a step of a factor of 10 (it "buys" seconds) · ruler |
+| כופל לגראנז׳ · אגף ימין | Lagrange multiplier · right-hand side |
+| שביל · פסגה (של הר) · פסגה (של כיפה, של מעגל) · קו גובה | path · summit · the top · contour line |
+| כיפה עגולה וחלקה · תחנה · פנימה / החוצה | round, smooth dome · station · inward / outward |
+| חוט · התרופף · מתוח | string · went slack · taut |
+| קרון · מסילה (ברכבת הרים) · מחיר צל | car · track · shadow price |
+| נעצר (לשונית) | It stops (a released unit; the texts quote the tab so) |
+
+## Terms added with Analytical mechanics, chapter 3 (v28.72)
+
+| Hebrew | English |
+|---|---|
+| תנע מוכלל · קואורדינטה ציקלית · אות חסרה | generalized momentum · cyclic coordinate · a missing letter |
+| גודל נשמר · חוק שימור · נשמר · נשאר | conserved quantity · conservation law · is conserved (a law) · stays (a bar, a line, a number) |
+| סימטריה · סימטריה רציפה · אינווריאנטית | symmetry (of `L`, never of the path) · continuous symmetry · invariant |
+| הומוגני · איזוטרופי | homogeneous · isotropic |
+| הזזה · סיבוב · שיקוף | shift (never "push"; the titles say "translation", and lessons 2 and 3 name it once) · rotation ("turn" is the verb, and one round) · reflection |
+| בסדר ראשון · בכל תנועה אפשרית · לא הרגישה | to first order · in every possible motion · did not notice (of `L` only) |
+| תנע זוויתי (סביב נקודה, סביב ציר) | angular momentum (about a point, about an axis; the point is always named) |
+| חוק השטחים · מכסה שטח · נקודת המשיכה | the law of areas · sweeps out area · the point of the pull |
+| סיכה · חור · גומייה · מסמר | pin · hole · rubber band · nail |
+| לקחת (יחד) · נשאר מאחור · בד | to take along · left behind · cloth |
+| עמק · דופן · לאורך / לרוחב | valley · wall · along / across |
+| נדנדה · קמה · מתיישבת · מעבר · קצה | swing · stands up · sits down · pass · end |
+| הרגליים נתנו, קיבלו · נשאר בנדנדה · המתנה | the legs gave, got · left in the swing · wait |
+| בא מבחוץ · כל המשתתפים | comes from outside · all who take part |
+| גודל אחר · האנרגיה פחות … | another quantity · the energy less … |
+| מתח חילופין · מעבר (ברווח) | alternating voltage · crossing |
+| השעה | the hour (of the day; "the laws of nature do not depend on the hour") |
+| החלק של `q` בשינוי (η) | the share of `q` in the change |
+| פתית שלג · דיסקה · גלגל שיניים · שיניים | snowflake · disc (the puck stays "puck") · gear · teeth |
+| סוכריית מקל · פס (כרוך) · צינור · כיסוי | candy cane · strip (wound) · tube · cover |
+| מתקדם בסיבוב · פסיעה | how far it advances in a turn · pitch |
+| בורג רגיל · בורג הפוך · לאותו צד | an ordinary screw · a left-handed screw · in the same sense |
+| רצועה (שאינה מחליקה) · היקף | belt (that does not slip) · rim |
+| אופקי (קו בגרף) | horizontal (not "flat") |
+
+## Terms added with Analytical mechanics, chapter 4 (v28.73)
+
+| Hebrew | English |
+|---|---|
+| בעיית שני הגופים · מסה מצומצמת · מרכז המסה · הקו שביניהם | two-body problem · reduced mass · center of mass · the line between them |
+| גוף · כוכב לכת · כוכב חמה · כוכב לבדו · הנעלם | object · planet · Mercury · a star alone · the unseen companion (never "the unknown") |
+| ענק · זוג | giant · pair (of stars) |
+| דרך · מסלול | path (the drawn line, which need not close) · orbit (its size and its energy) |
+| הקפה · זמן ההקפה · סיבוב · תנודה | round · period · turn (an angle) · swing (one in and out). The three clocks are never mixed: "after 3 swings, which are 2 turns" |
+| הפוטנציאל האפקטיבי · נוף · קו · קיר | effective potential · landscape · line · wall ("centrifugal barrier" once; "centrifugal force" only in the misconception) |
+| בור · תחתית · עמק · ראש הקיר | well · bottom · valley · top of the wall |
+| האנרגיה של ההקפה · האיבר של ההקפה | the energy of going around · the term of going around (a part of the kinetic energy) |
+| נקודת מפנה · הנקודה הקרובה, הרחוקה | turning point · near point, far point |
+| קשור · מחובר בקפיץ | bound · attached by a spring (never "connected" for bound) |
+| לוותר על ℓ · ההתחלה קובעת · חזר ממרחק | to give up ℓ · the start sets · came back from |
+| חתך חרוט · אליפסה · פרבולה · היפרבולה | conic section · ellipse · parabola · hyperbola |
+| אקסצנטריות · חצי הציר הגדול (הארוך) · מוקד | eccentricity · semi-major axis · focus (foci) |
+| קפיץ בתחפושת · שני ריבועים, שוב · באותו משקל, שוקל | a spring in disguise · two squares, again · weigh the same, weighs |
+| לבלום · להאיץ · דחיפה · בלי דחיפה | to brake · to speed up · push · no push |
+| להשיג · להגיע אל · לפגוש, פגישה | to catch up with · to reach · to meet |
+| המהירות: כמו של התחנה · נמוכה ב־ · גבוהה ב־ | your speed: like the station’s · lower by · higher by (the buttons: Slower, Faster) |
+| ״כאן״ · כך רואה אתכם התחנה · מבט מדרום | "here" · how the station sees you · seen from the south |
+| מקרוב לקרוב · רוזטה · הדרך נסגרת | from nearest to nearest · rosette · the path closes |
+| כל דרך קשורה · בתנודות קטנות | every bound path · for small swings (neither is ever dropped) |
+| משיכה כמו 1/r² · יורדת כמו · תלולה · החזקה | a pull like 1/r² · falls off as · steep · the power |
+| עודף · חסרות (מעלות) | too far (by) · short (by) |
+| הדרך האפורה | the gray path (American spelling) |
+| נקיפת הפריהליון · מתקדמת · עומדת במקום | perihelion precession · advances · stays in place |
+| שניית קשת · דקת קשת · פחוס · בליטה | arcsecond · arcminute · flattened · bulge (around the equator) |
+| פיזור · אלומה · חצי אלומה | scattering · beam · half the beam |
+| פרמטר הפגיעה · זווית הסטייה · זווית מרחבית | impact parameter · angle of deflection · solid angle |
+| חתך הפעולה | cross section: an area of the beam |
+| נקודה שדוחפת, שמושכת · כאן הנקודה מושכת · כדור קשה · החוזק | a point that pushes, that pulls · here the point pulls · a hard ball · the strength (α) |
+| לירות · חור · מונה · ספירה | to shoot · hole · counter · count |
+| חלקיקי אלפא · יריעה · מגה־אלקטרון־וולט | alpha particles (in words; α is the strength) · foil · megaelectron volts (spoken) |
+
+## Terms added with Analytical mechanics, chapter 5 (v28.74)
+
+| Hebrew | English |
+|---|---|
+| קצב (של תנודה) · תדירות זוויתית · רעידות בשנייה | frequency (ω; never "rate", which stays for a motor or a turning) · angular frequency · vibrations per second (hertz) |
+| תנודה · נדנדה · משרעת, גודל התנודה | swing (the motion) · playground swing · amplitude (never "swing width") |
+| משקולת (של מטוטלת) · משקולת על קפיץ | bob · a mass on a spring. The bob stands at a place, the swing has a size |
+| עקמומיות · תחתית · ראש גבעה · מעבר הרים | curvature · bottom · top of a hill · mountain pass |
+| לרעוד, רעידה (של אטומים, של סרגל) | to vibrate, vibration |
+| עומק (של בור) · שפה · הקיר הימני · צעד החוצה, פנימה | depth · rim · the right wall · a step outward, inward |
+| ליד התחתית · על הפרבולה (ערכים ליד מחוון) | Near bottom · Not bent (beside a slider, for the room; in a text "near the bottom", "on the parabola") |
+| תנודה קטנה מאוד · קו בכל חזרה | a very small swing · a stroke at every return |
+| מקדים · מאחר · נשאר מאחור | is ahead · is late · falls behind |
+| מצב · מישור הפאזה · דיוקן הפאזה · המפה | state · phase plane · phase portrait · the map |
+| תנודה · סיבוב · הגבול, הספרטריקס (שתי משפחות של קווים) | swing · rotation · the boundary, the separatrix |
+| הפסגה (של מטוטלת) · חסר עד הפסגה · בקצה | the top · short of the top · at the end (of the swing) |
+| דחיפה · מתי · כמה | push · when · how much |
+| מצומדות · הסכום · ההפרש · חץ | coupled · the sum · the difference · arrow |
+| פעימות · להתחלף · האנרגיה עוברת · סרט | beats · to exchange (swings), to trade places · the energy passes over · ribbon |
+| יחד · זו מול זו | together · in opposite directions (chip: Opposite); in a molecule "against" ("the carbon against the oxygens"). Never "opposite each other" |
+| לא זהות · לכוון (מטוטלת) · בולם | not identical · to tune · damper |
+| אופן נורמלי · צורה (של אופן) | normal mode: a motion in which all the parts pass through their places of rest at the same moment · shape |
+| גלישה, גולשת · סימטריה להזזה | the gliding, it glides · symmetry under a shift |
+| ניצבות לפי המסות · המתכון · איבר (במטריצה) | perpendicular, according to the masses · the recipe · entry |
+| סימן · חזרו יחד · ברגע הטוב ביותר | mark · back together · at the best moment |
+| הקצב האיטי, המהיר · האופן האיטי, המהיר | the slow, the fast frequency · the slow, the fast mode |
+| דחיפה שהמולקולה כמעט אינה מרגישה · אטום כבד באמצע | a push that the molecule hardly feels · heavy atom in the middle |
+| ״יש אופנים שהאור דוחף היטב, ובראשם הכיפוף״ | "modes that light pushes well, above all the bend": some of them, never all |
+| קומה · תקרה (של קומה) | story · ceiling |
+| שרשרת · מרווח · שכנה | chain · spacing · neighbor |
+| מספר הגל · אורך הגל · פסגה (של גל) · סינוס שרץ | wave number · wavelength · crest · a sine that travels |
+| קו · גל (בלשונית ״בין המסות״) | line (what is drawn) · wave (what is counted along the chain) |
+| משוואת הגלים · מיתר | the wave equation · string |
+| היד · הקצה (של השרשרת) · הגבול (של הקצב) | the hand · the end · the limit |
+| פס ברזל · דפיקה · מסנן | iron rail · knock · filter |
+| הכוח השקול | net force |
+| גומייה · פי 2 קל יותר | rubber band · half as heavy |
+| האנרגיה לפי הקפיץ | the energy according to the spring |
+
+## Terms added with Analytical mechanics, chapter 6 (v28.75)
+
+| Hebrew | English |
+|---|---|
+| גוף קשיח, גוף (בפרק זה) | rigid body, body (elsewhere in the course: object) |
+| התמד סביב הציר · טנזור ההתמד · ההתמדים הראשיים | moment of inertia about the axis · inertia tensor · principal moments of inertia. "Moment" alone is not used: מומנט is torque |
+| ציר (מוט פלדה במסבים) · ציר (קו) · ציר סימטריה | axle · axis · axis of symmetry |
+| ציר שקט · ציר ראשי | quiet axle (steel in bearings) · principal axis (a direction in the body) |
+| מסב · לצדדים הפוכים · לאותו צד | bearing · in opposite directions · in the same direction |
+| מוט נטוי · נטייה · תמונת המראה | slanting rod · tilt · mirror image |
+| מהירות זוויתית · קצב הסיבוב | angular velocity (the arrow) · rate of rotation |
+| לוח בצורת האות ר · גג · רגל | plate in the shape of a 7 · bar · leg |
+| שיפוד · פאה · אלכסון ארוך | skewer · face · long diagonal |
+| היפוך · להתהפך | turnover · to turn over (never "turn" alone) |
+| הציר הארוך, האמצעי, הקצר · סטייה | the long, the middle, the short axis · deviation (on a slider: angle from the middle axis) |
+| כדור (של כיוונים) · כדור (גוף) | sphere · ball |
+| העיניים · ה־X · מי שיושב על הספר | the eyes · the X · whoever sits on the book |
+| ראש הספר · גב הספר · הכריכה הקדמית | head of the book · spine · front cover. The English page shows a book bound the English way: its spine is on the left |
+| אום כנפיים · הלוויין נשכב | wing nut · the satellite lies down |
+| נקיפה · לנקוף | precession · to precess |
+| תנודה (של הקצה) · נוטציה | nod, to nod · nutation |
+| סביב עצמו · סביב היד · סביב העמוד | spin · around the hand (in the text) · around the post (in the simulation) |
+| הקצה · יורד · משחררים | the end, the free end · dips ("falls" only for a real fall) · letting go |
+| קדימה · אחורה · פיגר · הקדים | forward (along its way around) · back · fell behind · got ahead |
+| סביבון · סביבון (של חנוכה) · גירוסקופ | top · Hanukkah top (a disk here; "dreidel" only for one with four sides) · gyroscope |
+| היגוי · כידון | steering · handlebars |
+| הקוטב · קוטב השמיים | the pole · the celestial pole |
+| הזמן איטי פי 4 · בזמן אמת | 4× slow motion (on a canvas; in a sentence: time runs slower by a factor of 4) · in real time |
+
+## Terms added with Analytical mechanics, chapter 7 (v28.76)
+
+| Hebrew | English |
+|---|---|
+| המילטוניאן · משוואות המילטון | Hamiltonian · Hamilton’s equations |
+| מצב · מקום | state (a position and a momentum) · position |
+| הדף · המפה · דרך | page (the two axes) · map (the page with states and paths) · path |
+| נוף · הולכים בנוף של · קו גובה · במעלה הנוף | landscape · to walk in the landscape of · contour line · uphill |
+| בור (בנוף של H) · תחתית הבור · גבעה · אוכף · רכס | hollow · the bottom of the hollow · hill · saddle · ridge |
+| העקמומיות לאורך p · רבע סיבוב · הקפה אחת | the curvature along p · a quarter turn · one round |
+| מנוף · עגלה · כבל · גוש · להשקיט | crane · trolley · cable · block · to still |
+| טיפה (של מצבים) · שפת הטיפה · היקף · חוט | drop · the edge of the drop · perimeter · thread |
+| נמעך · לדחוס · לזרוק מצבים | squashed · to compress · to throw states away |
+| משפט ליוביל | Liouville’s theorem |
+| אלומה · חצי הרוחב · חצי הגובה · חריר | beam · half-width · half-height · pinhole |
+| כתם (של אור, על מטרה) · כתם (על הרצפה) · זכוכית מגדלת | spot · stain · magnifying glass |
+| הסוגר של g ו־f · סוגרי פואסון | the bracket of g and f (the order is the sign) · Poisson brackets |
+| הזזה · דחיפה · סיבוב · לולאה · הפער · הלוך וחזור | shift · push · turn · loop · gap · there and back |
+| טרנספורמציה קנונית · החלפה · מותר · ליישר מעגל | canonical transformation · exchange · allowed · to straighten a circle |
+| לאט · ברכות · בבת אחת | slowly · softly · at one stroke |
+| האורך בסוף · משך השינוי | the length at the end · the duration of the change |
+| מנות · מדרגות | portions · steps (of energy) |
+| משוואת המילטון־יעקובי · מספר לכל סוף | the Hamilton–Jacobi equation · a number for every end |
+| חזית · קרן · פסגות · פתח · פסים | front · ray · crests · opening · fringes |
+| מדרכה · הגה · גלגל (בלוויין) | curb · steering wheel · wheel |
+| הזמן מהיר פי 2 | 2× fast motion, or fast motion ×2 (on a canvas; in a sentence: time runs faster by a factor of 2) |
+
+## Terms added with Special relativity, chapter 1 (v28.77)
+
+| Hebrew | English |
+|---|---|
+| לפי הרציף · לפי הרכבת · לפי מי? | by the platform · by the train · by whom? (first in the sentence, with a comma; never "from the point of view of", "in the frame of", "relative to") |
+| לפיכם · לפי הגולש (הופעה ראשונה בקורס) | by your measurements · by the surfer’s account (once, before the word is explained) |
+| ליד הרציף · ביחס ל־ | beside the platform (never "by" it) · relative to (a velocity) |
+| הצדדים · חלוקים על · מסכימים על · ויכוח | the sides · differ about · agree on · dispute |
+| על מה חלוקים, על מה מסכימים | what we differ about, what we agree on (the last box of every chapter) |
+| רואה · מודד · מראה · רושם · רואים בשעון | sees · measures · shows (a clock) · records (a clock) · is seen on (a clock) |
+| באותו רגע · באותו מקום · נפגשים, פגישה | at the same moment · at the same place · meet, meeting |
+| יחסיות הבו־זמניות | the relativity of simultaneity (the name of the lesson and of its box; in the text: at the same moment) |
+| לכוון שעונים · מכוון · לתקן (שעון שטועה) | to synchronize clocks · synchronized · to set right |
+| מקדים · מאחר (שעון) · רואים בו איחור | ahead · behind · seen … behind |
+| מאחר (אור, שחיין) · איחור | late, comes later · delay |
+| כלל · פוסטולט · חוק · להיכשל | rule (agreed on; neither true nor false) · postulate · law · to fail |
+| אירוע · שעוני הרציף · רשת של שעונים | event · the platform’s clocks · a network of clocks |
+| מערכת ייחוס אינרציאלית · מערכת המנוחה | inertial frame of reference · rest frame (once, lesson 3) |
+| עקרון היחסות · תא סגור · התג | the principle of relativity · closed cabin · the prime |
+| את מהירות האור אין מחסרים | with light, velocities are not subtracted |
+| המרחק נסגר ב־ | the distance closes at (nothing moves at c + v) |
+| זמן הדרך של האור · לחסר | the light’s travel time · to subtract (not "to correct") |
+| הלוך ושוב · הלוך · חזור | there and back · the way there · the way back |
+| גל קפוא · גל עומד (של מיתר) · הגל עומד | frozen wave · standing wave · the wave stands still |
+| גבעה · שקע · פסגה · פקק · שובל | hill · hollow · crest · cork · trail |
+| מתרחק · נסוג (גל, פקק) | runs ahead · goes back |
+| האֶתֶר · רוח של אֶתֶר · תווך | the ether · ether wind · medium |
+| רפסודה עוגנת · מצוף · לאורך הזרם · לרוחבו · במורד | anchored raft · buoy · along the current · across it · downstream |
+| זרוע · מראה חצי שקופה · פס · רבע סיבוב | arm · half-silvered mirror · fringe · quarter turn |
+| קרון · הדלת האחורית, הקדמית · לאורך המסילה, לרוחבה | train car, then car (never "wagon", "carriage") · the rear, the front door · along the track, across it |
+| פנס, מנורה · הבזק · ברק · סימן פיח | lamp · flash · lightning bolt, bolt · scorch mark |
+| סרט מדידה · כיף · מכה במצח | tape measure · high five · a bump on the forehead |
+| פיונים · מטאור · התפרצות על השמש | pions · meteor · solar flare |
+| הסרט מואט פי מיליון | the film is slowed down by a factor of 1 million (on a canvas: slowed down 1 million times) |
+| להזניק (שחיינים) | to start the race |
+
+## Terms added with Special relativity, chapter 2 (v28.78)
+
+| Hebrew | English |
+|---|---|
+| שעון אור · תקתוק · מתקתק לאט | light clock · a tick · ticks slowly |
+| באלכסון · האלכסון | along a slant · the slant |
+| איטי פי · קצר פי · נמוך פי | slow by a factor of · shorter by a factor of · lower by a factor of |
+| נמשך פי 2 יותר זמן · פי 1.41 (בתמונה) | lasts twice as long · 1.41 times as long |
+| הגורם · להפוך את הנוסחה | the factor (never "Lorentz factor") · to turn the formula upside down |
+| זמן עצמי · אורך עצמי | proper time · proper length |
+| השעון שהיה בשני האירועים | the clock that was at both events |
+| לפי עצמו (שעון, מיואון) | by its own clock, by its own measure (never "by itself") |
+| התארכות הזמן · התקצרות האורך | time dilation · length contraction (names; in the text: slow, short) |
+| מוט · עמוד · סרט מידה · כתם צבע | rod · post · tape measure · spot of paint |
+| לסמן את הקצוות · ללכוד | to mark the ends · to catch (in the simulation) |
+| הקצה הקדמי · הקצה האחורי | the front end · the rear end |
+| לאורך התנועה · לרוחב התנועה | along the motion · across the motion |
+| השעון האחורי מקדים · מקדים ב־ | the rear clock is ahead · ahead by (never "runs ahead", "is fast") |
+| הקדים מההתחלה · התקדם ב־ | was ahead from the start · advanced by |
+| מכוונים לפי הרכבת | synchronized by the train |
+| מיואון · דועך · נשארו · זמן חיים | muon · decays · are left · lifetime |
+| לפי ההר · לפי כדור הארץ · לפי המעבדה | by the mountain · by Earth · by the lab |
+| מונה · מסלול · הדרך אליו | counter · track · the way to it |
+| שנת אור · חללית · מגדל | light-year · spaceship · tower |
+| לפגישה הבאה · צלמו · בין התמונות | Next meeting · Take a photo · Between the photos |
+| מוגדל פי 10, והסרט מואט פי 10 | Enlarged 10×, the film slowed 10× (narrow: Film 10× larger and slower) |
