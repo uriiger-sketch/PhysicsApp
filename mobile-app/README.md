@@ -220,9 +220,12 @@ and in GitHub:
    *App Store listing* ticked. It uploads:
    - the build, which TestFlight shows after Apple's processing;
    - the listing in both languages: names, subtitles, descriptions, keywords,
-     promotional texts, URLs, categories, review notes and 28 screenshots.
+     promotional texts, URLs, categories, review notes and 32 screenshots.
 
-   Nothing is submitted for review.
+   Nothing is submitted for review. Apple saves the review notes only
+   together with a review contact (step 7, the version's page). Until the
+   contact is there, the workflow leaves the notes out and says so in its
+   log (`scripts/appstore-review-notes.mjs`); the rest is uploaded.
 7. **In App Store Connect, what only its forms take** (Apps → פיזיכיף; each
    section is in the sidebar):
    - **App Privacy** → Get Started → *No, we do not collect data from this
