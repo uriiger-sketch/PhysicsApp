@@ -110,7 +110,7 @@ root.
 | | |
 |---|---|
 | App ID (Android package, iOS bundle ID) | `com.physfun` |
-| Store names | פיזיכיף (Hebrew) · Physicsfun (English; on the App Store, where that name is taken, Physicsfun: Physics Lab) |
+| Store names | פיזיכיף (Hebrew) · Physicsfun (English; on the App Store, PhysFun) |
 | Name under the icon | פיזיכיף on a Hebrew device · Physicsfun on all others |
 | Icon | `resources/icon.svg`, a vector drawing; `npm run art` makes every size from it |
 | Version | the game's `APP_VERSION`: 28.41 → Android versionCode 2804100, iOS build 28.41.0 |
@@ -222,7 +222,9 @@ and in GitHub:
    - the listing in both languages: names, subtitles, descriptions, keywords,
      promotional texts, URLs, categories, review notes and 32 screenshots.
 
-   Nothing is submitted for review. Apple saves the review notes only
+   Nothing is submitted for review. It also chooses the version's build,
+   the newest processed one (`scripts/appstore-build.mjs`): App Store Connect
+   shows the app's icon only once the version has a build. Apple saves the review notes only
    together with a review contact (step 7, the version's page). Until the
    contact is there, the workflow leaves the notes out and says so in its
    log (`scripts/appstore-review-notes.mjs`); the rest is uploaded.

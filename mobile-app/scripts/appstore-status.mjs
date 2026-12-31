@@ -141,6 +141,8 @@ await section('Builds', async () => {
     const enc = B.usesNonExemptEncryption === false ? 'export compliance answered (no encryption)' : B.usesNonExemptEncryption ? 'uses non-exempt encryption' : 'export compliance NOT answered';
     add(B.processingState === 'VALID' && !B.expired && B.usesNonExemptEncryption === false ? 'ok' : 'TODO',
       `Build ${pv ? pre[pv.id] + ' ' : ''}(${B.version})`, `${B.processingState}${B.expired ? ', EXPIRED' : ''} · ${enc} · uploaded ${String(B.uploadedDate).slice(0, 10)}`);
+    // the icon App Store Connect shows for the app is the one Apple took out of a build
+    add(B.iconAssetToken && B.iconAssetToken.templateUrl ? 'ok' : 'TODO', `Icon in build (${B.version})`, B.iconAssetToken && B.iconAssetToken.templateUrl ? `Apple read it: ${B.iconAssetToken.width}x${B.iconAssetToken.height}` : 'Apple found no icon in this build');
   }
 });
 

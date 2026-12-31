@@ -19,16 +19,15 @@ has one (`scripts/appstore-metadata.mjs` stops on it).
 
 | | Hebrew (he / iw-IL) | English (en-US) |
 |---|---|---|
-| App name (30) | פיזיכיף | Physicsfun on Google Play · Physicsfun: Physics Lab on the App Store |
+| App name (30) | פיזיכיף | Physicsfun on Google Play · PhysFun on the App Store |
 | Name under the icon (set in the app) | פיזיכיף | Physicsfun |
 | App ID, both stores (permanent) | `com.physfun` | `com.physfun` |
 
 A name on the App Store must be unique there, and another developer's app
 already holds "Physicsfun" (App Store Connect refused it on 9 December 2026:
 "The app name you entered is already being used"). So the English App Store
-name carries a descriptive suffix, in a field of its own below, *App Store
-name*; inside the app, under the icon and on Google Play the name is
-Physicsfun alone. If the Hebrew name is ever refused the same way, give it an
+name is another, PhysFun, in a field of its own below, *App Store name*;
+inside the app, under the icon and on Google Play the name is Physicsfun. If the Hebrew name is ever refused the same way, give it an
 *App Store name* field too: `פיזיכיף – פיזיקה לבגרות`.
 
 Every change to the app is made in both languages, in the website's pages and
@@ -45,7 +44,7 @@ here (see CLAUDE.md at the repository root).
 
 ### Subtitle · כותרת משנה (App Store 30)
 ```text
-מכניקה, אופטיקה, חשמל ומגנטיות
+להבין את העולם
 ```
 
 ### Promotional text · טקסט קידום (App Store 170)
@@ -125,12 +124,12 @@ Physicsfun
 
 ### App Store name (App Store 30)
 ```text
-Physicsfun: Physics Lab
+PhysFun
 ```
 
 ### Subtitle (App Store 30)
 ```text
-High-school physics, hands-on
+Understand the World
 ```
 
 ### Promotional text (App Store 170)
