@@ -19,6 +19,7 @@
 //   store/app-store/icon-1024.png, store/google-play/icon-512.png        listing icons
 //   resources/icon-rounded-512.png                                       for the store graphics
 //   resources/favicon-64.png                                             the pages' favicon
+//   resources/touch-icon-180.png                                         the pages' Home Screen icon
 //
 // The pages carry the logo inside them: after this, `node tools/brand.js` at
 // the repository root writes the favicon and the drawing into them.
@@ -76,6 +77,7 @@ save('store/app-store/icon-1024.png', icon1024);
 save('store/google-play/icon-512.png', await square(512));   // Play: 32-bit, opaque
 save('resources/icon-rounded-512.png', await masked(512, 'rounded'));
 save('resources/favicon-64.png', await masked(64, 'rounded'));
+save('resources/touch-icon-180.png', toRGB(await square(180)));   // Home Screen (apple-touch-icon): square and opaque, the phone rounds it
 
 // launch images: the rounded icon in the middle of the course's dark ground
 const splash = toRGB(await shot(2732, img(whole, 560, (2732 - 560) / 2, `border-radius:${560 * 0.2237}px`), GROUND));

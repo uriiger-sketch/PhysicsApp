@@ -24,10 +24,13 @@ const svg = fs.readFileSync(path.join(RES, 'icon.svg'), 'utf8').replace(/<!--[\s
 const LOGO = 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64');
 const FAVICON = 'data:image/png;base64,' + fs.readFileSync(path.join(RES, 'favicon-64.png')).toString('base64');
 
+const TOUCH_PNG = 'data:image/png;base64,' + fs.readFileSync(path.join(RES, 'touch-icon-180.png')).toString('base64');
+// the icon a phone shows when the page is saved to its Home Screen
+const TOUCH = [/(<link rel="apple-touch-icon" sizes="180x180" href=")data:image\/png;base64,[A-Za-z0-9+\/=]*(">)/, TOUCH_PNG];
 const ICON = [/(<link rel="icon" type="image\/png" href=")data:image\/png;base64,[A-Za-z0-9+\/=]*(">)/, FAVICON];
 const PAGES = {
-  'physics_game_v28.html': [ICON, [/(\nvar APP_LOGO=')[^']*(';)/, LOGO]],
-  'index.html': [ICON, [/(<img class="logo" alt="" src=")[^"]*(">)/, LOGO]],
+  'physics_game_v28.html': [ICON, TOUCH, [/(\nvar APP_LOGO=')[^']*(';)/, LOGO]],
+  'index.html': [ICON, TOUCH, [/(<img class="logo" alt="" src=")[^"]*(">)/, LOGO]],
 };
 
 const check = process.argv.includes('--check');
